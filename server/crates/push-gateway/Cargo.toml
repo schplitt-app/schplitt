@@ -1,0 +1,41 @@
+[package]
+name = "push-gateway"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "schplitt-push-gateway"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0.104"
+axum = "0.8.9"
+base64 = "0.23.1"
+futures-util = { version = "0.3.34", default-features = false, features = ["std"] }
+governor = { version = "0.10.4", default-features = false, features = ["std", "dashmap", "quanta"] }
+# APNs speaks only HTTP/2.
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider", "json", "http2"] }
+# Signs the tokens for Google (RS256) and Apple (ES256), and is the TLS
+# provider, as in the server.
+ring = "0.17.14"
+rustls = { version = "0.23.46", default-features = false, features = ["ring", "std"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.1"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net", "signal", "sync", "time"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
+url = "2.5.8"
+
+[dev-dependencies]
+axum = { version = "0.8.9", features = ["http2"] }
+# Test keys for FCM service accounts.
+getrandom = { version = "0.4.3", features = ["sys_rng"] }
+rsa = "0.10"
+tower = { version = "0.5.3", features = ["util"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,41 @@
+# Caddy in front of deploy/compose.yaml and an identity provider from
+# deploy/examples, with HTTPS certificates from Let's Encrypt. Replace the
+# names with your own; both need DNS records pointing to this host. Caddy
+# sets X-Forwarded-For, -Proto and -Host, which Schplitt
+# (CLIENT_ADDRESS=x-forwarded-for) and the providers rely on.
+
+schplitt.example.org {
+	# SCHPLITT_PORT; with Caddy on another machine SCHPLITT_BIND:SCHPLITT_PORT
+	reverse_proxy 127.0.0.1:8080
+}
+
+# Keep the block of the provider you run; it serves RAUTHY_HOST or
+# KEYCLOAK_URL. Both let the admin pages answer only private networks
+# (your LAN or VPN). This needs Caddy to see the clients' real addresses:
+# Caddy on the host or with host networking does. A container with
+# published ports or a port forward that rewrites the source can make
+# every client look private; check the addresses in Caddy's access log.
+
+# deploy/examples/rauthy
+auth.example.org {
+	@admin {
+		path /auth/v1/admin*
+		not remote_ip private_ranges
+	}
+	respond @admin 403
+
+	# RAUTHY_PORT; with Caddy on another machine RAUTHY_BIND:RAUTHY_PORT
+	reverse_proxy 127.0.0.1:8280
+}
+
+# deploy/examples/keycloak
+# auth.example.org {
+# 	@admin {
+# 		path /admin* /realms/master*
+# 		not remote_ip private_ranges
+# 	}
+# 	respond @admin 403
+#
+# 	# KEYCLOAK_PORT; with Caddy on another machine KEYCLOAK_BIND:KEYCLOAK_PORT
+# 	reverse_proxy 127.0.0.1:8180
+# }

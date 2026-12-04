@@ -1,0 +1,270 @@
+# Builds the Android app in release mode (ADR 0010): for every push to
+# main, the foss APK, the play APK and the play App Bundle, signed with
+# the release key and published to this Forgejo's generic package
+# registry as schplitt-android, version "sha-" plus the commit's first 12
+# characters. Pull requests that change the Android build or the app's
+# dependencies build the foss APK and the play bundle with the debug key
+# and publish nothing, so a build that breaks fails before the merge.
+#
+# A tag app-v<version> releases the app (ADR 0010): the same three files
+# go to schplitt-android under that version and to a release in Forgejo
+# with the changelog section, the SBOM (SPDX) and a SHA256SUMS file signed
+# with cosign. .forgejo/scripts/release.sh checks the tag and signs.
+#
+# Flutter is pinned as in ci.yaml; the Android SDK's command-line tools
+# are checked against a SHA-256 and install the pinned packages from
+# Google's repository.
+name: Android
+
+on:
+  push:
+    branches: [main]
+    tags: ["app-v*"]
+  pull_request:
+    paths:
+      - app/android/**
+      - app/pubspec.yaml
+      - app/pubspec.lock
+      - .forgejo/workflows/android.yaml
+
+# A new push to a pull request cancels the run for the commit before it.
+# Pushes to main and release tags each get their own group per commit,
+# so every commit is published and a tag does not cancel main's run.
+concurrency:
+  group: android-${{ forgejo.event_name == 'push' && format('{0}-{1}', forgejo.ref, forgejo.sha) || forgejo.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android (release builds)
+    runs-on: docker
+    # Only runs for main keep a cache (SDKs and downloads, about 11 GB):
+    # they sign and publish, so pull requests must not write into it
+    # (ADR 0010), and a second cache for the rare pull requests that run
+    # here is not worth the runner's disk space. Pull requests download
+    # everything into the container, which is removed after the job.
+    container:
+      image: docker.io/library/debian:13.8-slim
+      options: ${{ forgejo.event_name == 'push' && '--volume schplitt-ci-android-push:/ci' || '' }}
+    env:
+      # renovate: datasource=flutter-version depName=flutter
+      FLUTTER_VERSION: 3.50.1
+      FLUTTER_SHA256: 4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678
+      ANDROID_TOOLS_BUILD: "16111833"
+      ANDROID_TOOLS_SHA256: 0877a1d048fe4a24efe2eff536ca4223f7adeb58648bb81909d33c446918cfa8
+      # compileSdk and NDK of Flutter 3.50.1, the older platforms some
+      # plugins compile against (Gradle would download them in the build,
+      # with less memory to spare), build-tools for apksigner.
+      ANDROID_BUILD_TOOLS: 36.0.0
+      ANDROID_PACKAGES: >-
+        platforms;android-36 platforms;android-35 platforms;android-34
+        platform-tools ndk;28.2.13676358
+      ANDROID_HOME: /ci/android-sdk
+      GRADLE_USER_HOME: /ci/gradle
+      PUB_CACHE: /ci/pub-cache
+      XDG_CACHE_HOME: /ci/cache
+      PUBLISH: ${{ forgejo.event_name == 'push' }}
+      RELEASE: ${{ startsWith(forgejo.ref, 'refs/tags/app-v') }}
+      # syft would otherwise ask the internet for a newer version of itself.
+      SYFT_CHECK_FOR_APP_UPDATE: "false"
+    steps:
+      - name: Install system packages
+        run: |
+          apt-get update -qq
+          apt-get install -qq --yes --no-install-recommends \
+            ca-certificates curl git unzip xz-utils openjdk-21-jdk-headless > /dev/null
+      - name: Check out
+        env:
+          TOKEN: ${{ forgejo.token }}
+        run: |
+          git init -q .
+          auth="Authorization: Basic $(printf 'ci:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraHeader="$auth" fetch -q --depth=1 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      # The tag names the version that app/pubspec.yaml and
+      # app/CHANGELOG.md must hold; Flutter takes the version name from
+      # pubspec.yaml.
+      - name: Release version
+        if: env.RELEASE == 'true'
+        run: .forgejo/scripts/release.sh check
+      - name: Install Flutter
+        run: |
+          sdk=/ci/flutter-$FLUTTER_VERSION
+          if [ ! -x "$sdk/bin/flutter" ]; then
+            curl -fsSL -o /tmp/flutter.tar.xz \
+              "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_$FLUTTER_VERSION-stable.tar.xz"
+            echo "$FLUTTER_SHA256  /tmp/flutter.tar.xz" | sha256sum --check --quiet
+            rm -rf "$sdk.part" && mkdir -p "$sdk.part"
+            tar -xJf /tmp/flutter.tar.xz -C "$sdk.part" --strip-components=1
+            mv "$sdk.part" "$sdk"
+          fi
+          git config --global --add safe.directory "$sdk"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Install the Android SDK
+        run: |
+          tools=$ANDROID_HOME/cmdline-tools/$ANDROID_TOOLS_BUILD
+          if [ ! -x "$tools/bin/android" ]; then
+            curl -fsSL -o /tmp/tools.zip \
+              "https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_TOOLS_BUILD}_latest.zip"
+            echo "$ANDROID_TOOLS_SHA256  /tmp/tools.zip" | sha256sum --check --quiet
+            rm -rf /tmp/tools && unzip -q /tmp/tools.zip -d /tmp/tools
+            mkdir -p "$(dirname "$tools")" && rm -rf "$tools"
+            mv /tmp/tools/cmdline-tools "$tools"
+          fi
+          # The Android CLI replaces sdkmanager; installing a package accepts
+          # its licence, which Gradle then finds in $ANDROID_HOME/licenses.
+          # It sends usage data to Google unless told not to. A broken
+          # download is tried again.
+          for package in $ANDROID_PACKAGES "build-tools;$ANDROID_BUILD_TOOLS"; do
+            for attempt in 1 2 3; do
+              "$tools/bin/android" --no-metrics sdk install "$package" > /dev/null && break
+              [ "$attempt" -lt 3 ] || exit 1
+              echo "Installing $package failed, trying again."
+              sleep 10
+            done
+          done
+          echo "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS" >> "$GITHUB_PATH"
+      # The runner has 3 GB of memory plus 2 GB of swap (ADR 0010). Gradle's
+      # process holds the Kotlin compiler, lint and R8, which by default
+      # starts a thread per core; Dart's compiler (about 1.2 GB) runs next
+      # to it, so a build needs about 3.5 GB at its peak. These settings
+      # keep that low: a smaller heap or metaspace ends in
+      # OutOfMemoryError (R8 of AGP 9.5 needed more than 512 MB of
+      # metaspace with empty Gradle caches). MALLOC_ARENA_MAX keeps glibc
+      # from growing the memory outside Java's heap per thread. The daemon keeps its grown
+      # heap after a build, so the build steps stop it before the next
+      # one. These settings in GRADLE_USER_HOME take precedence over the
+      # project's.
+      - name: Configure Gradle
+        run: |
+          mkdir -p "$GRADLE_USER_HOME"
+          cat > "$GRADLE_USER_HOME/gradle.properties" <<'EOF'
+          org.gradle.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=192m -XX:+UseSerialGC
+          org.gradle.workers.max=2
+          kotlin.compiler.execution.strategy=in-process
+          android.r8.threadPoolSize=2
+          android.r8.maxWorkers=1
+          EOF
+          echo "MALLOC_ARENA_MAX=2" >> "$GITHUB_ENV"
+      - name: Dependencies
+        working-directory: app
+        run: flutter --disable-analytics > /dev/null && flutter pub get
+      # The key and the Firebase configuration go to /tmp, which the next
+      # run does not see, never into the cache volume.
+      - name: Signing key and Firebase configuration
+        if: env.PUBLISH == 'true'
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          FIREBASE_CONFIG: ${{ secrets.FIREBASE_CONFIG }}
+        run: |
+          [ -n "$ANDROID_KEYSTORE" ] || { echo "The secret ANDROID_KEYSTORE is missing."; exit 1; }
+          [ -n "$FIREBASE_CONFIG" ] || { echo "The secret FIREBASE_CONFIG is missing."; exit 1; }
+          umask 077
+          mkdir /tmp/secrets
+          printf '%s' "$ANDROID_KEYSTORE" | base64 -d > /tmp/secrets/release.p12
+          printf '%s' "$FIREBASE_CONFIG" > /tmp/secrets/google-services.json
+      # versionCode is the commit's time in seconds since 2026, so every
+      # later commit on main gets a higher one; releases use the same rule.
+      - name: Version
+        run: |
+          echo "BUILD_NUMBER=$(( $(git log -1 --format=%ct) - 1767225600 ))" >> "$GITHUB_ENV"
+      - name: Build without signing key
+        if: env.PUBLISH != 'true'
+        working-directory: app
+        run: |
+          # Each build starts a fresh Gradle daemon (see Configure Gradle).
+          build() { flutter build "$@" --build-number="$BUILD_NUMBER" && (cd android && ./gradlew -q --stop); }
+          build apk --flavor foss
+          build appbundle --flavor play
+      # Only this step sees the key's password, and only for main and
+      # releases.
+      - name: Build and sign
+        if: env.PUBLISH == 'true'
+        working-directory: app
+        env:
+          SCHPLITT_KEYSTORE: /tmp/secrets/release.p12
+          SCHPLITT_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SCHPLITT_KEY_ALIAS: ${{ vars.ANDROID_KEY_ALIAS }}
+        run: |
+          [ -n "$SCHPLITT_KEYSTORE_PASSWORD" ] || { echo "The secret ANDROID_KEYSTORE_PASSWORD is missing."; exit 1; }
+          [ -n "$SCHPLITT_KEY_ALIAS" ] || { echo "The variable ANDROID_KEY_ALIAS is missing."; exit 1; }
+          firebase=-Pschplitt.firebaseConfig=/tmp/secrets/google-services.json
+          build() { flutter build "$@" --build-number="$BUILD_NUMBER" && (cd android && ./gradlew -q --stop); }
+          build apk --flavor foss
+          build apk --flavor play "$firebase"
+          build appbundle --flavor play "$firebase"
+      - name: Remove the signing key
+        if: always()
+        run: rm -rf /tmp/secrets
+      # Catches a build that fell back to the debug key or used another
+      # key. ANDROID_CERT_SHA256 is the certificate's SHA-256 fingerprint
+      # as keytool prints it; a leading "SHA256:" label is ignored.
+      - name: Check signatures
+        if: env.PUBLISH == 'true'
+        working-directory: app/build/app/outputs
+        env:
+          EXPECTED: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: |
+          [ -n "$EXPECTED" ] || { echo "The variable ANDROID_CERT_SHA256 is missing."; exit 1; }
+          normalize() { tr -d ': \n' | tr 'A-F' 'a-f'; }
+          expected=$(printf '%s' "$EXPECTED" | sed 's/^[[:space:]]*SHA-*256:*//I' | normalize)
+          mismatch() { echo "$1 is signed with $2, but ANDROID_CERT_SHA256 is $expected."; exit 1; }
+          for apk in flutter-apk/app-foss-release.apk flutter-apk/app-play-release.apk; do
+            apksigner verify "$apk"
+            actual=$(apksigner verify --print-certs "$apk" |
+              sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | normalize)
+            [ "$actual" = "$expected" ] || mismatch "$apk" "$actual"
+          done
+          bundle=bundle/playRelease/app-play-release.aab
+          actual=$(keytool -printcert -jarfile "$bundle" | sed -n 's/^\s*SHA256: //p' | normalize)
+          [ "$actual" = "$expected" ] || mismatch "$bundle" "$actual"
+      # Generic packages can't be overwritten: a second run for the same
+      # commit fails here. Delete the version in Forgejo to publish again.
+      # A failed upload deletes the version, so no half set remains.
+      # REGISTRY_TOKEN is the owner's token for packages (ADR 0010).
+      - name: Publish
+        if: env.PUBLISH == 'true'
+        working-directory: app/build/app/outputs
+        env:
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        run: |
+          [ -n "$REGISTRY_TOKEN" ] || { echo "The secret REGISTRY_TOKEN is missing."; exit 1; }
+          owner=$GITHUB_REPOSITORY_OWNER
+          version=${VERSION:-sha-$(printf '%s' "$GITHUB_SHA" | cut -c1-12)}
+          url=$GITHUB_SERVER_URL/api/packages/$owner/generic/schplitt-android/$version
+          mkdir /tmp/publish
+          cp flutter-apk/app-foss-release.apk /tmp/publish/schplitt-foss.apk
+          cp flutter-apk/app-play-release.apk /tmp/publish/schplitt-play.apk
+          cp bundle/playRelease/app-play-release.aab /tmp/publish/schplitt-play.aab
+          (cd /tmp/publish && sha256sum -- * > SHA256SUMS)
+          # The token goes to curl on stdin, not on its command line.
+          registry() {
+            printf 'user = "%s:%s"\n' "$owner" "$REGISTRY_TOKEN" | curl -fsS --config - "$@"
+          }
+          for file in /tmp/publish/*; do
+            registry --upload-file "$file" "$url/$(basename "$file")" || {
+              registry -X DELETE "$url" || true
+              exit 1
+            }
+          done
+          echo "Published $url"
+          cat /tmp/publish/SHA256SUMS
+      # The SBOM lists the Dart packages from pubspec.lock; the Android
+      # libraries Gradle adds are not in it. SHA256SUMS covers the three
+      # builds and is signed with the project's cosign key.
+      - name: Release
+        if: env.RELEASE == 'true'
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+          FORGEJO_TOKEN: ${{ forgejo.token }}
+        run: |
+          .forgejo/scripts/release.sh tools
+          .forgejo/scripts/release.sh check-key
+          syft scan --quiet file:app/pubspec.lock --source-name schplitt-app --source-version "$VERSION" \
+            --output spdx-json=/tmp/publish/schplitt-app.spdx.json
+          grep -q '"pkg:pub/' /tmp/publish/schplitt-app.spdx.json || { echo "The SBOM lists no packages."; exit 1; }
+          .forgejo/scripts/release.sh sign-blob /tmp/publish/SHA256SUMS
+          RELEASE_NOTES_EXTRA="The APKs and the App Bundle are signed with the project's release key; SHA256SUMS is signed with \`deploy/cosign.pub\`." \
+            .forgejo/scripts/release.sh publish app "$VERSION" /tmp/publish/*

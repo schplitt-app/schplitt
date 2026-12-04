@@ -1,0 +1,177 @@
+# Rauthy as Schplitt's identity provider (ADR 0002): a project of its own
+# next to deploy/compose.yaml. Schplitt reaches it like any provider, by
+# its public address through the reverse proxy.
+#
+#   cd deploy/examples/rauthy
+#   cp .env.example .env && chmod 600 .env    # then fill it in
+#   docker compose up -d
+#
+# OIDC_ISSUER in deploy/.env is then https://<RAUTHY_HOST>/auth/v1/
+# (with the trailing slash, exactly as Rauthy names itself).
+name: schplitt-rauthy
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  # Writes the API key and the two clients for Rauthy's first start, and
+  # hands the data volume to Rauthy's user. Rauthy reads these files only
+  # while its database is empty; rauthy-clients keeps the clients up to
+  # date afterwards.
+  rauthy-bootstrap:
+    image: docker.io/curlimages/curl:8.11.1
+    user: "0"
+    environment:
+      SCHPLITT_PUBLIC_URL: ${SCHPLITT_PUBLIC_URL:?set SCHPLITT_PUBLIC_URL in .env}
+      OIDC_WEB_CLIENT_SECRET: ${OIDC_WEB_CLIENT_SECRET:?set OIDC_WEB_CLIENT_SECRET in .env}
+      RAUTHY_API_KEY: ${RAUTHY_API_KEY:?set RAUTHY_API_KEY in .env}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        umask 077
+        expires=$$(( $$(date +%s) + 10 * 365 * 24 * 3600 ))
+        cat > /bootstrap/api_keys.json <<JSON
+        [{"name": "schplitt-setup", "exp": $$expires,
+          "secret": {"Plain": "$$RAUTHY_API_KEY"},
+          "access": [{"group": "Clients", "access_rights": ["read", "create", "update"]}]}]
+        JSON
+        cat > /bootstrap/clients.json <<JSON
+        [{"id": "schplitt-web", "name": "Schplitt", "enabled": true,
+          "secret": {"Plain": "$$OIDC_WEB_CLIENT_SECRET"},
+          "redirect_uris": ["$$SCHPLITT_PUBLIC_URL/api/v1/auth/callback"],
+          "post_logout_redirect_uris": ["$$SCHPLITT_PUBLIC_URL/"],
+          "flows_enabled": ["authorization_code"],
+          "access_token_alg": "EdDSA", "id_token_alg": "EdDSA",
+          "auth_code_lifetime": 60, "access_token_lifetime": 300,
+          "scopes": ["openid", "email", "profile"],
+          "default_scopes": ["openid", "email", "profile"],
+          "challenges": ["S256"], "force_mfa": false},
+         {"id": "schplitt-app", "name": "Schplitt", "enabled": true,
+          "redirect_uris": ["de.schepel.schplitt://oauth"],
+          "post_logout_redirect_uris": ["de.schepel.schplitt://oauth"],
+          "flows_enabled": ["authorization_code", "refresh_token"],
+          "access_token_alg": "EdDSA", "id_token_alg": "EdDSA",
+          "auth_code_lifetime": 60, "access_token_lifetime": 300,
+          "scopes": ["openid", "email", "profile"],
+          "default_scopes": ["openid", "email", "profile"],
+          "challenges": ["S256"], "force_mfa": false}]
+        JSON
+        chown -R 10001:10001 /bootstrap /data
+    volumes:
+      - rauthy-bootstrap:/bootstrap
+      - rauthy-data:/data
+    logging: *logging
+    restart: "no"
+
+  rauthy:
+    image: ghcr.io/sebadob/rauthy:0.37.2
+    depends_on:
+      rauthy-bootstrap:
+        condition: service_completed_successfully
+    environment:
+      # The public host without scheme; TLS ends at the reverse proxy.
+      PUB_URL: ${RAUTHY_HOST:?set RAUTHY_HOST in .env}${RAUTHY_TEST_PORT:-}
+      LISTEN_SCHEME: http
+      LISTEN_PORT_HTTP: "8080"
+      PROXY_MODE: ${RAUTHY_PROXY_MODE:-true}
+      # The reverse proxy reaches the published port from the host, which
+      # the container sees as an address of the container network.
+      TRUSTED_PROXIES: |
+        10.0.0.0/8
+        172.16.0.0/12
+        192.168.0.0/16
+        127.0.0.0/8
+      # Passkeys: the host, and the origin with its port.
+      RP_ID: ${RAUTHY_HOST}
+      RP_ORIGIN: ${RAUTHY_TEST_SCHEME:-https}://${RAUTHY_HOST}${RAUTHY_TEST_PORT:-:443}
+      COOKIE_MODE: ${RAUTHY_COOKIE_MODE:-host}
+      ENC_KEYS: ${RAUTHY_ENC_KEY_ID:?set RAUTHY_ENC_KEY_ID in .env}/${RAUTHY_ENC_KEY:?set RAUTHY_ENC_KEY in .env}
+      ENC_KEY_ACTIVE: ${RAUTHY_ENC_KEY_ID}
+      HQL_NODE_ID: "1"
+      HQL_NODES: 1 localhost:8100 localhost:8200
+      HQL_SECRET_RAFT: ${RAUTHY_HIQLITE_SECRET_RAFT:?set RAUTHY_HIQLITE_SECRET_RAFT in .env}
+      HQL_SECRET_API: ${RAUTHY_HIQLITE_SECRET_API:?set RAUTHY_HIQLITE_SECRET_API in .env}
+      # Rauthy's own admin; its first password is in the log once.
+      BOOTSTRAP_ADMIN_EMAIL: ${RAUTHY_ADMIN_EMAIL:?set RAUTHY_ADMIN_EMAIL in .env}
+      # Anyone may register; users may delete their account themselves
+      # (Schplitt tells them to after deleting theirs, ADR 0004).
+      OPEN_USER_REG: ${RAUTHY_OPEN_REGISTRATION:-true}
+      USER_ENABLE_SELF_DELETE: "true"
+      # The app stays signed in while used at least this often (ADR 0002);
+      # every refresh starts it anew.
+      REFRESH_TOKEN_LIFETIME: ${RAUTHY_REFRESH_TOKEN_LIFETIME:-30d}
+      SMTP_URL: ${SMTP_HOST:?set SMTP_HOST in .env}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_TLS_MODE: ${SMTP_TLS_MODE:-starttls}
+      SMTP_USERNAME: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:?set SMTP_FROM in .env}
+      EMAIL_SUB_PREFIX: Schplitt
+      # Only for a test on one machine over plain http.
+      HTTP_DANGER_UNENCRYPTED: ${RAUTHY_HTTP_DANGER_UNENCRYPTED:-false}
+    ports:
+      - "${RAUTHY_BIND:-127.0.0.1}:${RAUTHY_PORT:-8280}:8080"
+    volumes:
+      - rauthy-data:/app/data
+      - rauthy-bootstrap:/app/bootstrap:ro
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    restart: unless-stopped
+
+  # Brings both clients to what Schplitt needs on every `up`, also what the
+  # bootstrap files cannot hold (the audience), and exits. It changes only
+  # these two clients and never their secrets.
+  rauthy-clients:
+    image: docker.io/curlimages/curl:8.11.1
+    depends_on: [rauthy]
+    environment:
+      SCHPLITT_PUBLIC_URL: ${SCHPLITT_PUBLIC_URL:?set SCHPLITT_PUBLIC_URL in .env}
+      RAUTHY_API_KEY: ${RAUTHY_API_KEY:?set RAUTHY_API_KEY in .env}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        api=http://rauthy:8080/auth/v1
+        curl -fsS -o /dev/null --retry 60 --retry-delay 2 --retry-all-errors \
+          "$$api/.well-known/openid-configuration"
+        put() {
+          curl -fsS -o /dev/null -X PUT "$$api/clients/$$1" \
+            -H "Authorization: API-Key schplitt-setup\$$$$RAUTHY_API_KEY" \
+            -H 'Content-Type: application/json' --data-binary @-
+        }
+        # client_uri: where Rauthy sends people after they signed up and set
+        # their password; it refuses the registration for other addresses.
+        # The app's is a page that leads back into the app.
+        common='"enabled": true, "access_token_alg": "EdDSA", "id_token_alg": "EdDSA",
+          "auth_code_lifetime": 60, "access_token_lifetime": 300,
+          "scopes": ["openid", "email", "profile"],
+          "default_scopes": ["openid", "email", "profile"],
+          "challenges": ["S256"], "force_mfa": false'
+        put schplitt-web <<JSON
+        {"name": "Schplitt", "confidential": true, $$common,
+         "client_uri": "$$SCHPLITT_PUBLIC_URL",
+         "redirect_uris": ["$$SCHPLITT_PUBLIC_URL/api/v1/auth/callback"],
+         "post_logout_redirect_uris": ["$$SCHPLITT_PUBLIC_URL/"],
+         "backchannel_logout_uri": "$$SCHPLITT_PUBLIC_URL/api/v1/auth/backchannel-logout",
+         "flows_enabled": ["authorization_code"]}
+        JSON
+        put schplitt-app <<JSON
+        {"name": "Schplitt", "confidential": false, $$common,
+         "client_uri": "$$SCHPLITT_PUBLIC_URL/signed-up",
+         "redirect_uris": ["de.schepel.schplitt://oauth"],
+         "post_logout_redirect_uris": ["de.schepel.schplitt://oauth"],
+         "flows_enabled": ["authorization_code", "refresh_token"],
+         "default_aud": ["$$SCHPLITT_PUBLIC_URL"]}
+        JSON
+        echo "clients schplitt-web and schplitt-app are up to date"
+    logging: *logging
+    restart: "no"
+
+volumes:
+  rauthy-data:
+  rauthy-bootstrap:

@@ -1,0 +1,17 @@
+# Rust
+/server/target/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+/deploy/push-gateway/
+
+# Claude Code (personal settings)
+.claude/settings.local.json
+
+# Editors / OS
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

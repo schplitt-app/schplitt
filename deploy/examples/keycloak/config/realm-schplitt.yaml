@@ -1,0 +1,149 @@
+# Realm "schplitt", applied by keycloak-config-cli whenever the stack starts
+# (ADR 0002). Change the realm here, not in the admin console: every start
+# applies this whole file again, overwriting changes made there to the
+# objects defined below.
+#
+# Placeholders (keycloak-config-cli variable substitution, "env:" prefix)
+# take their values from the environment of the keycloak-config container;
+# secrets never go into this file. A missing variable aborts the import
+# unless the placeholder has a default after ":-". Substitution also runs
+# inside comments, so never write a placeholder in one.
+realm: schplitt
+enabled: true
+displayName: Schplitt
+# The heading above the login form.
+displayNameHtml: Schplitt
+
+# Schplitt's look and informal German (deploy/examples/keycloak/themes/schplitt,
+# ADR 0002); the login page follows the system's light or dark mode.
+loginTheme: schplitt
+emailTheme: schplitt
+
+# Accounts: self-registration with the e-mail address as user name.
+registrationAllowed: true
+registrationEmailAsUsername: true
+loginWithEmailAllowed: true
+duplicateEmailsAllowed: false
+rememberMe: true
+# Both need the SMTP server below (deploy/compose.yaml takes it from
+# deploy/.env); off unless KEYCLOAK_EMAIL_ENABLED is true.
+verifyEmail: $(env:KEYCLOAK_EMAIL_ENABLED:-false)
+resetPasswordAllowed: $(env:KEYCLOAK_EMAIL_ENABLED:-false)
+
+# Where Keycloak sends e-mail from. Keycloak keeps every value as a
+# string, hence the quotes; port 587 with STARTTLS fits most providers,
+# 465 needs ssl "true" and starttls "false" instead; a relay without
+# login needs auth "false".
+smtpServer:
+  host: "$(env:SMTP_HOST:-)"
+  port: "$(env:SMTP_PORT:-587)"
+  starttls: "$(env:SMTP_STARTTLS:-true)"
+  ssl: "$(env:SMTP_SSL:-false)"
+  auth: "$(env:SMTP_AUTH:-true)"
+  user: "$(env:SMTP_USER:-)"
+  password: "$(env:SMTP_PASSWORD:-)"
+  from: "$(env:SMTP_FROM:-)"
+  fromDisplayName: Schplitt
+
+# Brute-force protection: temporary lockout after repeated failures.
+bruteForceProtected: true
+permanentLockout: false
+failureFactor: 10
+waitIncrementSeconds: 60
+maxFailureWaitSeconds: 900
+
+sslRequired: external
+
+internationalizationEnabled: true
+supportedLocales:
+  - de
+  - en
+defaultLocale: en
+
+# Puts PUBLIC_URL into the audience of access tokens; the API accepts only
+# tokens meant for it, and the app sends only tokens that name the server
+# it talks to (ADR 0002). Both clients use this scope by default.
+clientScopes:
+  - name: schplitt-api
+    description: Access to the Schplitt API
+    protocol: openid-connect
+    attributes:
+      include.in.token.scope: "false"
+      display.on.consent.screen: "false"
+    protocolMappers:
+      - name: schplitt-api audience
+        protocol: openid-connect
+        protocolMapper: oidc-audience-mapper
+        config:
+          included.custom.audience: $(env:SCHPLITT_PUBLIC_URL)
+          access.token.claim: "true"
+          introspection.token.claim: "true"
+
+clients:
+  # Web app: the Schplitt server runs the authorization code flow as a
+  # backend-for-frontend; the browser never sees tokens.
+  - clientId: schplitt-web
+    name: Schplitt web
+    protocol: openid-connect
+    publicClient: false
+    clientAuthenticatorType: client-secret
+    secret: $(env:OIDC_WEB_CLIENT_SECRET)
+    standardFlowEnabled: true
+    implicitFlowEnabled: false
+    directAccessGrantsEnabled: false
+    serviceAccountsEnabled: false
+    redirectUris:
+      - $(env:SCHPLITT_PUBLIC_URL)/api/v1/auth/callback
+    attributes:
+      pkce.code.challenge.method: S256
+      post.logout.redirect.uris: $(env:SCHPLITT_PUBLIC_URL)/
+      # Signing out at Keycloak ends the web session too (ADR 0002);
+      # the token names Keycloak's session, so other browsers stay in.
+      backchannel.logout.url: $(env:SCHPLITT_BACKCHANNEL_LOGOUT_URL)
+      backchannel.logout.session.required: "true"
+      backchannel.logout.revoke.offline.tokens: "false"
+    # Keycloak's defaults plus schplitt-api; this list replaces the defaults.
+    defaultClientScopes: [web-origins, acr, roles, profile, basic, email, schplitt-api]
+
+  # Mobile apps: public client with PKCE in the system browser.
+  - clientId: schplitt-app
+    name: Schplitt app
+    protocol: openid-connect
+    publicClient: true
+    standardFlowEnabled: true
+    implicitFlowEnabled: false
+    directAccessGrantsEnabled: false
+    redirectUris:
+      - de.schepel.schplitt://oauth
+    attributes:
+      pkce.code.challenge.method: S256
+      post.logout.redirect.uris: de.schepel.schplitt://oauth
+    # Keycloak's defaults plus schplitt-api; this list replaces the defaults.
+    defaultClientScopes: [web-origins, acr, roles, profile, basic, email, schplitt-api]
+    # The app asks for offline_access (OIDC_APP_SCOPES), so its refresh
+    # token outlives the browser session (ADR 0002); Keycloak refuses
+    # scopes a client does not list.
+    optionalClientScopes: [offline_access]
+
+  # The Schplitt server deletes the Keycloak account of users who delete
+  # their Schplitt account (ADR 0004). Nobody signs in with this client;
+  # only its service account gets tokens, and it may manage users.
+  - clientId: schplitt-accounts
+    name: Schplitt accounts
+    protocol: openid-connect
+    publicClient: false
+    clientAuthenticatorType: client-secret
+    secret: $(env:KEYCLOAK_ACCOUNTS_CLIENT_SECRET)
+    standardFlowEnabled: false
+    implicitFlowEnabled: false
+    directAccessGrantsEnabled: false
+    serviceAccountsEnabled: true
+
+# The service account of schplitt-accounts. keycloak-config-cli only
+# changes the users listed here and never deletes users.
+users:
+  - username: service-account-schplitt-accounts
+    enabled: true
+    serviceAccountClientId: schplitt-accounts
+    clientRoles:
+      realm-management: [manage-users]

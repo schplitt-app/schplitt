@@ -1,0 +1,55 @@
+# Renovate (ADR 0010) looks for new versions of the dependencies and
+# opens pull requests for them as schplitt-bot. Its rules are in
+# .forgejo/renovate.json5: new updates come on Mondays; the daily run
+# rebases conflicting pull requests and acts on the boxes ticked in the
+# dependency dashboard (an issue). "Run workflow" in Forgejo starts it by
+# hand.
+#
+# Secrets: RENOVATE_TOKEN, a token of schplitt-bot with the scopes
+# repository and issue (read and write), user and organization (read).
+# RENOVATE_GITHUB_COM_TOKEN is optional: a GitHub token without any
+# permissions lets Renovate add release notes of projects on GitHub to its
+# pull requests.
+name: Renovate
+
+on:
+  schedule:
+    # Daily at 10:00 UTC, while the host is on.
+    - cron: "0 10 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    name: Renovate
+    runs-on: docker
+    # The image installs the tools it needs to update lock files (Rust,
+    # pnpm, Flutter) at run time; the volume keeps their downloads, the
+    # caches and the vulnerability database between runs.
+    container:
+      image: ghcr.io/renovatebot/renovate:44.264.1
+      options: --volume schplitt-ci-renovate:/tmp/renovate
+    env:
+      RENOVATE_PLATFORM: forgejo
+      RENOVATE_ENDPOINT: ${{ forgejo.server_url }}/api/v1
+      RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
+      GITHUB_COM_TOKEN: ${{ secrets.RENOVATE_GITHUB_COM_TOKEN }}
+      RENOVATE_REPOSITORIES: ${{ forgejo.repository }}
+      # The configuration is in the repository; without it Renovate does
+      # nothing rather than open an onboarding pull request.
+      RENOVATE_ONBOARDING: "false"
+      RENOVATE_REQUIRE_CONFIG: required
+      # Renovate reads .forgejo/renovate.json5 only when named here; its
+      # own list of file names leaves out the platform's directory.
+      RENOVATE_CONFIG_FILE_NAMES: '[".forgejo/renovate.json5"]'
+      # The only command Renovate may run after an update.
+      RENOVATE_ALLOWED_COMMANDS: '["^node \\.forgejo/scripts/renovate-checksums\\.mjs$"]'
+      # Download the vulnerability database only for the ecosystems used.
+      OSV_OFFLINE_DATABASE_FORMAT: split
+      LOG_LEVEL: info
+    steps:
+      - name: Renovate
+        run: renovate

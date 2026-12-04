@@ -1,0 +1,121 @@
+//! Limits how often one client calls an endpoint, keyed by IP address
+//! (ADR 0004). Invite tokens cannot be guessed; the limit keeps clients
+//! from flooding the endpoints anyone may call.
+
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::num::NonZeroU32;
+use std::time::Duration;
+
+use axum::extract::ConnectInfo;
+use axum::http::request::Parts;
+use governor::clock::Clock;
+use governor::{DefaultKeyedRateLimiter, Quota};
+
+/// Where the client's address comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClientAddress {
+    /// The TCP peer: clients reach the server directly.
+    Peer,
+    /// The last address in `X-Forwarded-For`, which a reverse proxy such as
+    /// Caddy sets. Only correct behind such a proxy: otherwise clients
+    /// could claim any address.
+    ForwardedFor,
+}
+
+pub struct RateLimiter {
+    limiter: DefaultKeyedRateLimiter<IpAddr>,
+    address: ClientAddress,
+}
+
+/// Invite requests a client may send at once.
+const INVITE_BURST: NonZeroU32 = NonZeroU32::new(20).unwrap();
+/// After a burst, one more invite request every this often.
+const INVITE_PERIOD: Duration = Duration::from_secs(3);
+
+impl RateLimiter {
+    #[must_use]
+    pub fn new(quota: Quota, address: ClientAddress) -> Self {
+        Self {
+            limiter: DefaultKeyedRateLimiter::keyed(quota),
+            address,
+        }
+    }
+
+    /// For previewing and accepting invites: 20 at once, then one every 3
+    /// seconds.
+    #[must_use]
+    pub fn for_invites(address: ClientAddress) -> Self {
+        Self::new(
+            Quota::with_period(INVITE_PERIOD)
+                .unwrap_or_else(|| unreachable!("the period is not zero"))
+                .allow_burst(INVITE_BURST),
+            address,
+        )
+    }
+
+    /// Forgets clients whose limit has refilled; call it regularly so the
+    /// table does not keep every address it ever saw.
+    pub fn forget_idle_clients(&self) {
+        self.limiter.retain_recent();
+        self.limiter.shrink_to_fit();
+    }
+
+    /// Counts a request; `Err` says how long the client has to wait.
+    pub(crate) fn check(&self, parts: &Parts) -> Result<(), Duration> {
+        let client = client_key(self.client_address(parts));
+        self.limiter
+            .check_key(&client)
+            .map_err(|not_until| not_until.wait_time_from(self.limiter.clock().now()))
+    }
+
+    fn client_address(&self, parts: &Parts) -> IpAddr {
+        let forwarded = match self.address {
+            ClientAddress::Peer => None,
+            ClientAddress::ForwardedFor => last_forwarded_for(parts),
+        };
+        forwarded
+            .or_else(|| {
+                parts
+                    .extensions
+                    .get::<ConnectInfo<SocketAddr>>()
+                    .map(|ConnectInfo(peer)| peer.ip())
+            })
+            // Without an address, all such requests share one limit.
+            .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
+    }
+}
+
+/// The address the nearest proxy added: the last entry of the last
+/// `X-Forwarded-For` header. Entries before it come from the client. Some
+/// proxies add the port (`192.0.2.1:4000`, `[2001:db8::1]:4000`).
+fn last_forwarded_for(parts: &Parts) -> Option<IpAddr> {
+    let entry = parts
+        .headers
+        .get_all("x-forwarded-for")
+        .iter()
+        .next_back()?
+        .to_str()
+        .ok()?
+        .rsplit(',')
+        .next()?
+        .trim();
+    entry
+        .parse()
+        .ok()
+        .or_else(|| entry.parse::<SocketAddr>().ok().map(|address| address.ip()))
+}
+
+/// One IPv6 client usually holds a whole /64 network, so its addresses
+/// share one limit. IPv4 addresses written as IPv6 count as IPv4.
+fn client_key(address: IpAddr) -> IpAddr {
+    match address.to_canonical() {
+        IpAddr::V6(v6) => {
+            let network = v6.to_bits() & !u128::from(u64::MAX);
+            IpAddr::V6(Ipv6Addr::from_bits(network))
+        }
+        v4 @ IpAddr::V4(_) => v4,
+    }
+}
+
+#[cfg(test)]
+mod tests;

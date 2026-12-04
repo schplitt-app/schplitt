@@ -1,0 +1,26 @@
+[package]
+name = "server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "schplitt"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0.104"
+api = { path = "../api" }
+application = { path = "../application" }
+axum = "0.8.9"
+dotenvy = "0.15.7"
+infrastructure = { path = "../infrastructure" }
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net", "signal", "time"] }
+tower-http = { version = "0.7.1", features = ["fs", "set-header", "trace"] }
+tower = "0.5.3"
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
+
+[lints]
+workspace = true

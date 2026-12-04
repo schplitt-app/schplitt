@@ -1,0 +1,3 @@
+# Product names that doc comments mention as prose, not as code. ".."
+# keeps clippy's default list (OAuth, PostgreSQL, ...).
+doc-valid-idents = ["UnifiedPush", ".."]

@@ -1,0 +1,299 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:schplitt/core/api/api_client.dart';
+import 'package:schplitt/core/auth/auth_controller.dart';
+import 'package:schplitt/core/auth/authenticator.dart';
+import 'package:schplitt/core/auth/token_store.dart';
+import 'package:schplitt/core/db/app_database.dart';
+import 'package:schplitt/core/push/device_registration.dart';
+import 'package:schplitt/core/push/push_platform.dart';
+import 'package:schplitt/core/settings/device_settings.dart';
+import 'package:schplitt/core/settings/server_url.dart';
+import 'package:schplitt/core/sync/receipt_files.dart';
+import 'package:schplitt/core/sync/sync_controller.dart';
+import 'package:schplitt/core/sync/sync_store.dart';
+import 'package:schplitt/core/theme/accent_palette.dart';
+import 'package:schplitt/features/account/presentation/account_page.dart';
+import 'package:schplitt/features/groups/data/groups_repository.dart';
+
+import '../../helpers/fake_http.dart';
+import '../../helpers/fake_push.dart';
+import '../../helpers/fake_sync.dart';
+import '../../helpers/fakes.dart';
+import '../../helpers/pump_app.dart';
+import '../../helpers/sync_fixtures.dart';
+
+void main() {
+  late AppDatabase db;
+  late FakeHttp http;
+  late FakeSyncController sync;
+  late Map<String, Object?> me;
+  late ResponseBody Function(RequestOptions) patchAnswer;
+  late Map<String, Object?> deletion;
+  late ResponseBody Function() deleteAnswer;
+  late FakeAuthenticator authenticator;
+  late InMemoryTokenStore tokens;
+
+  setUp(() {
+    db = memoryDatabase();
+    addTearDown(db.close);
+    sync = FakeSyncController(() async {});
+    me = {
+      'id': alice,
+      'displayName': 'Alice',
+      'email': 'alice@example.com',
+      'locale': 'de',
+      'defaultCurrency': 'EUR',
+    };
+    patchAnswer = (options) {
+      me = {...me, ...(options.data as Map<String, Object?>)};
+      return jsonResponse(me);
+    };
+    deletion = {
+      'deletedGroups': [
+        {'id': groupId, 'name': 'Rom'},
+      ],
+      'blockingGroups': <Object?>[],
+      'providerAccount': false,
+    };
+    deleteAnswer = () => jsonResponse({'providerAccount': false});
+    authenticator = FakeAuthenticator();
+    tokens = InMemoryTokenStore(sessionExpiringAt(DateTime.utc(2100)));
+    http = FakeHttp(
+      (options) => switch ((options.method, options.path)) {
+        ('GET', '/api/v1/me') => jsonResponse(me),
+        ('GET', '/api/v1/me/deletion') => jsonResponse(deletion),
+        ('DELETE', '/api/v1/me') => deleteAnswer(),
+        ('PATCH', '/api/v1/me') => patchAnswer(options),
+        _ => jsonResponse({'code': 'not_found'}, status: 404),
+      },
+    );
+  });
+
+  Future<DeviceSettingsStore> pumpPage(WidgetTester tester) async {
+    final settings = MemoryDeviceSettingsStore();
+    await SyncStore(db).replaceCurrencies([]);
+    await tester.pumpApp(
+      const AccountPage(),
+      size: const Size(400, 1600),
+      overrides: [
+        apiProvider.overrideWithValue(fakeApi(http)),
+        databaseProvider.overrideWithValue(db),
+        serverUrlStoreProvider.overrideWithValue(
+          InMemoryServerUrlStore(Uri.parse('https://schplitt.example')),
+        ),
+        minorUnitsProvider.overrideWith(
+          (ref) => Stream.value({'CHF': 2, 'EUR': 2, 'JPY': 0}),
+        ),
+        syncControllerProvider.overrideWith(() => sync),
+        pushPlatformProvider.overrideWithValue(FakePushPlatform()),
+        pushDeviceStoreProvider.overrideWithValue(InMemoryPushDeviceStore()),
+        deviceSettingsStoreProvider.overrideWithValue(settings),
+        authenticatorProvider.overrideWithValue(authenticator),
+        tokenStoreProvider.overrideWithValue(tokens),
+        initialSessionProvider.overrideWithValue(tokens.session),
+        receiptFilesProvider.overrideWithValue(noReceiptFiles()),
+      ],
+    );
+    await tester.pumpAndSettle();
+    return settings;
+  }
+
+  List<Object?> patches() => [
+    for (final request in http.requests)
+      if (request.method == 'PATCH') request.data,
+  ];
+
+  testWidgets('changes the name and syncs', (tester) async {
+    await pumpPage(tester);
+    expect(find.text('Alice'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Profil bearbeiten'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '  Ali ');
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+
+    expect(patches(), [
+      {'displayName': 'Ali'},
+    ]);
+    expect(find.text('Profil gespeichert'), findsOneWidget);
+    expect(find.text('Ali'), findsOneWidget);
+    expect(sync.syncs, 1);
+  });
+
+  testWidgets('changes only the default currency', (tester) async {
+    await pumpPage(tester);
+
+    await tester.tap(find.text('Standardwährung'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownMenu<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('CHF').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+
+    expect(patches(), [
+      {'defaultCurrency': 'CHF'},
+    ]);
+    expect(find.text('CHF'), findsOneWidget);
+    expect(sync.syncs, 0);
+  });
+
+  testWidgets('takes a currency typed without picking it', (tester) async {
+    await pumpPage(tester);
+
+    await tester.tap(find.byTooltip('Profil bearbeiten'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(DropdownMenu<String>),
+        matching: find.byType(TextField),
+      ),
+      'jpy',
+    );
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+
+    expect(patches(), [
+      {'defaultCurrency': 'JPY'},
+    ]);
+  });
+
+  testWidgets('refuses a currency it does not know', (tester) async {
+    await pumpPage(tester);
+
+    await tester.tap(find.byTooltip('Profil bearbeiten'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(DropdownMenu<String>),
+        matching: find.byType(TextField),
+      ),
+      'XYZ',
+    );
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Wähle eine Währung aus der Liste.'), findsOneWidget);
+    expect(patches(), isEmpty);
+  });
+
+  testWidgets('sends nothing without a change', (tester) async {
+    await pumpPage(tester);
+
+    await tester.tap(find.byTooltip('Profil bearbeiten'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+
+    expect(patches(), isEmpty);
+    expect(find.text('Profil gespeichert'), findsNothing);
+  });
+
+  testWidgets('refuses an empty name and keeps a failure in the form', (
+    tester,
+  ) async {
+    patchAnswer = (_) => jsonResponse({'code': 'internal'}, status: 500);
+    await pumpPage(tester);
+
+    await tester.tap(find.byTooltip('Profil bearbeiten'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '   ');
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    expect(find.text('Der Name braucht 1 bis 100 Zeichen.'), findsOneWidget);
+    expect(patches(), isEmpty);
+
+    await tester.enterText(find.byType(TextFormField), 'Ali');
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    expect(patches(), hasLength(1));
+    // Still open, with the reason.
+    expect(find.byType(TextFormField), findsOneWidget);
+    expect(find.text('Profil gespeichert'), findsNothing);
+  });
+
+  testWidgets('chooses theme, colour and language for this device', (
+    tester,
+  ) async {
+    final settings = await pumpPage(tester);
+
+    await tester.tap(find.text('Dunkel'));
+    await tester.tap(find.bySemanticsLabel('Ozean'));
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+
+    expect(
+      settings.read(),
+      const DeviceSettings(
+        themeMode: ThemeMode.dark,
+        accent: Accent.ocean,
+        language: 'en',
+      ),
+    );
+  });
+
+  Future<void> openDeletion(WidgetTester tester) async {
+    await tester.tap(find.text('Konto löschen …'));
+    await tester.pumpAndSettle();
+  }
+
+  FilledButton finalButton(WidgetTester tester) => tester.widget<FilledButton>(
+    find.widgetWithText(FilledButton, 'Konto endgültig löschen'),
+  );
+
+  testWidgets('deletes the account once the word is typed', (tester) async {
+    await pumpPage(tester);
+    await openDeletion(tester);
+
+    expect(find.textContaining('werden gelöscht: Rom.'), findsOneWidget);
+    expect(find.textContaining('bleibt bestehen'), findsOneWidget);
+    expect(finalButton(tester).onPressed, isNull);
+    await tester.enterText(find.byType(TextField), ' löschen ');
+    await tester.pump();
+    await tester.tap(find.text('Konto endgültig löschen'));
+    await tester.pumpAndSettle();
+
+    expect(
+      http.requests.where((request) => request.method == 'DELETE'),
+      hasLength(1),
+    );
+    expect(find.text('Dein Konto ist gelöscht.'), findsOneWidget);
+    expect(tokens.session, isNull);
+    // The account at the provider stays, so its session ends too.
+    expect(authenticator.signOuts, 1);
+  });
+
+  testWidgets('names the groups that need another admin', (tester) async {
+    deletion = {
+      ...deletion,
+      'blockingGroups': [
+        {'id': groupId, 'name': 'Rom'},
+      ],
+    };
+    await pumpPage(tester);
+    await openDeletion(tester);
+
+    expect(find.textContaining('einzige Admin'), findsOneWidget);
+    expect(find.text('• Rom'), findsOneWidget);
+    expect(find.text('Konto endgültig löschen'), findsNothing);
+  });
+
+  testWidgets('keeps the account when the server refuses', (tester) async {
+    deleteAnswer = () => jsonResponse({'code': 'unavailable'}, status: 503);
+    await pumpPage(tester);
+    await openDeletion(tester);
+
+    await tester.enterText(find.byType(TextField), 'LÖSCHEN');
+    await tester.pump();
+    await tester.tap(find.text('Konto endgültig löschen'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Konto endgültig löschen'), findsOneWidget);
+    expect(tokens.session, isNotNull);
+    expect(authenticator.signOuts, 0);
+  });
+}

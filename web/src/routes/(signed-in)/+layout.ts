@@ -1,0 +1,20 @@
+import { failLoad } from '#lib/api/error-message.js';
+import { listGroups } from '#lib/features/groups/groups.js';
+
+import type { LayoutLoad } from './$types';
+
+// The groups show on the start page and, on wide screens, next to every
+// page. Runs again for invalidate('app:groups') after a group was created,
+// left or deleted, and for invalidate('app:group') after one was renamed.
+export const load: LayoutLoad = async ({ fetch, parent, depends }) => {
+	depends('app:groups', 'app:group');
+	const { user } = await parent();
+	if (!user) {
+		return { groups: [] };
+	}
+	try {
+		return { groups: await listGroups(fetch) };
+	} catch (cause) {
+		failLoad(cause);
+	}
+};

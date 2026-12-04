@@ -1,0 +1,17 @@
+include: package:very_good_analysis/analysis_options.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - lib/l10n/app_localizations*.dart
+    - packages/**
+    - android/**
+    - ios/**
+
+linter:
+  rules:
+    # The app is not a published package; doc comments go where they help.
+    public_member_api_docs: false
+    # Wants Dart's new `new(...)` constructor syntax; Flutter's docs,
+    # packages and generated code all name the class, so we do too.
+    unnecessary_type_name_in_constructor: false

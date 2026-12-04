@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="text-scale" content="scale" />
+		<script>
+			// The theme and colour chosen in this browser (theme.svelte.ts,
+			// accent.svelte.ts), before the first paint, so they do not flash
+			// the defaults.
+			try {
+				const theme = localStorage.getItem('schplitt-theme');
+				if (theme === 'light' || theme === 'dark') {
+					document.documentElement.classList.add(theme);
+				}
+				const accent = localStorage.getItem('schplitt-accent');
+				if (/^(ocean|indigo|plum|rust|ochre|slate)$/.test(accent ?? '')) {
+					document.documentElement.dataset.accent = accent;
+				}
+			} catch {
+				// Storage blocked: follow the system.
+			}
+		</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

@@ -1,0 +1,23 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <!-- UnifiedPush events from the distributor (ADR 0008). With this
+             receiver declared, the connector's own one (priority -500)
+             stays idle. Exported, since the distributor is another app;
+             the connector only accepts events carrying the secret token
+             it gave that distributor. -->
+        <receiver
+            android:name=".UnifiedPushReceiver"
+            android:enabled="true"
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.MESSAGE"/>
+                <action android:name="org.unifiedpush.android.connector.UNREGISTERED"/>
+                <action android:name="org.unifiedpush.android.connector.NEW_ENDPOINT"/>
+                <action android:name="org.unifiedpush.android.connector.REGISTRATION_FAILED"/>
+                <action android:name="org.unifiedpush.android.connector.TEMP_UNAVAILABLE"/>
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

@@ -1,0 +1,32 @@
+version = 1
+SPDX-PackageName = "Schplitt"
+SPDX-PackageSupplier = "Thomas Schepel <security@schplitt.de>"
+SPDX-PackageDownloadLocation = "https://github.com/schplitt-app/schplitt"
+
+# Default: server, web, deployment, docs and tooling
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Thomas Schepel and Schplitt contributors"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+# Mobile app: file-level copyleft, compatible with app store distribution
+[[annotations]]
+path = "app/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Thomas Schepel and Schplitt contributors"
+SPDX-License-Identifier = "MPL-2.0"
+
+# Lockfiles and generated metadata carry no creative content
+[[annotations]]
+path = ["**/Cargo.lock", "**/pnpm-lock.yaml", "**/pubspec.lock", "**/*.json.license"]
+precedence = "override"
+SPDX-FileCopyrightText = "NONE"
+SPDX-License-Identifier = "CC0-1.0"
+
+# Bricolage Grotesque, bundled with the app (google/fonts, commit 6ce172f)
+[[annotations]]
+path = "app/assets/fonts/BricolageGrotesque.ttf"
+precedence = "override"
+SPDX-FileCopyrightText = "2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)"
+SPDX-License-Identifier = "OFL-1.1"

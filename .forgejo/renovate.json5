@@ -1,0 +1,214 @@
+// Renovate's configuration for this repository (ADR 0010). Renovate runs
+// from .forgejo/workflows/renovate.yaml and opens pull requests as
+// schplitt-bot; only the owner merges them.
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: ['config:recommended', ':gitSignOff'],
+  ignorePresets: [
+    // The badges are images from Mend's servers, which would learn our
+    // dependencies from every pull request someone opens.
+    'mergeConfidence:age-confidence-badges',
+    // It makes updates of runtime dependencies "fix"; here every update is
+    // "chore" and only security updates are "fix" (see below).
+    ':semanticPrefixFixDepsChoreOthers',
+  ],
+
+  // New updates once a week; the workflow runs daily, so a ticked box in
+  // the dependency dashboard or a conflict is handled the next day.
+  timezone: 'Europe/Berlin',
+  schedule: ['* 6-17 * * 1'],
+  // Lock files of all parts in one pull request.
+  lockFileMaintenance: { enabled: true, schedule: ['* 6-17 * * 1'] },
+  // Every pull request is merged by hand, a few a week.
+  prHourlyLimit: 0,
+  prConcurrentLimit: 10,
+  // main requires an up-to-date pull request, which would otherwise make
+  // Renovate rebase every open one after each merge, and each rebase
+  // runs CI on the one runner again. Update the branch in Forgejo before
+  // merging instead.
+  rebaseWhen: 'conflicted',
+
+  // Updates for known vulnerabilities (OSV) come at once, whatever the
+  // schedule.
+  osvVulnerabilityAlerts: true,
+  vulnerabilityAlerts: { semanticCommitType: 'fix' },
+
+  // config:recommended's list without **/examples/**: the IdP examples
+  // in deploy/examples are what operators run.
+  ignorePaths: [
+    '**/node_modules/**',
+    '**/bower_components/**',
+    '**/vendor/**',
+    '**/__tests__/**',
+    '**/test/**',
+    '**/tests/**',
+    '**/__fixtures__/**',
+  ],
+
+  semanticCommits: 'enabled',
+  semanticCommitType: 'chore',
+
+  customManagers: [
+    {
+      // A tool downloaded in a workflow or script, marked with
+      //   # renovate: datasource=… depName=… [registryUrl=…] [versioning=…] [extractVersion=…]
+      // on the line above its NAME_VERSION. A NAME_SHA256 below it is
+      // updated by .forgejo/scripts/renovate-checksums.mjs.
+      customType: 'regex',
+      managerFilePatterns: ['/^\\.forgejo/(workflows|scripts)/[^/]+\\.(ya?ml|sh)$/'],
+      matchStrings: [
+        '#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(\\s+registryUrl=(?<registryUrl>\\S+))?(\\s+versioning=(?<versioning>\\S+))?(\\s+extractVersion=(?<extractVersion>\\S+))?\\s*\\n\\s*[A-Z0-9_]+_VERSION(:\\s*|=)"?(?<currentValue>[^\\s"]+)',
+      ],
+    },
+    {
+      // pnpm installed with npm, where no variable holds its version.
+      customType: 'regex',
+      managerFilePatterns: ['/^deploy/Dockerfile$/', '/^\\.forgejo/workflows/ci\\.yaml$/'],
+      matchStrings: ['pnpm@(?<currentValue>\\d+\\.\\d+\\.\\d+)'],
+      depNameTemplate: 'pnpm',
+      datasourceTemplate: 'npm',
+    },
+  ],
+
+  postUpgradeTasks: {
+    commands: ['node .forgejo/scripts/renovate-checksums.mjs'],
+    executionMode: 'branch',
+  },
+
+  packageRules: [
+    // Scope of the commit message by part of the repository.
+    { matchManagers: ['cargo'], semanticCommitScope: 'server' },
+    { matchManagers: ['npm'], semanticCommitScope: 'web' },
+    { matchManagers: ['pub', 'gradle'], semanticCommitScope: 'app' },
+    { matchManagers: ['dockerfile', 'docker-compose'], semanticCommitScope: 'deploy' },
+    { matchManagers: ['github-actions'], semanticCommitScope: 'ci' },
+    { matchManagers: ['custom.regex'], semanticCommitScope: 'ci' },
+    // The lock file refresh covers all parts and has no scope.
+    { matchUpdateTypes: ['lockFileMaintenance'], semanticCommitScope: null },
+
+    // Minor and patch updates of each part in one pull request a week;
+    // major updates come one by one.
+    {
+      matchManagers: ['cargo'],
+      matchUpdateTypes: ['minor', 'patch'],
+      groupName: 'server dependencies',
+    },
+    {
+      matchManagers: ['npm'],
+      matchUpdateTypes: ['minor', 'patch'],
+      groupName: 'web dependencies',
+    },
+    {
+      matchManagers: ['pub', 'gradle'],
+      matchUpdateTypes: ['minor', 'patch'],
+      groupName: 'app dependencies',
+    },
+    {
+      matchManagers: ['dockerfile', 'docker-compose', 'github-actions'],
+      matchUpdateTypes: ['minor', 'patch', 'digest'],
+      groupName: 'container images',
+      semanticCommitScope: 'deploy',
+    },
+    {
+      matchManagers: ['custom.regex'],
+      matchUpdateTypes: ['minor', 'patch'],
+      groupName: 'CI tools',
+    },
+
+    // Versions that have to match across files (CLAUDE.md): each set in
+    // one pull request, major updates included.
+    {
+      matchPackageNames: ['/(^|/)rust$/'],
+      groupName: 'Rust',
+      semanticCommitScope: 'server',
+    },
+    {
+      // Also @types/node, whose major version follows Node.js.
+      matchPackageNames: ['/(^|/)node$/'],
+      groupName: 'Node.js',
+      semanticCommitScope: 'web',
+    },
+    {
+      matchPackageNames: ['pnpm'],
+      groupName: 'pnpm',
+      semanticCommitScope: 'web',
+    },
+    {
+      // Playwright's image carries the browsers of exactly this version.
+      matchPackageNames: ['mcr.microsoft.com/playwright', 'playwright', '@playwright/test'],
+      groupName: 'Playwright',
+      semanticCommitScope: 'web',
+    },
+    {
+      matchPackageNames: ['flutter'],
+      matchDatasources: ['flutter-version'],
+      groupName: 'Flutter',
+      semanticCommitScope: 'app',
+      prBodyNotes: [
+        'Also update the Flutter SDK on the development machine (`flutter upgrade`), and the Android packages in `.forgejo/workflows/android.yaml` (`ANDROID_PACKAGES`, `ANDROID_BUILD_TOOLS`) if this Flutter needs others.',
+      ],
+    },
+    {
+      matchPackageNames: ['quay.io/keycloak/keycloak', 'docker.io/adorsys/keycloak-config-cli'],
+      groupName: 'Keycloak',
+      semanticCommitScope: 'deploy',
+      prBodyNotes: [
+        'Run `deploy/examples/keycloak/check-theme.sh` and look at the login page in light and dark mode (ADR 0002).',
+        'A new major version of Keycloak also needs a keycloak-config-cli tag built for it (`…-<Keycloak version>`); Renovate keeps that one within the old major.',
+      ],
+    },
+    {
+      // Tags like 6.5.1-26.5.5: the tool's version, then the Keycloak
+      // version it was built for. Stay with Keycloak's major version.
+      matchPackageNames: ['docker.io/adorsys/keycloak-config-cli'],
+      versioning: 'regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<compatibility>\\d+)\\.(?<build>\\d+)\\.(?<revision>\\d+)$',
+    },
+    {
+      // Major versions that need more than a new tag: PostgreSQL its data
+      // upgraded (pg_upgrade or a dump), Keycloak a keycloak-config-cli
+      // built for it. They wait in the dependency dashboard until ticked.
+      matchPackageNames: ['/(^|/)postgres$/', 'quay.io/keycloak/keycloak'],
+      matchUpdateTypes: ['major'],
+      dependencyDashboardApproval: true,
+    },
+    {
+      // androidx.core 1.19 needs compileSdk 37; the app compiles against
+      // Flutter's (36 in Flutter 3.50). Lift this once Flutter moves on.
+      matchPackageNames: ['androidx.core:core'],
+      allowedVersions: '<1.19',
+    },
+    {
+      // The constraint is a lower bound; Flutter's version decides Dart's.
+      matchManagers: ['pub'],
+      matchDepNames: ['dart'],
+      enabled: false,
+    },
+    {
+      // Comes with the Flutter SDK and is in no Maven repository.
+      matchDepNames: ['dev.flutter.flutter-plugin-loader'],
+      enabled: false,
+    },
+    {
+      // Images built here.
+      matchPackageNames: ['/^localhost//'],
+      enabled: false,
+    },
+    {
+      // Packages can be withdrawn from these registries within the first
+      // days, and compromised releases are usually found in that time.
+      matchDatasources: ['npm', 'crate', 'dart'],
+      minimumReleaseAge: '3 days',
+    },
+    {
+      // The image has no waiting time, and its browsers must match the
+      // packages.
+      matchPackageNames: ['playwright', '@playwright/test'],
+      minimumReleaseAge: null,
+    },
+  ],
+
+  // The wrapper update runs Gradle in app/android, which needs the Flutter
+  // SDK in local.properties. The wrapper changes with Flutter's template,
+  // by hand.
+  'gradle-wrapper': { enabled: false },
+}

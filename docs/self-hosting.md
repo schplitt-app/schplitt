@@ -1,0 +1,398 @@
+# Self-hosting Schplitt
+
+Schplitt runs with Docker Compose on any Linux server or NAS: the server
+with the web app, PostgreSQL and SeaweedFS for receipts, and optionally
+the push gateway. People sign in at an identity provider of your choice;
+`deploy/examples` has ready setups for Rauthy and Keycloak (ADR 0002).
+Why it is set up this way: ADR 0009.
+
+## What you need
+
+- Docker Engine with Compose v2. Podman works with the limits named in
+  `deploy/compose.yaml`.
+- About 1 GB of memory; Rauthy adds about 100 MB, Keycloak 1 GB or more.
+- A domain name for Schplitt and one for the identity provider pointing
+  to the host, and a reverse proxy with HTTPS, such as Caddy.
+- To build the images: internet access and a few GB of disk space. Or
+  pull the published images for amd64 and arm64 instead: name them in
+  `SCHPLITT_IMAGE` and `PUSH_GATEWAY_IMAGE` and leave out `--build`
+  below. Releases are tagged with their version (for example `0.1.0`,
+  see [Releases](#releases)).
+
+## 1. Settings
+
+```sh
+git clone https://github.com/schplitt-app/schplitt.git
+cd schplitt/deploy
+cp .env.example .env && chmod 600 .env
+```
+
+Fill in `.env`; every variable is explained there. Generate each secret
+with `openssl rand -hex 24`. A server open to everyone may want to limit
+what one user takes up: `MAX_GROUPS_PER_USER` bounds the groups a user is
+in, `MAX_GROUP_MEMBERS` the members with an account per group (default
+100).
+
+## 2. Identity provider
+
+Schplitt stores no passwords. People sign in at an OpenID Connect
+provider (ADR 0002), which Schplitt does not bring along (ADR 0002).
+Start it before Schplitt. Each example in `deploy/examples` is a Compose
+project of its own; Schplitt reaches it by its public address through the
+reverse proxy, like any provider.
+
+### Rauthy (`deploy/examples/rauthy`)
+
+A small provider (about 100 MB of memory, its own embedded database):
+anyone can register with their e-mail address, with a password or a
+passkey, in German, English and more.
+
+```sh
+cd deploy/examples/rauthy
+./setup-env.sh                            # writes .env; check it, fill in the rest
+docker compose up -d
+docker compose logs rauthy | grep -i password
+./setup-env.sh --switch                   # points deploy/.env at Rauthy
+```
+
+`setup-env.sh` writes `.env` with fresh secrets and takes the addresses,
+the bind address (`KEYCLOAK_BIND`, for a proxy on another machine)
+and SMTP settings from `deploy/.env` where it has them, also from an
+earlier Keycloak setup; `--switch` sets `OIDC_ISSUER` and the web
+client's secret in `deploy/.env` and keeps the old file as
+`deploy/.env.before-rauthy`.
+
+The last line shows the first password of Rauthy's admin
+(`RAUTHY_ADMIN_EMAIL`); sign in at `https://<RAUTHY_HOST>/auth/v1/admin`
+and change it. `rauthy-clients` sets up Schplitt's two clients on every
+`up` and must end with exit code 0. In `deploy/.env` then set
+`OIDC_ISSUER=https://<RAUTHY_HOST>/auth/v1/` (with the trailing slash)
+and the same `OIDC_WEB_CLIENT_SECRET`. Rauthy wants that secret to have
+at least 64 characters (`openssl rand -hex 32`). People who delete their
+Schplitt account delete their Rauthy account in Rauthy's account page.
+
+The example needs Docker Compose: Podman cannot start Rauthy after the
+one-shot `rauthy-bootstrap`. With Podman, run `docker compose` as
+`podman compose`, first `up rauthy-bootstrap`, then `up -d --no-deps
+rauthy`, then `up --no-deps rauthy-clients`.
+
+### Keycloak (`deploy/examples/keycloak`)
+
+Keycloak with its own PostgreSQL and the realm `schplitt` from
+`deploy/examples/keycloak/config/realm-schplitt.yaml`: anyone can register
+with their e-mail address, in German or English.
+
+```sh
+cd deploy/examples/keycloak
+cp .env.example .env && chmod 600 .env    # fill it in
+docker compose up -d
+```
+
+`keycloak-config` applies the realm and must end with exit code 0
+(`docker compose logs keycloak-config`). In `deploy/.env` set
+`OIDC_ISSUER=<KEYCLOAK_URL>/realms/schplitt`, the same
+`OIDC_WEB_CLIENT_SECRET` and the same `KEYCLOAK_ACCOUNTS_CLIENT_SECRET`.
+The realm's client `schplitt-accounts` lets the server delete people's
+Keycloak account with their Schplitt account (ADR 0004). Its service
+account may manage the realm's users, so keep the secret as safe as the
+others.
+The login pages and Keycloak's e-mails use the theme in
+`deploy/examples/keycloak/themes/schplitt` (ADR 0002): Schplitt's colours,
+font and name, and German that says "du".
+`deploy/examples/keycloak/check-theme.sh` tells whether it still covers
+the Keycloak version in its `compose.yaml`.
+
+Keycloak's admin console is at `<KEYCLOAK_URL>/admin`, user `admin` with
+`KEYCLOAK_ADMIN_PASSWORD`. Keycloak calls this admin temporary; keep it,
+because keycloak-config signs in with it. Turn on two-factor
+authentication for it in the master realm.
+
+### A provider you already run
+
+Register two clients there:
+
+| Client | Type | Redirect URI | After sign-out |
+|---|---|---|---|
+| `schplitt-web` | confidential, code flow with PKCE (S256) | `<PUBLIC_URL>/api/v1/auth/callback` | `<PUBLIC_URL>/` |
+| `schplitt-app` | public, code flow with PKCE (S256) | `de.schepel.schplitt://oauth` | `de.schepel.schplitt://oauth` |
+
+Any provider that speaks OIDC works if it meets these (ADR 0002):
+
+- Tokens are JWTs signed with RS256, RS384, RS512, ES256, ES384 or EdDSA.
+- The app's access tokens carry `PUBLIC_URL` in `aud` and name
+  `schplitt-app` in `azp` or `client_id`. Set `PUBLIC_URL` as a fixed
+  audience of the app's client if the provider allows that (Keycloak: an
+  audience mapper; Rauthy: `default_aud`). A provider that takes
+  resource indicators (RFC 8707) instead gets the URL with
+  `OIDC_RESOURCE_INDICATOR=on`. The app checks the audience too: it sends
+  a token only to the server named in it (ADR 0002), so leave
+  `OIDC_AUDIENCE` empty. A provider that can do neither cannot be used.
+- Other client names go into `OIDC_WEB_CLIENT_ID` and
+  `OIDC_APP_CLIENT_ID`. Who may register is up to the provider.
+- If it supports OIDC back-channel logout, register
+  `<PUBLIC_URL>/api/v1/auth/backchannel-logout` for `schplitt-web`, with
+  the session (`sid`) required: signing out at the provider then ends the
+  web session too (ADR 0002).
+- If people sign up at the provider and it can send them on after they
+  confirm their address, send those from `schplitt-app` to
+  `<PUBLIC_URL>/signed-up`: that page offers to open the app, which then
+  signs them in. Those from `schplitt-web` go to `<PUBLIC_URL>/`.
+
+Before starting Schplitt, let it look at the provider:
+
+```sh
+docker compose run --rm --no-deps schplitt check-idp
+```
+
+It reads the provider's discovery document and keys and says what is
+missing, what is optional, and what to check by hand in the provider's
+settings.
+When people delete their Schplitt account, their account at your
+provider stays; Schplitt tells them to delete it there as well. The
+server ignores `KEYCLOAK_ACCOUNTS_CLIENT_SECRET` unless `OIDC_ISSUER` is
+a Keycloak realm. With a Keycloak of your own, either create a
+confidential client `schplitt-accounts` with a service account that has
+the role `manage-users` of `realm-management`, or leave the secret
+empty; otherwise deleting an account fails.
+
+The app only asks its user for the server's address. It reads the issuer,
+its client ID and the scopes to request from `GET /api/v1/auth-config`.
+The scopes come from `OIDC_APP_SCOPES` (default
+`openid profile email offline_access`). Without `offline_access`, or
+whatever your provider calls long-lived refresh tokens, the app's users
+have to sign in again once their session at the provider ends.
+
+Either way, the server container must reach `OIDC_ISSUER` under its
+public name. If the host cannot reach its own public address (a router
+without NAT loopback), point the name to the host in a
+`compose.override.yaml`:
+
+```yaml
+services:
+  schplitt:
+    extra_hosts: ["auth.example.org:host-gateway"]
+```
+
+## 3. E-mail (identity provider)
+
+The provider sends mails to verify addresses and reset passwords through
+an SMTP server: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`
+and `SMTP_FROM` in the example's `.env`. Rauthy needs one to register
+anyone. Keycloak sends mail only with `KEYCLOAK_EMAIL_ENABLED=true`.
+
+**Gmail** works for a few hundred mails a day:
+
+1. Turn on 2-Step Verification for the Google account.
+2. Create an app password at <https://myaccount.google.com/apppasswords>.
+3. In the example's `.env`: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, the Gmail
+   address as `SMTP_USER` and `SMTP_FROM`, and the app password without
+   spaces as `SMTP_PASSWORD`.
+
+The app password opens the whole mailbox, and recipients see the
+address. A separate Google account just for Schplitt keeps your own
+mailbox out of reach of the server.
+
+## 4. Start
+
+In `deploy/`, once the identity provider runs:
+
+```sh
+docker compose run --rm --no-deps schplitt check-idp
+docker compose up -d --build
+docker compose ps
+```
+
+The first build takes a few minutes. `check-idp` must name nothing as
+`FAIL`. `schplitt` turns healthy once its migrations ran.
+
+## 5. Reverse proxy
+
+`deploy/Caddyfile.example` shows Caddy in front of Schplitt and the
+identity provider of an example. It passes the client's address in
+`X-Forwarded-For`, which the rate limits use
+(`CLIENT_ADDRESS=x-forwarded-for`), and allows the provider's admin
+pages only from private networks. The provider and the server call each
+other through the proxy, by their public addresses: the server checks
+tokens against `OIDC_ISSUER`, and the provider reports sign-outs to
+`<PUBLIC_URL>/api/v1/auth/backchannel-logout`. Both host names must
+resolve to the proxy on this host too.
+
+**A proxy on another machine** cannot reach 127.0.0.1. Set
+`SCHPLITT_BIND` (and `RAUTHY_BIND` or `KEYCLOAK_BIND`) to this host's LAN address (IPv6 in
+brackets, such as `[fd00::20]`), point the proxy there, and let only the
+proxy reach those ports. Anyone else could send their own
+`X-Forwarded-For` and evade the rate limits, or open the provider's admin
+pages past the proxy's restriction. Docker's published ports bypass
+the host's input rules; filter them in the `DOCKER-USER` chain. With this
+host at 192.168.1.20, the proxy at 192.168.1.10 and the default ports:
+
+```sh
+iptables -I DOCKER-USER -p tcp -m conntrack --ctdir ORIGINAL \
+  --ctorigdst 192.168.1.20 --ctorigdstport 8080 ! -s 192.168.1.10 -j DROP
+iptables -I DOCKER-USER -p tcp -m conntrack --ctdir ORIGINAL \
+  --ctorigdst 192.168.1.20 --ctorigdstport 8280 ! -s 192.168.1.10 -j DROP
+```
+
+(8280 is Rauthy's port, 8180 Keycloak's.)
+
+Keep `--ctorigdst`: traffic between the containers passes this chain too,
+and without it the rules would also drop a setup job such as
+`rauthy-clients` talking to the provider on port 8080. The rules are lost on reboot; load them from a
+systemd unit that starts with `docker.service`. Podman has no
+`DOCKER-USER` chain; there, filter the forwarded traffic in your own
+nftables rules.
+
+### Invite links and the app
+
+An invite link opens the web app's invite page, which offers to open the
+invite in the app (`schplitt://invite`, ADR 0004). Android opens links
+of one domain straight in the app if that domain vouches for it in
+`/.well-known/assetlinks.json`. The app names that domain when it is
+built (`schplitt.appLinkHost` in `app/android/gradle.properties`); for
+that server, set `ANDROID_APP_CERT_FINGERPRINTS` to the SHA-256
+fingerprints of the certificates the app is signed with (for Google Play
+the app signing key from the Play Console), as `keytool -list -v` prints
+them. Other servers leave it empty and answer 404.
+
+## 6. Push notifications (optional)
+
+The official app's notifications through FCM and APNs need a push
+gateway with the app's credentials (`server/crates/push-gateway`).
+UnifiedPush works without one.
+
+1. Put the credentials into `deploy/push-gateway/`, readable for user
+   65532 (`chmod 644`), and name them in `.env`
+   (`FCM_SERVICE_ACCOUNT_FILE=/config/…`, `APNS_*`).
+2. Make a key for the server:
+
+   ```sh
+   docker compose --profile push-gateway run --rm push-gateway new-key schplitt
+   ```
+
+   It prints a key and a line. The line goes into
+   `deploy/push-gateway/keys`; the key into `PUSH_GATEWAY_KEY`, with
+   `PUSH_GATEWAY_URL=http://push-gateway:8090`.
+3. Start with `--profile push-gateway` as well.
+
+FCM tokens only work with the Firebase project the app was built for
+(ADR 0008). A gateway with its own credentials therefore needs its own
+build of the app: create a Firebase project with an Android app for the
+package `de.schepel.schplitt`, download its `google-services.json`, and
+name it when building the `play` flavor, for example in
+`~/.gradle/gradle.properties`:
+
+```properties
+schplitt.firebaseConfig=/home/me/.config/schplitt/google-services.json
+```
+
+The file holds only IDs, but keep it out of the repository. The
+gateway gets the project's service account key from the Firebase
+console (Project settings → Service accounts). Builds without
+`schplitt.firebaseConfig` receive no notifications.
+
+The `foss` flavor (F-Droid) receives notifications through UnifiedPush
+(ADR 0008), without a gateway: users install a distributor app such as
+ntfy, and your server sends straight to the address it hands out. Those
+addresses must be HTTPS and public. If your users run their own ntfy
+server at home, name its host in `UNIFIEDPUSH_ALLOWED_HOSTS`, so your
+server may reach it even on a private address.
+
+## 7. Backups
+
+Back up three things: Schplitt's database, the receipts and the
+identity provider's data.
+
+```sh
+docker compose exec -T db pg_dump -U schplitt -Fc schplitt > schplitt.dump
+```
+
+The identity provider is backed up in its own directory:
+
+- Rauthy: copy the volume `schplitt-rauthy_rauthy-data` while Rauthy is
+  stopped (`docker compose stop rauthy`, copy, `docker compose start
+  rauthy`), and keep its `.env`: without `RAUTHY_ENC_KEY` the data
+  cannot be read.
+- Keycloak: `docker compose exec -T keycloak-db pg_dump -U keycloak -Fc
+  keycloak > keycloak.dump`.
+
+SeaweedFS keeps its index in files that change while it runs; copy its
+data directory (`S3_DATA`, or the volume `schplitt_s3-data`) while it is
+stopped: `docker compose stop s3`, copy, `docker compose start s3`.
+Uploads fail in the meantime. Keep `.env` with the backup, but separately
+from the data.
+
+To restore into a fresh installation, put `.env` and SeaweedFS's data
+directory back, then the database. `server-db` creates the role the dump
+names before it goes in:
+
+```sh
+docker compose up -d db
+docker compose run --rm server-db
+docker compose exec -T db pg_restore -U schplitt -d schplitt --clean --if-exists < schplitt.dump
+docker compose up -d
+```
+
+## 8. Updates
+
+Migrations only run forward (ADR 0009): an update cannot be undone
+without the dump from before it.
+
+```sh
+docker compose exec -T db pg_dump -U schplitt -Fc schplitt > schplitt-before-update.dump
+git pull
+docker compose up -d --build
+```
+
+With published images, pull them instead of building:
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+Update the identity provider in its directory the same way
+(`docker compose pull && docker compose up -d`). Keycloak reads its theme
+once at start; when `git pull` changed
+`deploy/examples/keycloak/themes`, restart it there afterwards:
+`docker compose restart keycloak`.
+
+With a version or a `sha-` tag in `.env`, the version only changes when
+you change the tag.
+
+Read `server/CHANGELOG.md` before updating; it names new or changed
+variables. An update that needs a new secret, such as `SERVER_DB_PASSWORD`,
+stops at `docker compose up` with a message naming it until `.env` has it.
+
+### Releases
+
+The server, the web app and the app are released on their own, each with
+its own version and changelog (`server/`, `web/` and `app/CHANGELOG.md`).
+A server release tags both images with its version, for example
+`schplitt:0.1.0`; `0.1` follows the patch releases of 0.1 and `latest`
+the newest release. Each server release names the web app it contains. The
+releases page of the repository holds the changelog section, the SBOMs
+(SPDX) and, for the web app and the app, the files with a signed
+`SHA256SUMS`.
+
+Releases are signed with [cosign](https://docs.sigstore.dev/cosign/) and
+the key pair whose public half is `deploy/cosign.pub`; the signatures
+are not in Sigstore's public transparency log. To check an image before
+running it, by its digest from the release notes:
+
+```sh
+cosign verify --key deploy/cosign.pub --insecure-ignore-tlog=true \
+  ghcr.io/schplitt-app/schplitt@sha256:<digest>
+cosign verify-attestation --key deploy/cosign.pub --insecure-ignore-tlog=true \
+  --type spdxjson ghcr.io/schplitt-app/schplitt@sha256:<digest>
+```
+
+and a downloaded file through its `SHA256SUMS`:
+
+```sh
+cosign verify-blob --key deploy/cosign.pub --insecure-ignore-tlog=true \
+  --bundle SHA256SUMS.sigstore.json SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+`--insecure-ignore-tlog=true` only says that there is no log entry to
+check; the signature itself is checked against the key.

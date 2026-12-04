@@ -1,0 +1,270 @@
+# Checks for every pull request (ADR 0010). The jobs run on a self-hosted
+# Forgejo runner with the label "docker", one job at a time. main is not
+# checked again: its branch protection requires these checks and a pull
+# request that is up to date with main, so the merged commit is the one
+# checked here.
+# The runner allows the named volumes "schplitt-ci-*": they keep
+# downloads and build output between runs, so a run only rebuilds what
+# changed. Images are pinned like those in deploy/.
+#
+# Each job checks the repository out with git itself instead of
+# actions/checkout, because that action needs Node.js, which most of the
+# images lack. A local action can't hold the step either, as it would
+# need a checkout first. The job token can read the repository.
+name: CI
+
+on:
+  pull_request:
+
+# With one runner, a new push to a pull request cancels the run for the
+# commit before it instead of queueing behind it.
+concurrency:
+  group: ci-${{ forgejo.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Server (fmt, clippy, tests)
+    runs-on: docker
+    container:
+      image: docker.io/library/rust:1.100.0-trixie
+      options: >-
+        --volume schplitt-ci-cargo:/usr/local/cargo/registry
+        --volume schplitt-ci-target:/ci/target
+    services:
+      postgres:
+        image: docker.io/library/postgres:18.7-trixie
+        env:
+          POSTGRES_USER: schplitt
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: schplitt
+        options: >-
+          --health-cmd "pg_isready -U schplitt -d schplitt"
+          --health-interval 2s --health-retries 30
+      # Receipt storage for the S3 tests. SeaweedFS takes the key pair
+      # from AWS_* as its admin identity.
+      s3:
+        image: docker.io/chrislusf/seaweedfs:4.56
+        cmd: [server, -ip.bind=0.0.0.0, -s3, -s3.port=8333]
+        env:
+          AWS_ACCESS_KEY_ID: ci
+          AWS_SECRET_ACCESS_KEY: ci
+        options: >-
+          --health-cmd "wget -q -O /dev/null http://127.0.0.1:8333/healthz"
+          --health-interval 2s --health-retries 30
+    env:
+      CARGO_TARGET_DIR: /ci/target
+      # Two compiler processes keep the build below the runner's memory
+      # limit.
+      CARGO_BUILD_JOBS: "2"
+      CARGO_TERM_COLOR: always
+      DATABASE_URL: postgres://schplitt:ci@postgres:5432/schplitt
+      S3_ENDPOINT: http://s3:8333
+      S3_BUCKET: schplitt
+      S3_ACCESS_KEY_ID: ci
+      S3_SECRET_ACCESS_KEY: ci
+    steps:
+      - name: Check out
+        env:
+          TOKEN: ${{ forgejo.token }}
+        run: |
+          git init -q .
+          auth="Authorization: Basic $(printf 'ci:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraHeader="$auth" fetch -q --depth=1 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: Install rustfmt and clippy
+        run: rustup component add rustfmt clippy
+      - name: Format
+        working-directory: server
+        run: cargo fmt --all --check
+      - name: Clippy
+        working-directory: server
+        run: cargo clippy --all-targets --locked -- -D warnings
+      # With a warm build cache the tests can start before the services
+      # accept connections. SeaweedFS answers its health check before it
+      # can store anything, and it can't store when the runner's disk is
+      # nearly full, so the step writes an object: a failure here points
+      # at the storage, not at the tests.
+      - name: Wait for PostgreSQL and SeaweedFS
+        shell: bash
+        run: |
+          for _ in $(seq 60); do
+            (exec 3<>/dev/tcp/postgres/5432) 2>/dev/null && break
+            sleep 1
+          done
+          probe() {
+            curl -fsS -o /dev/null --max-time 10 --aws-sigv4 aws:amz:us-east-1:s3 \
+              --user "$S3_ACCESS_KEY_ID:$S3_SECRET_ACCESS_KEY" "$@" "$S3_ENDPOINT/$S3_BUCKET/ci-probe"
+          }
+          for _ in $(seq 60); do
+            probe -X PUT --data-binary probe 2> /dev/null && break
+            sleep 1
+          done
+          probe -X PUT --data-binary probe || {
+            echo "SeaweedFS can't store objects; with status 500, the runner's disk may be nearly full."
+            exit 1
+          }
+          probe -X DELETE
+      - name: Tests
+        working-directory: server
+        run: cargo test --locked
+      # The OpenAPI test fails when api/openapi.json is out of date; this
+      # also catches other files a step would have changed.
+      - name: No uncommitted changes
+        run: git status --porcelain && test -z "$(git status --porcelain)"
+
+  dependencies:
+    name: Server dependencies (cargo-deny)
+    runs-on: docker
+    container:
+      image: docker.io/library/rust:1.100.0-trixie
+      options: >-
+        --volume schplitt-ci-cargo:/usr/local/cargo/registry
+        --volume schplitt-ci-advisory-db:/usr/local/cargo/advisory-dbs
+    env:
+      # renovate: datasource=git-tags depName=https://github.com/EmbarkStudios/cargo-deny
+      CARGO_DENY_VERSION: 0.22.2
+      CARGO_DENY_SHA256: 9f831cfb5d03a5093c0810091a7bd3b5e4724a1288cbe5718d8ce8cef2590adf
+    steps:
+      - name: Check out
+        env:
+          TOKEN: ${{ forgejo.token }}
+        run: |
+          git init -q .
+          auth="Authorization: Basic $(printf 'ci:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraHeader="$auth" fetch -q --depth=1 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: Install cargo-deny
+        run: |
+          name=cargo-deny-$CARGO_DENY_VERSION-x86_64-unknown-linux-musl
+          curl -fsSL -o /tmp/deny.tar.gz \
+            "https://github.com/EmbarkStudios/cargo-deny/releases/download/$CARGO_DENY_VERSION/$name.tar.gz"
+          echo "$CARGO_DENY_SHA256  /tmp/deny.tar.gz" | sha256sum --check --quiet
+          tar -xzf /tmp/deny.tar.gz -C /tmp
+          install /tmp/$name/cargo-deny /usr/local/cargo/bin/
+      # Licences, RustSec advisories and sources (server/deny.toml). A new
+      # advisory can fail this job without any change in the repository.
+      - name: cargo deny
+        working-directory: server
+        run: cargo deny --locked check
+
+  web:
+    name: Web (lint, check, unit and end-to-end tests)
+    runs-on: docker
+    # Playwright's image carries the browsers of this exact version, which
+    # the unit tests (Vitest in Chromium) and the end-to-end tests need;
+    # keep it in step with @playwright/test in web/pnpm-lock.yaml.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --volume schplitt-ci-pnpm:/ci/pnpm-store
+    env:
+      pnpm_config_store_dir: /ci/pnpm-store
+      CI: "true"
+    steps:
+      - name: Check out
+        env:
+          TOKEN: ${{ forgejo.token }}
+        run: |
+          git init -q .
+          auth="Authorization: Basic $(printf 'ci:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraHeader="$auth" fetch -q --depth=1 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: Install pnpm and dependencies
+        working-directory: web
+        run: |
+          npm install --global --ignore-scripts pnpm@12.23.0
+          pnpm install --frozen-lockfile
+      - name: Lint
+        working-directory: web
+        run: pnpm lint
+      # Also generates the Paraglide messages (src/lib/paraglide, not
+      # committed) that svelte-check needs.
+      - name: Build
+        working-directory: web
+        run: pnpm build
+      - name: Check
+        working-directory: web
+        run: pnpm check
+      - name: Unit tests
+        working-directory: web
+        run: pnpm test:unit --run
+      - name: Licences of dependencies
+        working-directory: web
+        run: pnpm licenses list --json | node scripts/check-licenses.js
+      - name: TypeScript API types match api/openapi.json
+        working-directory: web
+        run: pnpm api:generate
+      - name: No uncommitted changes
+        run: git status --porcelain && test -z "$(git status --porcelain)"
+      - name: End-to-end tests in Chromium, Firefox and WebKit
+        working-directory: web
+        run: pnpm exec playwright test
+
+  app:
+    name: App (format, analyze, tests, generated code)
+    runs-on: docker
+    # No maintained image carries the Flutter version the app needs, so
+    # the job installs it once into a volume, checked against the SHA-256
+    # from Flutter's release list.
+    container:
+      image: docker.io/library/debian:13.8-slim
+      options: --volume schplitt-ci-flutter:/ci/flutter
+    env:
+      # renovate: datasource=flutter-version depName=flutter
+      FLUTTER_VERSION: 3.50.1
+      FLUTTER_SHA256: 4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678
+      PUB_CACHE: /ci/flutter/pub-cache
+      XDG_CACHE_HOME: /ci/flutter/cache
+    steps:
+      - name: Install system packages
+        run: |
+          apt-get update -qq
+          apt-get install -qq --yes --no-install-recommends \
+            ca-certificates curl git unzip xz-utils openjdk-21-jre-headless > /dev/null
+      - name: Check out
+        env:
+          TOKEN: ${{ forgejo.token }}
+        run: |
+          git init -q .
+          auth="Authorization: Basic $(printf 'ci:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraHeader="$auth" fetch -q --depth=1 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: Install Flutter
+        run: |
+          sdk=/ci/flutter/sdk-$FLUTTER_VERSION
+          if [ ! -x "$sdk/bin/flutter" ]; then
+            curl -fsSL -o /tmp/flutter.tar.xz \
+              "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_$FLUTTER_VERSION-stable.tar.xz"
+            echo "$FLUTTER_SHA256  /tmp/flutter.tar.xz" | sha256sum --check --quiet
+            rm -rf "$sdk.part" && mkdir -p "$sdk.part"
+            tar -xJf /tmp/flutter.tar.xz -C "$sdk.part" --strip-components=1
+            mv "$sdk.part" "$sdk"
+          fi
+          # The SDK is a git checkout owned by another user.
+          git config --global --add safe.directory "$sdk"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Dependencies
+        working-directory: app
+        run: flutter --disable-analytics > /dev/null && flutter pub get
+      - name: Format
+        working-directory: app
+        run: dart format --set-exit-if-changed .
+      - name: Analyze
+        working-directory: app
+        run: flutter analyze
+      - name: Tests
+        working-directory: app
+        run: flutter test
+      # Generated code is committed: the drift database code and the Dart
+      # API client, which must match api/openapi.json.
+      - name: Regenerate code
+        working-directory: app
+        run: |
+          dart run build_runner build --delete-conflicting-outputs
+          tool/generate_api.sh
+      - name: No uncommitted changes
+        run: git status --porcelain && test -z "$(git status --porcelain)"

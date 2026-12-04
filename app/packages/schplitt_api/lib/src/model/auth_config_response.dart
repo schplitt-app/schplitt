@@ -1,0 +1,166 @@
+//
+// AUTO-GENERATED FILE, DO NOT MODIFY!
+//
+
+// ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
+import 'package:built_value/built_value.dart';
+import 'package:built_value/serializer.dart';
+
+part 'auth_config_response.g.dart';
+
+/// AuthConfigResponse
+///
+/// Properties:
+/// * [issuer] - The OIDC issuer. The app reads `<issuer>/.well-known/openid-configuration` and signs in there.
+/// * [clientId] - The app's public client at the issuer.
+/// * [scopes] - The scopes to request. `offline_access` keeps the app signed in while it is not used.
+/// * [resourceIndicator] - Whether to send the server's own URL, as the app knows it, as `resource` (RFC 8707) when signing in, for providers that put it into the access token's `aud` that way (ADR 0002). The app checks `aud` either way (ADR 0002).
+@BuiltValue()
+abstract class AuthConfigResponse
+    implements Built<AuthConfigResponse, AuthConfigResponseBuilder> {
+  /// The OIDC issuer. The app reads `<issuer>/.well-known/openid-configuration` and signs in there.
+  @BuiltValueField(wireName: r'issuer')
+  String get issuer;
+
+  /// The app's public client at the issuer.
+  @BuiltValueField(wireName: r'clientId')
+  String get clientId;
+
+  /// The scopes to request. `offline_access` keeps the app signed in while it is not used.
+  @BuiltValueField(wireName: r'scopes')
+  BuiltList<String> get scopes;
+
+  /// Whether to send the server's own URL, as the app knows it, as `resource` (RFC 8707) when signing in, for providers that put it into the access token's `aud` that way (ADR 0002). The app checks `aud` either way (ADR 0002).
+  @BuiltValueField(wireName: r'resourceIndicator')
+  bool get resourceIndicator;
+
+  AuthConfigResponse._();
+
+  factory AuthConfigResponse([void updates(AuthConfigResponseBuilder b)]) =
+      _$AuthConfigResponse;
+
+  @BuiltValueHook(initializeBuilder: true)
+  static void _defaults(AuthConfigResponseBuilder b) => b;
+
+  @BuiltValueSerializer(custom: true)
+  static Serializer<AuthConfigResponse> get serializer =>
+      _$AuthConfigResponseSerializer();
+}
+
+class _$AuthConfigResponseSerializer
+    implements PrimitiveSerializer<AuthConfigResponse> {
+  @override
+  final Iterable<Type> types = const [AuthConfigResponse, _$AuthConfigResponse];
+
+  @override
+  final String wireName = r'AuthConfigResponse';
+
+  Iterable<Object?> _serializeProperties(
+    Serializers serializers,
+    AuthConfigResponse object, {
+    FullType specifiedType = FullType.unspecified,
+  }) sync* {
+    yield r'issuer';
+    yield serializers.serialize(
+      object.issuer,
+      specifiedType: const FullType(String),
+    );
+    yield r'clientId';
+    yield serializers.serialize(
+      object.clientId,
+      specifiedType: const FullType(String),
+    );
+    yield r'scopes';
+    yield serializers.serialize(
+      object.scopes,
+      specifiedType: const FullType(BuiltList, [FullType(String)]),
+    );
+    yield r'resourceIndicator';
+    yield serializers.serialize(
+      object.resourceIndicator,
+      specifiedType: const FullType(bool),
+    );
+  }
+
+  @override
+  Object serialize(
+    Serializers serializers,
+    AuthConfigResponse object, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
+  }
+
+  void _deserializeProperties(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+    required List<Object?> serializedList,
+    required AuthConfigResponseBuilder result,
+    required List<Object?> unhandled,
+  }) {
+    for (var i = 0; i < serializedList.length; i += 2) {
+      final key = serializedList[i] as String;
+      final value = serializedList[i + 1];
+      switch (key) {
+        case r'issuer':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.issuer = valueDes;
+          break;
+        case r'clientId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.clientId = valueDes;
+          break;
+        case r'scopes':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
+          result.scopes.replace(valueDes);
+          break;
+        case r'resourceIndicator':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.resourceIndicator = valueDes;
+          break;
+        default:
+          unhandled.add(key);
+          unhandled.add(value);
+          break;
+      }
+    }
+  }
+
+  @override
+  AuthConfigResponse deserialize(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    final result = AuthConfigResponseBuilder();
+    final serializedList = (serialized as Iterable<Object?>).toList();
+    final unhandled = <Object?>[];
+    _deserializeProperties(
+      serializers,
+      serialized,
+      specifiedType: specifiedType,
+      serializedList: serializedList,
+      unhandled: unhandled,
+      result: result,
+    );
+    return result.build();
+  }
+}

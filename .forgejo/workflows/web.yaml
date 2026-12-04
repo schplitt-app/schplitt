@@ -1,0 +1,99 @@
+# Releases the web app (ADR 0010): a tag web-v<version> builds web/build
+# into an archive for hosting the web app on another web server, with its
+# SBOM (SPDX), a SHA256SUMS file signed with cosign and a release in
+# Forgejo with the changelog section. The server's images contain the web
+# app too, built from their own commit (images.yaml).
+#
+# Pull requests that change this workflow or the release script build the
+# archive and check signing with a throwaway key, and publish nothing.
+# Node.js and pnpm match deploy/Dockerfile, as in images.yaml.
+name: Web
+
+on:
+  push:
+    tags: ["web-v*"]
+  pull_request:
+    paths:
+      - .forgejo/workflows/web.yaml
+      - .forgejo/scripts/release.sh
+
+concurrency:
+  group: web-${{ forgejo.event_name == 'push' && forgejo.sha || forgejo.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web (release)
+    runs-on: docker
+    container:
+      image: docker.io/library/node:24.22.3-trixie
+    env:
+      # renovate: datasource=npm depName=pnpm
+      PNPM_VERSION: 12.23.0
+      RELEASE: ${{ startsWith(forgejo.ref, 'refs/tags/web-v') }}
+      # syft would otherwise ask the internet for a newer version of itself.
+      SYFT_CHECK_FOR_APP_UPDATE: "false"
+    steps:
+      - name: Check out
+        env:
+          TOKEN: ${{ forgejo.token }}
+        run: |
+          git init -q .
+          auth="Authorization: Basic $(printf 'ci:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraHeader="$auth" fetch -q --depth=1 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      # The tag names the version that web/package.json and
+      # web/CHANGELOG.md must hold.
+      - name: Release version
+        if: env.RELEASE == 'true'
+        run: .forgejo/scripts/release.sh check
+      - name: Install pnpm, cosign and syft
+        run: |
+          npm install --global --ignore-scripts "pnpm@$PNPM_VERSION"
+          .forgejo/scripts/release.sh tools
+      - name: Versions match deploy/Dockerfile
+        run: |
+          dockerfile_version() { # pattern before the version
+            sed -n "s|.*$1\([0-9][0-9.]*[0-9]\).*|\1|p" deploy/Dockerfile | head -1
+          }
+          check() { # name, version here, version in the Dockerfile
+            [ "$2" = "$3" ] || { echo "$1: $2 here, $3 in deploy/Dockerfile"; exit 1; }
+          }
+          check Node.js "$(node --version | tr -d v)" "$(dockerfile_version 'library/node:')"
+          check pnpm "$PNPM_VERSION" "$(dockerfile_version 'pnpm@')"
+      - name: Build
+        working-directory: web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      # The archive holds web/build in a directory named after the version,
+      # with the commit's time and fixed owners, so the same commit gives
+      # the same archive. The SBOM lists the packages in pnpm-lock.yaml.
+      - name: Archive and SBOM
+        run: |
+          version=${VERSION:-sha-${GITHUB_SHA::12}}
+          name=schplitt-web-$version
+          mkdir /tmp/publish
+          tar --create --sort=name --mtime="@$(git log -1 --format=%ct)" \
+            --owner=0 --group=0 --numeric-owner --mode='u+rwX,go+rX,go-w' \
+            --transform "s|^build|$name|" -C web build |
+            gzip -n > "/tmp/publish/$name.tar.gz"
+          syft scan --quiet file:web/pnpm-lock.yaml --source-name schplitt-web --source-version "$version" \
+            --output "spdx-json=/tmp/publish/schplitt-web.spdx.json"
+          grep -q '"pkg:npm/' /tmp/publish/schplitt-web.spdx.json || { echo "The SBOM lists no packages."; exit 1; }
+          (cd /tmp/publish && sha256sum -- *.tar.gz > SHA256SUMS && cat SHA256SUMS)
+      - name: Check signing
+        if: env.RELEASE != 'true'
+        run: .forgejo/scripts/release.sh self-test
+      - name: Release
+        if: env.RELEASE == 'true'
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+          FORGEJO_TOKEN: ${{ forgejo.token }}
+        run: |
+          .forgejo/scripts/release.sh check-key
+          .forgejo/scripts/release.sh sign-blob /tmp/publish/SHA256SUMS
+          RELEASE_NOTES_EXTRA="The archive holds the built web app for any web server; the server's images contain it already. SHA256SUMS is signed with \`deploy/cosign.pub\`." \
+            .forgejo/scripts/release.sh publish web "$VERSION" /tmp/publish/*

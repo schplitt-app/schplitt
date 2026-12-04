@@ -1,0 +1,16 @@
+# App (Flutter)
+
+- Targets: Android and iOS, phones and tablets. Layouts adapt at ~840 dp
+  (navigation rail / split view).
+- Feature-first: `lib/features/<feature>/{data,domain,presentation}`, shared
+  code in `lib/core/` (`db`, `sync`, `api`).
+- Drift (SQLite) is the single source of truth for the UI; the sync service
+  pushes the outbox and pulls changes (ADR 0007). Exceptions read the
+  server directly and need a connection: open invites (ADR 0004) and the
+  activity log (ADR 0006).
+- Flavors: `play` (FCM) and `foss` (no Google services), see ADR 0008.
+- Analysis, tests, running the app and hot reload: skill `flutter-tools`
+  (CLI). It also says how to turn on the `dart` MCP server for a session
+  that needs the widget inspector or Flutter Driver.
+- iOS builds need macOS; on Linux only `flutter analyze`/`flutter test` and
+  Android builds are possible.

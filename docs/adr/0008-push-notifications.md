@@ -1,0 +1,92 @@
+# 8. Push notifications
+
+- Status: accepted
+- Date: 2026-11-29
+
+## Context
+
+Members want to hear when someone records something that concerns them,
+joins, or asks for money, without installing an extra app. FCM and APNs
+keys belong to whoever publishes the official app, so self-hosted servers
+cannot use them directly. The F-Droid build must contain no Google code.
+
+## Decision
+
+### Devices and settings
+
+- The app registers itself with `PUT /api/v1/devices/{deviceId}` (its own
+  UUIDv7) at every start and token change; at most ten devices per user,
+  one device per token. Transports: `fcm`, `apns`, `apns_sandbox`,
+  `unifiedpush` (HTTPS endpoint plus Web Push keys).
+- Settings per device, all on at first: new expenses, changed or deleted
+  expenses, payments, new members, payment reminders. Members mute a group
+  for all their devices (`PUT /api/v1/groups/{groupId}/notifications`).
+- Signing out deletes the device. Devices the push service reports gone,
+  or unseen for 270 days, are deleted.
+
+### Sending
+
+- A job reads `change_log`, joins from `activities` and new rows of
+  `payment_reminders` every five seconds, with a cursor like a sync pull
+  (`notification_cursor`). Servers sharing a database take turns through
+  an advisory lock.
+- Recipients are the users an entry names (payers, shares, sender,
+  receiver), minus whoever made the change, placeholders, members who left
+  and those who muted the group. Joins go to all other members.
+- At most once: the cursor moves before sending, nothing is retried, and
+  events older than ten minutes are dropped.
+- Payloads carry only kind and IDs, as strings, e.g.
+  `{"type": "expense_created", "groupId": "…", "expenseId": "…"}`. The app
+  syncs and writes the text in its own language.
+
+### Payment reminders
+
+`POST /api/v1/groups/{groupId}/reminders` reminds one person (only by a
+creditor, 409 `not_remindable`/`nothing_owed`) or everyone who pays in the
+settlement. One reminder per sender, person and group in 24 hours (429
+`reminded_recently`).
+
+### Push gateway
+
+- `schplitt-push-gateway` (`server/crates/push-gateway`), without a
+  database, holds the FCM service account and the APNs key of the official
+  app. Servers send `POST {PUSH_GATEWAY_URL}/v1/notifications` (≤ 100 per
+  request) with their key as bearer token (`PUSH_GATEWAY_KEY`); results
+  are `sent`, `unreachable` or `failed`.
+- The operator keeps SHA-256 hashes of server keys in a file
+  (`new-key <name>`). `ALLOW_ANONYMOUS=on` admits servers without a key,
+  limited per IPv4 address or IPv6 /64. Limits: 300 notifications a minute
+  per key, 30 per address.
+- APNs messages are alerts with `loc-key` `push.<type>`, since iOS drops
+  data-only messages.
+
+### UnifiedPush
+
+- The server sends Web Push itself (RFC 8291, `aes128gcm`), signed with a
+  VAPID key it creates once and keeps in `vapid_key`.
+  `GET /api/v1/push-config` publishes it.
+- It resolves endpoints itself and connects only to public addresses;
+  `UNIFIEDPUSH_ALLOWED_HOSTS` names exceptions. At most 16 messages at
+  once, no redirects.
+
+### App
+
+- Two flavors: `play` with Firebase Messaging, `foss` with the UnifiedPush
+  connector, each only as a Gradle dependency of its flavor behind the
+  channel `de.schepel.schplitt/push`.
+- `schplitt.firebaseConfig` names the build's `google-services.json`;
+  without it the build has no push. Each Firebase project needs its own
+  gateway credentials.
+- One Flutter engine owns session, database and sync, also when a message
+  starts the app. On a message the app syncs for at most six seconds, then
+  shows one notification per entry on the channel "Group activity".
+- `foss` uses the distributor chosen before or the system default, else
+  asks once; without a distributor the account page explains ntfy.
+
+## Consequences
+
+Notifications cover every way an entry changes without code in the use
+cases, arrive up to five seconds late and are lost rather than repeated
+when a service fails. Self-hosters reach UnifiedPush devices without a
+gateway; FCM and APNs need the official gateway's key or their own app
+build. The native code is tested on a device, not automatically.

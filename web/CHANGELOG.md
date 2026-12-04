@@ -1,0 +1,135 @@
+# Changelog: web app
+
+All notable changes to the web app are documented in this file.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and it adheres to [Semantic Versioning](https://semver.org). Releases are
+tagged `web-v` plus the version (see `docs/releasing.md`).
+
+## [Unreleased]
+
+## [0.1.0-rc.1] - 2026-11-29
+
+### Added
+
+- Project skeleton: SvelteKit web app
+- Web app: lists the user's groups, creates groups with a base currency,
+  and shows a group with its members. The account menu switches between
+  light and dark appearance and between German and English, and signs
+  out. Sessions that ended and an unreachable server are explained
+- Web app: a group shows its expenses and payments in one timeline, newest
+  first, with what each expense means for the user, and finds entries by
+  text, category, person and period. Members add, change and delete
+  expenses, split equally, by shares, by percent or by amounts with a
+  preview of every share, and record payments. Shares, percent and amounts
+  start as equal parts, the first people in the list getting what does not
+  divide evenly, and follow the amount until a value is typed. Entries in
+  other currencies show the ECB rate of their day and the converted amount
+  before saving, or take a rate typed in by hand
+- Web app: a group has the same tabs as in the app, expenses, balances,
+  statistics and members, each with an icon; buttons next to the
+  group's name open its activity and settings. On wide screens columns
+  replace the members and balances tabs.
+  Balances show what everyone gets or owes, members who left included,
+  and the payments that settle the group; each one is recorded as a
+  payment in two clicks. Members add, rename and remove people without an
+  account, owners make others admins, and invite links come with a QR
+  code, as general links or as personal ones that hand a placeholder
+  over; open links are listed and can be revoked. The invite page
+  `/invite` shows where a link leads before signing in and keeps the
+  link through the sign-in. Owners rename the group, change its currency
+  and what members may do, or delete it; everyone may leave
+- Web app: expenses keep photos and PDFs of their receipts. Files picked
+  for a new expense are uploaded once it is saved, those of a saved one at
+  once, with a retry when an upload fails. Photos are made smaller (at most
+  2560 pixels on the longest edge) and stored as JPEG without their
+  location and other metadata; PDFs and HEIC photos the browser cannot
+  read are stored as they are. Photos show as thumbnails and open in a new
+  tab, PDFs are downloaded. Whoever may change an expense adds and deletes
+  its receipts; everyone in the group sees them
+- Web app: the statistics tab shows where a group's money went, side by
+  side on wide screens: the total, ranked bars per category, a column
+  chart per month (LayerChart) with a table beside it, and what every
+  member paid and their share. Filters narrow it to the user's own share,
+  a period (presets or own dates) and a category; they stay in the URL
+- Web app: the invite page offers to open the invite in the app
+- Releases: the web app has its own version and changelog. A release
+  publishes the built web app as an archive for other web servers, with
+  an SBOM (SPDX) and a `SHA256SUMS` signed with cosign; the server's
+  images keep containing the web app
+- Web app: splitting by percent or by amounts shares what is left equally
+  among the values that are not locked. A typed value is locked, a tap on
+  its lock unlocks it or locks it as it is, and a field left empty takes
+  its open part again. A stored expense opens with its values locked. The
+  form says right away who is left with nothing
+- Web app: statistics count the spending of any member, placeholders and
+  members who left included, instead of only the whole group or the user
+- Web app: a page "Profile and settings", opened from the account menu,
+  changes the name other members see and the default currency for new
+  groups. Appearance (light or dark), a primary colour from seven and the
+  language moved there from the account menu; they apply in this browser
+  only. The language can follow the browser again ("Automatic")
+- Web app: the group settings list the group's own categories. Every
+  member adds new ones; admins and whoever added one rename or delete it,
+  everyone while members may edit all entries. Expenses of a deleted
+  category keep no category
+- Web app: several members can pay for one expense. "Several people
+  paid" shows an amount per member, with the rest spread like an exact
+  split; the list says who paid ("You and Bruno paid", "3 people paid")
+  and what the expense means for the user
+- Web app: the group settings export all expenses and payments. "Table
+  (CSV)" downloads a file that opens in Excel or LibreOffice as it is, in
+  the format of the chosen language, with each member's balance change
+  per entry and their balance in the last row. "Report (PDF)" shows the
+  balances, how to settle them and every entry with its shares, laid out
+  for printing or saving as PDF from the browser's print dialog
+- Web app: a group's "Activity", next to its name, lists who changed what and when,
+  newest first by day: expenses and payments added, changed or deleted,
+  members added, joining, leaving or removed, categories and settings.
+  Changes show their old and new values, such as "Amount: €80.00 →
+  €90.00"
+- Web app: delete your account in "Profile and settings". The dialog says
+  beforehand which groups are deleted with it (those where nobody else
+  has an account) and that you stay in the others as a placeholder with
+  your name; if you are a group's only admin while others there have an
+  account, it names the group so you can hand it over first. Deleting
+  needs the word "DELETE" typed, and the activity log shows it
+- Web app: remind people to pay from the balances. "Remind" next to each
+  transfer that pays you sends that person a notification in the app;
+  "Ask everyone to settle up" reminds everyone who pays. You can remind
+  the same person once a day, and the balances show when you last did
+- Web app: Schplitt's logo, a split coin with an S, in the primary
+  colour next to the name in the top bar, on the sign-in page and on
+  invitations, and as the browser tab's and home screen's icon
+- Web app: icons in the primary colour, such as the category of each
+  expense, the search field, and the icons on buttons; on filled and
+  destructive buttons they keep the button's text colour
+- Web app: a layout for wide screens. From 1024 pixels your groups stay
+  in a column on the left of every page, with "New group" below them
+  and the open group's members below that, to invite and manage them;
+  the start page opens the group you used last. From 1280 pixels the
+  expenses get a third column on the right with your balance, how the
+  group settles up and everyone's balance; an expense or payment you
+  open, add or record as paid is edited there, next to the list,
+  instead of in a dialog
+- Web app: says so when a group is full (100 members) or has as many open
+  invite links as it may (50)
+- `/signed-up`: after signing up at the identity provider from the app,
+  this page leads back into the app
+
+### Changed
+
+- Shorter, clearer texts in German and English, worded like the app's:
+  a person without an account is no longer called a placeholder, and
+  errors say in a few words what happened and what to do
+- From 1024 px the groups and members sit in a column of their own, set
+  off from the page from the top bar down; from 1280 px the balances
+  next to the entries form a card, with the transfers as rows
+- A group's activity and settings have their own heading with the way
+  back to the group instead of the group's tabs; pressing their button
+  again closes them and returns to the tab they were opened from
+- A browser language the app does not speak now gets English instead of
+  German, like the app and notifications
+- The form for an expense fits the side panel on wide screens again; with
+  long names or a split by percent it stuck out and scrolled sideways
+- Explains when you are in as many groups as the server allows, and a
+  full group no longer names a fixed number of members

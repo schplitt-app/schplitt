@@ -1,0 +1,81 @@
+//! Who is calling: the `CurrentUser` extractor for bearer tokens (mobile
+//! apps) and session cookies (web app).
+
+use application::ports::AuthError;
+use axum::extract::FromRequestParts;
+use axum::http::header::AUTHORIZATION;
+use axum::http::request::Parts;
+use domain::User;
+
+use crate::problem_details::Problem;
+use crate::state::AppState;
+
+/// The authenticated user, created on the first request. Handlers that take
+/// it reject anonymous requests with 401.
+pub struct CurrentUser(pub User);
+
+impl FromRequestParts<AppState> for CurrentUser {
+    type Rejection = Problem;
+
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Problem> {
+        match bearer_token(parts) {
+            Some(token) => from_bearer_token(token, state).await,
+            None => from_session_cookie(parts, state).await,
+        }
+        .map(Self)
+    }
+}
+
+async fn from_bearer_token(token: &str, state: &AppState) -> Result<User, Problem> {
+    let identity = state
+        .verifier
+        .verify(token)
+        .await
+        .map_err(|error| match error {
+            AuthError::InvalidToken(reason) => {
+                // The reason helps debugging; the token itself is never logged.
+                tracing::debug!(%reason, "rejected access token");
+                Problem::invalid_token()
+            }
+            AuthError::ProviderUnavailable(reason) => {
+                tracing::warn!(%reason, "cannot verify access tokens");
+                Problem::unavailable()
+            }
+        })?;
+    state
+        .identify_user
+        .execute(&identity)
+        .await
+        .map_err(|error| {
+            tracing::error!(error = ?error, "cannot load the current user");
+            Problem::internal()
+        })
+}
+
+/// Requests that change something must also come from the web app itself;
+/// `origin_check` refuses the others before they get here.
+async fn from_session_cookie(parts: &Parts, state: &AppState) -> Result<User, Problem> {
+    let token = state
+        .web
+        .session_cookie()
+        .read(&parts.headers)
+        .ok_or_else(Problem::unauthenticated)?;
+    state
+        .authenticate_session
+        .execute(&token)
+        .await
+        .map_err(|error| {
+            tracing::error!(error = ?error, "cannot look up the session");
+            Problem::internal()
+        })?
+        .ok_or_else(Problem::unauthenticated)
+}
+
+/// The token from `Authorization: Bearer <token>`; the scheme is
+/// case-insensitive (RFC 9110).
+fn bearer_token(parts: &Parts) -> Option<&str> {
+    let value = parts.headers.get(AUTHORIZATION)?.to_str().ok()?;
+    let (scheme, token) = value.split_once(' ')?;
+    let token = token.trim();
+    (scheme.eq_ignore_ascii_case("bearer") && !token.is_empty()).then_some(token)
+}

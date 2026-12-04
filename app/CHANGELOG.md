@@ -1,0 +1,171 @@
+# Changelog: app
+
+All notable changes to the Android and iOS app are documented in this file.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and it adheres to [Semantic Versioning](https://semver.org). Releases are
+tagged `app-v` plus the version (see `docs/releasing.md`).
+
+## [Unreleased]
+
+### Changed
+
+- Android opens invite links of `schplitt.de` in the app
+
+## [0.1.0-rc.1] - 2026-11-29
+
+### Added
+
+- Project skeleton: Flutter mobile app
+- Signed Android builds: every commit on `main` publishes the foss APK,
+  the play APK and the play App Bundle, signed with the project's release
+  key, to the project's package registry as `schplitt-android`, version
+  `sha-` plus the commit's first 12 characters. Local release builds sign
+  with the keystore in `SCHPLITT_KEYSTORE` (password in
+  `SCHPLITT_KEYSTORE_PASSWORD`, alias in `SCHPLITT_KEY_ALIAS`), without it
+  with the debug key
+- Android and iOS app, first steps: enter the server's address, sign in
+  through the identity provider in the system browser (staying signed in
+  with a refresh token), see your groups and create one, and sign out.
+  German and English, light and dark, phone and tablet layouts. Android
+  comes in two flavors: `play` and `foss` (without Google services)
+- App: groups, their expenses and payments are stored on the device and
+  shown without a connection. The app syncs on start, when it returns to
+  the foreground, when the network comes back and on pull-to-refresh;
+  changes made offline wait until they are sent. Changes the server
+  refuses, for example because someone changed the same expense
+  meanwhile, are shown in the group to apply again or discard. A group
+  opens next to the list on tablets. Signing out removes the data from
+  the device
+- App: record, change and delete expenses and payments, also offline.
+  Expenses split equally, by shares, by percent or by amounts, with each
+  share shown as the server will compute it. Foreign currencies use the
+  ECB rate; offline the app estimates with the last ECB rate it knows and
+  marks the amount with ≈ until the server sets the day's rate. Entries
+  others recorded open read-only unless the user may change them
+- App: a group has four fixed tabs with icons: expenses, balances,
+  statistics and members; the group's activity and its settings open
+  from the app bar. Balances and
+  the suggested transfers are computed on the device, also offline, and a
+  transfer is recorded as paid with one tap. People without an account
+  can be added offline; renaming them, changing roles, removing members,
+  the group's settings, leaving and deleting the group need a connection
+- App: invite people from the members tab, also personally for someone
+  without an account, and share the link through the share sheet, by
+  copying it or as a QR code; open invites are listed and can be revoked.
+  The app opens invite links: from the invite page in the browser ("Open
+  in the app"), pasted under "Join with a link", or directly on Android
+  for the domain it is built for. An invite for another server offers to
+  connect to that server while signed out
+- App: attach photos and PDFs to expenses, from the camera, the photo
+  library or the files, also offline: photos are made smaller and lose
+  their location and other metadata, and receipts upload with the next
+  sync once the expense is on the server. Receipts open in the app (PDFs
+  in the system's viewer) and can be deleted offline
+- App: the statistics tab shows the total, the sums by category, by month
+  and by person, for the whole group or just you, for a period and a
+  category; it works offline
+- App: push notifications on Android (`play` flavor) about new, changed
+  and deleted expenses and payments that concern you, with the group,
+  the title, the amount and who recorded it. Tapping one opens the
+  group. The account page sets which kinds this device receives and
+  says why notifications cannot arrive; the group settings mute a group.
+  Builds need a Firebase project (`schplitt.firebaseConfig`); the `foss`
+  flavor contains no Firebase code and has no notifications yet
+- Releases: the app has its own version and changelog. A release
+  publishes the signed foss and play APKs and the play App Bundle with an
+  SBOM (SPDX) of the Dart packages and a `SHA256SUMS` signed with cosign,
+  and to the package registry under its version
+- App: splitting by percent or by amounts shares what is left equally
+  among the values that are not locked. A typed value is locked, a tap on
+  its lock unlocks it or locks it as it is, and a field left empty takes
+  its open part again. A stored expense opens with its values locked. The
+  form says right away who is left with nothing
+- App: statistics count the spending of any member, placeholders and
+  members who left included, instead of only the whole group or the user
+- App: the account page changes the name other members see and the
+  default currency for new groups. On this device it chooses light or
+  dark, a primary colour from seven (the same as the web app's) and the
+  language, which follows the device unless another one is chosen.
+  Notifications use the chosen language
+- App: the group settings open the group's own categories. Every member
+  adds new ones, also offline; admins and whoever added one rename or
+  delete it, everyone while members may edit all entries. Expenses of a
+  deleted category keep no category
+- App: search the group's expenses and payments by title or note, and
+  filter them by person, period and category, as in the web app. It works
+  offline on the entries stored on the device, and the filters stay while
+  another tab of the group shows
+- App: several members can pay for one expense, also offline. "Several
+  people paid" shows an amount per member, with the rest spread like an
+  exact split; the list says who paid and what the expense means for
+  you. Expenses and unsent changes stored on the device keep their payer
+- App: the group settings export all expenses and payments, also
+  offline, and pass the file on through the share sheet. "Table (CSV)"
+  opens in Excel or LibreOffice as it is, in the format of the app's
+  language, with each member's balance change per entry and their
+  balance in the last row. "Report (PDF)" has the balances, how to settle
+  them and every entry with its shares
+- App: a group's "Activity", in the app bar next to the settings, lists who changed what and when,
+  newest first by day, with the old and new value of every changed
+  field. It loads from the server and says so when offline
+- App: "Delete account …" on the account page deletes your account after
+  you type the word "DELETE". It says beforehand which groups are deleted
+  with it (those where nobody else has an account), that you stay in the
+  others as a placeholder with your name, and whether your sign-in
+  account goes too; if you are a group's only admin while others there
+  have an account, it names the group so you can hand it over first.
+  Afterwards the app forgets the account and empties its offline store.
+  The activity log shows the deletion
+- Notifications when someone joins a group, and payment reminders: in
+  "Balances", "Remind" next to a transfer that pays you, or "Ask everyone
+  to settle up", sends a notification that says what each person pays
+  whom; the same person once a day, online only. Two new switches in
+  the notification settings: "New members" and "Payment reminders"
+- Notifications in the F-Droid version (`foss` flavor) through
+  UnifiedPush: install a distributor app such as ntfy, and Schplitt uses
+  it, or asks once which one if there are several. The account page shows
+  which app delivers notifications and lets you change it; without one,
+  it says so and links to a list of such apps
+- Guest mode: use the app without a server or account. The setup and the
+  sign-in page offer "Use without an account"; the app asks once for
+  your name (changeable on the account page). Groups made without an
+  account live only on the device, with placeholders for everyone else,
+  and keep working offline with receipts, balances, statistics and
+  export. After signing in, the app offers to upload them, each group's
+  settings offer it later, and groups not uploaded stay on the device
+  next to the account's groups, also after signing out
+- Schplitt's logo, a split coin with an S: on the sign-in page in the
+  primary colour, as the launcher icon (also as a themed icon from
+  Android 13) and in the status bar for notifications
+- Icons in the primary colour, such as the category of each expense, in
+  statistics and on receipts, in lists, buttons and the title bar; on
+  filled buttons they keep the button's text colour
+- App: the system's back button or gesture leads from the account tab to
+  the groups instead of leaving the app
+- App: "All notifications" on the account page turns every kind of
+  notification on this device off or on at once
+- App: says so when a group is full (100 members) or has as many open
+  invite links as it may (50), also for a person without an account
+  added offline
+- The app sends access tokens only to the server they name: if a server
+  sends you to another server's sign-in, the app refuses to sign in there
+  (ADR 0002)
+- Back from signing up in the browser (the web app's `/signed-up` page),
+  the app signs in at once
+
+### Changed
+
+- Shorter, clearer texts in German and English: a person without an
+  account is no longer called a placeholder, and the notification
+  settings explain in one sentence what reaches this device
+- Tapping a currency field selects its code, so typing replaces it
+  instead of giving "EURCHF"; creating a group takes a typed code like
+  the profile does, or says it is unknown
+- A device language the app does not speak now gets English instead of
+  German, like notifications
+- Explains when you are in as many groups as the server allows, and a
+  full group no longer names a fixed number of members
+- Signs in with more identity providers: the redirect URI is now
+  `de.schepel.schplitt://oauth`, the app can name its server as a
+  resource (RFC 8707), and signing out also revokes the session at
+  providers whose issuer ends with a slash

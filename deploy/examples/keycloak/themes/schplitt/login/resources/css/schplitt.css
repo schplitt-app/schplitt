@@ -1,0 +1,310 @@
+/*
+ * Schplitt's look on top of Keycloak's login theme (keycloak.v2, built
+ * on PatternFly 5). Colours repeat the web app's tokens (web/src/app.css)
+ * with the default primary colour, jade: the login page cannot know the
+ * colour someone picked on their device. Keycloak puts
+ * .pf-v5-theme-dark on <html> when the system is dark; :root wins over
+ * PatternFly's :where() selectors.
+ */
+
+@font-face {
+	font-family: 'Bricolage Grotesque Variable';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 200 800;
+	font-stretch: 75% 100%;
+	src: url('../fonts/bricolage-grotesque-latin-ext-wdth-normal.woff2') format('woff2-variations');
+	unicode-range:
+		U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+		U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+		U+A720-A7FF;
+}
+
+@font-face {
+	font-family: 'Bricolage Grotesque Variable';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 200 800;
+	font-stretch: 75% 100%;
+	src: url('../fonts/bricolage-grotesque-latin-wdth-normal.woff2') format('woff2-variations');
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+		U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+	--schplitt-paper: #fbfbf8;
+	--schplitt-surface: #ffffff;
+	--schplitt-sunken: #f1f3ef;
+	--schplitt-ink: #1d2321;
+	--schplitt-muted: #5f6863;
+	--schplitt-line: #dde1dc;
+	--schplitt-accent: #1f6f5c;
+	--schplitt-accent-ink: #ffffff;
+	--schplitt-accent-soft: #e2f0eb;
+	--schplitt-danger: #b3261e;
+	--schplitt-font: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
+:root.pf-v5-theme-dark {
+	--schplitt-paper: #121614;
+	--schplitt-surface: #1a1f1d;
+	--schplitt-sunken: #0d100f;
+	--schplitt-ink: #e8ece9;
+	--schplitt-muted: #a3aca7;
+	--schplitt-line: #2e3532;
+	--schplitt-accent: #5cc3a4;
+	--schplitt-accent-ink: #0d1a16;
+	--schplitt-accent-soft: #1d3a31;
+	--schplitt-danger: #f2827a;
+}
+
+/* PatternFly's global tokens, in both modes. */
+:root,
+:root.pf-v5-theme-dark {
+	--pf-v5-global--FontFamily--text: var(--schplitt-font);
+	--pf-v5-global--FontFamily--heading: var(--schplitt-font);
+	--pf-v5-global--FontFamily--text--vf: var(--schplitt-font);
+	--pf-v5-global--FontFamily--heading--vf: var(--schplitt-font);
+
+	--pf-v5-global--BackgroundColor--100: var(--schplitt-surface);
+	--pf-v5-global--BackgroundColor--200: var(--schplitt-paper);
+	--pf-v5-global--BackgroundColor--light-100: var(--schplitt-surface);
+	--pf-v5-global--Color--100: var(--schplitt-ink);
+	--pf-v5-global--Color--200: var(--schplitt-muted);
+	--pf-v5-global--BorderColor--100: var(--schplitt-line);
+	--pf-v5-global--BorderColor--200: var(--schplitt-line);
+	--pf-v5-global--BorderColor--300: var(--schplitt-line);
+
+	--pf-v5-global--primary-color--100: var(--schplitt-accent);
+	--pf-v5-global--primary-color--200: var(--schplitt-accent);
+	--pf-v5-global--active-color--100: var(--schplitt-accent);
+	--pf-v5-global--link--Color: var(--schplitt-accent);
+	--pf-v5-global--link--Color--hover: var(--schplitt-accent);
+	--pf-v5-global--link--Color--visited: var(--schplitt-accent);
+	--pf-v5-global--link--Color--dark: var(--schplitt-accent);
+	--pf-v5-global--link--Color--dark--hover: var(--schplitt-accent);
+	--pf-v5-global--danger-color--100: var(--schplitt-danger);
+	--pf-v5-global--disabled-color--300: var(--schplitt-sunken);
+}
+
+.login-pf body {
+	background: var(--schplitt-paper);
+	color: var(--schplitt-ink);
+	font-family: var(--schplitt-font);
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+}
+
+:focus-visible {
+	outline: 2px solid var(--schplitt-accent);
+	outline-offset: 2px;
+}
+
+/* The mark and the wordmark, as on the web app's sign-in page. */
+#kc-header-wrapper {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.75rem;
+	color: var(--schplitt-ink) !important;
+	font-size: 3.5rem;
+	font-weight: 800;
+	font-stretch: 75%;
+	letter-spacing: -0.025em;
+	line-height: 1;
+	text-transform: none;
+}
+
+/* The mark in the default primary colour (img/, made by
+   web/scripts/generate-logo.js). */
+#kc-header-wrapper::before {
+	content: '';
+	flex: none;
+	width: 3.5rem;
+	height: 3.5rem;
+	background: url('../img/mark.svg') center / contain no-repeat;
+}
+
+:root.pf-v5-theme-dark #kc-header-wrapper::before {
+	background-image: url('../img/mark-dark.svg');
+}
+
+/* The card: a quiet surface instead of a shadow and a blue top edge. */
+.pf-v5-c-login {
+	--pf-v5-c-login__main--BackgroundColor: var(--schplitt-surface);
+	--pf-v5-c-login__main--BoxShadow: none;
+}
+
+.pf-v5-c-login__main-header {
+	border-top: 0;
+}
+
+.pf-v5-c-login__main {
+	border-block: 1px solid var(--schplitt-line);
+}
+
+@media (min-width: 576px) {
+	.pf-v5-c-login__main {
+		border: 1px solid var(--schplitt-line);
+		border-radius: 1rem;
+	}
+}
+
+#kc-page-title {
+	font-size: 1.75rem;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+
+/* Buttons: pills like the web app's, primary in the accent colour. */
+.pf-v5-c-button {
+	--pf-v5-c-button--BorderRadius: 999px;
+	--pf-v5-c-button--after--BorderRadius: 999px;
+	--pf-v5-c-button--FontWeight: 600;
+	--pf-v5-c-button--PaddingTop: 0.625rem;
+	--pf-v5-c-button--PaddingBottom: 0.625rem;
+	--pf-v5-c-button--PaddingLeft: 1.25rem;
+	--pf-v5-c-button--PaddingRight: 1.25rem;
+	--pf-v5-c-button--m-primary--BackgroundColor: var(--schplitt-accent);
+	--pf-v5-c-button--m-primary--Color: var(--schplitt-accent-ink);
+	--pf-v5-c-button--m-primary--hover--BackgroundColor: color-mix(
+		in srgb,
+		var(--schplitt-accent) 90%,
+		transparent
+	);
+	--pf-v5-c-button--m-primary--hover--Color: var(--schplitt-accent-ink);
+	--pf-v5-c-button--m-primary--focus--BackgroundColor: var(--schplitt-accent);
+	--pf-v5-c-button--m-primary--focus--Color: var(--schplitt-accent-ink);
+	--pf-v5-c-button--m-primary--active--BackgroundColor: var(--schplitt-accent);
+	--pf-v5-c-button--m-primary--active--Color: var(--schplitt-accent-ink);
+	--pf-v5-c-button--m-secondary--Color: var(--schplitt-ink);
+	--pf-v5-c-button--m-secondary--hover--Color: var(--schplitt-ink);
+	--pf-v5-c-button--m-secondary--focus--Color: var(--schplitt-ink);
+	--pf-v5-c-button--m-secondary--active--Color: var(--schplitt-ink);
+	--pf-v5-c-button--m-secondary--BackgroundColor: transparent;
+	--pf-v5-c-button--m-secondary--hover--BackgroundColor: var(--schplitt-sunken);
+	--pf-v5-c-button--m-secondary--after--BorderColor: var(--schplitt-line);
+	--pf-v5-c-button--m-secondary--hover--after--BorderColor: var(--schplitt-line);
+	--pf-v5-c-button--m-secondary--focus--after--BorderColor: var(--schplitt-line);
+	--pf-v5-c-button--m-secondary--active--after--BorderColor: var(--schplitt-line);
+	--pf-v5-c-button--m-link--Color: var(--schplitt-accent);
+	--pf-v5-c-button--m-link--hover--Color: var(--schplitt-accent);
+	min-height: 2.75rem;
+}
+
+/* The eye that shows the password sits inside the field. */
+.pf-v5-c-button.pf-m-control {
+	--pf-v5-c-button--BorderRadius: 0 0.5rem 0.5rem 0;
+	--pf-v5-c-button--after--BorderRadius: 0 0.5rem 0.5rem 0;
+	--pf-v5-c-button--m-control--BackgroundColor: var(--schplitt-surface);
+	--pf-v5-c-button--m-control--after--BorderTopColor: var(--schplitt-line);
+	--pf-v5-c-button--m-control--after--BorderRightColor: var(--schplitt-line);
+	--pf-v5-c-button--m-control--after--BorderBottomColor: var(--schplitt-line);
+	--pf-v5-c-button--m-control--after--BorderLeftColor: var(--schplitt-line);
+	--pf-v5-c-button--m-control--hover--after--BorderBottomColor: var(--schplitt-line);
+	--pf-v5-c-button--m-control--focus--after--BorderBottomColor: var(--schplitt-line);
+	--pf-v5-c-button--m-control--active--after--BorderBottomColor: var(--schplitt-line);
+	--pf-v5-c-button--m-control--hover--after--BorderBottomWidth: 1px;
+	--pf-v5-c-button--m-control--focus--after--BorderBottomWidth: 1px;
+	--pf-v5-c-button--m-control--active--after--BorderBottomWidth: 1px;
+	--pf-v5-c-button--m-control--Color: var(--schplitt-muted);
+	--pf-v5-c-button--m-control--hover--Color: var(--schplitt-ink);
+	min-height: 0;
+	border-start-end-radius: 0.5rem;
+	border-end-end-radius: 0.5rem;
+}
+
+.pf-v5-c-button.pf-m-control::after {
+	border-start-end-radius: 0.5rem;
+	border-end-end-radius: 0.5rem;
+}
+
+/* Fields: a full rounded border instead of PatternFly's underline. */
+.pf-v5-c-form-control {
+	--pf-v5-c-form-control--BackgroundColor: var(--schplitt-surface);
+	--pf-v5-c-form-control--PaddingTop: 0.625rem;
+	--pf-v5-c-form-control--PaddingBottom: 0.625rem;
+	--pf-v5-c-form-control--inset--base: 0.75rem;
+	--pf-v5-c-form-control--before--BorderBottomWidth: 1px;
+	--pf-v5-c-form-control--before--BorderTopColor: var(--schplitt-line);
+	--pf-v5-c-form-control--before--BorderRightColor: var(--schplitt-line);
+	--pf-v5-c-form-control--before--BorderBottomColor: var(--schplitt-line);
+	--pf-v5-c-form-control--before--BorderLeftColor: var(--schplitt-line);
+	--pf-v5-c-form-control--after--BorderBottomWidth: 0;
+	--pf-v5-c-form-control--focus--after--BorderBottomWidth: 0;
+	--pf-v5-c-form-control--m-expanded--after--BorderBottomWidth: 0;
+	--pf-v5-c-form-control--m-readonly--BackgroundColor: var(--schplitt-sunken);
+	--pf-v5-c-form-control--m-placeholder--Color: var(--schplitt-muted);
+	border-radius: 0.5rem;
+}
+
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after {
+	border-radius: inherit;
+}
+
+.pf-v5-c-form-control:focus-within {
+	--pf-v5-c-form-control--before--BorderTopColor: var(--schplitt-accent);
+	--pf-v5-c-form-control--before--BorderRightColor: var(--schplitt-accent);
+	--pf-v5-c-form-control--before--BorderBottomColor: var(--schplitt-accent);
+	--pf-v5-c-form-control--before--BorderLeftColor: var(--schplitt-accent);
+}
+
+.pf-v5-c-form-control.pf-m-error {
+	--pf-v5-c-form-control--before--BorderTopColor: var(--schplitt-danger);
+	--pf-v5-c-form-control--before--BorderRightColor: var(--schplitt-danger);
+	--pf-v5-c-form-control--before--BorderBottomColor: var(--schplitt-danger);
+	--pf-v5-c-form-control--before--BorderLeftColor: var(--schplitt-danger);
+}
+
+/* The browser draws its own ring around the focused field; the border is enough. */
+.pf-v5-c-form-control > :is(input, select, textarea):focus-visible {
+	outline: none;
+}
+
+/* A field with the password eye: square the field's right edge. */
+.pf-v5-c-input-group__item.pf-m-fill .pf-v5-c-form-control {
+	border-start-end-radius: 0;
+	border-end-end-radius: 0;
+}
+
+/* Messages above the form. */
+.pf-v5-c-alert {
+	--pf-v5-c-alert--BorderTopWidth: 0;
+	--pf-v5-c-alert--m-inline--m-danger--BackgroundColor: transparent;
+	--pf-v5-c-alert--m-inline--m-info--BackgroundColor: var(--schplitt-accent-soft);
+	--pf-v5-c-alert--m-inline--m-success--BackgroundColor: var(--schplitt-accent-soft);
+	--pf-v5-c-alert--m-inline--m-warning--BackgroundColor: var(--schplitt-sunken);
+	border: 1px solid var(--schplitt-line);
+	border-radius: 0.5rem;
+}
+
+.pf-v5-c-alert.pf-m-danger {
+	border-color: color-mix(in srgb, var(--schplitt-danger) 40%, transparent);
+	color: var(--schplitt-danger);
+}
+
+.pf-v5-c-alert.pf-m-danger .pf-v5-c-alert__title {
+	color: var(--schplitt-danger);
+}
+
+a {
+	color: var(--schplitt-accent);
+	text-underline-offset: 0.15em;
+}
+
+a:hover {
+	color: var(--schplitt-accent);
+	text-decoration: underline;
+}
+
+.pf-v5-c-check__input {
+	accent-color: var(--schplitt-accent);
+}
+
+/* The language menu matches the fields. */
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control {
+	--pf-v5-c-form-control--PaddingTop: 0.375rem;
+	--pf-v5-c-form-control--PaddingBottom: 0.375rem;
+}

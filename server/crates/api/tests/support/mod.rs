@@ -1,0 +1,439 @@
+//! Fake ports and helpers shared by the HTTP tests.
+
+#![allow(dead_code)] // Each test crate uses a different part of this module.
+
+use std::collections::HashMap;
+use std::sync::Arc;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+use api::state::{
+    CategoryUseCases, DeviceUseCases, ExpenseUseCases, GroupNotificationUseCases, GroupUseCases,
+    InviteUseCases, PaymentUseCases, ReceiptUseCases, ReminderUseCases, SyncPorts, SyncUseCases,
+};
+use api::{
+    AndroidApp, AppSignInConfig, AppState, ClientAddress, PushConfig, RateLimiter, WebConfig,
+    router,
+};
+use application::ports::{
+    AuthError, AuthorizationRequest, BalanceRepository, CategoryRepository, DeviceRepository,
+    EntryRepository, ExpenseRepository, GroupRepository, IdentityProvider, InviteRepository,
+    LoginError, MutedGroupRepository, NewUser, PaymentRepository, PendingLogin, ProviderLogin,
+    ProviderLogout, ReceiptRepository, ReceiptStorage, ReferenceRateRepository, ReminderRepository,
+    RepositoryError, SessionLifetime, SessionRepository, SessionToken, StatisticsRepository,
+    TokenVerifier, UserRepository, VerifiedIdentity,
+};
+use application::testing::{
+    InMemoryActivities, InMemoryDeviceRepository, InMemoryGroupRepository,
+    InMemoryProcessedMutations, InMemoryProfiles, InMemoryReceiptStorage, InMemoryReferenceRates,
+    RecordingProviderAccounts,
+};
+use application::use_cases::{
+    AuthenticateSession, DeleteAccount, EndProviderSession, FinishLogin, GetBalances,
+    GetExchangeRate, GetStatistics, IdentifyUser, Limits, ListActivities, ListEntries, Logout,
+    StartLogin, UpdateProfile,
+};
+use async_trait::async_trait;
+use axum::Router;
+use axum::body::{Body, to_bytes};
+use axum::http::{Request, Response, header};
+use domain::{Currency, Transport, User, UserId};
+use serde_json::Value;
+use tower::ServiceExt;
+
+pub const PUBLIC_URL: &str = "https://schplitt.example";
+
+/// The server's VAPID key the fakes announce; without a push gateway,
+/// they deliver only to UnifiedPush.
+pub const VAPID_PUBLIC_KEY: &str = "BPushKeyOfTheTestServer";
+
+/// The app the server vouches for in `assetlinks.json`.
+pub const ANDROID_PACKAGE: &str = "de.schepel.schplitt";
+pub const ANDROID_CERT_FINGERPRINT: &str = "14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5";
+
+/// The issuer `GET /api/v1/auth-config` names.
+pub const ISSUER: &str = "https://auth.schplitt.example/realms/schplitt";
+
+fn alice() -> VerifiedIdentity {
+    VerifiedIdentity {
+        issuer: "https://auth.example".to_owned(),
+        subject: "alice".to_owned(),
+        email: Some("alice@example.com".to_owned()),
+        name: Some("Alice".to_owned()),
+        preferred_username: None,
+        locale: Some("de".to_owned()),
+    }
+}
+
+/// Accepts "good", reports "down" as provider outage, rejects the rest.
+pub struct FakeVerifier;
+
+#[async_trait]
+impl TokenVerifier for FakeVerifier {
+    async fn verify(&self, token: &str) -> Result<VerifiedIdentity, AuthError> {
+        match token {
+            "good" => Ok(alice()),
+            "down" => Err(AuthError::ProviderUnavailable("test".to_owned())),
+            _ => Err(AuthError::InvalidToken("test".to_owned())),
+        }
+    }
+}
+
+pub struct FakeUsers;
+
+#[async_trait]
+impl UserRepository for FakeUsers {
+    async fn upsert_by_identity(&self, user: &NewUser) -> Result<User, RepositoryError> {
+        Ok(User {
+            id: UserId::from_uuid(uuid::Uuid::from_u128(1)),
+            display_name: user.display_name.clone(),
+            email: user.email.clone(),
+            locale: user.locale.clone(),
+            default_currency: Currency::from_code("EUR").unwrap(),
+        })
+    }
+}
+
+/// Starts attempts with state `s1`, accepts the code "good", reports the
+/// code "down" and every call while `down` is set as an outage.
+#[derive(Default)]
+pub struct FakeProvider {
+    pub down: AtomicBool,
+}
+
+#[async_trait]
+impl IdentityProvider for FakeProvider {
+    async fn authorization_request(&self) -> Result<AuthorizationRequest, LoginError> {
+        if self.down.load(Ordering::SeqCst) {
+            return Err(LoginError::ProviderUnavailable("test".to_owned()));
+        }
+        Ok(AuthorizationRequest {
+            url: "https://auth.example/auth?state=s1".to_owned(),
+            pending: PendingLogin {
+                state: "s1".to_owned(),
+                nonce: "n1".to_owned(),
+                code_verifier: "v1".to_owned(),
+            },
+        })
+    }
+
+    async fn redeem(
+        &self,
+        code: &str,
+        _pending: &PendingLogin,
+    ) -> Result<ProviderLogin, LoginError> {
+        match code {
+            "good" => Ok(ProviderLogin {
+                identity: alice(),
+                id_token: "id-token-of-alice".to_owned(),
+            }),
+            "down" => Err(LoginError::ProviderUnavailable("test".to_owned())),
+            _ => Err(LoginError::Rejected("test".to_owned())),
+        }
+    }
+
+    async fn logout_url(&self, id_token_hint: &str) -> Result<Option<String>, LoginError> {
+        if self.down.load(Ordering::SeqCst) {
+            return Err(LoginError::ProviderUnavailable("test".to_owned()));
+        }
+        Ok(Some(format!(
+            "https://auth.example/logout?id_token_hint={id_token_hint}"
+        )))
+    }
+
+    /// Accepts the token "logout-alice" for all of Alice's sessions.
+    async fn verify_logout_token(&self, token: &str) -> Result<ProviderLogout, LoginError> {
+        if self.down.load(Ordering::SeqCst) {
+            return Err(LoginError::ProviderUnavailable("test".to_owned()));
+        }
+        match token {
+            "logout-alice" => Ok(ProviderLogout {
+                issuer: "https://auth.example".to_owned(),
+                subject: Some("alice".to_owned()),
+                session_id: None,
+            }),
+            _ => Err(LoginError::Rejected("test".to_owned())),
+        }
+    }
+}
+
+/// Sessions in memory: token → user and ID token. Deleting fails while
+/// `broken` is set.
+#[derive(Default)]
+pub struct FakeSessions {
+    pub by_token: Mutex<HashMap<String, (User, String)>>,
+    pub broken: AtomicBool,
+    created: AtomicUsize,
+}
+
+impl FakeSessions {
+    pub async fn sign_in_alice(&self) -> String {
+        let user = FakeUsers
+            .upsert_by_identity(&NewUser {
+                issuer: "https://auth.example".to_owned(),
+                subject: "alice".to_owned(),
+                display_name: "Alice".to_owned(),
+                email: None,
+                locale: "de".to_owned(),
+            })
+            .await
+            .unwrap();
+        let token = format!(
+            "session-{}",
+            self.created.fetch_add(1, Ordering::SeqCst) + 1
+        );
+        self.by_token
+            .lock()
+            .unwrap()
+            .insert(token.clone(), (user, "id-token-of-alice".to_owned()));
+        token
+    }
+}
+
+#[async_trait]
+impl SessionRepository for FakeSessions {
+    async fn create(&self, user: UserId, id_token: &str) -> Result<SessionToken, RepositoryError> {
+        let token = format!(
+            "session-{}",
+            self.created.fetch_add(1, Ordering::SeqCst) + 1
+        );
+        let user = User {
+            id: user,
+            display_name: "Alice".to_owned(),
+            email: None,
+            locale: "de".to_owned(),
+            default_currency: Currency::from_code("EUR").unwrap(),
+        };
+        self.by_token
+            .lock()
+            .unwrap()
+            .insert(token.clone(), (user, id_token.to_owned()));
+        Ok(SessionToken::new(token))
+    }
+
+    async fn find_user(&self, token: &str) -> Result<Option<User>, RepositoryError> {
+        Ok(self
+            .by_token
+            .lock()
+            .unwrap()
+            .get(token)
+            .map(|(user, _)| user.clone()))
+    }
+
+    async fn delete(&self, token: &str) -> Result<Option<String>, RepositoryError> {
+        if self.broken.load(Ordering::SeqCst) {
+            return Err(RepositoryError("test".into()));
+        }
+        Ok(self
+            .by_token
+            .lock()
+            .unwrap()
+            .remove(token)
+            .map(|(_, id_token)| id_token))
+    }
+
+    /// All sessions here are Alice's; without a provider session, all end.
+    async fn delete_for_provider_session(
+        &self,
+        _issuer: &str,
+        subject: Option<&str>,
+        session_id: Option<&str>,
+    ) -> Result<u64, RepositoryError> {
+        if subject != Some("alice") || session_id.is_some() {
+            return Ok(0);
+        }
+        let mut sessions = self.by_token.lock().unwrap();
+        let ended = sessions.len() as u64;
+        sessions.clear();
+        Ok(ended)
+    }
+}
+
+/// The router's state with fakes, and the fakes tests look into.
+pub struct Fakes {
+    pub state: AppState,
+    pub provider: Arc<FakeProvider>,
+    pub sessions: Arc<FakeSessions>,
+    pub groups: Arc<InMemoryGroupRepository>,
+    /// The ECB's rates of Friday, 30 October 2026.
+    pub rates: Arc<InMemoryReferenceRates>,
+    pub processed: Arc<InMemoryProcessedMutations>,
+    pub receipt_storage: Arc<InMemoryReceiptStorage>,
+    pub devices: Arc<InMemoryDeviceRepository>,
+    /// Holds Alice, the user of the token "good".
+    pub profiles: Arc<InMemoryProfiles>,
+    pub activities: Arc<InMemoryActivities>,
+    pub provider_accounts: Arc<RecordingProviderAccounts>,
+}
+
+/// The largest receipt the HTTP tests' server takes.
+pub const RECEIPT_MAX_BYTES: u64 = 64;
+
+/// Holds Alice, the user of the token "good".
+fn profiles_with_alice() -> Arc<InMemoryProfiles> {
+    let profiles = Arc::new(InMemoryProfiles::default());
+    profiles.insert(User {
+        id: UserId::from_uuid(uuid::Uuid::from_u128(1)),
+        display_name: "Alice".to_owned(),
+        email: Some("alice@example.com".to_owned()),
+        locale: "de".to_owned(),
+        default_currency: Currency::from_code("EUR").unwrap(),
+    });
+    profiles
+}
+
+/// Where the app signs in at the fake provider.
+fn app_sign_in() -> AppSignInConfig {
+    AppSignInConfig {
+        issuer: ISSUER.to_owned(),
+        client_id: "schplitt-app".to_owned(),
+        scopes: vec!["openid".to_owned(), "offline_access".to_owned()],
+        resource_indicator: false,
+    }
+}
+
+impl Fakes {
+    pub fn new() -> Self {
+        Self::with_limits(Limits::default())
+    }
+
+    /// With the server's limits for users and groups set.
+    pub fn with_limits(limits: Limits) -> Self {
+        let provider = Arc::new(FakeProvider::default());
+        let sessions = Arc::new(FakeSessions::default());
+        let identify_user = Arc::new(IdentifyUser::new(Arc::new(FakeUsers)));
+        let profiles = profiles_with_alice();
+        let groups = Arc::new(InMemoryGroupRepository::default());
+        let provider_accounts = Arc::new(RecordingProviderAccounts::default());
+        let group_port: Arc<dyn GroupRepository> = groups.clone();
+        let invite_port: Arc<dyn InviteRepository> = groups.clone();
+        let category_port: Arc<dyn CategoryRepository> = groups.clone();
+        let expense_port: Arc<dyn ExpenseRepository> = groups.clone();
+        let payment_port: Arc<dyn PaymentRepository> = groups.clone();
+        let balance_port: Arc<dyn BalanceRepository> = groups.clone();
+        let statistics_port: Arc<dyn StatisticsRepository> = groups.clone();
+        let entry_port: Arc<dyn EntryRepository> = groups.clone();
+        let muted_port: Arc<dyn MutedGroupRepository> = groups.clone();
+        let reminder_port: Arc<dyn ReminderRepository> = groups.clone();
+        let devices = Arc::new(InMemoryDeviceRepository::default());
+        let device_port: Arc<dyn DeviceRepository> = devices.clone();
+        let rates = Arc::new(InMemoryReferenceRates::default());
+        let rate_port: Arc<dyn ReferenceRateRepository> = rates.clone();
+        let processed = Arc::new(InMemoryProcessedMutations::default());
+        let activities = Arc::new(InMemoryActivities::default());
+        let receipt_port: Arc<dyn ReceiptRepository> = groups.clone();
+        let receipt_storage = Arc::new(InMemoryReceiptStorage::default());
+        let storage_port: Arc<dyn ReceiptStorage> = receipt_storage.clone();
+        let sync = SyncPorts {
+            sync: groups.clone(),
+            processed: processed.clone(),
+            groups: group_port.clone(),
+            categories: category_port.clone(),
+            expenses: expense_port.clone(),
+            payments: payment_port.clone(),
+            receipts: receipt_port.clone(),
+            rates: rate_port.clone(),
+        };
+        let state = AppState {
+            web: WebConfig::new(PUBLIC_URL).unwrap(),
+            verifier: Arc::new(FakeVerifier),
+            app_sign_in: app_sign_in(),
+            android_app: AndroidApp::new(ANDROID_PACKAGE, ANDROID_CERT_FINGERPRINT).unwrap(),
+            identify_user: identify_user.clone(),
+            update_profile: Arc::new(UpdateProfile::new(profiles.clone())),
+            delete_account: Arc::new(DeleteAccount::new(
+                group_port.clone(),
+                groups.clone(),
+                Some(provider_accounts.clone()),
+            )),
+            start_login: Arc::new(StartLogin::new(provider.clone())),
+            finish_login: Arc::new(FinishLogin::new(
+                provider.clone(),
+                identify_user,
+                sessions.clone(),
+            )),
+            authenticate_session: Arc::new(AuthenticateSession::new(sessions.clone())),
+            logout: Arc::new(Logout::new(provider.clone(), sessions.clone())),
+            end_provider_session: Arc::new(EndProviderSession::new(
+                provider.clone(),
+                sessions.clone(),
+            )),
+            session_lifetime: SessionLifetime::default(),
+            groups: GroupUseCases::new(&group_port, limits),
+            invites: InviteUseCases::new(&group_port, &invite_port, limits),
+            categories: CategoryUseCases::new(&group_port, &category_port),
+            expenses: ExpenseUseCases::new(&group_port, &expense_port, &rate_port),
+            payments: PaymentUseCases::new(&group_port, &payment_port, &rate_port),
+            entries: Arc::new(ListEntries::new(group_port.clone(), entry_port)),
+            activities: Arc::new(ListActivities::new(group_port.clone(), activities.clone())),
+            balances: Arc::new(GetBalances::new(group_port.clone(), balance_port.clone())),
+            statistics: Arc::new(GetStatistics::new(group_port.clone(), statistics_port)),
+            exchange_rate: Arc::new(GetExchangeRate::new(rate_port)),
+            receipts: ReceiptUseCases::new(
+                &group_port,
+                &expense_port,
+                &receipt_port,
+                &storage_port,
+                RECEIPT_MAX_BYTES,
+            ),
+            sync: SyncUseCases::new(sync),
+            devices: DeviceUseCases::new(&device_port),
+            group_notifications: GroupNotificationUseCases::new(&group_port, &muted_port),
+            reminders: ReminderUseCases::new(&group_port, &balance_port, &reminder_port),
+            push: PushConfig {
+                transports: vec![Transport::UnifiedPush],
+                vapid_public_key: VAPID_PUBLIC_KEY.to_owned(),
+            },
+            invite_rate_limiter: Arc::new(RateLimiter::for_invites(ClientAddress::ForwardedFor)),
+        };
+        Self {
+            state,
+            provider,
+            sessions,
+            groups,
+            rates,
+            processed,
+            receipt_storage,
+            devices,
+            profiles,
+            activities,
+            provider_accounts,
+        }
+    }
+
+    pub fn router(&self) -> Router {
+        router(self.state.clone())
+    }
+
+    pub async fn send(&self, request: Request<Body>) -> Response<Body> {
+        self.router().oneshot(request).await.unwrap()
+    }
+}
+
+/// Pushes with 100 results and pulls run to some kilobytes.
+pub async fn json_body(response: Response<Body>) -> Value {
+    serde_json::from_slice(&to_bytes(response.into_body(), 1 << 20).await.unwrap()).unwrap()
+}
+
+pub fn header_of(response: &Response<Body>, name: header::HeaderName) -> &str {
+    response.headers()[name].to_str().unwrap()
+}
+
+/// All `Set-Cookie` values of the response, sorted (the cookie jar sends
+/// them in any order), decoded and with attributes in one order
+/// (`name=value; HttpOnly; SameSite=…; Secure; Path=…; Max-Age=…`).
+/// `Expires`, which deletions add, is left out.
+pub fn set_cookies(response: &Response<Body>) -> Vec<String> {
+    let mut cookies: Vec<String> = response
+        .headers()
+        .get_all(header::SET_COOKIE)
+        .iter()
+        .map(|value| {
+            let mut cookie = cookie::Cookie::parse_encoded(value.to_str().unwrap()).unwrap();
+            cookie.unset_expires();
+            cookie.to_string()
+        })
+        .collect();
+    cookies.sort();
+    cookies
+}

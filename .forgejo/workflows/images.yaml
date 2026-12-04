@@ -1,0 +1,266 @@
+# Builds the container images for linux/amd64 and linux/arm64 and
+# publishes them to this Forgejo's container registry for every push to
+# main (ADR 0010). Pull requests that change the server's dependencies or
+# the image build build the images without publishing them, so a
+# dependency that does not cross-compile fails before the merge.
+#
+# A tag server-v<version> releases the images (ADR 0010): they are tagged
+# with the version, signed with cosign and carry their SBOM (SPDX) as an
+# attestation; a release in Forgejo holds the changelog section and the
+# SBOMs. .forgejo/scripts/release.sh checks the tag and does the signing.
+#
+# No container engine is involved: the job cross-compiles the server with
+# cargo-zigbuild (Zig as the C compiler and linker for musl), builds the
+# web app and lays the files onto the distroless base image with regctl
+# (deploy/assemble-images.sh). cargo-auditable embeds the crates each
+# binary contains, which syft then lists in the SBOM. The versions of Rust, Node.js and pnpm match
+# deploy/Dockerfile; tools are pinned and checked against a SHA-256, as in
+# ci.yaml.
+name: Images
+
+on:
+  push:
+    branches: [main]
+    tags: ["server-v*"]
+  pull_request:
+    paths:
+      - server/Cargo.lock
+      - server/**/Cargo.toml
+      - deploy/Dockerfile
+      - deploy/assemble-images.sh
+      - .forgejo/workflows/images.yaml
+      - .forgejo/scripts/release.sh
+
+# A new push to a pull request cancels the run for the commit before it.
+# Pushes to main and release tags each get their own group per commit
+# instead, so every commit there is published, one after another, and a
+# tag does not cancel main's run for the same commit.
+concurrency:
+  group: images-${{ forgejo.event_name == 'push' && format('{0}-{1}', forgejo.ref, forgejo.sha) || forgejo.ref }}
+  cancel-in-progress: true
+
+jobs:
+  images:
+    name: Images (amd64, arm64)
+    runs-on: docker
+    # Runs for main and releases publish with a secret, so they keep their
+    # own caches: a pull request's build scripts can't write into what main
+    # builds. (A pull request that edits these lines could; ADR 0010.)
+    container:
+      image: docker.io/library/rust:1.100.0-trixie
+      options: >-
+        --volume schplitt-ci-images-${{ forgejo.event_name }}-cargo:/usr/local/cargo/registry
+        --volume schplitt-ci-images-${{ forgejo.event_name }}:/ci
+    env:
+      CARGO_TARGET_DIR: /ci/target
+      CARGO_BUILD_JOBS: "2"
+      CARGO_TERM_COLOR: always
+      pnpm_config_store_dir: /ci/pnpm-store
+      # renovate: datasource=node-version depName=node versioning=node
+      NODE_VERSION: 24.22.3
+      NODE_SHA256: 4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb
+      # renovate: datasource=npm depName=pnpm
+      PNPM_VERSION: 12.23.0
+      # renovate: datasource=forgejo-tags depName=ziglang/zig registryUrl=https://codeberg.org
+      ZIG_VERSION: 0.17.1
+      ZIG_SHA256: 3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a
+      # renovate: datasource=git-tags depName=https://github.com/rust-cross/cargo-zigbuild extractVersion=^v(?<version>.+)$
+      CARGO_ZIGBUILD_VERSION: 0.24.1
+      CARGO_ZIGBUILD_SHA256: f09b180a517af0e4dd4bffc921bb88e5ab705452a9dd948c61e489b3020c68c2
+      # renovate: datasource=git-tags depName=https://github.com/regclient/regclient extractVersion=^v(?<version>.+)$
+      REGCTL_VERSION: 0.11.7
+      REGCTL_SHA256: 3737fbbdd791e04e7a831640b681f3397a376498e80e2ad9b1b2d27296f239bc
+      # renovate: datasource=git-tags depName=https://github.com/rust-secure-code/cargo-auditable extractVersion=^v(?<version>.+)$
+      CARGO_AUDITABLE_VERSION: 0.7.8
+      CARGO_AUDITABLE_SHA256: 6de0005fc0d414551da45d679bca258565d521ff8ee51c9da10ceed6b957a033
+      MAIN: ${{ forgejo.ref == 'refs/heads/main' }}
+      RELEASE: ${{ startsWith(forgejo.ref, 'refs/tags/server-v') }}
+      # syft would otherwise ask the internet for a newer version of itself.
+      SYFT_CHECK_FOR_APP_UPDATE: "false"
+    steps:
+      - name: Check out
+        env:
+          TOKEN: ${{ forgejo.token }}
+        run: |
+          git init -q .
+          auth="Authorization: Basic $(printf 'ci:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraHeader="$auth" fetch -q --depth=1 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      # The tag names the version that server/Cargo.toml and
+      # server/CHANGELOG.md must hold.
+      - name: Release version
+        if: env.RELEASE == 'true'
+        run: .forgejo/scripts/release.sh check
+      - name: Install Node.js, pnpm, Zig, cargo-zigbuild, cargo-auditable, regctl, cosign and syft
+        run: |
+          fetch() { # url sha256 file
+            curl -fsSL -o "$3" "$1"
+            echo "$2  $3" | sha256sum --check --quiet
+          }
+          fetch "https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-linux-x64.tar.xz" \
+            "$NODE_SHA256" /tmp/node.tar.xz
+          mkdir /opt/node && tar -xJf /tmp/node.tar.xz -C /opt/node --strip-components=1
+          fetch "https://ziglang.org/download/$ZIG_VERSION/zig-x86_64-linux-$ZIG_VERSION.tar.xz" \
+            "$ZIG_SHA256" /tmp/zig.tar.xz
+          mkdir /opt/zig && tar -xJf /tmp/zig.tar.xz -C /opt/zig --strip-components=1
+          fetch "https://github.com/rust-cross/cargo-zigbuild/releases/download/v$CARGO_ZIGBUILD_VERSION/cargo-zigbuild-x86_64-unknown-linux-musl.tar.xz" \
+            "$CARGO_ZIGBUILD_SHA256" /tmp/cargo-zigbuild.tar.xz
+          tar -xJf /tmp/cargo-zigbuild.tar.xz -C /tmp
+          install /tmp/cargo-zigbuild-x86_64-unknown-linux-musl/cargo-zigbuild /usr/local/cargo/bin/
+          fetch "https://github.com/rust-secure-code/cargo-auditable/releases/download/v$CARGO_AUDITABLE_VERSION/cargo-auditable-x86_64-unknown-linux-musl.tar.xz" \
+            "$CARGO_AUDITABLE_SHA256" /tmp/cargo-auditable.tar.xz
+          tar -xJf /tmp/cargo-auditable.tar.xz -C /tmp
+          install /tmp/cargo-auditable-x86_64-unknown-linux-musl/cargo-auditable /usr/local/cargo/bin/
+          fetch "https://github.com/regclient/regclient/releases/download/v$REGCTL_VERSION/regctl-linux-amd64" \
+            "$REGCTL_SHA256" /tmp/regctl
+          install /tmp/regctl /usr/local/bin/regctl
+          export PATH="/opt/node/bin:$PATH"
+          npm install --global --ignore-scripts "pnpm@$PNPM_VERSION"
+          echo /opt/node/bin >> "$GITHUB_PATH"
+          echo /opt/zig >> "$GITHUB_PATH"
+          .forgejo/scripts/release.sh tools
+      - name: Versions match deploy/Dockerfile
+        run: |
+          dockerfile_version() { # pattern before the version
+            sed -n "s|.*$1\([0-9][0-9.]*[0-9]\).*|\1|p" deploy/Dockerfile | head -1
+          }
+          check() { # name, version here, version in the Dockerfile
+            [ "$2" = "$3" ] || { echo "$1: $2 here, $3 in deploy/Dockerfile"; exit 1; }
+          }
+          check Rust "$(rustc --version | cut -d' ' -f2)" "$(dockerfile_version 'library/rust:')"
+          check Node.js "$NODE_VERSION" "$(dockerfile_version 'library/node:')"
+          check pnpm "$PNPM_VERSION" "$(dockerfile_version 'pnpm@')"
+      - name: Build the web app
+        working-directory: web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Build the server for amd64 and arm64
+        working-directory: server
+        run: |
+          rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
+          cargo auditable zigbuild --release --locked \
+            --target x86_64-unknown-linux-musl --target aarch64-unknown-linux-musl \
+            --bin schplitt --bin schplitt-push-gateway
+          for arch in amd64:x86_64 arm64:aarch64; do
+            mkdir -p "/tmp/bin/${arch%:*}"
+            cp "$CARGO_TARGET_DIR/${arch#*:}-unknown-linux-musl/release/schplitt" \
+              "$CARGO_TARGET_DIR/${arch#*:}-unknown-linux-musl/release/schplitt-push-gateway" \
+              "/tmp/bin/${arch%:*}/"
+          done
+      # Static binaries for the right machine with the list of their crates,
+      # and the amd64 ones run: with no service listening, their healthcheck
+      # must fail with its message.
+      - name: Check the binaries
+        run: |
+          for arch in amd64:X86-64 arm64:AArch64; do
+            for bin in /tmp/bin/${arch%:*}/*; do
+              readelf -h "$bin" | grep -Eq "Machine:.*${arch#*:}" || { echo "$bin: not ${arch#*:}"; exit 1; }
+              if readelf -l "$bin" | grep -q INTERP; then echo "$bin: not static"; exit 1; fi
+              readelf -S "$bin" | grep -q '\.dep-v0' || { echo "$bin: no list of crates"; exit 1; }
+            done
+          done
+          for bin in schplitt schplitt-push-gateway; do
+            if out=$("/tmp/bin/amd64/$bin" healthcheck 2>&1); then
+              echo "$bin healthcheck passed without a service"; exit 1
+            fi
+            echo "$out" | grep -q "is not healthy" || { echo "$out"; exit 1; }
+          done
+      - name: Assemble the images
+        run: |
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          deploy/assemble-images.sh /tmp/bin web/build /tmp/oci
+          for image in schplitt push-gateway; do
+            for arch in amd64 arm64; do
+              echo "== $image linux/$arch"
+              regctl image config --platform "linux/$arch" "ocidir:///tmp/oci:$image" \
+                --format '{{ jsonPretty .Config }}'
+            done
+          done
+      # One SBOM per image, from its amd64 variant: both platforms hold the
+      # same crates and base image. syft reads the crates from the binaries
+      # (cargo-auditable) and the base image's Debian packages.
+      - name: SBOMs
+        run: |
+          mkdir /tmp/sbom
+          version=${VERSION:-sha-${GITHUB_SHA::12}}
+          for image in schplitt:schplitt push-gateway:schplitt-push-gateway; do
+            name=${image#*:}
+            regctl image export --platform linux/amd64 "ocidir:///tmp/oci:${image%%:*}" "/tmp/$name.tar"
+            syft scan --quiet "docker-archive:/tmp/$name.tar" \
+              --source-name "$name" --source-version "$version" \
+              --output "spdx-json=/tmp/sbom/$name.spdx.json"
+            rm "/tmp/$name.tar"
+            crates=$(grep -oE '"pkg:cargo/[^"]+"' "/tmp/sbom/$name.spdx.json" | sort -u | wc -l)
+            debs=$(grep -oE '"pkg:deb/[^"]+"' "/tmp/sbom/$name.spdx.json" | sort -u | wc -l)
+            echo "$name: $crates crates, $debs Debian packages"
+            [ "$crates" -ge 50 ] && [ "$debs" -ge 1 ] || { echo "$name: the SBOM misses packages"; exit 1; }
+          done
+      - name: Check signing
+        if: env.RELEASE != 'true'
+        run: .forgejo/scripts/release.sh self-test
+      # Tags: "main" for the latest build and "sha-" with the commit for
+      # each one. REGISTRY_TOKEN is a token of the repository's owner that
+      # may write packages.
+      - name: Publish
+        if: env.MAIN == 'true'
+        env:
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        run: |
+          [ -n "$REGISTRY_TOKEN" ] || { echo "The secret REGISTRY_TOKEN is missing."; exit 1; }
+          registry=${GITHUB_SERVER_URL#*://}
+          registry=${registry%%/*}
+          owner=$(echo "${GITHUB_REPOSITORY%%/*}" | tr '[:upper:]' '[:lower:]')
+          printf '%s' "$REGISTRY_TOKEN" |
+            regctl registry login "$registry" --user "$owner" --pass-stdin
+          for image in schplitt:schplitt push-gateway:schplitt-push-gateway; do
+            for tag in main "sha-${GITHUB_SHA::12}"; do
+              regctl image copy "ocidir:///tmp/oci:${image%%:*}" "$registry/$owner/${image#*:}:$tag"
+            done
+            echo "$registry/$owner/${image#*:}@$(regctl image digest "ocidir:///tmp/oci:${image%%:*}")"
+          done
+      # Tags: the version, and for releases that are not pre-releases also
+      # "<major>.<minor>" and "latest". The signature and the SBOM go to the
+      # image's digest, so every tag of it is covered.
+      - name: Release
+        if: env.RELEASE == 'true'
+        env:
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+          FORGEJO_TOKEN: ${{ forgejo.token }}
+        run: |
+          [ -n "$REGISTRY_TOKEN" ] || { echo "The secret REGISTRY_TOKEN is missing."; exit 1; }
+          .forgejo/scripts/release.sh check-key
+          registry=${GITHUB_SERVER_URL#*://}
+          registry=${registry%%/*}
+          owner=$(echo "${GITHUB_REPOSITORY%%/*}" | tr '[:upper:]' '[:lower:]')
+          printf '%s' "$REGISTRY_TOKEN" |
+            regctl registry login "$registry" --user "$owner" --pass-stdin
+          # cosign reads the registry's credentials from Docker's file.
+          (umask 077 && mkdir -p ~/.docker && printf '{"auths":{"%s":{"auth":"%s"}}}\n' "$registry" \
+            "$(printf '%s:%s' "$owner" "$REGISTRY_TOKEN" | base64 -w0)" > ~/.docker/config.json)
+          # A patch for an older line moves neither "latest" nor a newer
+          # line's "<major>.<minor>".
+          tags=("$VERSION")
+          if [ "$PRERELEASE" = false ]; then
+            [ "$(.forgejo/scripts/release.sh newest server "${VERSION%.*}.")" = "$VERSION" ] && tags+=("${VERSION%.*}")
+            [ "$(.forgejo/scripts/release.sh newest server)" = "$VERSION" ] && tags+=(latest)
+          fi
+          echo "Image tags: ${tags[*]}"
+          notes="Container images for linux/amd64 and linux/arm64, with the web app $(.forgejo/scripts/release.sh version web):"
+          for image in schplitt:schplitt push-gateway:schplitt-push-gateway; do
+            name=${image#*:}
+            digest=$(regctl image digest "ocidir:///tmp/oci:${image%%:*}")
+            for tag in "${tags[@]}"; do
+              regctl image copy "ocidir:///tmp/oci:${image%%:*}" "$registry/$owner/$name:$tag"
+            done
+            .forgejo/scripts/release.sh sign-image "$registry/$owner/$name@$digest" "/tmp/sbom/$name.spdx.json"
+            notes=$(printf '%s\n\n- `%s:%s`  \n  `%s`' "$notes" "$registry/$owner/$name" "$VERSION" "$digest")
+          done
+          notes=$(printf '%s\n\nThe images are signed with `deploy/cosign.pub`; see `docs/self-hosting.md`.' "$notes")
+          RELEASE_NOTES_EXTRA=$notes .forgejo/scripts/release.sh publish server "$VERSION" /tmp/sbom/*.spdx.json
+      - name: Remove the registry credentials
+        if: always()
+        run: rm -rf ~/.docker ~/.regctl

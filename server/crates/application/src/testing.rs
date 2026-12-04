@@ -1,0 +1,33 @@
+//! In-memory adapters of the ports, for tests of the use cases and of the
+//! HTTP layer. Only built for tests and with the `testing` feature.
+
+pub mod in_memory_activities;
+pub mod in_memory_change_feed;
+pub mod in_memory_device_repository;
+pub mod in_memory_group_repository;
+pub mod in_memory_processed_mutations;
+pub mod in_memory_profiles;
+pub mod in_memory_receipt_storage;
+pub mod in_memory_reference_rates;
+pub mod receipt_files;
+pub mod recording_provider_accounts;
+pub mod recording_push_sender;
+pub mod trip;
+pub mod users;
+
+pub use in_memory_activities::InMemoryActivities;
+pub use in_memory_change_feed::InMemoryChangeFeed;
+pub use in_memory_device_repository::InMemoryDeviceRepository;
+pub use in_memory_group_repository::InMemoryGroupRepository;
+pub use in_memory_group_repository::category_repository::{GROCERIES, OTHER};
+pub use in_memory_group_repository::invite_repository::NOW;
+pub use in_memory_group_repository::sync_repository::CURSOR;
+pub use in_memory_processed_mutations::InMemoryProcessedMutations;
+pub use in_memory_profiles::InMemoryProfiles;
+pub use in_memory_receipt_storage::InMemoryReceiptStorage;
+pub use in_memory_reference_rates::{InMemoryReferenceRates, friday, friday_rates};
+pub use receipt_files::{jpeg, receipt_id};
+pub use recording_provider_accounts::RecordingProviderAccounts;
+pub use recording_push_sender::RecordingPushSender;
+pub use trip::Trip;
+pub use users::user;

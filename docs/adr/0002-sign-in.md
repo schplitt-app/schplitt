@@ -1,0 +1,81 @@
+# 2. Sign-in
+
+- Status: accepted
+- Date: 2026-11-29
+
+## Context
+
+Storing passwords, resets, 2FA and passkeys is a large security surface,
+and self-hosters often run an identity provider already. Schplitt must work
+with any OpenID Connect provider, from Keycloak to small ones like Rauthy.
+
+## Decision
+
+### Provider
+
+- Schplitt stores no passwords. It is an OIDC relying party; users are
+  created on first sign-in, keyed by `(iss, sub)`.
+- Any provider works whose tokens are JWTs signed with RS256, RS384, RS512
+  (RSA), ES256 (P-256), ES384 (P-384) or EdDSA (Ed25519). A token's `alg`
+  must fit the key its `kid` names; `none` and HMAC are refused.
+- `deploy/compose.yaml` ships no provider. `deploy/examples/rauthy` and
+  `deploy/examples/keycloak` are separate Compose projects that set up
+  Schplitt's clients on every start. Both are reached through the reverse
+  proxy by their public address. The development stack uses Keycloak.
+- `schplitt check-idp [issuer]` reads the provider's discovery document
+  and keys and lists what is missing, optional, or to check by hand.
+- Keycloak gets a folder theme (`deploy/examples/keycloak/themes/schplitt`):
+  it inherits `keycloak.v2` and adds only CSS, Schplitt's font and name, an
+  e-mail frame, and German texts that say "du".
+  `deploy/examples/keycloak/check-theme.sh` lists formal texts a new
+  Keycloak version adds.
+
+### Audience
+
+A hostile server can name another deployment's provider and replay the
+tokens it receives. So the audience of access tokens is the server's
+`PUBLIC_URL` (`OIDC_AUDIENCE` defaults to it), and **the app sends a token
+only to the server its `aud` names**, checked after sign-in and every
+refresh. Providers set `PUBLIC_URL` as a fixed audience (Keycloak: mapper,
+Rauthy: `default_aud`); providers with resource indicators (RFC 8707) get
+it from the app with `OIDC_RESOURCE_INDICATOR=on`. A provider that can do
+neither cannot be used.
+
+### Web
+
+- The server is a backend-for-frontend and a confidential client: code flow
+  with PKCE (S256), `state` and `nonce`. The SPA never sees tokens.
+- The sign-in attempt lives in a 10-minute httpOnly cookie named after the
+  state, not in the database.
+- Sessions are rows in `web_sessions`; the cookie holds a random 256-bit
+  token, the table its SHA-256 hash. A session ends after 7 days unused or
+  30 days after sign-in. Only the ID token is kept (for `id_token_hint`).
+- Cookies are `HttpOnly`, `SameSite=Lax`, and over HTTPS `Secure` with the
+  `__Host-` prefix.
+- CSRF: requests with the session cookie and a method other than GET, HEAD
+  or OPTIONS need `Origin` = `PUBLIC_URL` (or `Sec-Fetch-Site:
+  same-origin`), else 403. GET handlers never change anything.
+- Signing out deletes the session and calls the provider's end-session
+  endpoint. Back-channel logout (`POST /api/v1/auth/backchannel-logout`)
+  ends the web sessions of the provider session named by `sid`, or all of
+  a user's sessions if only `sub` is given.
+
+### App
+
+- The user enters only the server's address. `GET /api/v1/auth-config`
+  names issuer, client ID (`OIDC_APP_CLIENT_ID`) and scopes
+  (`OIDC_APP_SCOPES`); the rest comes from the discovery document.
+- Code flow with PKCE in the system browser, redirect
+  `de.schepel.schplitt://oauth`. `offline_access` keeps users signed in.
+- Tokens live in the Android Keystore or iOS Keychain; Android backups
+  are off. The app refreshes shortly before expiry and once after a 401.
+- Signing out forgets the tokens, revokes the refresh token (RFC 7009) and
+  ends the provider's browser session.
+
+## Consequences
+
+- Self-hosters must run a provider; the examples make that one command.
+- The app works only under the server's `PUBLIC_URL`, not a second name.
+- Deleting the account at the provider is automatic only with Keycloak
+  (ADR 0004); with others users delete it themselves.
+- A stolen phone stays signed in until the session is ended elsewhere.

@@ -1,0 +1,15 @@
+# Build context of deploy/Dockerfile: only what the images are built from.
+# Everything else stays out, above all .env with its secrets and the build
+# output of local development (server/target alone has many gigabytes).
+*
+!server/
+!web/
+server/target/
+web/node_modules/
+web/build/
+web/.svelte-kit/
+web/src/lib/paraglide/
+web/project.inlang/cache/
+web/test-results/
+**/.env
+**/.env.*

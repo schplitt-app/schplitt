@@ -1,0 +1,365 @@
+//! Shared state of all handlers.
+
+use std::sync::Arc;
+
+use application::ports::{
+    BalanceRepository, CategoryRepository, DeviceRepository, ExpenseRepository, GroupRepository,
+    InviteRepository, MutedGroupRepository, PaymentRepository, ProcessedMutationRepository,
+    ReceiptRepository, ReceiptStorage, ReferenceRateRepository, ReminderRepository,
+    SessionLifetime, SyncRepository, TokenVerifier,
+};
+use application::use_cases::{
+    AcceptInvite, AddCategory, AddExpense, AddPayment, AddPlaceholder, AddReceipt, ApplyMutation,
+    AuthenticateSession, CreateGroup, CreateInvite, DeleteAccount, DeleteCategory, DeleteDevice,
+    DeleteExpense, DeleteGroup, DeletePayment, DeleteReceipt, EndProviderSession, FinishLogin,
+    GetBalances, GetDevice, GetExchangeRate, GetExpense, GetGroup, GetGroupNotifications,
+    GetPayment, GetReceipt, GetStatistics, IdentifyUser, Limits, ListActivities, ListCategories,
+    ListEntries, ListExpenses, ListGroups, ListInvites, ListPayments, ListReceipts, ListReminders,
+    Logout, PreviewInvite, PullChanges, RegisterDevice, RemindToPay, RemoveMember, RenameCategory,
+    RevokeInvite, StartLogin, UpdateDeviceNotifications, UpdateExpense, UpdateGroup,
+    UpdateGroupNotifications, UpdateMember, UpdatePayment, UpdateProfile,
+};
+
+use crate::rate_limiter::RateLimiter;
+use crate::routes::asset_links::AndroidApp;
+use crate::routes::auth_config::AppSignInConfig;
+use crate::routes::push_config::PushConfig;
+use crate::web_config::WebConfig;
+
+/// Use cases and ports the handlers need; built by the `server` binary.
+#[derive(Clone)]
+pub struct AppState {
+    pub web: WebConfig,
+    pub verifier: Arc<dyn TokenVerifier>,
+    /// Where the app signs in (`GET /auth-config`).
+    pub app_sign_in: AppSignInConfig,
+    /// The app that may open this server's invite links (App Links);
+    /// `None` vouches for no app.
+    pub android_app: Option<AndroidApp>,
+    pub identify_user: Arc<IdentifyUser>,
+    pub update_profile: Arc<UpdateProfile>,
+    pub delete_account: Arc<DeleteAccount>,
+    pub start_login: Arc<StartLogin>,
+    pub finish_login: Arc<FinishLogin>,
+    pub authenticate_session: Arc<AuthenticateSession>,
+    pub logout: Arc<Logout>,
+    /// The provider's back-channel logout.
+    pub end_provider_session: Arc<EndProviderSession>,
+    /// The session cookie lives as long as a session can.
+    pub session_lifetime: SessionLifetime,
+    pub groups: GroupUseCases,
+    pub invites: InviteUseCases,
+    pub categories: CategoryUseCases,
+    pub expenses: ExpenseUseCases,
+    pub payments: PaymentUseCases,
+    pub entries: Arc<ListEntries>,
+    pub activities: Arc<ListActivities>,
+    pub receipts: ReceiptUseCases,
+    pub balances: Arc<GetBalances>,
+    pub statistics: Arc<GetStatistics>,
+    pub exchange_rate: Arc<GetExchangeRate>,
+    pub sync: SyncUseCases,
+    pub devices: DeviceUseCases,
+    pub group_notifications: GroupNotificationUseCases,
+    pub reminders: ReminderUseCases,
+    pub push: PushConfig,
+    /// Shared by previewing and accepting invites.
+    pub invite_rate_limiter: Arc<RateLimiter>,
+}
+
+/// The use cases for groups and their members.
+#[derive(Clone)]
+pub struct GroupUseCases {
+    pub create: Arc<CreateGroup>,
+    pub list: Arc<ListGroups>,
+    pub get: Arc<GetGroup>,
+    pub update: Arc<UpdateGroup>,
+    pub delete: Arc<DeleteGroup>,
+    pub add_placeholder: Arc<AddPlaceholder>,
+    pub update_member: Arc<UpdateMember>,
+    pub remove_member: Arc<RemoveMember>,
+}
+
+impl GroupUseCases {
+    #[must_use]
+    pub fn new(groups: &Arc<dyn GroupRepository>, limits: Limits) -> Self {
+        Self {
+            create: Arc::new(CreateGroup::new(groups.clone(), limits)),
+            list: Arc::new(ListGroups::new(groups.clone())),
+            get: Arc::new(GetGroup::new(groups.clone())),
+            update: Arc::new(UpdateGroup::new(groups.clone())),
+            delete: Arc::new(DeleteGroup::new(groups.clone())),
+            add_placeholder: Arc::new(AddPlaceholder::new(groups.clone())),
+            update_member: Arc::new(UpdateMember::new(groups.clone())),
+            remove_member: Arc::new(RemoveMember::new(groups.clone())),
+        }
+    }
+}
+
+/// The use cases for invites.
+#[derive(Clone)]
+pub struct InviteUseCases {
+    pub create: Arc<CreateInvite>,
+    pub list: Arc<ListInvites>,
+    pub revoke: Arc<RevokeInvite>,
+    pub preview: Arc<PreviewInvite>,
+    pub accept: Arc<AcceptInvite>,
+}
+
+impl InviteUseCases {
+    #[must_use]
+    pub fn new(
+        groups: &Arc<dyn GroupRepository>,
+        invites: &Arc<dyn InviteRepository>,
+        limits: Limits,
+    ) -> Self {
+        Self {
+            create: Arc::new(CreateInvite::new(groups.clone(), invites.clone())),
+            list: Arc::new(ListInvites::new(groups.clone(), invites.clone())),
+            revoke: Arc::new(RevokeInvite::new(groups.clone(), invites.clone())),
+            preview: Arc::new(PreviewInvite::new(groups.clone(), invites.clone())),
+            accept: Arc::new(AcceptInvite::new(groups.clone(), invites.clone(), limits)),
+        }
+    }
+}
+
+/// The use cases for categories.
+#[derive(Clone)]
+pub struct CategoryUseCases {
+    pub list: Arc<ListCategories>,
+    pub add: Arc<AddCategory>,
+    pub rename: Arc<RenameCategory>,
+    pub delete: Arc<DeleteCategory>,
+}
+
+impl CategoryUseCases {
+    #[must_use]
+    pub fn new(
+        groups: &Arc<dyn GroupRepository>,
+        categories: &Arc<dyn CategoryRepository>,
+    ) -> Self {
+        Self {
+            list: Arc::new(ListCategories::new(groups.clone(), categories.clone())),
+            add: Arc::new(AddCategory::new(groups.clone(), categories.clone())),
+            rename: Arc::new(RenameCategory::new(groups.clone(), categories.clone())),
+            delete: Arc::new(DeleteCategory::new(groups.clone(), categories.clone())),
+        }
+    }
+}
+
+/// The use cases for expenses.
+#[derive(Clone)]
+pub struct ExpenseUseCases {
+    pub list: Arc<ListExpenses>,
+    pub get: Arc<GetExpense>,
+    pub add: Arc<AddExpense>,
+    pub update: Arc<UpdateExpense>,
+    pub delete: Arc<DeleteExpense>,
+}
+
+impl ExpenseUseCases {
+    #[must_use]
+    pub fn new(
+        groups: &Arc<dyn GroupRepository>,
+        expenses: &Arc<dyn ExpenseRepository>,
+        rates: &Arc<dyn ReferenceRateRepository>,
+    ) -> Self {
+        Self {
+            list: Arc::new(ListExpenses::new(groups.clone(), expenses.clone())),
+            get: Arc::new(GetExpense::new(groups.clone(), expenses.clone())),
+            add: Arc::new(AddExpense::new(
+                groups.clone(),
+                expenses.clone(),
+                rates.clone(),
+            )),
+            update: Arc::new(UpdateExpense::new(
+                groups.clone(),
+                expenses.clone(),
+                rates.clone(),
+            )),
+            delete: Arc::new(DeleteExpense::new(groups.clone(), expenses.clone())),
+        }
+    }
+}
+
+/// The use cases for payments.
+#[derive(Clone)]
+pub struct PaymentUseCases {
+    pub list: Arc<ListPayments>,
+    pub get: Arc<GetPayment>,
+    pub add: Arc<AddPayment>,
+    pub update: Arc<UpdatePayment>,
+    pub delete: Arc<DeletePayment>,
+}
+
+impl PaymentUseCases {
+    #[must_use]
+    pub fn new(
+        groups: &Arc<dyn GroupRepository>,
+        payments: &Arc<dyn PaymentRepository>,
+        rates: &Arc<dyn ReferenceRateRepository>,
+    ) -> Self {
+        Self {
+            list: Arc::new(ListPayments::new(groups.clone(), payments.clone())),
+            get: Arc::new(GetPayment::new(groups.clone(), payments.clone())),
+            add: Arc::new(AddPayment::new(
+                groups.clone(),
+                payments.clone(),
+                rates.clone(),
+            )),
+            update: Arc::new(UpdatePayment::new(
+                groups.clone(),
+                payments.clone(),
+                rates.clone(),
+            )),
+            delete: Arc::new(DeletePayment::new(groups.clone(), payments.clone())),
+        }
+    }
+}
+
+/// The use cases of offline sync (ADR 0007).
+#[derive(Clone)]
+pub struct SyncUseCases {
+    pub pull: Arc<PullChanges>,
+    pub apply: Arc<ApplyMutation>,
+}
+
+/// The ports offline sync reads and writes.
+pub struct SyncPorts {
+    pub sync: Arc<dyn SyncRepository>,
+    pub processed: Arc<dyn ProcessedMutationRepository>,
+    pub groups: Arc<dyn GroupRepository>,
+    pub categories: Arc<dyn CategoryRepository>,
+    pub expenses: Arc<dyn ExpenseRepository>,
+    pub payments: Arc<dyn PaymentRepository>,
+    pub receipts: Arc<dyn ReceiptRepository>,
+    pub rates: Arc<dyn ReferenceRateRepository>,
+}
+
+impl SyncUseCases {
+    #[must_use]
+    pub fn new(ports: SyncPorts) -> Self {
+        Self {
+            pull: Arc::new(PullChanges::new(ports.groups.clone(), ports.sync)),
+            apply: Arc::new(ApplyMutation::new(
+                ports.groups,
+                ports.categories,
+                ports.expenses,
+                ports.payments,
+                ports.receipts,
+                ports.rates,
+                ports.processed,
+            )),
+        }
+    }
+}
+
+/// The use cases for receipts (ADR 0006).
+#[derive(Clone)]
+pub struct ReceiptUseCases {
+    pub list: Arc<ListReceipts>,
+    pub add: Arc<AddReceipt>,
+    pub get: Arc<GetReceipt>,
+    pub delete: Arc<DeleteReceipt>,
+}
+
+impl ReceiptUseCases {
+    /// `max_bytes` is the largest receipt the server takes.
+    #[must_use]
+    pub fn new(
+        groups: &Arc<dyn GroupRepository>,
+        expenses: &Arc<dyn ExpenseRepository>,
+        receipts: &Arc<dyn ReceiptRepository>,
+        storage: &Arc<dyn ReceiptStorage>,
+        max_bytes: u64,
+    ) -> Self {
+        Self {
+            list: Arc::new(ListReceipts::new(
+                groups.clone(),
+                expenses.clone(),
+                receipts.clone(),
+            )),
+            add: Arc::new(AddReceipt::new(
+                groups.clone(),
+                expenses.clone(),
+                receipts.clone(),
+                storage.clone(),
+                max_bytes,
+            )),
+            get: Arc::new(GetReceipt::new(
+                groups.clone(),
+                expenses.clone(),
+                receipts.clone(),
+                storage.clone(),
+            )),
+            delete: Arc::new(DeleteReceipt::new(
+                groups.clone(),
+                expenses.clone(),
+                receipts.clone(),
+            )),
+        }
+    }
+}
+
+/// The use cases for the user's devices.
+#[derive(Clone)]
+pub struct DeviceUseCases {
+    pub register: Arc<RegisterDevice>,
+    pub get: Arc<GetDevice>,
+    pub update_notifications: Arc<UpdateDeviceNotifications>,
+    pub delete: Arc<DeleteDevice>,
+}
+
+impl DeviceUseCases {
+    #[must_use]
+    pub fn new(devices: &Arc<dyn DeviceRepository>) -> Self {
+        Self {
+            register: Arc::new(RegisterDevice::new(devices.clone())),
+            get: Arc::new(GetDevice::new(devices.clone())),
+            update_notifications: Arc::new(UpdateDeviceNotifications::new(devices.clone())),
+            delete: Arc::new(DeleteDevice::new(devices.clone())),
+        }
+    }
+}
+
+/// The use cases for muting groups.
+#[derive(Clone)]
+pub struct GroupNotificationUseCases {
+    pub get: Arc<GetGroupNotifications>,
+    pub update: Arc<UpdateGroupNotifications>,
+}
+
+impl GroupNotificationUseCases {
+    #[must_use]
+    pub fn new(groups: &Arc<dyn GroupRepository>, muted: &Arc<dyn MutedGroupRepository>) -> Self {
+        Self {
+            get: Arc::new(GetGroupNotifications::new(groups.clone(), muted.clone())),
+            update: Arc::new(UpdateGroupNotifications::new(groups.clone(), muted.clone())),
+        }
+    }
+}
+
+/// The use cases for payment reminders.
+#[derive(Clone)]
+pub struct ReminderUseCases {
+    pub remind: Arc<RemindToPay>,
+    pub list: Arc<ListReminders>,
+}
+
+impl ReminderUseCases {
+    #[must_use]
+    pub fn new(
+        groups: &Arc<dyn GroupRepository>,
+        balances: &Arc<dyn BalanceRepository>,
+        reminders: &Arc<dyn ReminderRepository>,
+    ) -> Self {
+        Self {
+            remind: Arc::new(RemindToPay::new(
+                groups.clone(),
+                balances.clone(),
+                reminders.clone(),
+            )),
+            list: Arc::new(ListReminders::new(groups.clone(), reminders.clone())),
+        }
+    }
+}

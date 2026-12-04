@@ -1,0 +1,196 @@
+//! Use case: attach a receipt to an expense (ADR 0006).
+
+use std::sync::Arc;
+
+use bytes::Bytes;
+use domain::{ContentHash, Expense, ExpenseId, GroupId, Receipt, ReceiptId, ReceiptType, UserId};
+use sha2::{Digest, Sha256};
+
+use crate::policies::GroupAccess;
+use crate::ports::{
+    ExpenseRepository, GroupRepository, NewReceipt, ReceiptRepository, ReceiptStorage, WriteError,
+};
+use crate::use_cases::GroupError;
+use crate::use_cases::group_error::ensure;
+
+/// The largest receipt the server takes unless configured otherwise:
+/// 10 MiB.
+pub const DEFAULT_MAX_RECEIPT_BYTES: u64 = 10 * 1024 * 1024;
+
+pub struct AddReceipt {
+    groups: Arc<dyn GroupRepository>,
+    expenses: Arc<dyn ExpenseRepository>,
+    receipts: Arc<dyn ReceiptRepository>,
+    storage: Arc<dyn ReceiptStorage>,
+    max_bytes: u64,
+}
+
+/// A receipt that was added, or that was there already.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AddedReceipt {
+    pub receipt: Receipt,
+    /// `false` if the same upload came before.
+    pub created: bool,
+}
+
+impl AddReceipt {
+    #[must_use]
+    pub fn new(
+        groups: Arc<dyn GroupRepository>,
+        expenses: Arc<dyn ExpenseRepository>,
+        receipts: Arc<dyn ReceiptRepository>,
+        storage: Arc<dyn ReceiptStorage>,
+        max_bytes: u64,
+    ) -> Self {
+        Self {
+            groups,
+            expenses,
+            receipts,
+            storage,
+            max_bytes,
+        }
+    }
+
+    /// The largest receipt this takes, in bytes.
+    #[must_use]
+    pub const fn max_bytes(&self) -> u64 {
+        self.max_bytes
+    }
+
+    /// Whether the user may add receipts to the expense. Checking this
+    /// before reading an upload spares reading files nobody may store;
+    /// [`AddReceipt::execute`] checks again.
+    ///
+    /// # Errors
+    ///
+    /// See [`receipt_expense`]; [`GroupError::Forbidden`] if the user may
+    /// not change the expense.
+    pub async fn authorize(
+        &self,
+        user: UserId,
+        group: GroupId,
+        expense: ExpenseId,
+    ) -> Result<(), GroupError> {
+        let (current, found) =
+            receipt_expense(&self.groups, &self.expenses, user, group, expense).await?;
+        let access = GroupAccess::of(user, &current).ok_or(GroupError::NotFound)?;
+        ensure(access.can_change_expense(&found))
+    }
+
+    /// Stores the file, then the receipt. The same upload sent again, with
+    /// the same ID and content, returns the receipt stored before.
+    ///
+    /// # Errors
+    ///
+    /// See [`receipt_expense`]; [`GroupError::Forbidden`] if the user may
+    /// not change the expense, [`GroupError::ReceiptTooLarge`],
+    /// [`GroupError::NotAReceipt`], [`GroupError::IdTaken`] if another
+    /// receipt has the ID, [`GroupError::TooManyReceipts`].
+    pub async fn execute(
+        &self,
+        user: UserId,
+        group: GroupId,
+        expense: ExpenseId,
+        id: ReceiptId,
+        content: Bytes,
+    ) -> Result<AddedReceipt, GroupError> {
+        self.authorize(user, group, expense).await?;
+        let size = u64::try_from(content.len()).map_err(|_| GroupError::ReceiptTooLarge)?;
+        if size > self.max_bytes {
+            return Err(GroupError::ReceiptTooLarge);
+        }
+        let kind = ReceiptType::of(&content).ok_or(GroupError::NotAReceipt)?;
+        let hash = ContentHash(Sha256::digest(&content).into());
+        if let Some(added) = self.added_before(group, expense, id, hash).await? {
+            return Ok(added);
+        }
+        // Spares uploading a file that cannot be kept; the repository
+        // enforces the limit.
+        if self.receipts.list(group, expense).await?.len() >= Receipt::MAX_PER_EXPENSE {
+            return Err(GroupError::TooManyReceipts);
+        }
+        // The key holds the hash, so a different file for a taken ID never
+        // replaces the stored one.
+        let storage_key = format!("receipts/{group}/{expense}/{id}/{hash}");
+        self.storage.put(&storage_key, content).await?;
+        let new = NewReceipt {
+            id,
+            kind,
+            size,
+            hash,
+            storage_key,
+        };
+        match self.receipts.add(group, expense, &new, user).await {
+            Ok(receipt) => Ok(AddedReceipt {
+                receipt,
+                created: true,
+            }),
+            // The same upload, sent twice at once.
+            Err(WriteError::IdTaken) => match self.added_before(group, expense, id, hash).await? {
+                Some(added) => Ok(added),
+                None => Err(self.forget(&new.storage_key, GroupError::IdTaken).await),
+            },
+            // No receipt of this upload can have the file: a deleted expense
+            // takes no receipts, and a full one took none of this ID.
+            Err(error @ (WriteError::NotFound | WriteError::TooManyReceipts)) => {
+                Err(self.forget(&new.storage_key, error.into()).await)
+            }
+            // The same upload sent at the same time may have stored its
+            // receipt with this file; keep it.
+            Err(error) => Err(error.into()),
+        }
+    }
+
+    /// The receipt if this upload came before; [`GroupError::IdTaken`] if
+    /// the ID belongs to another file.
+    async fn added_before(
+        &self,
+        group: GroupId,
+        expense: ExpenseId,
+        id: ReceiptId,
+        hash: ContentHash,
+    ) -> Result<Option<AddedReceipt>, GroupError> {
+        match self.receipts.find(group, expense, id).await? {
+            Some(stored) if stored.receipt.hash == hash => Ok(Some(AddedReceipt {
+                receipt: stored.receipt,
+                created: false,
+            })),
+            Some(_) => Err(GroupError::IdTaken),
+            None => Ok(None),
+        }
+    }
+
+    /// Removes a file no receipt has, and returns `error`. A file left
+    /// behind only takes space.
+    async fn forget(&self, key: &str, error: GroupError) -> GroupError {
+        if let Err(failed) = self.storage.delete(key).await {
+            tracing::warn!(error = ?failed, "cannot remove the file of a receipt not stored");
+        }
+        error
+    }
+}
+
+/// The group, if the user is a member, and its expense.
+///
+/// # Errors
+///
+/// [`GroupError::NotFound`] if the group or expense does not exist or the
+/// user is not a member, [`GroupError::Storage`].
+pub(crate) async fn receipt_expense(
+    groups: &Arc<dyn GroupRepository>,
+    expenses: &Arc<dyn ExpenseRepository>,
+    user: UserId,
+    group: GroupId,
+    expense: ExpenseId,
+) -> Result<(crate::ports::GroupWithMembers, Expense), GroupError> {
+    let current = groups.find(group).await?.ok_or(GroupError::NotFound)?;
+    GroupAccess::of(user, &current).ok_or(GroupError::NotFound)?;
+    let found = expenses
+        .find(group, expense)
+        .await?
+        .ok_or(GroupError::NotFound)?;
+    Ok((current, found))
+}
+
+#[cfg(test)]
+mod tests;

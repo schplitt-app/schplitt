@@ -1,0 +1,324 @@
+package de.schepel.schplitt
+
+import android.Manifest
+import android.app.Activity
+import android.app.PendingIntent
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.net.Uri
+import android.provider.Settings
+import android.util.Log
+import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationChannelCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import java.lang.ref.WeakReference
+import java.util.Locale
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+/**
+ * Connects the flavor's [PushTransport] with Dart through the channel
+ * `de.schepel.schplitt/push` (ADR 0008), and shows the notifications Dart
+ * writes. Everything here runs on the main thread unless it says so.
+ */
+object PushBridge {
+    private const val TAG = "SchplittPush"
+    private const val CHANNEL = "de.schepel.schplitt/push"
+    private const val NOTIFICATION_CHANNEL = "group_activity"
+    private const val EXTRA_GROUP = "de.schepel.schplitt.GROUP"
+    private const val PERMISSION_REQUEST = 4711
+    private const val PREFERENCES = "push"
+    private const val ASKED = "permissionAsked"
+
+    /** Lists the UnifiedPush distributors one can install (ADR 0008). */
+    private const val DISTRIBUTORS_URL = "https://unifiedpush.org/users/distributors/"
+
+    private val main = Handler(Looper.getMainLooper())
+    private var channel: MethodChannel? = null
+    private var ready = false
+    private val waiting = mutableListOf<(MethodChannel) -> Unit>()
+
+    /** The group a tapped notification opens, until Dart takes it. */
+    private var openGroup: String? = null
+    private var permissionResult: MethodChannel.Result? = null
+    private var activityRef = WeakReference<Activity>(null)
+
+    var activity: Activity?
+        get() = activityRef.get()
+        set(value) {
+            activityRef = WeakReference(value)
+        }
+
+    fun attach(context: Context, engine: FlutterEngine) {
+        ready = false
+        channel = MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL).also {
+            it.setMethodCallHandler { call, result -> handle(context, call, result) }
+        }
+    }
+
+    /**
+     * Hands a push message to Dart, starting the engine if needed, and
+     * waits until Dart has handled it, for at most [timeoutSeconds]: as
+     * long as the transport keeps the app running. Called on a push
+     * service's worker thread, which must not return before the
+     * notification is shown.
+     */
+    fun deliverMessage(context: Context, data: Map<String, String>, timeoutSeconds: Long) {
+        val done = CountDownLatch(1)
+        // Dart fits its sync into what is left once the engine runs.
+        val deadline = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(timeoutSeconds)
+        main.post {
+            AppEngine.obtain(context)
+            whenReady { channel ->
+                val arguments = mapOf(
+                    "data" to data,
+                    "visible" to AppEngine.visible,
+                    "deadline" to deadline,
+                    "locale" to Locale.getDefault().toLanguageTag(),
+                )
+                channel.invokeMethod("message", arguments, Countdown(done))
+            }
+        }
+        if (!done.await(timeoutSeconds, TimeUnit.SECONDS)) {
+            Log.w(TAG, "Dart did not handle a message in time")
+        }
+    }
+
+    /**
+     * Tells Dart about a new token (`token`, and for UnifiedPush `p256dh`
+     * and `auth`), so it registers it. Any thread.
+     */
+    fun deliverToken(context: Context, token: Map<String, String>) {
+        main.post {
+            AppEngine.obtain(context)
+            whenReady { it.invokeMethod("token", token) }
+        }
+    }
+
+    /**
+     * Tells a running app that the transport dropped its registration, so
+     * it registers again. Any thread.
+     */
+    fun deliverUnregistered() {
+        main.post {
+            // Without an engine, the app registers when it starts anyway.
+            if (channel != null) whenReady { it.invokeMethod("unregistered", null) }
+        }
+    }
+
+    /** Opens the group of a tapped notification. */
+    fun openFrom(intent: Intent?) {
+        val group = intent?.getStringExtra(EXTRA_GROUP) ?: return
+        intent.removeExtra(EXTRA_GROUP)
+        val current = channel
+        if (ready && current != null) {
+            current.invokeMethod("opened", group)
+        } else {
+            openGroup = group
+        }
+    }
+
+    fun onPermissionResult(context: Context, requestCode: Int) {
+        if (requestCode != PERMISSION_REQUEST) return
+        permissionResult?.success(permission(context))
+        permissionResult = null
+    }
+
+    private fun whenReady(call: (MethodChannel) -> Unit) {
+        val current = channel
+        if (ready && current != null) call(current) else waiting += call
+    }
+
+    private fun handle(context: Context, call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "ready" -> {
+                ready = true
+                result.success(null)
+                val current = channel ?: return
+                val calls = waiting.toList()
+                waiting.clear()
+                calls.forEach { it(current) }
+            }
+            "status" -> result.success(
+                mapOf(
+                    "transport" to PushTransport.NAME,
+                    "unavailable" to PushTransport.unavailable(context),
+                    "permission" to permission(context),
+                    "service" to PushTransport.service(context),
+                ),
+            )
+            "token" -> PushTransport.token(context, call.argument<String>("vapidKey")) { token, error ->
+                main.post {
+                    if (token != null) {
+                        result.success(token)
+                    } else {
+                        result.error("unavailable", error, null)
+                    }
+                }
+            }
+            "deleteToken" -> PushTransport.deleteToken(context) {
+                main.post { result.success(null) }
+            }
+            "requestPermission" -> requestPermission(context, result)
+            "chooseService" -> {
+                val activity = activity
+                if (activity == null) {
+                    result.success(false)
+                } else {
+                    PushTransport.chooseService(activity, call.argument<Boolean>("pick") == true) {
+                        main.post { result.success(it) }
+                    }
+                }
+            }
+            "openServiceHelp" -> {
+                openUrl(context, DISTRIBUTORS_URL)
+                result.success(null)
+            }
+            "openSettings" -> {
+                openSettings(context)
+                result.success(null)
+            }
+            "show" -> {
+                show(context, call)
+                result.success(null)
+            }
+            "takeOpened" -> {
+                result.success(openGroup)
+                openGroup = null
+            }
+            else -> result.notImplemented()
+        }
+    }
+
+    /**
+     * `granted`, `ask` while Android still asks the user, or `blocked`
+     * once only the system's settings can turn notifications on.
+     */
+    private fun permission(context: Context): String {
+        val manager = NotificationManagerCompat.from(context)
+        if (manager.areNotificationsEnabled()) return "granted"
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return "blocked"
+        val asked = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+            .getBoolean(ASKED, false)
+        val activity = activity
+        val rationale = activity != null &&
+            ActivityCompat.shouldShowRequestPermissionRationale(
+                activity,
+                Manifest.permission.POST_NOTIFICATIONS,
+            )
+        return if (!asked || rationale) "ask" else "blocked"
+    }
+
+    private fun requestPermission(context: Context, result: MethodChannel.Result) {
+        val activity = activity
+        val status = permission(context)
+        if (status != "ask" || activity == null || permissionResult != null ||
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+        ) {
+            result.success(status)
+            return
+        }
+        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
+            .putBoolean(ASKED, true).apply()
+        permissionResult = result
+        ActivityCompat.requestPermissions(
+            activity,
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+            PERMISSION_REQUEST,
+        )
+    }
+
+    private fun openSettings(context: Context) {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        val activity = activity
+        if (activity != null) {
+            activity.startActivity(intent)
+        } else {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
+    private fun openUrl(context: Context, url: String) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        val activity = activity
+        try {
+            if (activity != null) {
+                activity.startActivity(intent)
+            } else {
+                context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        } catch (_: ActivityNotFoundException) {
+            Log.w(TAG, "No app opens $url")
+        }
+    }
+
+    /**
+     * Shows one notification per entry (`tag`); a later one for the same
+     * entry replaces it. Tapping it opens the group.
+     */
+    private fun show(context: Context, call: MethodCall) {
+        val tag = call.argument<String>("tag") ?: return
+        val group = call.argument<String>("groupId") ?: return
+        val title = call.argument<String>("title") ?: return
+        val body = call.argument<String>("body") ?: return
+        val channelName = call.argument<String>("channelName") ?: return
+
+        val manager = NotificationManagerCompat.from(context)
+        // Creating it again only renames it, e.g. after a language change.
+        manager.createNotificationChannel(
+            NotificationChannelCompat.Builder(
+                NOTIFICATION_CHANNEL,
+                NotificationManagerCompat.IMPORTANCE_DEFAULT,
+            ).setName(channelName).build(),
+        )
+        val open = Intent(context, MainActivity::class.java)
+            .setAction(Intent.ACTION_VIEW)
+            .putExtra(EXTRA_GROUP, group)
+        val pending = PendingIntent.getActivity(
+            context,
+            tag.hashCode(),
+            open,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(context, NOTIFICATION_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(ContextCompat.getColor(context, R.color.notification))
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(pending)
+            // No group of our own: Android's summary of it would open the
+            // app, not the group. From four on, Android stacks them itself.
+            .setAutoCancel(true)
+            .build()
+        val allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+        if (allowed) manager.notify(tag, 1, notification)
+    }
+
+    /** Lets the push service's thread go once Dart answered. */
+    private class Countdown(private val done: CountDownLatch) : MethodChannel.Result {
+        override fun success(result: Any?) = done.countDown()
+
+        override fun error(code: String, message: String?, details: Any?) {
+            Log.w(TAG, "Dart could not handle a message: $code")
+            done.countDown()
+        }
+
+        override fun notImplemented() = done.countDown()
+    }
+}

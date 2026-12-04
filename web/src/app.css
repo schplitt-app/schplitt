@@ -1,0 +1,185 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque/wdth.css';
+
+/*
+ * Colours are tokens: components use `bg-paper`, `text-ink`, `text-gets` …
+ * and never `dark:`. Each token holds a light and a dark value; which one
+ * applies follows `color-scheme`, i.e. the system unless the user picked
+ * one (`.light` or `.dark` on <html>, see theme.svelte.ts). Who gets money
+ * back is jade, who owes is raspberry; balances always say it in words or
+ * signs as well, never by colour alone.
+ */
+@theme {
+	--font-sans: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+	--color-paper: light-dark(#fbfbf8, #121614);
+	--color-surface: light-dark(#ffffff, #1a1f1d);
+	--color-sunken: light-dark(#f1f3ef, #0d100f);
+	--color-ink: light-dark(#1d2321, #e8ece9);
+	--color-muted: light-dark(#5f6863, #a3aca7);
+	--color-line: light-dark(#dde1dc, #2e3532);
+	--color-accent: light-dark(#1f6f5c, #5cc3a4);
+	--color-accent-ink: light-dark(#ffffff, #0d1a16);
+	--color-accent-soft: light-dark(#e2f0eb, #1d3a31);
+	--color-gets: light-dark(#1f6f5c, #5cc3a4);
+	--color-owes: light-dark(#b4436c, #e7799f);
+	--color-danger: light-dark(#b3261e, #f2827a);
+	/*
+	 * Chart series, in this order (dataviz reference palette, validated for
+	 * colour vision deficiency on paper and surface in both modes). Not
+	 * jade or raspberry: those mean gets and owes.
+	 */
+	--color-series-1: light-dark(#2a78d6, #3987e5);
+	--color-series-2: light-dark(#eb6834, #d95926);
+}
+
+/*
+ * Primary colours to choose from (accent.svelte.ts, ADR 0004), the same as
+ * the app's (accent_palette.dart), so change both together. The attribute sits on <html>, or on a
+ * swatch that shows one. Each keeps a contrast of at least 4.5:1 between
+ * accent and accent-ink, accent and paper, and accent and accent-soft, in
+ * both modes. Not raspberry: that means owes. Jade repeats @theme, so a
+ * jade swatch shows jade under another choice.
+ */
+[data-accent='jade'] {
+	--color-accent: light-dark(#1f6f5c, #5cc3a4);
+	--color-accent-ink: light-dark(#ffffff, #0d1a16);
+	--color-accent-soft: light-dark(#e2f0eb, #1d3a31);
+}
+
+[data-accent='ocean'] {
+	--color-accent: light-dark(#1d61b0, #7db4f0);
+	--color-accent-ink: light-dark(#ffffff, #0b1726);
+	--color-accent-soft: light-dark(#e3ecf8, #1c3050);
+}
+
+[data-accent='indigo'] {
+	--color-accent: light-dark(#4b4bc0, #a6a9f6);
+	--color-accent-ink: light-dark(#ffffff, #14142e);
+	--color-accent-soft: light-dark(#e9e9fa, #2c2c58);
+}
+
+[data-accent='plum'] {
+	--color-accent: light-dark(#7b3fa6, #cfa0f0);
+	--color-accent-ink: light-dark(#ffffff, #1e1029);
+	--color-accent-soft: light-dark(#f1e7f8, #3d2752);
+}
+
+[data-accent='rust'] {
+	--color-accent: light-dark(#a54617, #f2a06e);
+	--color-accent-ink: light-dark(#ffffff, #2a1407);
+	--color-accent-soft: light-dark(#f8e9e1, #4d2c19);
+}
+
+[data-accent='ochre'] {
+	--color-accent: light-dark(#7d5c00, #e3b54f);
+	--color-accent-ink: light-dark(#ffffff, #241a00);
+	--color-accent-soft: light-dark(#f5eedb, #45380f);
+}
+
+[data-accent='slate'] {
+	--color-accent: light-dark(#4a5568, #b0bccd);
+	--color-accent-ink: light-dark(#ffffff, #151a22);
+	--color-accent-soft: light-dark(#e9ecf1, #303846);
+}
+
+/*
+ * LayerChart reads these names; its tooltips are portaled outside the
+ * chart, so they need them too.
+ */
+.lc-root-container,
+.lc-tooltip-root {
+	--color-primary: var(--color-series-1);
+	--color-surface-100: var(--color-surface);
+	--color-surface-200: var(--color-sunken);
+	--color-surface-300: var(--color-line);
+	--color-surface-content: var(--color-ink);
+}
+
+/* Shared controls; components add layout classes around them. */
+@utility btn {
+	@apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-5 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility btn-primary {
+	@apply btn bg-accent text-accent-ink hover:bg-accent/90;
+}
+
+@utility btn-quiet {
+	@apply btn text-ink hover:bg-sunken;
+}
+
+@utility field {
+	@apply min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-ink placeholder:text-muted focus-visible:border-accent;
+}
+
+@utility menu-panel {
+	@apply z-50 min-w-56 rounded-xl border border-line bg-surface p-1.5 shadow-lg shadow-black/10;
+}
+
+@utility menu-item {
+	@apply flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm outline-none select-none data-highlighted:bg-sunken;
+}
+
+@layer base {
+	:root {
+		color-scheme: light dark;
+	}
+
+	:root.light {
+		color-scheme: light;
+	}
+
+	:root.dark {
+		color-scheme: dark;
+	}
+
+	/* Browsers make a fieldset as wide as its widest content (min-width:
+	min-content), so a form could not shrink to the side panel and
+	scrolled sideways there. */
+	fieldset {
+		min-width: 0;
+	}
+
+	/* Paper is white: printed pages, such as the report, use the light colours. */
+	@media print {
+		:root,
+		:root.dark {
+			color-scheme: light;
+		}
+	}
+
+	@page {
+		margin: 15mm;
+	}
+
+	html {
+		@apply bg-paper font-sans text-ink antialiased;
+	}
+
+	:focus-visible {
+		@apply outline-2 outline-offset-2 outline-accent;
+	}
+
+	/*
+	 * Icons take the primary colour. On filled and destructive controls
+	 * they keep the colour of their text; a text-* class on the icon
+	 * itself (utilities beat this layer) still wins, e.g. text-muted for
+	 * the arrow between payer and payee.
+	 */
+	.lucide-icon {
+		@apply text-accent;
+	}
+
+	:where(.btn-primary, .text-danger, .text-accent-ink) .lucide-icon {
+		color: inherit;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		::before,
+		::after {
+			animation-duration: 0.01ms !important;
+			transition-duration: 0.01ms !important;
+		}
+	}
+}

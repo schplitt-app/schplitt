@@ -1,0 +1,53 @@
+# cargo-deny: licences, security advisories and sources of the server's
+# dependencies. CI runs `cargo deny check` (.forgejo/workflows/ci.yaml).
+
+[advisories]
+# Advisories from the RustSec database fail the check. Ignore one only with
+# a comment that says why it does not affect Schplitt.
+ignore = [
+    # rsa 0.9 leaks timing on private-key operations. It comes only with
+    # openidconnect 4.1, which uses it to verify ID tokens with the identity
+    # provider's public keys; every private-key operation (VAPID, Web Push,
+    # the gateway's tokens) uses ring. Drop this once openidconnect moves
+    # to rsa 0.10, as jsonwebtoken 12 did.
+    { id = "RUSTSEC-2023-0071", reason = "rsa 0.9 only verifies with public keys" },
+    # Unmaintained, without a known vulnerability. openidconnect and
+    # object_store require chrono, object_store humantime; see
+    # docs/backlog.md.
+    { id = "RUSTSEC-2026-0543", reason = "chrono: unmaintained, required by our dependencies" },
+    { id = "RUSTSEC-2026-0542", reason = "humantime: unmaintained, required by object_store" },
+]
+
+[licenses]
+# Everything that is linked into the server and the push gateway, which are
+# AGPL-3.0-or-later (ADR 0001). An SPDX expression with OR passes when one
+# of its choices is allowed.
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    # webpki-roots: the Mozilla root certificates as data.
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "Unicode-3.0",
+    "Zlib",
+]
+confidence-threshold = 0.93
+
+[licenses.private]
+# The workspace's own crates are not published (publish = false).
+ignore = true
+
+[bans]
+# Duplicate versions come from the ecosystem and cost only build time.
+multiple-versions = "allow"
+wildcards = "deny"
+# The crates refer to each other by path.
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

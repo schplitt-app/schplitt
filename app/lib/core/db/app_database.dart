@@ -1,0 +1,229 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:schplitt/core/db/bundled.dart';
+import 'package:schplitt/core/db/tables.dart';
+
+export 'package:schplitt/core/db/tables.dart';
+
+part 'app_database.g.dart';
+
+@DriftDatabase(
+  tables: [
+    Groups,
+    Members,
+    Categories,
+    Expenses,
+    ExpensePayers,
+    ExpenseShares,
+    Payments,
+    Receipts,
+    ReceiptUploads,
+    Currencies,
+    Outbox,
+    SyncIssues,
+    Meta,
+  ],
+)
+class AppDatabase extends _$AppDatabase {
+  AppDatabase(super.e);
+
+  /// The store in the app's private files, which no backup copies
+  /// (ADR 0002).
+  factory AppDatabase.open() => AppDatabase(
+    driftDatabase(
+      name: 'schplitt',
+      native: const DriftNativeOptions(
+        databaseDirectory: getApplicationSupportDirectory,
+      ),
+    ),
+  );
+
+  static const _ownerKey = 'owner';
+
+  /// Counts how often the store was emptied while the app runs, so a
+  /// sync that started before can tell (`SyncStore.forSync`).
+  int get generation => _generation;
+  int _generation = 0;
+
+  /// The schema this version of the app writes.
+  static const latestVersion = 5;
+
+  @override
+  int get schemaVersion => latestVersion;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (migrator) async {
+      await migrator.createAll();
+      await _addBundledCurrencies();
+    },
+    onUpgrade: (migrator, from, to) async {
+      // 2: receipts waiting to be uploaded.
+      if (from < 2) await migrator.createTable(receiptUploads);
+      // 3: several payers per expense (ADR 0005).
+      if (from < 3) await _movePayers(migrator);
+      // 4: built-in categories in every group, not just the last pulled.
+      // Each group's next pull brings back those it lost.
+      if (from < 4) await migrator.alterTable(TableMigration(categories));
+      // 5: groups only on this device (ADR 0007).
+      if (from < 5) {
+        await migrator.addColumn(groups, groups.local);
+        await _addBundledCurrencies();
+      }
+    },
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
+  );
+
+  /// Whose data the store holds: server, issuer and subject.
+  Future<String?> owner() async {
+    final row = await (select(
+      meta,
+    )..where((m) => m.key.equals(_ownerKey))).getSingleOrNull();
+    return row?.value;
+  }
+
+  /// Makes the store [owner]'s, emptying it first if it held someone
+  /// else's data, and says whether it did. Unpushed changes of the same
+  /// user survive a new sign-in.
+  Future<bool> claimFor(String owner) async {
+    if (await this.owner() == owner) return false;
+    await clear();
+    await into(meta).insert(MetaRow(key: _ownerKey, value: owner));
+    return true;
+  }
+
+  /// Version 3 keeps who paid in [expensePayers] (ADR 0005): each stored
+  /// expense's one payer paid all of it. Changes waiting in the outbox, and
+  /// refused ones the user may reapply, name their payer the new way, so
+  /// the server still takes them.
+  Future<void> _movePayers(Migrator migrator) async {
+    await migrator.createTable(expensePayers);
+    await customStatement(
+      'INSERT INTO expense_payers (expense_id, member_id, amount, base_amount) '
+      'SELECT id, payer_id, amount, base_amount FROM expenses',
+    );
+    // Rebuilds the table without payer_id.
+    await migrator.alterTable(TableMigration(expenses));
+    for (final row in await select(outbox).get()) {
+      final body = _withPayers(row.body);
+      if (body != null) {
+        await (update(outbox)..where((o) => o.seq.equals(row.seq))).write(
+          OutboxCompanion(body: Value(body)),
+        );
+      }
+    }
+    for (final row in await select(syncIssues).get()) {
+      final body = _withPayers(row.body);
+      if (body != null) {
+        await (update(syncIssues)
+              ..where((i) => i.mutationId.equals(row.mutationId)))
+            .write(SyncIssuesCompanion(body: Value(body)));
+      }
+    }
+  }
+
+  /// [body] of an expense mutation with `payerId` turned into `payers`;
+  /// `null` for other mutations, and for a body that is no mutation at
+  /// all, which syncing reports as before instead of the upgrade failing.
+  static String? _withPayers(String body) {
+    final Object? mutation;
+    try {
+      mutation = jsonDecode(body);
+    } on FormatException {
+      return null;
+    }
+    if (mutation is! Map<String, Object?>) return null;
+    final expense = mutation['expense'];
+    if (expense is! Map<String, Object?> || !expense.containsKey('payerId')) {
+      return null;
+    }
+    expense['payers'] = [
+      {'memberId': expense.remove('payerId'), 'amount': expense['amount']},
+    ];
+    return jsonEncode(mutation);
+  }
+
+  /// The currencies the app ships, for local groups before any sync;
+  /// a sync replaces them with the server's.
+  Future<void> _addBundledCurrencies() => batch(
+    (batch) => batch.insertAllOnConflictUpdate(currencies, [
+      for (final MapEntry(key: code, value: decimals)
+          in bundledCurrencies.entries)
+        CurrenciesCompanion.insert(code: code, minorUnits: decimals),
+    ]),
+  );
+
+  /// The IDs of the groups that live only on this device.
+  Future<Set<String>> localGroupIds() async {
+    final query = selectOnly(groups)
+      ..addColumns([groups.id])
+      ..where(groups.local.equals(true));
+    return {for (final row in await query.get()) row.read(groups.id)!};
+  }
+
+  /// The receipts waiting in local groups, whose files must stay.
+  Future<Set<String>> localUploadIds() async {
+    final local = selectOnly(groups)
+      ..addColumns([groups.id])
+      ..where(groups.local.equals(true));
+    final query = selectOnly(receiptUploads)
+      ..addColumns([receiptUploads.id])
+      ..where(receiptUploads.groupId.isInQuery(local));
+    return {for (final row in await query.get()) row.read(receiptUploads.id)!};
+  }
+
+  /// Forgets everything that came from or goes to a server, the outbox
+  /// included. Local groups stay: they belong to the device, not to an
+  /// account (ADR 0007).
+  Future<void> clear() async {
+    await transaction(() async {
+      _generation++;
+      final serverGroups = selectOnly(groups)
+        ..addColumns([groups.id])
+        ..where(groups.local.equals(false));
+      final serverExpenses = selectOnly(expenses)
+        ..addColumns([expenses.id])
+        ..where(expenses.groupId.isInQuery(serverGroups));
+      await (delete(
+        expensePayers,
+      )..where((p) => p.expenseId.isInQuery(serverExpenses))).go();
+      await (delete(
+        expenseShares,
+      )..where((s) => s.expenseId.isInQuery(serverExpenses))).go();
+      // Children before their parents, for the foreign keys.
+      for (final table in <TableInfo<Table, Object?>>[
+        expenses,
+        payments,
+        receipts,
+        receiptUploads,
+        categories,
+        members,
+      ]) {
+        final group =
+            table.columnsByName['group_id']! as GeneratedColumn<String>;
+        await (delete(table)..where((_) => group.isInQuery(serverGroups))).go();
+      }
+      await (delete(groups)..where((g) => g.local.equals(false))).go();
+      for (final table in <TableInfo<Table, Object?>>[
+        outbox,
+        syncIssues,
+        meta,
+      ]) {
+        await delete(table).go();
+      }
+    });
+    // Deleted rows otherwise linger in free pages of the file.
+    await customStatement('VACUUM');
+  }
+}
+
+/// The open store; `main` opens it, tests use one in memory.
+final databaseProvider = Provider<AppDatabase>(
+  (ref) => throw UnimplementedError('opened in main'),
+);

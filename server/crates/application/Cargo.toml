@@ -1,0 +1,29 @@
+[package]
+name = "application"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+async-trait = "0.1.92"
+bytes = "1.12.1"
+chrono = { version = "0.4.45", default-features = false }
+domain = { path = "../domain" }
+# Hashes receipts (ports::ReceiptStorage).
+sha2 = "0.11.1"
+rust_decimal = { version = "1.43.0", default-features = false, features = ["std"] }
+thiserror = "2.0.21"
+tracing = "0.1.44"
+# Mutation IDs of offline clients (ports::MutationId).
+uuid = "1.29.0"
+
+[features]
+# In-memory port adapters for tests of this and other crates.
+testing = []
+
+[dev-dependencies]
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true

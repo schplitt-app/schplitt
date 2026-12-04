@@ -1,0 +1,261 @@
+# Schplitt for running it (ADR 0009): the server with the web app,
+# PostgreSQL and SeaweedFS for receipts. The profile push-gateway adds the
+# push gateway for FCM and APNs, reachable only from the server.
+#
+# The identity provider is not part of it (ADR 0002): use one you run, or
+# start one of deploy/examples/ next to it (Rauthy, Keycloak).
+#
+# Settings come from deploy/.env (copy deploy/.env.example); the guide is
+# docs/self-hosting.md. From this directory:
+#   docker compose up -d --build
+# Ports listen on 127.0.0.1 by default: a reverse proxy such as Caddy
+# terminates HTTPS in front of them. A proxy on another machine needs
+# SCHPLITT_BIND (docs/self-hosting.md).
+#
+# Made for Docker Compose. podman-compose 1.3 (Debian 13) works with two
+# limits: it runs healthchecks through /bin/sh, which the distroless images
+# lack, so schplitt and push-gateway show as unhealthy; and in a service's
+# environment it applies a default such as ${RUST_LOG:-info} only if the
+# variable is in .env, so keep every line of .env.example, even empty ones.
+name: schplitt
+
+# Container logs are rotated, so they cannot fill the disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  schplitt:
+    image: ${SCHPLITT_IMAGE:-localhost/schplitt:local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+      s3:
+        condition: service_healthy
+    networks: [backend]
+    environment:
+      # Not the superuser: server-db below hands the schema to this role.
+      DATABASE_URL: postgres://schplitt_server:${SERVER_DB_PASSWORD:?set SERVER_DB_PASSWORD in deploy/.env}@db:5432/schplitt
+      PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in deploy/.env}
+      OIDC_ISSUER: ${OIDC_ISSUER:?set OIDC_ISSUER in deploy/.env}
+      OIDC_WEB_CLIENT_ID: ${OIDC_WEB_CLIENT_ID:-schplitt-web}
+      OIDC_WEB_CLIENT_SECRET: ${OIDC_WEB_CLIENT_SECRET:?set OIDC_WEB_CLIENT_SECRET in deploy/.env}
+      OIDC_AUDIENCE: ${OIDC_AUDIENCE:-}
+      OIDC_APP_CLIENT_ID: ${OIDC_APP_CLIENT_ID:-schplitt-app}
+      OIDC_APP_SCOPES: ${OIDC_APP_SCOPES:-openid profile email offline_access}
+      OIDC_RESOURCE_INDICATOR: ${OIDC_RESOURCE_INDICATOR:-off}
+      # Only with Keycloak: deleting a Schplitt account deletes it there too.
+      KEYCLOAK_ACCOUNTS_CLIENT_ID: ${KEYCLOAK_ACCOUNTS_CLIENT_ID:-schplitt-accounts}
+      KEYCLOAK_ACCOUNTS_CLIENT_SECRET: ${KEYCLOAK_ACCOUNTS_CLIENT_SECRET:-}
+      ANDROID_APP_PACKAGE: ${ANDROID_APP_PACKAGE:-de.schepel.schplitt}
+      ANDROID_APP_CERT_FINGERPRINTS: ${ANDROID_APP_CERT_FINGERPRINTS:-}
+      # Behind the reverse proxy, which appends the client's address to
+      # X-Forwarded-For. Safe only while nothing but the proxy reaches the
+      # port below: 127.0.0.1, or a firewall that admits only the proxy.
+      CLIENT_ADDRESS: ${CLIENT_ADDRESS:-x-forwarded-for}
+      S3_ENDPOINT: http://s3:8333
+      S3_BUCKET: schplitt
+      S3_ACCESS_KEY_ID: schplitt
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY in deploy/.env}
+      RECEIPT_MAX_BYTES: ${RECEIPT_MAX_BYTES:-10485760}
+      MAX_GROUPS_PER_USER: ${MAX_GROUPS_PER_USER:-}
+      MAX_GROUP_MEMBERS: ${MAX_GROUP_MEMBERS:-}
+      ECB_RATES: ${ECB_RATES:-on}
+      PUSH_GATEWAY_URL: ${PUSH_GATEWAY_URL:-}
+      PUSH_GATEWAY_KEY: ${PUSH_GATEWAY_KEY:-}
+      UNIFIEDPUSH_ALLOWED_HOSTS: ${UNIFIEDPUSH_ALLOWED_HOSTS:-}
+      RUST_LOG: ${RUST_LOG:-info}
+    ports:
+      - "${SCHPLITT_BIND:-127.0.0.1}:${SCHPLITT_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/schplitt", "healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      # Migrations run before the server listens.
+      start_period: 60s
+    # The server writes nothing to its file system.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    restart: unless-stopped
+
+  db:
+    image: docker.io/library/postgres:18.7-trixie
+    environment:
+      POSTGRES_USER: schplitt
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?copy .env.example to .env in deploy/}
+      POSTGRES_DB: schplitt
+    networks: [backend]
+    volumes:
+      # A named volume, or a directory such as /srv/data/schplitt-db.
+      # PostgreSQL 18 images keep their data below /var/lib/postgresql/18.
+      - ${DB_DATA:-db-data}:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U schplitt -d schplitt"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # Room for pg_dump and the restore of a backup.
+    shm_size: 256mb
+    logging: *logging
+    restart: unless-stopped
+
+  # Creates the server's database role if it is missing, sets its password
+  # from .env, hands it the schema and what the superuser "schplitt" created
+  # there before, and exits. The server then runs its migrations as a role
+  # that can neither leave its database nor create roles or databases
+  # (ADR 0009). It runs on every `up`; the server, which would wait for it
+  # only on Docker (Podman cannot start a container that depends on a
+  # finished one), restarts until the role exists.
+  server-db:
+    image: docker.io/library/postgres:18.7-trixie
+    networks: [backend]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: schplitt
+      PGDATABASE: schplitt
+      PGPASSWORD: ${DB_PASSWORD:?copy .env.example to .env in deploy/}
+      SERVER_DB_PASSWORD: ${SERVER_DB_PASSWORD:?set SERVER_DB_PASSWORD in deploy/.env}
+    entrypoint: ["/bin/sh", "-c"]
+    # psql quotes the password itself (%L), so it may hold any character.
+    # $$$$ is $$ for PostgreSQL once Compose has read it.
+    command:
+      - |
+        psql -v ON_ERROR_STOP=1 -v pw="$$SERVER_DB_PASSWORD" <<'SQL'
+        SELECT format('CREATE ROLE schplitt_server LOGIN PASSWORD %L', :'pw')
+        WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'schplitt_server') \gexec
+        SELECT format('ALTER ROLE schplitt_server LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD %L', :'pw') \gexec
+        REVOKE CONNECT, TEMPORARY ON DATABASE schplitt FROM PUBLIC;
+        GRANT CONNECT, TEMPORARY ON DATABASE schplitt TO schplitt_server;
+        ALTER SCHEMA public OWNER TO schplitt_server;
+        DO $$$$
+        DECLARE
+          r record;
+        BEGIN
+          -- Tables, views and their types; sequences of a column follow
+          -- their table.
+          FOR r IN
+            SELECT c.oid::regclass AS name, c.relkind
+            FROM pg_class c
+            WHERE c.relnamespace = 'public'::regnamespace
+              AND c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')
+              AND c.relowner <> 'schplitt_server'::regrole
+              AND NOT (c.relkind = 'S' AND EXISTS (
+                SELECT FROM pg_depend d
+                WHERE d.objid = c.oid AND d.deptype IN ('a', 'i')))
+          LOOP
+            EXECUTE format('ALTER %s %s OWNER TO schplitt_server',
+              CASE r.relkind
+                WHEN 'v' THEN 'VIEW'
+                WHEN 'm' THEN 'MATERIALIZED VIEW'
+                WHEN 'f' THEN 'FOREIGN TABLE'
+                WHEN 'S' THEN 'SEQUENCE'
+                ELSE 'TABLE'
+              END, r.name);
+          END LOOP;
+          -- Functions, such as the activity triggers'.
+          FOR r IN
+            SELECT p.oid::regprocedure AS name
+            FROM pg_proc p
+            WHERE p.pronamespace = 'public'::regnamespace
+              AND p.proowner <> 'schplitt_server'::regrole
+          LOOP
+            EXECUTE format('ALTER ROUTINE %s OWNER TO schplitt_server', r.name);
+          END LOOP;
+          -- Enums, domains and ranges; a table's own type follows the table.
+          FOR r IN
+            SELECT t.oid::regtype AS name
+            FROM pg_type t
+            WHERE t.typnamespace = 'public'::regnamespace
+              AND t.typtype IN ('e', 'd', 'r')
+              AND t.typowner <> 'schplitt_server'::regrole
+          LOOP
+            EXECUTE format('ALTER TYPE %s OWNER TO schplitt_server', r.name);
+          END LOOP;
+        END
+        $$$$;
+        SQL
+    logging: *logging
+    restart: "no"
+
+  # Receipts (ADR 0006): SeaweedFS runs master, volume server, filer and S3
+  # gateway in one process. Only the S3 gateway listens on the backend
+  # network; master, volume server and filer, which take no login, listen
+  # on the container's loopback. The bucket is created on the first upload.
+  s3:
+    image: docker.io/chrislusf/seaweedfs:4.56
+    networks: [backend]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        printf '{"identities":[{"name":"schplitt","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List"]}]}'
+        "$$S3_ACCESS_KEY_ID" "$$S3_SECRET_ACCESS_KEY" > /tmp/s3.json &&
+        exec weed server -dir=/data -ip=127.0.0.1 -ip.bind=127.0.0.1
+        -master.volumeSizeLimitMB=256 -volume.max=0
+        -s3 -s3.port=8333 -s3.ip.bind=0.0.0.0 -s3.config=/tmp/s3.json
+    environment:
+      S3_ACCESS_KEY_ID: schplitt
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY in deploy/.env}
+    volumes:
+      # A named volume, or a directory such as /srv/data/schplitt.
+      - ${S3_DATA:-s3-data}:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+    restart: unless-stopped
+
+  # Profile push-gateway: delivers FCM and APNs notifications with the
+  # app's credentials (server/crates/push-gateway/README.md). It publishes
+  # no port; the server reaches it at http://push-gateway:8090.
+  push-gateway:
+    profiles: [push-gateway]
+    networks: [backend]
+    image: ${PUSH_GATEWAY_IMAGE:-localhost/schplitt-push-gateway:local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: push-gateway
+    environment:
+      # Paths inside the container, below /config.
+      FCM_SERVICE_ACCOUNT_FILE: ${FCM_SERVICE_ACCOUNT_FILE:-}
+      APNS_KEY_FILE: ${APNS_KEY_FILE:-}
+      APNS_KEY_ID: ${APNS_KEY_ID:-}
+      APNS_TEAM_ID: ${APNS_TEAM_ID:-}
+      APNS_TOPIC: ${APNS_TOPIC:-}
+      GATEWAY_KEYS_FILE: /config/keys
+      RUST_LOG: ${RUST_LOG:-info}
+    volumes:
+      # The credentials and the keys file; readable for user 65532.
+      - ${PUSH_GATEWAY_CONFIG:-./push-gateway}:/config:ro
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/schplitt-push-gateway", "healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    restart: unless-stopped
+
+# The server, its storage and the gateway. The server reaches the
+# identity provider through its public address (OIDC_ISSUER).
+networks:
+  backend:
+
+volumes:
+  db-data:
+  s3-data:

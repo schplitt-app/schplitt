@@ -1,0 +1,22 @@
+{
+  // Open the repository from WSL/Linux (`code .`) so these run next to the toolchains
+  "recommendations": [
+    "anthropic.claude-code",
+    "editorconfig.editorconfig",
+
+    // server/
+    "rust-lang.rust-analyzer",
+    "tamasfe.even-better-toml",
+
+    // web/
+    "svelte.svelte-vscode",
+    "esbenp.prettier-vscode",
+    "dbaeumer.vscode-eslint",
+    "ms-playwright.playwright",
+    "vitest.explorer",
+
+    // app/
+    "dart-code.dart-code",
+    "dart-code.flutter"
+  ]
+}

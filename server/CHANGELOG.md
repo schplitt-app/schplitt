@@ -1,0 +1,254 @@
+# Changelog: server
+
+All notable changes to the server, the push gateway and their container images are documented in this file.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and it adheres to [Semantic Versioning](https://semver.org). Releases are
+tagged `server-v` plus the version (see `docs/releasing.md`).
+
+## [Unreleased]
+
+### Changed
+
+- `deploy/compose.yaml` runs PostgreSQL 18.7 and SeaweedFS 4.56
+
+### Security
+
+- Update curve25519-dalek to 5.1.0 (RUSTSEC-2026-0620); the server's
+  builds do not use the affected AVX-512 backend
+
+## [0.1.0-rc.1] - 2026-11-29
+
+### Added
+
+- Project skeleton: Rust server
+- The server stores its data in PostgreSQL 18 and applies database
+  migrations at startup; `DATABASE_URL` is required
+- Apps sign in with OpenID Connect: the API accepts bearer access tokens
+  from the identity provider set in `OIDC_ISSUER` (required) and creates
+  users on their first request; `GET /api/v1/me` returns the profile
+- The web app signs in at the identity provider through the server, which
+  keeps a session cookie: sessions end after 7 days without use or 30 days
+  after signing in, and signing out also signs out at the provider.
+  `PUBLIC_URL` and `OIDC_WEB_CLIENT_SECRET` are required;
+  `OIDC_WEB_CLIENT_ID` defaults to `schplitt-web`
+- Groups in the API (`/api/v1/groups`): create, rename and delete groups
+  with a base currency, add placeholders for people without an account,
+  make members owners, remove members or leave a group. Owners decide
+  whether members may invite, manage members and edit everyone's entries;
+  by default they may
+- Invites in the API (`/api/v1/groups/{groupId}/invites`, `/api/v1/invites`):
+  members create invite links that last 1 hour to 30 days (one week by
+  default), optionally with a maximum number of uses, and revoke them.
+  A personal invite lets someone take over a placeholder with its
+  expenses. Anyone with a link can look up which group it leads to before
+  signing in. A member's links are revoked when they leave or lose the
+  right to invite. Looking up and accepting invites is rate limited per
+  client address; behind a reverse proxy, set
+  `CLIENT_ADDRESS=x-forwarded-for`
+- Categories in the API (`/api/v1/groups/{groupId}/categories`): every
+  group has twelve built-in categories, which clients show in the user's
+  language, and members add their own with names unique in the group.
+  Owners, the member who added a category and, unless the group forbids
+  editing all entries, every member rename and delete it; expenses of a
+  deleted category keep no category
+- Expenses in the API (`/api/v1/groups/{groupId}/expenses`): members
+  record who paid how much for what, in any currency with an exchange
+  rate they enter, and split it equally, by shares, by percent or by
+  fixed amounts. Shares always add up exactly, also in the group's base
+  currency. Every member records expenses, also those others paid; groups
+  that forbid editing all entries let members change only the expenses
+  they recorded or paid. Lists come page by page, newest first. Members
+  who left still appear in a group while they are part of an expense
+- Payments and balances in the API (`/api/v1/groups/{groupId}/payments`,
+  `/api/v1/groups/{groupId}/balances`): members record money they gave
+  each other, also in foreign currencies, and see who owes whom with
+  suggested transfers to settle up. Permissions follow those for
+  expenses. Members who leave keep their balance, and payments can still
+  settle it
+- The server fetches the European Central Bank's reference rates every
+  hour. Expenses and payments in a foreign
+  currency without an entered rate get the ECB rate of their day;
+  `GET /api/v1/exchange-rates` shows that rate before saving.
+  `ECB_RATES=off` turns fetching off
+- `GET /api/v1/currencies` lists the currencies the server accepts with
+  their number of decimals, also without signing in
+- Offline sync in the API (`/api/v1/sync/pull`, `/api/v1/sync/push`):
+  apps pull a group with the expenses and payments that changed since
+  their last pull, and push the expenses, payments, categories and
+  placeholders recorded offline, which keep the IDs the app gave them.
+  Each pushed change gets the same checks as online and its own result;
+  a change sent twice is applied once
+- Receipts in the API
+  (`/api/v1/groups/{groupId}/expenses/{expenseId}/receipts`): members
+  attach photos (JPEG, PNG, HEIC) or PDFs of up to 10 MiB to an expense,
+  up to 10 per expense, and every member of the group can view them. The
+  server keeps the files in an S3-compatible store such as SeaweedFS;
+  `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`
+  are required, `RECEIPT_MAX_BYTES` changes the size limit. Files of
+  deleted receipts and expenses are removed within an hour
+- Statistics in the API (`/api/v1/groups/{groupId}/statistics`): the
+  total of a group's expenses in its base currency, with sums per
+  category, per month and per member (what each paid and their share).
+  Members narrow it down to a period, a category or one member's shares;
+  payments do not count
+- `GET /api/v1/groups/{groupId}/entries` lists a group's expenses and
+  payments together, newest first and page by page, and filters them by
+  text in titles and notes, category, member and period
+- Devices in the API (`/api/v1/devices`, `/api/v1/groups/{groupId}/notifications`):
+  apps register for push notifications through FCM, APNs or UnifiedPush and
+  choose per device whether they hear about new expenses, changed or
+  deleted expenses and payments; all are on at first. Members mute a group
+  on all of their devices. Users keep up to ten devices; devices not
+  registered for 270 days are deleted
+- Push notifications: when someone records, changes or deletes an expense
+  or payment, the other members it names get a notification on their
+  devices within seconds. UnifiedPush devices are reached directly by Web
+  Push, with a key the server creates at its first start;
+  `GET /api/v1/push-config` tells apps that key and which transports the
+  server delivers to. FCM and APNs need a push gateway in
+  `PUSH_GATEWAY_URL` (optionally with `PUSH_GATEWAY_KEY`). UnifiedPush
+  endpoints in private networks are refused unless their host is listed
+  in `UNIFIEDPUSH_ALLOWED_HOSTS`
+- Push gateway (`schplitt-push-gateway`): delivers notifications to
+  Android through FCM HTTP v1 and to iOS through APNs, with the app's
+  credentials. iOS shows a text from the app, which it can replace with
+  details. Servers identify themselves with keys from a file
+  (`schplitt-push-gateway new-key`); servers without a key are refused
+  unless `ALLOW_ANONYMOUS=on`. Each key may send 300 notifications a
+  minute, each address without a key 30. See
+  `server/crates/push-gateway/README.md`
+- Container images (`deploy/Dockerfile`): the server with the web app, and
+  the push gateway (target `push-gateway`), each a static binary on
+  distroless that runs as a non-root user. `schplitt healthcheck` and
+  `schplitt-push-gateway healthcheck` ask the running service's
+  `/healthz`, for container healthchecks
+- Published container images for linux/amd64 and linux/arm64: every
+  commit on `main` publishes `schplitt` and `schplitt-push-gateway` to the
+  project's container registry, tagged `main` and `sha-` plus the
+  commit's first 12 characters. `SCHPLITT_IMAGE` and `PUSH_GATEWAY_IMAGE`
+  in `deploy/.env` select them instead of building on the host
+- Self-hosting with Docker Compose (`deploy/compose.yaml`,
+  `docs/self-hosting.md`): the server with PostgreSQL and SeaweedFS for
+  receipts, settings in `deploy/.env`. The profile `keycloak` adds
+  Keycloak with its own database in the same PostgreSQL and the realm,
+  which now sends e-mail through the SMTP server in `SMTP_*`; the profile
+  `push-gateway` adds the gateway inside the compose network. Data lives
+  in volumes or, with `DB_DATA` and `S3_DATA`, in host directories. Behind
+  the reverse proxy the server takes client addresses from
+  `X-Forwarded-For` by default. `deploy/Caddyfile.example` shows Caddy in
+  front. Ports listen on 127.0.0.1; for a proxy on another machine,
+  `SCHPLITT_BIND` and `KEYCLOAK_BIND` set another address
+- The API is described by an OpenAPI 3.1 document, served at
+  `/api/v1/openapi.json`
+- `GET /api/v1/auth-config` tells the app where to sign in: the issuer,
+  its client ID and the scopes from `OIDC_APP_SCOPES` (default
+  `openid profile email offline_access`)
+- `GET /.well-known/assetlinks.json` lets Android open invite links in
+  the app for servers that set `ANDROID_APP_CERT_FINGERPRINTS` (and
+  `ANDROID_APP_PACKAGE`, default `de.schepel.schplitt`); other servers
+  answer 404 instead of the web app's page
+- Releases: the server has its own version and changelog. A release tags
+  both images with its version (for example `0.1.0`), `0.1` and `latest`,
+  signs them with cosign (public key `deploy/cosign.pub`, no public
+  transparency log) and attaches an SBOM (SPDX) to each; the project's
+  releases page holds the changelog section and the SBOMs. See
+  `docs/self-hosting.md` for checking a signature
+- Users change their name and default currency with `PATCH /api/v1/me`.
+  The identity provider's name is only taken when an account is created;
+  later sign-ins no longer overwrite a name changed in Schplitt
+- Several members can pay for one expense: `payers` lists each payer
+  with the amount they paid (replacing `payerId`), and balances,
+  statistics, the member filter and notifications count every payer.
+  Existing expenses keep their payer with the full amount
+- Activity log: `GET /api/v1/groups/{groupId}/activities` lists who
+  changed what in a group and when, newest first and page by page, with
+  the state before and after and the fields that changed. It covers
+  expenses, payments, members, the group's own categories and the
+  group's settings. The database records every change at commit, also
+  those made through the sync; the log starts with this version
+- Users delete their account with `DELETE /api/v1/me`; `GET
+  /api/v1/me/deletion` says beforehand what it does. Their memberships
+  stay as placeholders with their name, so balances keep adding up;
+  groups where nobody else has an account are deleted. The only owner of
+  a group with other members who have an account must make one of them
+  owner first. With Keycloak, the server deletes the Keycloak account
+  too, through the new client `schplitt-accounts`:
+  `KEYCLOAK_ACCOUNTS_CLIENT_SECRET` is required with the `keycloak`
+  profile (add it to `deploy/.env`). If Keycloak cannot delete the
+  account, nothing is deleted. The activity log shows the deletion as
+  `account_deleted`
+- Push notifications when someone joins a group through an invite
+  (`member_joined`, to every other member) and payment reminders
+  (`payment_reminder`): `POST /api/v1/groups/{groupId}/reminders` asks
+  one member who pays the user in the settlement, or everyone who pays,
+  to settle up; the same person at most once in 24 hours (429
+  `reminded_recently`). `GET` lists the user's reminders of the last 24
+  hours. Devices have two more settings, `newMembers` and
+  `paymentReminders`, which `PUT /api/v1/devices/{id}/notifications` now
+  requires
+- `POST /api/v1/groups` takes an optional `id` for the group and
+  `memberId` for the creator's member, so the app can upload a group it
+  made on the device under its own IDs; an ID that exists or existed
+  answers 409 `id_taken`
+- Keycloak's login pages and e-mails look like Schplitt: its colours,
+  font and name, light or dark like the system, and German that says
+  "du" like the apps. The `keycloak` profile mounts the theme from
+  `deploy/examples/keycloak/themes/schplitt`; after updating, restart Keycloak
+  (`docker compose restart keycloak`) so it reads a changed theme
+- Keycloak's login page shows Schplitt's logo next to the name and as
+  the browser tab's icon; restart Keycloak after updating
+- Compose: the server connects to PostgreSQL as `schplitt_server`, a
+  role that owns Schplitt's tables but is no superuser. **New secret
+  `SERVER_DB_PASSWORD` in `deploy/.env`**; the setup step `server-db`
+  creates the role on every `up` and hands it the tables of an existing
+  installation. Only that role and the superuser may connect to the
+  `schplitt` database, only `keycloak` to Keycloak's. Restoring a backup
+  runs `server-db` first (`docs/self-hosting.md`)
+- Compose: SeaweedFS's master, volume server and filer, which take no
+  login, listen only inside their container; the backend network reaches
+  just the S3 gateway
+- Limits: a group has at most 500 current members, placeholders
+  included, and 50 open invites. Adding a placeholder or joining a full
+  group answers 409 `group_full`, creating one more invite 409
+  `too_many_invites`
+- Invites that expired, were used up or revoked are deleted every hour;
+  nothing showed them, and their links answered `invalid_invite` anyway
+- The server warns at start when `PUBLIC_URL` uses http for other
+  machines than this one: sign-ins and session cookies would cross the
+  network unencrypted
+- Access tokens must name the server's `PUBLIC_URL` as their audience
+  instead of `schplitt-api`: `OIDC_AUDIENCE` defaults to it, and the
+  Keycloak example writes it into the tokens. A provider of your own needs
+  the same change (ADR 0002)
+- The web app's pages come with a Content Security Policy: only the
+  app's own scripts run, and no other site may frame it (ADR 0009)
+- Signing out at the identity provider ends the web session that began
+  there: the server takes OIDC back-channel logouts at
+  `POST /api/v1/auth/backchannel-logout`, and the Keycloak example
+  registers it. Other browsers of the same user stay signed in (ADR 0002)
+- Operators can limit how many groups a user may be in
+  (`MAX_GROUPS_PER_USER`, default no limit; creating or joining one more
+  answers 409 `too_many_groups`) and how many members with an account a
+  group may have (`MAX_GROUP_MEMBERS`, default 100); people without an
+  account do not count
+- Any identity provider that speaks OIDC works (ADR 0002): tokens may be
+  signed with RS256, RS384, RS512, ES256, ES384 or EdDSA; back-channel
+  logouts may name only the provider's session; `OIDC_RESOURCE_INDICATOR`
+  lets the app ask for the server as a resource (RFC 8707); and
+  `schplitt check-idp` tells whether a provider has what Schplitt needs.
+  The app's redirect URI is now `de.schepel.schplitt://oauth`; the
+  Keycloak example registers it
+- Schplitt no longer brings an identity provider (ADR 0002): the profile
+  `keycloak` is gone from `deploy/compose.yaml`. `deploy/examples/rauthy`
+  and `deploy/examples/keycloak` are Compose projects of their own, each
+  with Schplitt's clients set up; Keycloak keeps its theme and now has
+  its own PostgreSQL
+- Keycloak's e-mails show Schplitt's logo next to its name
+  (`deploy/examples/keycloak`); restart Keycloak after updating
+- `deploy/examples/rauthy/setup-env.sh` writes Rauthy's `.env` with fresh
+  secrets and, with `--switch`, points `deploy/.env` at Rauthy; it takes
+  addresses, the bind address and SMTP settings from an earlier Keycloak
+  setup
+- `deploy/examples/rauthy` sets the clients' URIs, so Rauthy sends people
+  back to Schplitt after they register: from the web to `PUBLIC_URL`, from
+  the app to `/signed-up`, which leads back into the app
