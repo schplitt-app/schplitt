@@ -1,0 +1,12 @@
+# Starts schplitt-backup.service every night. A night the host was off is
+# made up for at the next start.
+[Unit]
+Description=Back up Schplitt every night
+
+[Timer]
+OnCalendar=*-*-* 03:30
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

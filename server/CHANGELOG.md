@@ -7,6 +7,15 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Added
+
+- `deploy/backup.sh` backs up the database, receipts, the Rauthy
+  example's data and the `.env` files with restic; `deploy/systemd/` runs
+  it every night
+- `deploy/update.sh <version>` updates to a release: it checks the
+  images' signatures, dumps the database and pins the images by digest
+- `docs/vps.md` walks through a VPS with Debian 13, Caddy and backups
+
 ### Changed
 
 - `deploy/compose.yaml` runs PostgreSQL 18.7 and SeaweedFS 4.56

@@ -1,0 +1,11 @@
+# Runs deploy/backup.sh (docs/self-hosting.md, "Backups"). Install with
+# the timer: copy both to /etc/systemd/system/, set the path below to
+# your checkout, then: systemctl enable --now schplitt-backup.timer
+[Unit]
+Description=Back up Schplitt with restic
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/schplitt/deploy/backup.sh
