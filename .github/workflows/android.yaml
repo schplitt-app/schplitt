@@ -37,6 +37,11 @@ concurrency:
 permissions:
   contents: read
 
+# Steps in a container run with sh by default; the scripts need bash.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   android:
     name: Android (release builds)
@@ -139,6 +144,17 @@ jobs:
             done
           done
           echo "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS" >> "$GITHUB_PATH"
+      # The project lets Gradle take 8 GB of heap and 4 GB of metaspace;
+      # with Dart's compiler next to it that is more than the runner's
+      # 16 GB, and the daemon gets killed. These limits in GRADLE_USER_HOME
+      # take precedence over the project's, and each build stops its
+      # daemon, which keeps its grown heap otherwise.
+      - name: Configure Gradle
+        run: |
+          mkdir -p "$GRADLE_USER_HOME"
+          cat > "$GRADLE_USER_HOME/gradle.properties" <<'EOF'
+          org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=256m
+          EOF
       - name: Dependencies
         working-directory: app
         run: flutter --disable-analytics > /dev/null && flutter pub get
@@ -165,8 +181,9 @@ jobs:
         if: env.PUBLISH != 'true'
         working-directory: app
         run: |
-          flutter build apk --flavor foss --build-number="$BUILD_NUMBER"
-          flutter build appbundle --flavor play --build-number="$BUILD_NUMBER"
+          build() { flutter build "$@" --build-number="$BUILD_NUMBER" && (cd android && ./gradlew -q --stop); }
+          build apk --flavor foss
+          build appbundle --flavor play
       # Only this step sees the key's password, and only for main and
       # releases.
       - name: Build and sign
@@ -180,9 +197,10 @@ jobs:
           [ -n "$SCHPLITT_KEYSTORE_PASSWORD" ] || { echo "The secret ANDROID_KEYSTORE_PASSWORD is missing."; exit 1; }
           [ -n "$SCHPLITT_KEY_ALIAS" ] || { echo "The variable ANDROID_KEY_ALIAS is missing."; exit 1; }
           firebase=-Pschplitt.firebaseConfig=/tmp/secrets/google-services.json
-          flutter build apk --flavor foss --build-number="$BUILD_NUMBER"
-          flutter build apk --flavor play "$firebase" --build-number="$BUILD_NUMBER"
-          flutter build appbundle --flavor play "$firebase" --build-number="$BUILD_NUMBER"
+          build() { flutter build "$@" --build-number="$BUILD_NUMBER" && (cd android && ./gradlew -q --stop); }
+          build apk --flavor foss
+          build apk --flavor play "$firebase"
+          build appbundle --flavor play "$firebase"
       - name: Remove the signing key
         if: always()
         run: rm -rf /tmp/secrets

@@ -24,6 +24,11 @@ concurrency:
 permissions:
   contents: read
 
+# Steps in a container run with sh by default; the scripts need bash.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   web:
     name: Web (release)

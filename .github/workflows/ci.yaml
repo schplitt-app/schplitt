@@ -21,6 +21,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Steps in a container run with sh by default; the scripts need bash.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   server:
     name: Server (fmt, clippy, tests)
@@ -83,7 +88,6 @@ jobs:
       # the step writes an object: a failure here points at the storage,
       # not at the tests.
       - name: Wait for SeaweedFS
-        shell: bash
         run: |
           probe() {
             curl -fsS -o /dev/null --max-time 10 --aws-sigv4 aws:amz:us-east-1:s3 \
