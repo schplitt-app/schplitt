@@ -115,10 +115,16 @@ Limits accepted for good belong in the ADRs, not here.
   crates drops the dependency; replacing chrono in our own code alone
   would not clear the advisory.
 - **Test the app's release step in pull requests.** A pull request that
-  changes `.forgejo/scripts/release.sh` runs `images.yaml` and `web.yaml`,
+  changes `.github/scripts/release.sh` runs `images.yaml` and `web.yaml`,
   not `android.yaml`, whose pull request builds would not reach the
   release step anyway. A break there shows only at an `app-v` tag; an
   `app-v…-rc.1` pre-release tries it first.
+- **Write permissions only where publishing.** `images.yaml`,
+  `web.yaml` and `android.yaml` ask for `contents: write` (and images
+  for `packages: write`) for every event, so a pull request from a branch
+  of this repository, Renovate's included, builds under a token that may
+  write releases and packages. No build step receives the token today.
+  Split publishing into a job that runs only on push.
 
 ## Compose (ADR 0009)
 

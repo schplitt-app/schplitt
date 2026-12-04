@@ -1,6 +1,6 @@
 // Renovate's configuration for this repository (ADR 0010). Renovate runs
-// from .forgejo/workflows/renovate.yaml and opens pull requests as
-// schplitt-bot; only the owner merges them.
+// from .github/workflows/renovate.yaml and opens pull requests as the
+// GitHub App schplitt-bot; only the owner merges them.
 {
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   extends: ['config:recommended', ':gitSignOff'],
@@ -23,9 +23,8 @@
   prHourlyLimit: 0,
   prConcurrentLimit: 10,
   // main requires an up-to-date pull request, which would otherwise make
-  // Renovate rebase every open one after each merge, and each rebase
-  // runs CI on the one runner again. Update the branch in Forgejo before
-  // merging instead.
+  // Renovate rebase every open one after each merge and run all checks
+  // again. "Update branch" on the pull request does it before merging.
   rebaseWhen: 'conflicted',
 
   // Updates for known vulnerabilities (OSV) come at once, whatever the
@@ -53,9 +52,9 @@
       // A tool downloaded in a workflow or script, marked with
       //   # renovate: datasource=… depName=… [registryUrl=…] [versioning=…] [extractVersion=…]
       // on the line above its NAME_VERSION. A NAME_SHA256 below it is
-      // updated by .forgejo/scripts/renovate-checksums.mjs.
+      // updated by .github/scripts/renovate-checksums.mjs.
       customType: 'regex',
-      managerFilePatterns: ['/^\\.forgejo/(workflows|scripts)/[^/]+\\.(ya?ml|sh)$/'],
+      managerFilePatterns: ['/^\\.github/(workflows|scripts)/[^/]+\\.(ya?ml|sh)$/'],
       matchStrings: [
         '#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(\\s+registryUrl=(?<registryUrl>\\S+))?(\\s+versioning=(?<versioning>\\S+))?(\\s+extractVersion=(?<extractVersion>\\S+))?\\s*\\n\\s*[A-Z0-9_]+_VERSION(:\\s*|=)"?(?<currentValue>[^\\s"]+)',
       ],
@@ -63,7 +62,7 @@
     {
       // pnpm installed with npm, where no variable holds its version.
       customType: 'regex',
-      managerFilePatterns: ['/^deploy/Dockerfile$/', '/^\\.forgejo/workflows/ci\\.yaml$/'],
+      managerFilePatterns: ['/^deploy/Dockerfile$/', '/^\\.github/workflows/ci\\.yaml$/'],
       matchStrings: ['pnpm@(?<currentValue>\\d+\\.\\d+\\.\\d+)'],
       depNameTemplate: 'pnpm',
       datasourceTemplate: 'npm',
@@ -71,7 +70,7 @@
   ],
 
   postUpgradeTasks: {
-    commands: ['node .forgejo/scripts/renovate-checksums.mjs'],
+    commands: ['node .github/scripts/renovate-checksums.mjs'],
     executionMode: 'branch',
   },
 
@@ -110,6 +109,14 @@
       semanticCommitScope: 'deploy',
     },
     {
+      // The actions the workflows use, pinned by commit.
+      matchManagers: ['github-actions'],
+      matchDepTypes: ['action'],
+      matchUpdateTypes: ['minor', 'patch', 'digest'],
+      groupName: 'GitHub Actions',
+      semanticCommitScope: 'ci',
+    },
+    {
       matchManagers: ['custom.regex'],
       matchUpdateTypes: ['minor', 'patch'],
       groupName: 'CI tools',
@@ -145,7 +152,7 @@
       groupName: 'Flutter',
       semanticCommitScope: 'app',
       prBodyNotes: [
-        'Also update the Flutter SDK on the development machine (`flutter upgrade`), and the Android packages in `.forgejo/workflows/android.yaml` (`ANDROID_PACKAGES`, `ANDROID_BUILD_TOOLS`) if this Flutter needs others.',
+        'Also update the Flutter SDK on the development machine (`flutter upgrade`), and the Android packages in `.github/workflows/android.yaml` (`ANDROID_PACKAGES`, `ANDROID_BUILD_TOOLS`) if this Flutter needs others.',
       ],
     },
     {

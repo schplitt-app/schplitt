@@ -1,36 +1,32 @@
-# Checks for every pull request (ADR 0010). The jobs run on a self-hosted
-# Forgejo runner with the label "docker", one job at a time. main is not
-# checked again: its branch protection requires these checks and a pull
-# request that is up to date with main, so the merged commit is the one
-# checked here.
-# The runner allows the named volumes "schplitt-ci-*": they keep
-# downloads and build output between runs, so a run only rebuilds what
-# changed. Images are pinned like those in deploy/.
+# Checks for every pull request (ADR 0010) on GitHub's hosted runners.
+# main is not checked again: its branch protection requires these checks
+# and a pull request that is up to date with main, so the merged commit is
+# the one checked here.
 #
-# Each job checks the repository out with git itself instead of
-# actions/checkout, because that action needs Node.js, which most of the
-# images lack. A local action can't hold the step either, as it would
-# need a checkout first. The job token can read the repository.
+# The jobs run in pinned images, like those in deploy/. actions/cache
+# keeps downloads between runs. GitHub scopes a pull request's cache to
+# its branch: other pull requests and main never restore it, so build
+# output, which only that branch could reuse, is not cached. Actions are
+# pinned by commit.
 name: CI
 
 on:
   pull_request:
 
-# With one runner, a new push to a pull request cancels the run for the
-# commit before it instead of queueing behind it.
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the run for the commit before it.
 concurrency:
-  group: ci-${{ forgejo.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   server:
     name: Server (fmt, clippy, tests)
-    runs-on: docker
+    runs-on: ubuntu-24.04
     container:
       image: docker.io/library/rust:1.100.0-trixie
-      options: >-
-        --volume schplitt-ci-cargo:/usr/local/cargo/registry
-        --volume schplitt-ci-target:/ci/target
     services:
       postgres:
         image: docker.io/library/postgres:18.7-trixie
@@ -41,11 +37,11 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U schplitt -d schplitt"
           --health-interval 2s --health-retries 30
-      # Receipt storage for the S3 tests. SeaweedFS takes the key pair
-      # from AWS_* as its admin identity.
+      # Receipt storage for the S3 tests. The image's default command,
+      # "weed mini", runs every SeaweedFS part with S3 on port 8333 and
+      # takes the key pair from AWS_* as its admin identity.
       s3:
         image: docker.io/chrislusf/seaweedfs:4.56
-        cmd: [server, -ip.bind=0.0.0.0, -s3, -s3.port=8333]
         env:
           AWS_ACCESS_KEY_ID: ci
           AWS_SECRET_ACCESS_KEY: ci
@@ -54,9 +50,6 @@ jobs:
           --health-interval 2s --health-retries 30
     env:
       CARGO_TARGET_DIR: /ci/target
-      # Two compiler processes keep the build below the runner's memory
-      # limit.
-      CARGO_BUILD_JOBS: "2"
       CARGO_TERM_COLOR: always
       DATABASE_URL: postgres://schplitt:ci@postgres:5432/schplitt
       S3_ENDPOINT: http://s3:8333
@@ -65,14 +58,19 @@ jobs:
       S3_SECRET_ACCESS_KEY: ci
     steps:
       - name: Check out
-        env:
-          TOKEN: ${{ forgejo.token }}
-        run: |
-          git init -q .
-          auth="Authorization: Basic $(printf 'ci:%s' "$TOKEN" | base64 -w0)"
-          git -c http.extraHeader="$auth" fetch -q --depth=1 \
-            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
-          git checkout -q FETCH_HEAD
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The checkout belongs to the runner's user, not to the container's
+      # root; git refuses to work in it otherwise.
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /usr/local/cargo/registry
+          key: server-${{ hashFiles('server/Cargo.lock') }}
+          restore-keys: server-
       - name: Install rustfmt and clippy
         run: rustup component add rustfmt clippy
       - name: Format
@@ -81,18 +79,12 @@ jobs:
       - name: Clippy
         working-directory: server
         run: cargo clippy --all-targets --locked -- -D warnings
-      # With a warm build cache the tests can start before the services
-      # accept connections. SeaweedFS answers its health check before it
-      # can store anything, and it can't store when the runner's disk is
-      # nearly full, so the step writes an object: a failure here points
-      # at the storage, not at the tests.
-      - name: Wait for PostgreSQL and SeaweedFS
+      # SeaweedFS answers its health check before it can store anything, so
+      # the step writes an object: a failure here points at the storage,
+      # not at the tests.
+      - name: Wait for SeaweedFS
         shell: bash
         run: |
-          for _ in $(seq 60); do
-            (exec 3<>/dev/tcp/postgres/5432) 2>/dev/null && break
-            sleep 1
-          done
           probe() {
             curl -fsS -o /dev/null --max-time 10 --aws-sigv4 aws:amz:us-east-1:s3 \
               --user "$S3_ACCESS_KEY_ID:$S3_SECRET_ACCESS_KEY" "$@" "$S3_ENDPOINT/$S3_BUCKET/ci-probe"
@@ -101,10 +93,7 @@ jobs:
             probe -X PUT --data-binary probe 2> /dev/null && break
             sleep 1
           done
-          probe -X PUT --data-binary probe || {
-            echo "SeaweedFS can't store objects; with status 500, the runner's disk may be nearly full."
-            exit 1
-          }
+          probe -X PUT --data-binary probe || { echo "SeaweedFS can't store objects."; exit 1; }
           probe -X DELETE
       - name: Tests
         working-directory: server
@@ -116,26 +105,18 @@ jobs:
 
   dependencies:
     name: Server dependencies (cargo-deny)
-    runs-on: docker
+    runs-on: ubuntu-24.04
     container:
       image: docker.io/library/rust:1.100.0-trixie
-      options: >-
-        --volume schplitt-ci-cargo:/usr/local/cargo/registry
-        --volume schplitt-ci-advisory-db:/usr/local/cargo/advisory-dbs
     env:
       # renovate: datasource=git-tags depName=https://github.com/EmbarkStudios/cargo-deny
       CARGO_DENY_VERSION: 0.22.2
       CARGO_DENY_SHA256: 9f831cfb5d03a5093c0810091a7bd3b5e4724a1288cbe5718d8ce8cef2590adf
     steps:
       - name: Check out
-        env:
-          TOKEN: ${{ forgejo.token }}
-        run: |
-          git init -q .
-          auth="Authorization: Basic $(printf 'ci:%s' "$TOKEN" | base64 -w0)"
-          git -c http.extraHeader="$auth" fetch -q --depth=1 \
-            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
-          git checkout -q FETCH_HEAD
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Install cargo-deny
         run: |
           name=cargo-deny-$CARGO_DENY_VERSION-x86_64-unknown-linux-musl
@@ -152,26 +133,36 @@ jobs:
 
   web:
     name: Web (lint, check, unit and end-to-end tests)
-    runs-on: docker
+    runs-on: ubuntu-24.04
     # Playwright's image carries the browsers of this exact version, which
     # the unit tests (Vitest in Chromium) and the end-to-end tests need;
     # keep it in step with @playwright/test in web/pnpm-lock.yaml.
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-noble
-      options: --volume schplitt-ci-pnpm:/ci/pnpm-store
     env:
       pnpm_config_store_dir: /ci/pnpm-store
       CI: "true"
     steps:
-      - name: Check out
-        env:
-          TOKEN: ${{ forgejo.token }}
+      # Without git, actions/checkout downloads the files without the
+      # repository, and the check for uncommitted changes can't run.
+      - name: Install git
         run: |
-          git init -q .
-          auth="Authorization: Basic $(printf 'ci:%s' "$TOKEN" | base64 -w0)"
-          git -c http.extraHeader="$auth" fetch -q --depth=1 \
-            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
-          git checkout -q FETCH_HEAD
+          command -v git > /dev/null || {
+            apt-get update -qq
+            apt-get install -qq --yes --no-install-recommends git > /dev/null
+          }
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /ci/pnpm-store
+          key: web-${{ hashFiles('web/pnpm-lock.yaml') }}
+          restore-keys: web-
       - name: Install pnpm and dependencies
         working-directory: web
         run: |
@@ -199,19 +190,22 @@ jobs:
         run: pnpm api:generate
       - name: No uncommitted changes
         run: git status --porcelain && test -z "$(git status --porcelain)"
+      # Firefox refuses to start as root in a home directory it doesn't
+      # own, which the runner's HOME is.
       - name: End-to-end tests in Chromium, Firefox and WebKit
         working-directory: web
+        env:
+          HOME: /root
         run: pnpm exec playwright test
 
   app:
     name: App (format, analyze, tests, generated code)
-    runs-on: docker
+    runs-on: ubuntu-24.04
     # No maintained image carries the Flutter version the app needs, so
-    # the job installs it once into a volume, checked against the SHA-256
-    # from Flutter's release list.
+    # the job installs it, checked against the SHA-256 from Flutter's
+    # release list, and caches it.
     container:
       image: docker.io/library/debian:13.8-slim
-      options: --volume schplitt-ci-flutter:/ci/flutter
     env:
       # renovate: datasource=flutter-version depName=flutter
       FLUTTER_VERSION: 3.50.1
@@ -223,16 +217,19 @@ jobs:
         run: |
           apt-get update -qq
           apt-get install -qq --yes --no-install-recommends \
-            ca-certificates curl git unzip xz-utils openjdk-21-jre-headless > /dev/null
+            ca-certificates curl git unzip xz-utils zstd openjdk-21-jre-headless > /dev/null
       - name: Check out
-        env:
-          TOKEN: ${{ forgejo.token }}
-        run: |
-          git init -q .
-          auth="Authorization: Basic $(printf 'ci:%s' "$TOKEN" | base64 -w0)"
-          git -c http.extraHeader="$auth" fetch -q --depth=1 \
-            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
-          git checkout -q FETCH_HEAD
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /ci/flutter
+          key: flutter-${{ env.FLUTTER_VERSION }}-${{ hashFiles('app/pubspec.lock') }}
+          restore-keys: flutter-${{ env.FLUTTER_VERSION }}-
       - name: Install Flutter
         run: |
           sdk=/ci/flutter/sdk-$FLUTTER_VERSION

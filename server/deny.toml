@@ -1,5 +1,5 @@
 # cargo-deny: licences, security advisories and sources of the server's
-# dependencies. CI runs `cargo deny check` (.forgejo/workflows/ci.yaml).
+# dependencies. CI runs `cargo deny check` (.github/workflows/ci.yaml).
 
 [advisories]
 # Advisories from the RustSec database fail the check. Ignore one only with

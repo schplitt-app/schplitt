@@ -1,0 +1,67 @@
+# Renovate (ADR 0010) looks for new versions of the dependencies and
+# opens pull requests for them as the GitHub App schplitt-bot. Its rules
+# are in .github/renovate.json5: new updates come on Mondays; the daily run
+# rebases conflicting pull requests and acts on the boxes ticked in the
+# dependency dashboard (an issue). "Run workflow" starts it by hand.
+#
+# Renovate runs here rather than as Mend's hosted app because only a
+# self-hosted Renovate may run .github/scripts/renovate-checksums.mjs after
+# an update. Pull requests opened with the app's token start the checks,
+# unlike those opened with the workflow's own token.
+#
+# Environment "publish": the variable BOT_APP_ID and the secret
+# BOT_PRIVATE_KEY, a private key of schplitt-bot. The app needs read and
+# write access to contents, issues, pull requests and workflows.
+name: Renovate
+
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  renovate:
+    name: Renovate
+    runs-on: ubuntu-24.04
+    environment: publish
+    env:
+      # Not RENOVATE_*: those would go to Renovate as configuration.
+      # renovate: datasource=docker depName=ghcr.io/renovatebot/renovate
+      RENOVATEBOT_VERSION: 44.264.1
+    steps:
+      - name: Token of schplitt-bot
+        id: token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ vars.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+      # Renovate runs in its image, which installs the tools it needs to
+      # update lock files (Rust, pnpm, Flutter) at run time.
+      - name: Renovate
+        uses: renovatebot/github-action@266fef21329c44765ad42f9dea1f01f5d2d91084 # v46.3.13
+        env:
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          # The app's bot user, so that commits and their Signed-off-by name
+          # schplitt-bot and Renovate recognises its own branches.
+          RENOVATE_USERNAME: schplitt-bot[bot]
+          RENOVATE_GIT_AUTHOR: schplitt-bot[bot] <362763401+schplitt-bot[bot]@users.noreply.github.com>
+          # The configuration is in the repository; without it Renovate does
+          # nothing rather than open an onboarding pull request.
+          RENOVATE_ONBOARDING: "false"
+          RENOVATE_REQUIRE_CONFIG: required
+          # The only command Renovate may run after an update.
+          RENOVATE_ALLOWED_COMMANDS: '["^node \\.github/scripts/renovate-checksums\\.mjs$"]'
+          # Download the vulnerability database only for the ecosystems used.
+          OSV_OFFLINE_DATABASE_FORMAT: split
+          LOG_LEVEL: info
+        with:
+          token: ${{ steps.token.outputs.token }}
+          renovate-version: ${{ env.RENOVATEBOT_VERSION }}
+          env-regex: "^(?:RENOVATE_\\w+|LOG_LEVEL|OSV_OFFLINE_DATABASE_FORMAT)$"

@@ -10,6 +10,10 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 ### Changed
 
 - `deploy/compose.yaml` runs PostgreSQL 18.7 and SeaweedFS 4.56
+- The project moved to GitHub: images are published as
+  `ghcr.io/schplitt-app/schplitt` and
+  `ghcr.io/schplitt-app/schplitt-push-gateway`, releases on
+  <https://github.com/schplitt-app/schplitt/releases>
 
 ### Security
 

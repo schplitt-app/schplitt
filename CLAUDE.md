@@ -21,18 +21,18 @@ Android devices connect via `adb` (Wi-Fi debugging or the Windows emulator).
 
 Use the `dev-stack` skill to start everything together.
 
-CI (`.forgejo/workflows/ci.yaml`, ADR 0010) runs these checks for every
-pull request on a self-hosted Forgejo runner; `images.yaml` (ADR 0010)
-publishes the container images from `main`, `android.yaml` (ADR 0010)
-the signed Android builds. Tags `server-v*`, `web-v*` (`web.yaml`) and
+CI (`.github/workflows/ci.yaml`, ADR 0010) runs these checks for every
+pull request on GitHub's hosted runners; `images.yaml` publishes the
+container images from `main` to ghcr.io, `android.yaml` builds the signed
+Android builds. Tags `server-v*`, `web-v*` (`web.yaml`) and
 `app-v*` release a component (ADR 0010, `docs/releasing.md`). They pin the
 same Rust, Node.js (images, web) and pnpm versions as `deploy/Dockerfile`,
 the Playwright image (which brings its own Node.js) as
 `web/pnpm-lock.yaml` and Flutter as the local SDK: change them together.
-Renovate (`renovate.yaml`, `.forgejo/renovate.json5`, ADR 0010) opens the
+Renovate (`renovate.yaml`, `.github/renovate.json5`, ADR 0010) opens the
 update pull requests and groups these versions; a tool pinned in a
 workflow needs a `# renovate:` comment and an entry in
-`.forgejo/scripts/renovate-checksums.mjs`.
+`.github/scripts/renovate-checksums.mjs`.
 
 ## Rules
 

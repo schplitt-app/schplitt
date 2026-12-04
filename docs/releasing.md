@@ -9,12 +9,31 @@ its own version (Semantic Versioning) and changelog (ADR 0010):
 | Web app | `web/package.json` | `web/CHANGELOG.md` | `web-v1.2.3` | `web.yaml` |
 | App | `app/pubspec.yaml`, before the `+` | `app/CHANGELOG.md` | `app-v1.2.3` | `android.yaml` |
 
-## Once: key and tag protection
+## Once: repository settings
 
-The owner does this; the bot account has no rights for it.
+The owner does this in the repository's settings on GitHub; the bot has
+no rights for it.
 
-1. Create the cosign key pair with a strong password (cosign is a single
-   binary from <https://github.com/sigstore/cosign/releases>):
+1. **Environment.** Under Environments, create `publish`. Under
+   "Deployment branches and tags", choose "Selected branches and tags"
+   and add the branch `main` and the tags `server-v*`, `web-v*` and
+   `app-v*`. Only runs for those reach its secrets, never a pull request.
+2. **Secrets of `publish`:**
+
+   | Secret | Content |
+   |---|---|
+   | `COSIGN_PRIVATE_KEY` | `cosign.key` (see below) |
+   | `COSIGN_PASSWORD` | its password |
+   | `ANDROID_KEYSTORE` | the release keystore (PKCS12), as `base64 -w0` prints it |
+   | `ANDROID_KEYSTORE_PASSWORD` | its password, also the key's |
+   | `FIREBASE_CONFIG` | the content of `google-services.json` |
+   | `BOT_PRIVATE_KEY` | a private key of the GitHub App schplitt-bot, for Renovate |
+
+   **Variables of `publish`:** `ANDROID_KEY_ALIAS` (the key's alias),
+   `ANDROID_CERT_SHA256` (the certificate's SHA-256 fingerprint as
+   `keytool -list -v` prints it) and `BOT_APP_ID` (the app's ID).
+3. **cosign key pair.** Create it with a strong password (cosign is a
+   single binary from <https://github.com/sigstore/cosign/releases>):
 
    ```sh
    cosign generate-key-pair
@@ -22,13 +41,17 @@ The owner does this; the bot account has no rights for it.
 
    It writes `cosign.key` (private, encrypted with the password) and
    `cosign.pub`. Keep a backup of `cosign.key` and the password, as for
-   the Android keystore.
-2. In the repository's settings under Actions → Secrets, add
-   `COSIGN_PRIVATE_KEY` with the content of `cosign.key` and
-   `COSIGN_PASSWORD` with its password.
-3. Commit `cosign.pub` as `deploy/cosign.pub`.
-4. Under Settings → Tags, protect the pattern `*-v*` and allow only the
-   owner to push it.
+   the Android keystore, and commit `cosign.pub` as `deploy/cosign.pub`.
+4. **Rulesets.** For the branch `main`: require a pull request with one
+   approval, the status checks of `ci.yaml` and branches that are up to
+   date before merging; block force pushes. Put the owner on the bypass
+   list: GitHub doesn't let anyone approve their own pull request, so the
+   owner's own ones would stay blocked. For the tags `*-v*`: restrict
+   creating, updating and deleting them to the owner (bypass list).
+5. **Packages.** After the first push to `main`, set the packages
+   `schplitt` and `schplitt-push-gateway` of the organisation to public
+   (package settings → Change visibility), so hosts pull them without a
+   login.
 
 ## A release
 
@@ -49,13 +72,13 @@ The owner does this; the bot account has no rights for it.
    git push origin server-v1.2.3
    ```
 
-   Create only the tag, not a release in Forgejo's interface: the
-   workflow creates the release and fails if one exists.
+   Create only the tag, not a release on GitHub: the workflow creates
+   the release and fails if one exists.
 5. Watch the workflow. It checks the tag against manifest and changelog,
    builds, signs, and publishes the release with its notes.
 
 A version with a suffix, such as `0.2.0-rc.1`, is a pre-release: it gets
-only its own image tag, not `0.2` or `latest`, and Forgejo marks it. Set
+only its own image tag, not `0.2` or `latest`, and GitHub marks it. Set
 the suffix in the manifest and the changelog heading as well. A patch for
 an older line, such as 0.1.5 after 0.2.0, moves `0.1` but not `latest`.
 
@@ -66,7 +89,7 @@ an older line, such as 0.1.5 after 0.2.0, moves `0.1` but not `latest`.
   ```sh
   git push origin :refs/tags/server-v1.2.3 && git tag -d server-v1.2.3
   ```
-- **While publishing**: a failed upload removes the release again. Delete
-  what remains before running the job again: for the app the package
-  version `schplitt-android/<version>`, as generic packages cannot be
-  overwritten; image tags are overwritten.
+- **While publishing**: a failed upload removes the release again, so
+  "Re-run jobs" can publish once more; image tags are overwritten. A
+  release that exists already stops the job: delete it on GitHub first
+  (not the tag).
