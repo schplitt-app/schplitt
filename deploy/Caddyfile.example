@@ -9,12 +9,20 @@ schplitt.example.org {
 	reverse_proxy 127.0.0.1:8080
 }
 
+# If www points here too:
+# www.schplitt.example.org {
+# 	redir https://schplitt.example.org{uri} permanent
+# }
+
 # Keep the block of the provider you run; it serves RAUTHY_HOST or
 # KEYCLOAK_URL. Both let the admin pages answer only private networks
 # (your LAN or VPN). This needs Caddy to see the clients' real addresses:
 # Caddy on the host or with host networking does. A container with
 # published ports or a port forward that rewrites the source can make
 # every client look private; check the addresses in Caddy's access log.
+# A server without a private network, such as a VPS, adds its own public
+# addresses and reaches the admin pages through an SSH tunnel
+# (docs/vps.md).
 
 # deploy/examples/rauthy
 auth.example.org {

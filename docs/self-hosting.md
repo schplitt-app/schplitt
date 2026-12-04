@@ -4,7 +4,8 @@ Schplitt runs with Docker Compose on any Linux server or NAS: the server
 with the web app, PostgreSQL and SeaweedFS for receipts, and optionally
 the push gateway. People sign in at an identity provider of your choice;
 `deploy/examples` has ready setups for Rauthy and Keycloak (ADR 0002).
-Why it is set up this way: ADR 0009.
+Why it is set up this way: ADR 0009. [vps.md](vps.md) walks through a
+rented server with Debian, Caddy and nightly backups.
 
 ## What you need
 
@@ -300,7 +301,9 @@ server may reach it even on a private address.
 ## 7. Backups
 
 Back up three things: Schplitt's database, the receipts and the
-identity provider's data.
+identity provider's data. `deploy/backup.sh` does all of it with restic,
+for the Rauthy example as well, and `deploy/systemd/` runs it every
+night ([vps.md](vps.md), "Backups"). By hand:
 
 ```sh
 docker compose exec -T db pg_dump -U schplitt -Fc schplitt > schplitt.dump
@@ -349,6 +352,10 @@ With published images, pull them instead of building:
 docker compose pull
 docker compose up -d
 ```
+
+`deploy/update.sh <version>` does this for a release with the published
+images: it checks their signatures, dumps the database, checks out the
+release's tag, pins the images by digest in `.env` and starts them.
 
 Update the identity provider in its directory the same way
 (`docker compose pull && docker compose up -d`). Keycloak reads its theme
