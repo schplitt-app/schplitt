@@ -7,6 +7,12 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Changed
+
+- Releases are published on
+  <https://github.com/schplitt-app/schplitt/releases>; their
+  `SHA256SUMS` is signed with the new key in `deploy/cosign.pub`
+
 ## [0.1.0-rc.1] - 2026-11-29
 
 ### Added

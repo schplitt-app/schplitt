@@ -18,7 +18,10 @@
 # Any other instruction there stops the script: teach it here first.
 #
 # Needs regctl and GNU tar. File and image times are SOURCE_DATE_EPOCH
-# (seconds since 1970), so the same inputs give the same image.
+# (seconds since 1970), so the same inputs give the same image. IMAGE_SOURCE,
+# if set, is the repository's URL: it goes into the label and annotation
+# org.opencontainers.image.source, by which a registry such as ghcr.io links
+# the image to its repository.
 set -euo pipefail
 
 if [ $# -ne 3 ]; then
@@ -145,6 +148,10 @@ for stage in "${stages[@]}"; do
     platform_args+=(--platform "linux/$arch")
   done
   regctl index create "$base_tag" --ref "$base" "${platform_args[@]}"
+  if [ -n "${IMAGE_SOURCE:-}" ]; then
+    mod_args+=(--label "org.opencontainers.image.source=$IMAGE_SOURCE"
+      --annotation "org.opencontainers.image.source=$IMAGE_SOURCE")
+  fi
   regctl image mod "$base_tag" --create "$stage" \
     "${mod_args[@]}" \
     --config-time "set=$created" \

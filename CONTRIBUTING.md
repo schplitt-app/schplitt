@@ -33,17 +33,17 @@ dart format --set-exit-if-changed . && flutter analyze && flutter test
 ```
 
 The same checks, and a few more, run in CI for every pull request
-(`.forgejo/workflows/ci.yaml`, ADR 0010): cargo-deny for the server's
+(`.github/workflows/ci.yaml`, ADR 0010): cargo-deny for the server's
 dependencies (`server/deny.toml`), the licences of the web app's
 dependencies, the end-to-end tests in Chromium, Firefox and
 WebKit, and a check that committed generated files (`api/openapi.json`,
 `web/src/lib/api/schema.d.ts`, the app's generated Dart code) match their
 sources.
 
-Dependencies are updated by Renovate (`.forgejo/renovate.json5`, ADR 0010),
+Dependencies are updated by Renovate (`.github/renovate.json5`, ADR 0010),
 which opens pull requests as schplitt-bot once a week. A new tool that a
 workflow downloads gets a `# renovate:` comment above its `NAME_VERSION`
-and an entry in `.forgejo/scripts/renovate-checksums.mjs`, which keeps its
+and an entry in `.github/scripts/renovate-checksums.mjs`, which keeps its
 `NAME_SHA256` in step.
 
 ## Architecture

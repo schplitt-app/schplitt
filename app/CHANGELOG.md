@@ -10,6 +10,9 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 ### Changed
 
 - Android opens invite links of `schplitt.de` in the app
+- Builds of `main` are kept for 30 days as artifacts of their workflow
+  run on GitHub; releases are on
+  <https://github.com/schplitt-app/schplitt/releases>
 
 ## [0.1.0-rc.1] - 2026-11-29
 

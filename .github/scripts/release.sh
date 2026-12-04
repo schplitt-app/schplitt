@@ -22,7 +22,7 @@
 #   release.sh self-test                sign and verify a file with a
 #                                        throwaway key, for pull requests
 #   release.sh publish <component> <version> <file>...
-#                                        create the Forgejo release with the
+#                                        create the GitHub release with the
 #                                        changelog section and the files
 #
 # Signing uses the key pair in COSIGN_PRIVATE_KEY (with COSIGN_PASSWORD) and
@@ -31,7 +31,7 @@
 set -euo pipefail
 
 # The "renovate:" comments tell Renovate where to look for new versions;
-# .forgejo/scripts/renovate-checksums.mjs updates the checksums (ADR 0010).
+# .github/scripts/renovate-checksums.mjs updates the checksums (ADR 0010).
 # renovate: datasource=git-tags depName=https://github.com/sigstore/cosign extractVersion=^v(?<version>.+)$
 COSIGN_VERSION=3.1.6
 COSIGN_SHA256=318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6
@@ -109,11 +109,11 @@ tools() {
   rm -rf "$tmp"
 }
 
-# Reads the release tags from Forgejo, as the checkout holds only one
+# Reads the release tags from GitHub, as the checkout holds only one
 # commit. The tag being released is among them.
 newest() {
   local component=$1 line=${2:-}
-  local auth="Authorization: Basic $(printf 'ci:%s' "${FORGEJO_TOKEN:?}" | base64 -w0)"
+  local auth="Authorization: Basic $(printf 'x-access-token:%s' "${GITHUB_TOKEN:?}" | base64 -w0)"
   { git -c http.extraHeader="$auth" ls-remote --tags --refs \
       "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" || fail "Reading the tags failed."; } |
     sed -n "s|^.*refs/tags/$component-v\([0-9]*\.[0-9]*\.[0-9]*\)$|\1|p" |
@@ -180,18 +180,19 @@ json_string() {
     END { print "\"" }'
 }
 
-# Calls Forgejo's API with the job's token. The token goes in through a
+# Calls GitHub's API with the job's token. The token goes in through a
 # file descriptor, so that it stays out of the process list and standard
 # input is left for a request body (@-).
-# Forgejo's answer to a failed request goes to standard error.
+# GitHub's answer to a failed request goes to standard error.
 api() {
   local response status
   response=$(curl -sS --write-out '\n%{http_code}' \
-    --config <(printf 'header = "Authorization: token %s"\n' "${FORGEJO_TOKEN:?}") "$@") || return
+    -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" \
+    --config <(printf 'header = "Authorization: Bearer %s"\n' "${GITHUB_TOKEN:?}") "$@") || return
   status=${response##*$'\n'}
   response=${response%$'\n'*}
   if [[ $status != 2* ]]; then
-    echo "Forgejo answered $status: $response" >&2
+    echo "GitHub answered $status: $response" >&2
     return 1
   fi
   printf '%s' "$response"
@@ -200,7 +201,7 @@ api() {
 publish() {
   local component=$1 version=$2
   shift 2
-  local title prerelease=false body url response id
+  local title prerelease=false latest=false body url response id upload
   case $component in
     server) title="Server $version" ;;
     web) title="Web app $version" ;;
@@ -208,24 +209,34 @@ publish() {
     *) fail "Unknown component: $component" ;;
   esac
   [[ $version == *-* ]] && prerelease=true
+  # GitHub shows one release as the latest: the newest server release, as
+  # it carries the images.
+  if [ "$component" = server ] && [ "$prerelease" = false ]; then
+    local newest_server
+    newest_server=$(newest server) || fail "Reading the release tags failed."
+    [ "$newest_server" = "$version" ] && latest=true
+  fi
   body=$(notes "$component" "$version")
   if [ -n "${RELEASE_NOTES_EXTRA:-}" ]; then
     body=$(printf '%s\n\n%s' "$body" "$RELEASE_NOTES_EXTRA")
   fi
-  url=$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY/releases
+  url=${GITHUB_API_URL:?}/repos/$GITHUB_REPOSITORY/releases
   response=$(api -X POST -H "Content-Type: application/json" "$url" --data-binary @- <<EOF
 {"tag_name": "$component-v$version", "name": "$title", "prerelease": $prerelease,
- "body": $(printf '%s\n' "$body" | json_string)}
+ "make_latest": "$latest", "body": $(printf '%s\n' "$body" | json_string)}
 EOF
-  ) || fail "Creating the release failed. Does it exist already? Delete it in Forgejo to publish again."
-  id=$(printf '%s' "$response" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
-  [ -n "$id" ] || fail "Forgejo's answer holds no release ID: $response"
+  ) || fail "Creating the release failed. Does it exist already? Delete it on GitHub to publish again."
+  # The release's own "id" comes before those of its author and assets.
+  id=$(printf '%s' "$response" | grep -o '"id": *[0-9]*' | head -1 | grep -o '[0-9]*$')
+  upload=$(printf '%s' "$response" | grep -o '"upload_url": *"[^"{]*' | head -1 | sed 's/.*"//')
+  [ -n "$id" ] && [ -n "$upload" ] ||
+    fail "GitHub's answer holds no release ID or upload URL: $response"
   # A failed upload deletes the release (not the tag), so no half release
   # remains and the job can run again.
   local file
   for file in "$@"; do
-    api -X POST -F "attachment=@$file" \
-      "$url/$id/assets?name=$(basename "$file")" > /dev/null || {
+    api -X POST -H "Content-Type: application/octet-stream" --data-binary "@$file" \
+      "$upload?name=$(basename "$file")" > /dev/null || {
       api -X DELETE "$url/$id" || true
       fail "Uploading $file failed; the release was removed."
     }

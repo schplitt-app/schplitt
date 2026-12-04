@@ -1,14 +1,15 @@
 # 10. CI and releases
 
 - Status: accepted
-- Date: 2026-11-29
+- Date: 2026-12-01
 
 ## Context
 
 Reviewers need independent proof that the checks pass and generated files
 are current. Self-hosters need versioned, signed images for amd64 and arm64,
 and the app needs signed Android builds. Dependencies are pinned and must
-be kept up to date.
+be kept up to date. The project lives on GitHub (`schplitt-app/schplitt`),
+whose hosted runners are free for public repositories.
 
 ## Decision
 
@@ -21,8 +22,18 @@ be kept up to date.
   fail when a generated file differs from what its generator writes.
 - `main` requires every check and an up-to-date branch, so the merged
   commit is the checked one.
-- Every tool is pinned by version and SHA-256; a `# renovate:` comment and
-  `.forgejo/scripts/renovate-checksums.mjs` keep both in step.
+- Jobs run on GitHub's hosted runners in pinned images. Actions are pinned
+  by commit, every downloaded tool by version and SHA-256; a `# renovate:`
+  comment and `.github/scripts/renovate-checksums.mjs` keep both in step.
+- `actions/cache` keeps downloads. GitHub scopes a pull request's cache
+  to its branch, so builds on `main` never restore what a pull request
+  wrote, and other pull requests can't use it either.
+
+### Secrets
+
+- Signing keys, the Firebase configuration and the bot's key live in the
+  environment `publish`, which only `main` and the release tags reach.
+  Pull requests build without them.
 
 ### Images
 
@@ -33,7 +44,8 @@ be kept up to date.
 - `deploy/Dockerfile` stays the only description: the script reads its
   final stages and refuses unknown instructions.
 - Builds are reproducible (commit time, fixed owners, base pinned by
-  digest). `main` publishes tags `main` and `sha-<12>`.
+  digest). `main` publishes tags `main` and `sha-<12>` to
+  `ghcr.io/schplitt-app/`.
 
 ### Android builds
 
@@ -41,7 +53,8 @@ be kept up to date.
   Gradle reads it from `SCHPLITT_KEYSTORE`, `SCHPLITT_KEYSTORE_PASSWORD`
   and `SCHPLITT_KEY_ALIAS`; without them release builds use the debug key.
 - `main` builds the foss APK, play APK and play bundle, checks their
-  certificate and publishes them with `SHA256SUMS`.
+  certificate and keeps them with `SHA256SUMS` as the run's artifact for
+  30 days.
 - `versionCode` is the commit time in seconds since 2026-01-01 (UTC).
 
 ### Releases
@@ -49,8 +62,8 @@ be kept up to date.
 - Server (with push gateway and `deploy/`), web app and app have their own
   SemVer version and `CHANGELOG.md`. A pull request moves `Unreleased` to
   the version; the owner tags `server-v*`, `web-v*` or `app-v*`.
-  `.forgejo/scripts/release.sh` stops when tag, manifest and changelog
-  disagree.
+  `.github/scripts/release.sh` stops when tag, manifest and changelog
+  disagree, and creates the GitHub release with the files.
 - Server images get `<version>`, and for final releases also
   `<major>.<minor>` and `latest`.
 - SBOMs in SPDX JSON from syft (binaries carry `cargo auditable` data).
@@ -61,9 +74,12 @@ be kept up to date.
 
 ### Dependency updates
 
-- Renovate runs daily as a workflow (`renovate.yaml`) as `schplitt-bot`,
-  with weekly grouped pull requests per part (Monday), majors one by one,
-  security updates at once and a three-day wait for new releases.
+- Renovate runs daily as a workflow (`renovate.yaml`) with the token of
+  the GitHub App `schplitt-bot`, so its pull requests start the checks.
+  Self-hosted rather than Mend's app, because only that may run the
+  checksum script. Weekly grouped pull requests per part (Monday), majors
+  one by one, security updates at once and a three-day wait for new
+  releases.
 - Versions that belong together move together: Rust, Node.js, pnpm,
   Playwright, Flutter, Keycloak. PostgreSQL and Keycloak majors only on
   request.
@@ -72,6 +88,8 @@ be kept up to date.
 ## Consequences
 
 Pull requests prove their checks, and hosts pin signed versions and read
-the changelog before updating. Without a transparency log a signature
-proves who signed, not when. Losing the Android key forces users to
-reinstall. A few update pull requests arrive each week.
+the changelog before updating. CI depends on GitHub; the workflows use
+plain shell steps, so moving to another Actions-compatible forge stays
+possible. Without a transparency log a signature proves who signed, not
+when. Losing the Android key forces users to reinstall. A few update pull
+requests arrive each week.

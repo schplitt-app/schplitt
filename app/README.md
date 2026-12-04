@@ -29,8 +29,8 @@ flutter build apk --flavor foss
 flutter build appbundle --flavor play
 ```
 
-CI builds and signs every commit on `main` and publishes the builds to
-the package registry (`.forgejo/workflows/android.yaml`). Android only
+CI builds and signs every commit on `main` and keeps the builds for 30
+days as an artifact of the workflow run (`.github/workflows/android.yaml`). Android only
 installs an update signed with the same key as the installed app; to
 switch between a debug-signed and a release build, uninstall first.
 

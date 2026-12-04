@@ -12,7 +12,7 @@
 # architecture.
 #
 # CI publishes the images for amd64 and arm64 without a build engine
-# (ADR 0010): .forgejo/workflows/images.yaml cross-compiles the binaries
+# (ADR 0010): .github/workflows/images.yaml cross-compiles the binaries
 # with the same versions of Rust, Node.js and pnpm as here, and
 # deploy/assemble-images.sh lays them onto the base image as the final two
 # stages describe. Those stages may only use FROM with a digest, COPY,

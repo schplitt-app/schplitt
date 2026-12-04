@@ -1,7 +1,7 @@
 # Releases the web app (ADR 0010): a tag web-v<version> builds web/build
 # into an archive for hosting the web app on another web server, with its
-# SBOM (SPDX), a SHA256SUMS file signed with cosign and a release in
-# Forgejo with the changelog section. The server's images contain the web
+# SBOM (SPDX), a SHA256SUMS file signed with cosign and a GitHub release
+# with the changelog section. The server's images contain the web
 # app too, built from their own commit (images.yaml).
 #
 # Pull requests that change this workflow or the release script build the
@@ -14,44 +14,53 @@ on:
     tags: ["web-v*"]
   pull_request:
     paths:
-      - .forgejo/workflows/web.yaml
-      - .forgejo/scripts/release.sh
+      - .github/workflows/web.yaml
+      - .github/scripts/release.sh
 
 concurrency:
-  group: web-${{ forgejo.event_name == 'push' && forgejo.sha || forgejo.ref }}
+  group: web-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Steps in a container run with sh by default; the scripts need bash.
+defaults:
+  run:
+    shell: bash
 
 jobs:
   web:
     name: Web (release)
-    runs-on: docker
+    runs-on: ubuntu-24.04
+    # Tags publish with the environment "publish" (ADR 0010).
+    environment: ${{ github.event_name == 'push' && 'publish' || '' }}
+    permissions:
+      contents: write
     container:
       image: docker.io/library/node:24.22.3-trixie
     env:
       # renovate: datasource=npm depName=pnpm
       PNPM_VERSION: 12.23.0
-      RELEASE: ${{ startsWith(forgejo.ref, 'refs/tags/web-v') }}
+      RELEASE: ${{ startsWith(github.ref, 'refs/tags/web-v') }}
       # syft would otherwise ask the internet for a newer version of itself.
       SYFT_CHECK_FOR_APP_UPDATE: "false"
     steps:
       - name: Check out
-        env:
-          TOKEN: ${{ forgejo.token }}
-        run: |
-          git init -q .
-          auth="Authorization: Basic $(printf 'ci:%s' "$TOKEN" | base64 -w0)"
-          git -c http.extraHeader="$auth" fetch -q --depth=1 \
-            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
-          git checkout -q FETCH_HEAD
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       # The tag names the version that web/package.json and
       # web/CHANGELOG.md must hold.
       - name: Release version
         if: env.RELEASE == 'true'
-        run: .forgejo/scripts/release.sh check
+        run: .github/scripts/release.sh check
       - name: Install pnpm, cosign and syft
         run: |
           npm install --global --ignore-scripts "pnpm@$PNPM_VERSION"
-          .forgejo/scripts/release.sh tools
+          .github/scripts/release.sh tools
       - name: Versions match deploy/Dockerfile
         run: |
           dockerfile_version() { # pattern before the version
@@ -85,15 +94,15 @@ jobs:
           (cd /tmp/publish && sha256sum -- *.tar.gz > SHA256SUMS && cat SHA256SUMS)
       - name: Check signing
         if: env.RELEASE != 'true'
-        run: .forgejo/scripts/release.sh self-test
+        run: .github/scripts/release.sh self-test
       - name: Release
         if: env.RELEASE == 'true'
         env:
           COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
           COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
-          FORGEJO_TOKEN: ${{ forgejo.token }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          .forgejo/scripts/release.sh check-key
-          .forgejo/scripts/release.sh sign-blob /tmp/publish/SHA256SUMS
+          .github/scripts/release.sh check-key
+          .github/scripts/release.sh sign-blob /tmp/publish/SHA256SUMS
           RELEASE_NOTES_EXTRA="The archive holds the built web app for any web server; the server's images contain it already. SHA256SUMS is signed with \`deploy/cosign.pub\`." \
-            .forgejo/scripts/release.sh publish web "$VERSION" /tmp/publish/*
+            .github/scripts/release.sh publish web "$VERSION" /tmp/publish/*

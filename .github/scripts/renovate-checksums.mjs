@@ -2,7 +2,7 @@
 // (ADR 0010). Renovate runs it after it changed a `<NAME>_VERSION` in a
 // workflow or script; it can be run by hand after such a change as well:
 //
-//   node .forgejo/scripts/renovate-checksums.mjs
+//   node .github/scripts/renovate-checksums.mjs
 //
 // It looks at the lines that differ from HEAD. For every `<NAME>_VERSION`
 // among them with a `<NAME>_SHA256` on the next line, it reads
@@ -18,7 +18,7 @@ const github =
   (v) =>
     `https://github.com/${repo}/releases/download/${tag(v)}/${file(v)}`;
 
-// The files the workflows and .forgejo/scripts/release.sh download, by the
+// The files the workflows and .github/scripts/release.sh download, by the
 // name before _VERSION: the project's list of checksums, or else the URL to
 // download. Keep in step with them.
 const tools = {
