@@ -14,6 +14,8 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
   `ghcr.io/schplitt-app/schplitt` and
   `ghcr.io/schplitt-app/schplitt-push-gateway`, releases on
   <https://github.com/schplitt-app/schplitt/releases>
+- Releases are signed with a new cosign key; `deploy/cosign.pub` holds
+  its public half
 
 ### Security
 
