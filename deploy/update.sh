@@ -11,7 +11,8 @@
 # 3. checks out the tag server-v<version> and pins the images in .env by
 #    the digests cosign checked;
 # 4. starts them and waits until the server is healthy, then updates the
-#    Rauthy example too if it runs (deploy/examples/rauthy).
+#    identity provider's example too if it runs (deploy/examples/keycloak
+#    or rauthy), whose images the release's compose.yaml names.
 #
 # Run it as the user who owns the checkout, in the group docker. Needs
 # git, Docker Compose and cosign 3. SCHPLITT_IMAGE in .env names the
@@ -81,8 +82,10 @@ for _ in $(seq 60); do
 done
 [ "$(docker inspect -f '{{.State.Health.Status}}' "$id")" = healthy ] ||
   fail "the server is not healthy after 5 minutes; see: docker compose logs schplitt. The dump to go back to: $dump"
-if [ -f "$deploy/examples/rauthy/.env" ]; then
-  docker compose -f "$deploy/examples/rauthy/compose.yaml" pull --quiet
-  docker compose -f "$deploy/examples/rauthy/compose.yaml" up -d --remove-orphans
-fi
+for idp in keycloak rauthy; do
+  if [ -f "$deploy/examples/$idp/.env" ]; then
+    docker compose -f "$deploy/examples/$idp/compose.yaml" pull --quiet
+    docker compose -f "$deploy/examples/$idp/compose.yaml" up -d --remove-orphans
+  fi
+done
 echo "Schplitt $version runs. To go back: docs/self-hosting.md, \"Updates\"."

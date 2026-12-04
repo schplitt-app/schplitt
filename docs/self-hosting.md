@@ -302,7 +302,7 @@ server may reach it even on a private address.
 
 Back up three things: Schplitt's database, the receipts and the
 identity provider's data. `deploy/backup.sh` does all of it with restic,
-for the Rauthy example as well, and `deploy/systemd/` runs it every
+for the Keycloak and Rauthy examples as well, and `deploy/systemd/` runs it every
 night ([vps.md](vps.md), "Backups"). By hand:
 
 ```sh

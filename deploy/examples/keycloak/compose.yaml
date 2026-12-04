@@ -61,6 +61,9 @@ services:
     # after changing it, restart this service.
     volumes:
       - ./themes/schplitt:/opt/keycloak/themes/schplitt:ro
+    # Keycloak's Java takes 70% of the memory it sees for its heap; without
+    # a limit that is the whole host's.
+    mem_limit: ${KEYCLOAK_MEMORY:-1536m}
     healthcheck:
       # The image has no curl; ask the management port with bash instead.
       test:

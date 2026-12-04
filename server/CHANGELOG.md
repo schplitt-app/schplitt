@@ -9,12 +9,15 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ### Added
 
-- `deploy/backup.sh` backs up the database, receipts, the Rauthy
-  example's data and the `.env` files with restic; `deploy/systemd/` runs
-  it every night
+- `deploy/backup.sh` backs up the database, receipts, the Keycloak or
+  Rauthy example's data and the `.env` files with restic;
+  `deploy/systemd/` runs it every night
 - `deploy/update.sh <version>` updates to a release: it checks the
   images' signatures, dumps the database and pins the images by digest
-- `docs/vps.md` walks through a VPS with Debian 13, Caddy and backups
+- `docs/vps.md` walks through a VPS with Debian 13, Caddy, Keycloak and
+  backups
+- The Keycloak example limits Keycloak's memory to `KEYCLOAK_MEMORY`
+  (default 1536m)
 
 ### Changed
 
