@@ -1,11 +1,12 @@
 # Running Schplitt on a VPS
 
 A walk-through for a rented server with Debian 13, Docker, Caddy, the
-Rauthy example and nightly backups with restic. It sets up the host;
+Keycloak example and nightly backups with restic; the Rauthy example
+works the same way, noted where it differs. It sets up the host;
 Schplitt itself is set up as in [self-hosting.md](self-hosting.md),
 which this guide points to. The names `schplitt.example.org` and
-`auth.example.org` stand for yours. 2 GB of memory and 20 GB of disk are
-enough to start with.
+`auth.example.org` stand for yours. With Keycloak, take 4 GB of memory
+(Rauthy: 2 GB) and 20 GB of disk.
 
 ## 1. The host
 
@@ -36,7 +37,7 @@ systemctl reload ssh
 ```
 
 **Firewall.** Only SSH and the web are open. Every port of
-`deploy/compose.yaml` and the Rauthy example binds to 127.0.0.1, so
+`deploy/compose.yaml` and the examples binds to 127.0.0.1, so
 Docker publishes nothing outside. The containers reach Caddy through the
 host's public address (the server checks tokens at `OIDC_ISSUER`), so
 traffic from Docker's bridges is let in:
@@ -87,7 +88,7 @@ Point `schplitt.example.org`, `auth.example.org` and, if you like,
 AAAA record for its IPv6 address. Caddy fetches certificates for them
 once they resolve.
 
-## 3. Schplitt and Rauthy
+## 3. Schplitt and Keycloak
 
 As `me`:
 
@@ -97,8 +98,10 @@ git clone https://github.com/schplitt-app/schplitt.git /opt/schplitt
 cd /opt/schplitt && git checkout server-v<version>
 ```
 
-Then follow [self-hosting.md](self-hosting.md): settings (1), Rauthy (2)
-and e-mail (3), which Rauthy needs to start. In `deploy/.env`, name the
+Then follow [self-hosting.md](self-hosting.md): settings (1), Keycloak
+(2) and e-mail (3). Keycloak starts without mail, but then nobody can
+confirm their address or reset a password, so set it up before people
+register; Rauthy doesn't start without it. In `deploy/.env`, name the
 published images of the release you checked out:
 
 ```sh
@@ -133,16 +136,17 @@ sudo nano /etc/caddy/Caddyfile        # your names
 sudo systemctl reload caddy
 ```
 
-### Rauthy's admin pages
+### The admin pages
 
-The example lets the admin pages answer only private networks, and a
-VPS has none. Reach them through SSH instead: as a SOCKS proxy, the
-browser's requests leave from the server itself, from its own public
-address. Add the server's addresses to the admin block:
+The example lets the provider's admin pages answer only private
+networks, and a VPS has none. Reach them through SSH instead: as a SOCKS
+proxy, the browser's requests leave from the server itself, from its own
+public address. Keep the Keycloak block of the example and add the
+server's addresses to it:
 
 ```
 	@admin {
-		path /auth/v1/admin*
+		path /admin* /realms/master*
 		not remote_ip private_ranges 203.0.113.10/32 2001:db8::10/128
 	}
 ```
@@ -150,7 +154,7 @@ address. Add the server's addresses to the admin block:
 When you need the admin pages, open the tunnel and set the browser's
 proxy to SOCKS v5 at `localhost:1080` with "Proxy DNS when using SOCKS
 v5" (Firefox: Settings → Network Settings), then open
-`https://auth.example.org/auth/v1/admin`:
+`https://auth.example.org/admin` (Rauthy: `/auth/v1/admin`):
 
 ```sh
 ssh -D 1080 -N me@schplitt.example.org
@@ -162,8 +166,9 @@ the tunnel's place later: then allow its network instead.
 ## 5. Backups
 
 `deploy/backup.sh` writes a restic snapshot of the database, the
-receipts, Rauthy's data and the `.env` files every night, keeping 7
-daily, 4 weekly and 6 monthly snapshots. As root:
+receipts, Keycloak's database (or Rauthy's data) and the `.env` files
+every night, keeping 7 daily, 4 weekly and 6 monthly snapshots. As
+root:
 
 ```sh
 install -d -m 700 /etc/schplitt
@@ -208,4 +213,8 @@ release at a time, after reading `server/CHANGELOG.md`:
 It checks the images' signatures with the key in the checkout, dumps
 the database to `/var/backups/schplitt`, checks out the release, pins
 the images by digest in `.env`, starts them and waits until the server
-is healthy. It updates the Rauthy example as well.
+is healthy. It updates the Keycloak example as well, to the version
+the release's `compose.yaml` names. Keycloak reads its theme only at
+start, and the update restarts it when its image changed; after a
+release that only changed the theme, run `docker compose restart
+keycloak` in `deploy/examples/keycloak`.
