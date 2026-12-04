@@ -51,8 +51,17 @@ jobs:
     environment: ${{ github.event_name == 'push' && 'publish' || '' }}
     permissions:
       contents: write
+    # The runner's disk is too small for the Android SDK, NDK, Flutter and
+    # Gradle next to the tools GitHub preinstalls. The job mounts the
+    # biggest of those it does not need and deletes them first.
     container:
       image: docker.io/library/debian:13.8-slim
+      options: >-
+        --volume /usr/local/lib/android:/runner-tools/android
+        --volume /usr/share/dotnet:/runner-tools/dotnet
+        --volume /opt/ghc:/runner-tools/ghc
+        --volume /usr/local/.ghcup:/runner-tools/ghcup
+        --volume /opt/hostedtoolcache:/runner-tools/toolcache
     env:
       # renovate: datasource=flutter-version depName=flutter
       FLUTTER_VERSION: 3.50.1
@@ -76,6 +85,11 @@ jobs:
       # syft would otherwise ask the internet for a newer version of itself.
       SYFT_CHECK_FOR_APP_UPDATE: "false"
     steps:
+      - name: Free disk space
+        run: |
+          df -h /
+          find /runner-tools -mindepth 2 -maxdepth 2 -exec rm -rf {} +
+          df -h /
       - name: Install system packages
         run: |
           apt-get update -qq
