@@ -7,6 +7,8 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.3] - 2026-12-05
+
 ### Added
 
 - The Keycloak example can offer sign-in with Google: set
