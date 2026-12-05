@@ -13,6 +13,7 @@ import 'package:schplitt/features/account/presentation/delete_account_form.dart'
 import 'package:schplitt/features/account/presentation/device_settings_card.dart';
 import 'package:schplitt/features/account/presentation/profile_form.dart';
 import 'package:schplitt/features/auth/presentation/guest_mode.dart';
+import 'package:schplitt/features/legal/presentation/legal_links_view.dart';
 import 'package:schplitt/features/notifications/presentation/notification_settings_card.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
 import 'package:schplitt_api/schplitt_api.dart';
@@ -141,6 +142,8 @@ class AccountPage extends ConsumerWidget {
               const DeviceSettingsCard(),
               const SizedBox(height: 16),
               const NotificationSettingsCard(),
+              const SizedBox(height: 16),
+              const LegalLinksCard(),
               const SizedBox(height: 24),
               OutlinedButton.icon(
                 onPressed: () => _signOut(context, ref),

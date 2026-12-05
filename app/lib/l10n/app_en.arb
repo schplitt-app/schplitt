@@ -563,5 +563,9 @@
   "guestAccountHint": "With an account on a Schplitt server you share groups and use several devices. Groups on this device stay.",
   "guestConnect": "Connect to a server",
   "guestModeContinue": "Continue without signing in",
-  "groupSignedOut": "Sign in to see this group."
+  "groupSignedOut": "Sign in to see this group.",
+  "legalLinks": "Legal",
+  "privacyPolicy": "Privacy policy",
+  "legalNotice": "Legal notice",
+  "linkOpenFailed": "The page can't be opened."
 }

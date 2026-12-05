@@ -85,9 +85,10 @@ export function problem(route: Route, status: number, code?: string) {
 
 /**
  * Signs `user` in (or nobody) and serves the currency list and, unless a
- * test routes it later, the user's groups: Rome.
+ * test routes it later, the user's groups: Rome, and no legal links.
  */
 export async function signIn(page: Page, user: Me | null = alice) {
+	await page.route('/api/v1/legal-links', (route) => route.fulfill({ json: {} }));
 	await page.route('/api/v1/groups', (route) =>
 		route.request().method() === 'GET' ? route.fulfill({ json: [summary(rome)] }) : route.fallback()
 	);

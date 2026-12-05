@@ -65,6 +65,7 @@ Serializers _$serializers =
           ..add(InvitePreviewResponse.serializer)
           ..add(InviteResponse.serializer)
           ..add(InviteTokenRequest.serializer)
+          ..add(LegalLinksResponse.serializer)
           ..add(MeResponse.serializer)
           ..add(MemberResponse.serializer)
           ..add(MemberRole.serializer)

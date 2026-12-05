@@ -3445,6 +3445,30 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Melde dich an, um diese Gruppe zu sehen.'**
   String get groupSignedOut;
+
+  /// No description provided for @legalLinks.
+  ///
+  /// In de, this message translates to:
+  /// **'Rechtliches'**
+  String get legalLinks;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In de, this message translates to:
+  /// **'Datenschutz'**
+  String get privacyPolicy;
+
+  /// No description provided for @legalNotice.
+  ///
+  /// In de, this message translates to:
+  /// **'Impressum'**
+  String get legalNotice;
+
+  /// No description provided for @linkOpenFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Seite lässt sich nicht öffnen.'**
+  String get linkOpenFailed;
 }
 
 class _AppLocalizationsDelegate

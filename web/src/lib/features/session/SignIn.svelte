@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import Mark from '#lib/features/brand/Mark.svelte';
+	import LegalLinks from '#lib/features/legal/LegalLinks.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
 	import { ACCOUNT_DELETED, loginError, loginUrl, returnPath } from './current-user.js';
@@ -46,4 +47,6 @@
 		class="btn-primary self-start px-8 text-lg">{m.sign_in()}</a
 	>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
+
+	<LegalLinks links={page.data.legalLinks ?? Promise.resolve({})} class="mt-8" />
 </main>

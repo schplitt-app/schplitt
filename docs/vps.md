@@ -136,6 +136,30 @@ sudo nano /etc/caddy/Caddyfile        # your names
 sudo systemctl reload caddy
 ```
 
+### Privacy policy and legal notice
+
+Caddy can serve them as static pages next to Schplitt, for example from
+`/srv/schplitt-legal` (`datenschutz.html`, `impressum.html`), at
+`/datenschutz` and `/impressum`:
+
+```
+schplitt.example.org {
+	@legal path /datenschutz /impressum /legal.css
+	handle @legal {
+		root * /srv/schplitt-legal
+		try_files {path}.html {path}
+		file_server
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8080
+	}
+}
+```
+
+Then name them in `deploy/.env` (`PRIVACY_POLICY_URL=https://schplitt.example.org/datenschutz`,
+`LEGAL_NOTICE_URL=…`; [self-hosting.md](self-hosting.md)) and run
+`docker compose up -d`.
+
 ### The admin pages
 
 The example lets the provider's admin pages answer only private

@@ -271,6 +271,17 @@ fingerprints of the certificates the app is signed with (for Google Play
 the app signing key from the Play Console), as `keytool -list -v` prints
 them. Other servers leave it empty and answer 404.
 
+### Privacy policy and legal notice
+
+A server open to others usually needs a privacy policy, and in Germany a
+legal notice (Impressum). They name you and what your server does, so
+Schplitt doesn't ship them: write your own pages and put their absolute
+addresses into `PRIVACY_POLICY_URL` and `LEGAL_NOTICE_URL` in
+`deploy/.env`. The web app and the app link to them on the sign-in page
+and in the settings (`GET /api/v1/legal-links`). The pages may live on
+any host; [vps.md](vps.md) serves them from the reverse proxy next to
+Schplitt.
+
 ## 6. Push notifications (optional)
 
 The official app's notifications through FCM and APNs need a push

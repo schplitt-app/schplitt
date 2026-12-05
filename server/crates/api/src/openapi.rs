@@ -18,6 +18,7 @@ use utoipa::{Modify, OpenApi};
     ),
     tags(
         (name = "auth", description = "How the app signs in"),
+        (name = "legal", description = "The operator's privacy policy and legal notice"),
         (name = "users", description = "The signed-in user"),
         (name = "groups", description = "Groups and their settings"),
         (name = "members", description = "Members of a group: users and placeholders"),

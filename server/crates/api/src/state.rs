@@ -23,6 +23,7 @@ use application::use_cases::{
 use crate::rate_limiter::RateLimiter;
 use crate::routes::asset_links::AndroidApp;
 use crate::routes::auth_config::AppSignInConfig;
+use crate::routes::legal_links::LegalLinks;
 use crate::routes::push_config::PushConfig;
 use crate::web_config::WebConfig;
 
@@ -36,6 +37,8 @@ pub struct AppState {
     /// The app that may open this server's invite links (App Links);
     /// `None` vouches for no app.
     pub android_app: Option<AndroidApp>,
+    /// The operator's privacy policy and legal notice (`GET /legal-links`).
+    pub legal_links: LegalLinks,
     pub identify_user: Arc<IdentifyUser>,
     pub update_profile: Arc<UpdateProfile>,
     pub delete_account: Arc<DeleteAccount>,

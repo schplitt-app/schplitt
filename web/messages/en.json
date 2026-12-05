@@ -457,5 +457,8 @@
 	"activity_field_payers": "Paid by",
 	"activity_field_shares": "Split between",
 	"activity_field_from": "From",
-	"activity_field_to": "To"
+	"activity_field_to": "To",
+	"legal_links": "Legal",
+	"privacy_policy": "Privacy policy",
+	"legal_notice": "Legal notice"
 }

@@ -2090,4 +2090,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupSignedOut => 'Sign in to see this group.';
+
+  @override
+  String get legalLinks => 'Legal';
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get legalNotice => 'Legal notice';
+
+  @override
+  String get linkOpenFailed => 'The page can\'t be opened.';
 }

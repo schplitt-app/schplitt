@@ -11,6 +11,7 @@ lib/src/api/exchange_rates_api.dart
 lib/src/api/expenses_api.dart
 lib/src/api/groups_api.dart
 lib/src/api/invites_api.dart
+lib/src/api/legal_api.dart
 lib/src/api/members_api.dart
 lib/src/api/payments_api.dart
 lib/src/api/receipts_api.dart
@@ -74,6 +75,7 @@ lib/src/model/group_summary_response.dart
 lib/src/model/invite_preview_response.dart
 lib/src/model/invite_response.dart
 lib/src/model/invite_token_request.dart
+lib/src/model/legal_links_response.dart
 lib/src/model/me_response.dart
 lib/src/model/member_response.dart
 lib/src/model/member_role.dart

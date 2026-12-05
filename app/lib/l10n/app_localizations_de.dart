@@ -2103,4 +2103,16 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get groupSignedOut => 'Melde dich an, um diese Gruppe zu sehen.';
+
+  @override
+  String get legalLinks => 'Rechtliches';
+
+  @override
+  String get privacyPolicy => 'Datenschutz';
+
+  @override
+  String get legalNotice => 'Impressum';
+
+  @override
+  String get linkOpenFailed => 'Die Seite lässt sich nicht öffnen.';
 }
