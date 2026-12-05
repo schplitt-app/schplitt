@@ -1,13 +1,15 @@
 //! Use case: turn a verified identity into a Schplitt user. Users are
 //! created on their first request (ADR 0002); afterwards only their
-//! e-mail follows the identity provider (ADR 0004).
+//! e-mail follows the identity provider (ADR 0004). If new accounts need
+//! approval, the admins hear of each one by mail (ADR 0004).
 
 use std::sync::Arc;
 
 use domain::User;
 use domain::name::{MAX_NAME_CHARS, is_invisible};
 
-use crate::ports::{NewUser, RepositoryError, UserRepository, VerifiedIdentity};
+use crate::policies::AccountApproval;
+use crate::ports::{AccountMailer, NewUser, RepositoryError, UserRepository, VerifiedIdentity};
 
 /// Longest e-mail address the database accepts (RFC 5321 path limit).
 const MAX_EMAIL_CHARS: usize = 254;
@@ -18,26 +20,43 @@ const DEFAULT_LOCALE: &str = "en";
 /// Turns a verified identity into a Schplitt user (just-in-time provisioning).
 pub struct IdentifyUser {
     users: Arc<dyn UserRepository>,
+    approval: AccountApproval,
+    mailer: Arc<dyn AccountMailer>,
 }
 
 impl IdentifyUser {
     #[must_use]
-    pub fn new(users: Arc<dyn UserRepository>) -> Self {
-        Self { users }
+    pub fn new(
+        users: Arc<dyn UserRepository>,
+        approval: AccountApproval,
+        mailer: Arc<dyn AccountMailer>,
+    ) -> Self {
+        Self {
+            users,
+            approval,
+            mailer,
+        }
     }
 
     /// # Errors
     ///
     /// [`RepositoryError`] if the user cannot be loaded or stored.
     pub async fn execute(&self, identity: &VerifiedIdentity) -> Result<User, RepositoryError> {
+        let email = email(identity.email.as_deref());
         let profile = NewUser {
             issuer: identity.issuer.clone(),
             subject: identity.subject.clone(),
             display_name: display_name(identity),
-            email: email(identity.email.as_deref()),
+            approved: self.approval.approved_from_start(email.as_deref()),
+            email,
             locale: locale(identity.locale.as_deref()),
         };
-        self.users.upsert_by_identity(&profile).await
+        let upserted = self.users.upsert_by_identity(&profile).await?;
+        if upserted.created && !upserted.user.approved {
+            self.mailer
+                .account_waiting(self.approval.admins(), &upserted.user);
+        }
+        Ok(upserted.user)
     }
 }
 

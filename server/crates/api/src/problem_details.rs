@@ -107,6 +107,15 @@ impl Problem {
             .code("forbidden")
     }
 
+    /// The user's account waits for an admin's approval (ADR 0004); until
+    /// then, the user may only see that.
+    #[must_use]
+    pub fn account_pending() -> Self {
+        Self::new(StatusCode::FORBIDDEN, "Account waiting for approval")
+            .detail("An admin of this server has to approve the account first.")
+            .code("account_pending")
+    }
+
     /// The request cannot be read; `code` says why.
     #[must_use]
     pub fn bad_request(code: &'static str, detail: &'static str) -> Self {

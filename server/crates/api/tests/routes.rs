@@ -38,6 +38,8 @@ async fn me_returns_the_signed_in_user() {
             "email": "alice@example.com",
             "locale": "de",
             "defaultCurrency": "EUR",
+            "approved": true,
+            "admin": false,
         })
     );
 }

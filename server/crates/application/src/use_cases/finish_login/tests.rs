@@ -9,10 +9,13 @@ use domain::{Currency, User, UserId};
 use uuid::Uuid;
 
 use super::*;
+use crate::policies::AccountApproval;
+use crate::ports::UpsertedUser;
 use crate::ports::{
     AuthorizationRequest, NewUser, ProviderLogin, ProviderLogout, RepositoryError, UserRepository,
     VerifiedIdentity,
 };
+use crate::testing::RecordingAccountMailer;
 
 /// Accepts the code "good" and counts the redemptions.
 #[derive(Default)]
@@ -61,13 +64,17 @@ struct FakeUsers;
 
 #[async_trait]
 impl UserRepository for FakeUsers {
-    async fn upsert_by_identity(&self, user: &NewUser) -> Result<User, RepositoryError> {
-        Ok(User {
-            id: UserId::from_uuid(Uuid::from_u128(7)),
-            display_name: user.display_name.clone(),
-            email: user.email.clone(),
-            locale: user.locale.clone(),
-            default_currency: Currency::from_code("EUR").unwrap(),
+    async fn upsert_by_identity(&self, user: &NewUser) -> Result<UpsertedUser, RepositoryError> {
+        Ok(UpsertedUser {
+            user: User {
+                id: UserId::from_uuid(Uuid::from_u128(7)),
+                display_name: user.display_name.clone(),
+                email: user.email.clone(),
+                locale: user.locale.clone(),
+                default_currency: Currency::from_code("EUR").unwrap(),
+                approved: user.approved,
+            },
+            created: true,
         })
     }
 }
@@ -124,7 +131,11 @@ fn pending() -> PendingLogin {
 fn use_case(provider: &Arc<FakeProvider>, sessions: &Arc<FakeSessions>) -> FinishLogin {
     FinishLogin::new(
         provider.clone(),
-        Arc::new(IdentifyUser::new(Arc::new(FakeUsers))),
+        Arc::new(IdentifyUser::new(
+            Arc::new(FakeUsers),
+            AccountApproval::default(),
+            Arc::new(RecordingAccountMailer::default()),
+        )),
         sessions.clone(),
     )
 }

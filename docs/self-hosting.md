@@ -302,6 +302,32 @@ and in the settings (`GET /api/v1/legal-links`). The pages may live on
 any host; [vps.md](vps.md) serves them from the reverse proxy next to
 Schplitt.
 
+### Approving new accounts
+
+Anyone who can register at the identity provider can use your server. To
+decide who may, set in `deploy/.env`:
+
+- `ACCOUNT_APPROVAL=on` and `ADMIN_EMAILS` with your address, exactly as
+  the provider knows it (several separated by commas). Admins need no
+  approval.
+- `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` and `SMTP_FROM` for the
+  server's own mail; the provider's SMTP settings (section 3) do not
+  reach it. The same mailbox works for both. `SMTP_SECURITY` is
+  `starttls` (port 587, default) or `tls` (port 465).
+
+Then `docker compose up -d`. People who sign in for the first time see
+that their account waits; you get a mail with a link to
+`<PUBLIC_URL>/admin/accounts`, which also opens from the settings in the
+web app. Approving lets them in at once; declining deletes the account,
+at Keycloak too if the server may (`KEYCLOAK_ACCOUNTS_CLIENT_SECRET`).
+Either way they get a mail. Everyone who had an account before stays
+approved. Without `SMTP_HOST`, nobody gets mail: look at the page
+yourself now and then.
+
+Approval works with registration open at the provider. To let in only
+people you create accounts for instead, close registration there
+(Keycloak: `SELF_REGISTRATION=false`, above).
+
 ## 6. Push notifications (optional)
 
 The official app's notifications through FCM and APNs need a push

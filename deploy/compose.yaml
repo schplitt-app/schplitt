@@ -56,6 +56,14 @@ services:
       ANDROID_APP_CERT_FINGERPRINTS: ${ANDROID_APP_CERT_FINGERPRINTS:-}
       PRIVACY_POLICY_URL: ${PRIVACY_POLICY_URL:-}
       LEGAL_NOTICE_URL: ${LEGAL_NOTICE_URL:-}
+      ACCOUNT_APPROVAL: ${ACCOUNT_APPROVAL:-off}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
       # Behind the reverse proxy, which appends the client's address to
       # X-Forwarded-For. Safe only while nothing but the proxy reaches the
       # port below: 127.0.0.1, or a firewall that admits only the proxy.

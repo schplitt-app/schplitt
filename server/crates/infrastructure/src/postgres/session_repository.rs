@@ -80,6 +80,7 @@ impl SessionRepository for PgSessionRepository {
         // within the idle timeout.
         let row = sqlx::query_as::<_, SessionRow>(
             "SELECT u.id, u.display_name, u.email, u.locale, u.default_currency,
+                    u.approved_at IS NOT NULL AS approved,
                     s.last_seen_at <= now() - $3 * interval '1 second' AS record_use
              FROM web_sessions s JOIN users u ON u.id = s.user_id
              WHERE s.token_hash = $1

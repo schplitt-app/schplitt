@@ -17,22 +17,25 @@ use std::{net::SocketAddr, path::PathBuf, sync::Arc};
 use anyhow::Context;
 use api::routes::web_session::CALLBACK_PATH;
 use api::state::{
-    CategoryUseCases, DeviceUseCases, ExpenseUseCases, GroupNotificationUseCases, GroupUseCases,
-    InviteUseCases, PaymentUseCases, ReceiptUseCases, ReminderUseCases, SyncPorts, SyncUseCases,
+    AccountReviewUseCases, CategoryUseCases, DeviceUseCases, ExpenseUseCases,
+    GroupNotificationUseCases, GroupUseCases, InviteUseCases, PaymentUseCases, ReceiptUseCases,
+    ReminderUseCases, SyncPorts, SyncUseCases,
 };
 use api::{
     AndroidApp, AppSignInConfig, ClientAddress, LegalLinks, PushConfig, RateLimiter, WebConfig,
 };
+use application::policies::AccountApproval;
 use application::ports::{
-    BalanceRepository, CategoryRepository, DeviceRepository, EntryRepository, ExpenseRepository,
-    FetchRange, GroupRepository, InviteRepository, MutedGroupRepository, PaymentRepository,
-    ProviderAccounts, ReceiptRepository, ReceiptStorage, ReferenceRateRepository,
-    ReminderRepository, SessionLifetime, StatisticsRepository,
+    AccountMailer, BalanceRepository, CategoryRepository, DeviceRepository, EntryRepository,
+    ExpenseRepository, FetchRange, GroupRepository, InviteRepository, MutedGroupRepository,
+    PaymentRepository, ProviderAccounts, ReceiptRepository, ReceiptStorage,
+    ReferenceRateRepository, ReminderRepository, SessionLifetime, StatisticsRepository,
 };
 use application::use_cases::{
-    AuthenticateSession, DEFAULT_MAX_RECEIPT_BYTES, DeleteAccount, EndProviderSession, FinishLogin,
-    GetBalances, GetExchangeRate, GetStatistics, IdentifyUser, Limits, ListActivities, ListEntries,
-    Logout, PurgeReceipts, RefreshReferenceRates, SendNotifications, StartLogin, UpdateProfile,
+    ApproveAccount, AuthenticateSession, DEFAULT_MAX_RECEIPT_BYTES, DeleteAccount,
+    EndProviderSession, FinishLogin, GetBalances, GetExchangeRate, GetStatistics, IdentifyUser,
+    Limits, ListActivities, ListEntries, ListPendingAccounts, Logout, PurgeReceipts,
+    RefreshReferenceRates, RejectAccount, SendNotifications, StartLogin, UpdateProfile,
 };
 use axum::http::{HeaderValue, header};
 use infrastructure::ecb::EcbReferenceRateSource;
@@ -49,6 +52,7 @@ use infrastructure::push::{
     GatewayClient, PublicResolver, PushDispatcher, VapidKey, WebPushClient,
 };
 use infrastructure::s3::{S3Config, S3ReceiptStorage};
+use infrastructure::smtp::{LogOnlyAccountMailer, SmtpAccountMailer, SmtpConfig, SmtpSecurity};
 use tower::ServiceBuilder;
 use tower_http::{
     services::{ServeDir, ServeFile},
@@ -88,6 +92,11 @@ struct Config {
     push: PushSettings,
     /// What one user may take up (`MAX_GROUPS_PER_USER`, `MAX_GROUP_MEMBERS`).
     limits: Limits,
+    /// Whether new accounts wait for an admin (ADR 0004).
+    account_approval: AccountApproval,
+    /// Where mail goes out; `None` sends none. Its `Debug` hides the
+    /// password.
+    smtp: Option<SmtpConfig>,
 }
 
 /// How notifications are delivered (ADR 0008).
@@ -188,6 +197,7 @@ impl Config {
             access_key_id: required("S3_ACCESS_KEY_ID")?,
             secret_access_key: required("S3_SECRET_ACCESS_KEY")?,
         };
+        let smtp = smtp(web.origin())?;
         let receipt_max_bytes = env_or("RECEIPT_MAX_BYTES", &DEFAULT_MAX_RECEIPT_BYTES.to_string())
             .parse()
             .context("RECEIPT_MAX_BYTES is not a number of bytes")?;
@@ -214,8 +224,62 @@ impl Config {
             receipt_max_bytes,
             push,
             limits: limits()?,
+            account_approval: account_approval()?,
+            smtp,
         })
     }
+}
+
+/// `ACCOUNT_APPROVAL` (on or off, default off) and `ADMIN_EMAILS`, the
+/// admins' addresses separated by commas.
+fn account_approval() -> anyhow::Result<AccountApproval> {
+    let required = match optional("ACCOUNT_APPROVAL").as_deref().unwrap_or("off") {
+        "on" => true,
+        "off" => false,
+        other => anyhow::bail!("ACCOUNT_APPROVAL must be on or off, not {other:?}"),
+    };
+    let admins: Vec<String> = optional("ADMIN_EMAILS")
+        .map_or_default(|admins| admins.split(',').map(str::to_owned).collect());
+    let approval = AccountApproval::new(required, admins);
+    anyhow::ensure!(
+        !required || !approval.admins().is_empty(),
+        "ACCOUNT_APPROVAL is on, but ADMIN_EMAILS names nobody to approve accounts"
+    );
+    Ok(approval)
+}
+
+/// `SMTP_HOST` and the rest; without it, no mail goes out.
+fn smtp(public_url: &str) -> anyhow::Result<Option<SmtpConfig>> {
+    let Some(host) = optional("SMTP_HOST") else {
+        return Ok(None);
+    };
+    let security = match optional("SMTP_SECURITY").as_deref().unwrap_or("starttls") {
+        "starttls" => SmtpSecurity::StartTls,
+        "tls" => SmtpSecurity::Tls,
+        "none" => SmtpSecurity::None,
+        other => anyhow::bail!("SMTP_SECURITY must be starttls, tls or none, not {other:?}"),
+    };
+    let default_port = if security == SmtpSecurity::Tls {
+        "465"
+    } else {
+        "587"
+    };
+    let port = env_or("SMTP_PORT", default_port)
+        .parse()
+        .context("SMTP_PORT is not a port number")?;
+    let credentials = match (optional("SMTP_USER"), optional("SMTP_PASSWORD")) {
+        (Some(user), Some(password)) => Some((user, password)),
+        (None, None) => None,
+        _ => anyhow::bail!("set both SMTP_USER and SMTP_PASSWORD, or neither"),
+    };
+    Ok(Some(SmtpConfig {
+        host,
+        port,
+        security,
+        credentials,
+        from: required("SMTP_FROM")?,
+        public_url: public_url.to_owned(),
+    }))
 }
 
 fn bind_addr() -> anyhow::Result<SocketAddr> {
@@ -390,7 +454,33 @@ async fn run() -> anyhow::Result<()> {
         provider_accounts(config.keycloak_accounts)?,
     ));
     let users = Arc::new(PgUserRepository::new(database));
-    let identify_user = Arc::new(IdentifyUser::new(users.clone()));
+    let mailer = account_mailer(config.smtp)?;
+    let approval = config.account_approval;
+    if approval.required() {
+        tracing::info!(
+            admins = approval.admins().len(),
+            "new accounts wait for approval"
+        );
+    }
+    let identify_user = Arc::new(IdentifyUser::new(
+        users.clone(),
+        approval.clone(),
+        mailer.clone(),
+    ));
+    let account_review = AccountReviewUseCases {
+        list: Arc::new(ListPendingAccounts::new(users.clone(), approval.clone())),
+        approve: Arc::new(ApproveAccount::new(
+            users.clone(),
+            approval.clone(),
+            mailer.clone(),
+        )),
+        reject: Arc::new(RejectAccount::new(
+            users.clone(),
+            delete_account.clone(),
+            approval.clone(),
+            mailer,
+        )),
+    };
     let state = api::AppState {
         web: config.web,
         app_sign_in: config.app_sign_in,
@@ -402,6 +492,8 @@ async fn run() -> anyhow::Result<()> {
         identify_user: identify_user.clone(),
         update_profile: Arc::new(UpdateProfile::new(users)),
         delete_account,
+        account_approval: approval,
+        account_review,
         start_login: Arc::new(StartLogin::new(provider.clone())),
         finish_login: Arc::new(FinishLogin::new(
             provider.clone(),
@@ -466,6 +558,19 @@ async fn run() -> anyhow::Result<()> {
 }
 
 /// Where accounts are deleted at the identity provider as well (ADR 0004).
+/// Mail over SMTP, or only a log line without `SMTP_HOST`.
+fn account_mailer(config: Option<SmtpConfig>) -> anyhow::Result<Arc<dyn AccountMailer>> {
+    match config {
+        Some(config) => {
+            tracing::info!(host = %config.host, port = config.port, "mail goes out over SMTP");
+            Ok(Arc::new(
+                SmtpAccountMailer::new(config).context("cannot set up mail")?,
+            ))
+        }
+        None => Ok(Arc::new(LogOnlyAccountMailer)),
+    }
+}
+
 fn provider_accounts(
     keycloak: Option<KeycloakAccountsConfig>,
 ) -> anyhow::Result<Option<Arc<dyn ProviderAccounts>>> {

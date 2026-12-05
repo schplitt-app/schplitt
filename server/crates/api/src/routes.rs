@@ -1,5 +1,6 @@
 //! The router: which path and method reach which handler.
 
+pub mod account_review;
 pub mod activity;
 pub mod asset_links;
 pub mod auth_config;
@@ -45,6 +46,9 @@ fn api() -> OpenApiRouter<AppState> {
         .routes(routes!(legal_links::get_legal_links))
         .routes(routes!(me::get_me, me::update_me, me::delete_me))
         .routes(routes!(me::get_account_deletion))
+        .routes(routes!(account_review::list_pending_accounts))
+        .routes(routes!(account_review::approve_account))
+        .routes(routes!(account_review::reject_account))
         .routes(routes!(group::list_groups, group::create_group))
         .routes(routes!(
             group::get_group,

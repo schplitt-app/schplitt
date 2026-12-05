@@ -6,7 +6,7 @@ pub mod json_body;
 pub mod path_params;
 pub mod query_params;
 
-pub use current_user::CurrentUser;
+pub use current_user::{CurrentUser, SignedInUser};
 pub use invite_rate_limit::InviteRateLimit;
 pub use json_body::JsonBody;
 pub use path_params::PathParams;

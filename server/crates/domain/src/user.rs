@@ -46,4 +46,7 @@ pub struct User {
     /// BCP 47 language tag such as `de` or `en-GB`.
     pub locale: String,
     pub default_currency: Currency,
+    /// Whether an admin approved the account, or it needed no approval
+    /// (ADR 0004). Admins may use Schplitt without it.
+    pub approved: bool,
 }

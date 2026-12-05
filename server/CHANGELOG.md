@@ -9,6 +9,11 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ### Added
 
+- New accounts can wait for an admin's approval: `ACCOUNT_APPROVAL=on`
+  and `ADMIN_EMAILS` in `deploy/.env`. The admins get a mail per new
+  account and approve or decline it in the web app; the user hears by
+  mail either way. The server sends this mail itself through `SMTP_*`
+  (`docs/self-hosting.md`, ADR 0004)
 - `SELF_REGISTRATION=false` in the Keycloak example's `.env` closes
   registration: only the admin creates accounts, and sign-in with Google
   only works for addresses that have one (`docs/self-hosting.md`)

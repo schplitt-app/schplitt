@@ -37,6 +37,8 @@ async fn changes_name_and_default_currency() {
             "email": "alice@example.com",
             "locale": "de",
             "defaultCurrency": "USD",
+            "approved": true,
+            "admin": false,
         })
     );
     let stored = fakes.profiles.get(alice()).unwrap();

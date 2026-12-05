@@ -1,6 +1,7 @@
 //! `/api/v1/me`: the signed-in user's profile (ADR 0004), and deleting
 //! the account (ADR 0004).
 
+use application::policies::AccountApproval;
 use application::ports::ProfileUpdate;
 use application::use_cases::{AccountDeletion, DeleteAccountError};
 use axum::Json;
@@ -13,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-use crate::extractors::{CurrentUser, JsonBody};
+use crate::extractors::{CurrentUser, JsonBody, SignedInUser};
 use crate::problem_details::{Problem, ProblemBody};
 use crate::routes::group::{currency, name};
 use crate::state::AppState;
@@ -33,6 +34,13 @@ pub struct MeResponse {
     pub locale: String,
     #[schema(example = "EUR")]
     pub default_currency: String,
+    /// `false` while the account waits for an admin's approval (ADR 0004):
+    /// until then, every other request answers 403 `account_pending`,
+    /// except signing out and deleting the account.
+    pub approved: bool,
+    /// Whether the user is an admin of this server, who approves new
+    /// accounts.
+    pub admin: bool,
 }
 
 /// Changes to the signed-in user's profile; fields left out stay as they
@@ -60,8 +68,11 @@ pub struct UpdateMeRequest {
         (status = UNAUTHORIZED, description = "Not signed in", body = ProblemBody, content_type = "application/problem+json"),
     ),
 )]
-pub(crate) async fn get_me(CurrentUser(user): CurrentUser) -> Json<MeResponse> {
-    Json(user.into())
+pub(crate) async fn get_me(
+    State(state): State<AppState>,
+    SignedInUser(user): SignedInUser,
+) -> Json<MeResponse> {
+    Json(MeResponse::new(user, &state.account_approval))
 }
 
 /// Changes the signed-in user's name or default currency.
@@ -74,6 +85,7 @@ pub(crate) async fn get_me(CurrentUser(user): CurrentUser) -> Json<MeResponse> {
     responses(
         (status = OK, description = "The changed profile", body = MeResponse),
         (status = UNAUTHORIZED, description = "Not signed in", body = ProblemBody, content_type = "application/problem+json"),
+        (status = FORBIDDEN, description = "`account_pending`: the account waits for approval", body = ProblemBody, content_type = "application/problem+json"),
         (status = UNPROCESSABLE_ENTITY, description = "`invalid_name` or `unknown_currency`", body = ProblemBody, content_type = "application/problem+json"),
     ),
 )]
@@ -98,7 +110,7 @@ pub(crate) async fn update_me(
             tracing::error!(error = ?error, "cannot change the profile");
             Problem::internal()
         })?;
-    Ok(Json(user.into()))
+    Ok(Json(MeResponse::new(user, &state.account_approval)))
 }
 
 /// A group that deleting the account affects.
@@ -146,7 +158,7 @@ pub struct DeletedAccountResponse {
 )]
 pub(crate) async fn get_account_deletion(
     State(state): State<AppState>,
-    CurrentUser(user): CurrentUser,
+    SignedInUser(user): SignedInUser,
 ) -> Result<Json<AccountDeletionResponse>, Problem> {
     let deletion = state
         .delete_account
@@ -174,7 +186,7 @@ pub(crate) async fn get_account_deletion(
 )]
 pub(crate) async fn delete_me(
     State(state): State<AppState>,
-    CurrentUser(user): CurrentUser,
+    SignedInUser(user): SignedInUser,
     headers: HeaderMap,
 ) -> Result<Response, Problem> {
     let deleted = state
@@ -226,9 +238,11 @@ impl From<AccountDeletion> for AccountDeletionResponse {
     }
 }
 
-impl From<User> for MeResponse {
-    fn from(user: User) -> Self {
+impl MeResponse {
+    fn new(user: User, approval: &AccountApproval) -> Self {
         Self {
+            approved: approval.may_use(&user),
+            admin: approval.is_admin(&user),
             id: user.id.as_uuid(),
             display_name: user.display_name,
             email: user.email,

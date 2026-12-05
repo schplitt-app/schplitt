@@ -1,5 +1,5 @@
-//! Who is calling: the `CurrentUser` extractor for bearer tokens (mobile
-//! apps) and session cookies (web app).
+//! Who is calling: the `CurrentUser` and `SignedInUser` extractors for
+//! bearer tokens (mobile apps) and session cookies (web app).
 
 use application::ports::AuthError;
 use axum::extract::FromRequestParts;
@@ -10,11 +10,30 @@ use domain::User;
 use crate::problem_details::Problem;
 use crate::state::AppState;
 
-/// The authenticated user, created on the first request. Handlers that take
-/// it reject anonymous requests with 401.
+/// The authenticated user, created on the first request, who may use
+/// Schplitt. Handlers that take it reject anonymous requests with 401, and
+/// users whose account waits for approval with 403 `account_pending`
+/// (ADR 0004).
 pub struct CurrentUser(pub User);
 
 impl FromRequestParts<AppState> for CurrentUser {
+    type Rejection = Problem;
+
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Problem> {
+        let SignedInUser(user) = SignedInUser::from_request_parts(parts, state).await?;
+        if !state.account_approval.may_use(&user) {
+            return Err(Problem::account_pending());
+        }
+        Ok(Self(user))
+    }
+}
+
+/// Any authenticated user, also one whose account waits for approval: for
+/// the few handlers such a user needs, like reading their own profile or
+/// deleting the account.
+pub struct SignedInUser(pub User);
+
+impl FromRequestParts<AppState> for SignedInUser {
     type Rejection = Problem;
 
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Problem> {
