@@ -7,6 +7,8 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.5] - 2026-12-05
+
 ### Added
 
 - New accounts can wait for an admin's approval: `ACCOUNT_APPROVAL=on`
