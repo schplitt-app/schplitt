@@ -17,6 +17,10 @@ class _$MeResponse extends MeResponse {
   final String locale;
   @override
   final String defaultCurrency;
+  @override
+  final bool approved;
+  @override
+  final bool admin;
 
   factory _$MeResponse([void Function(MeResponseBuilder)? updates]) =>
       (MeResponseBuilder()..update(updates))._build();
@@ -27,6 +31,8 @@ class _$MeResponse extends MeResponse {
     this.email,
     required this.locale,
     required this.defaultCurrency,
+    required this.approved,
+    required this.admin,
   }) : super._();
   @override
   MeResponse rebuild(void Function(MeResponseBuilder) updates) =>
@@ -43,7 +49,9 @@ class _$MeResponse extends MeResponse {
         displayName == other.displayName &&
         email == other.email &&
         locale == other.locale &&
-        defaultCurrency == other.defaultCurrency;
+        defaultCurrency == other.defaultCurrency &&
+        approved == other.approved &&
+        admin == other.admin;
   }
 
   @override
@@ -54,6 +62,8 @@ class _$MeResponse extends MeResponse {
     _$hash = $jc(_$hash, email.hashCode);
     _$hash = $jc(_$hash, locale.hashCode);
     _$hash = $jc(_$hash, defaultCurrency.hashCode);
+    _$hash = $jc(_$hash, approved.hashCode);
+    _$hash = $jc(_$hash, admin.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -65,7 +75,9 @@ class _$MeResponse extends MeResponse {
           ..add('displayName', displayName)
           ..add('email', email)
           ..add('locale', locale)
-          ..add('defaultCurrency', defaultCurrency))
+          ..add('defaultCurrency', defaultCurrency)
+          ..add('approved', approved)
+          ..add('admin', admin))
         .toString();
   }
 }
@@ -94,6 +106,14 @@ class MeResponseBuilder implements Builder<MeResponse, MeResponseBuilder> {
   set defaultCurrency(String? defaultCurrency) =>
       _$this._defaultCurrency = defaultCurrency;
 
+  bool? _approved;
+  bool? get approved => _$this._approved;
+  set approved(bool? approved) => _$this._approved = approved;
+
+  bool? _admin;
+  bool? get admin => _$this._admin;
+  set admin(bool? admin) => _$this._admin = admin;
+
   MeResponseBuilder() {
     MeResponse._defaults(this);
   }
@@ -106,6 +126,8 @@ class MeResponseBuilder implements Builder<MeResponse, MeResponseBuilder> {
       _email = $v.email;
       _locale = $v.locale;
       _defaultCurrency = $v.defaultCurrency;
+      _approved = $v.approved;
+      _admin = $v.admin;
       _$v = null;
     }
     return this;
@@ -144,6 +166,16 @@ class MeResponseBuilder implements Builder<MeResponse, MeResponseBuilder> {
             defaultCurrency,
             r'MeResponse',
             'defaultCurrency',
+          ),
+          approved: BuiltValueNullFieldError.checkNotNull(
+            approved,
+            r'MeResponse',
+            'approved',
+          ),
+          admin: BuiltValueNullFieldError.checkNotNull(
+            admin,
+            r'MeResponse',
+            'admin',
           ),
         );
     replace(_$result);

@@ -53,6 +53,8 @@ class ReceiptUploader {
         if (kind == ApiFailure.offline || kind == ApiFailure.signedOut) {
           rethrow;
         }
+        // An account waiting for approval (ADR 0004) may upload later.
+        if (problemCodeOf(error) == 'account_pending') rethrow;
         final status = error.response?.statusCode;
         if (status != null && refusedForGood.contains(status)) {
           await store.refuseUpload(

@@ -2102,4 +2102,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkOpenFailed => 'The page can\'t be opened.';
+
+  @override
+  String get accountPendingTitle => 'Your account is waiting for approval';
+
+  @override
+  String get accountPendingText =>
+      'Whoever runs this server has been told and will look at your account soon. You\'ll get an e-mail as soon as you can get started.';
+
+  @override
+  String get accountPendingCheck => 'Check again';
+
+  @override
+  String get errorAccountPending =>
+      'Your account is still waiting for approval.';
 }

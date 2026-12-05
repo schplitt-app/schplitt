@@ -11,6 +11,7 @@ export 'package:schplitt_api/src/serializers.dart';
 export 'package:schplitt_api/src/model/date.dart';
 
 export 'package:schplitt_api/src/api/activities_api.dart';
+export 'package:schplitt_api/src/api/admin_api.dart';
 export 'package:schplitt_api/src/api/auth_api.dart';
 export 'package:schplitt_api/src/api/balances_api.dart';
 export 'package:schplitt_api/src/api/categories_api.dart';
@@ -104,6 +105,7 @@ export 'package:schplitt_api/src/model/payer_response.dart';
 export 'package:schplitt_api/src/model/payment_page_response.dart';
 export 'package:schplitt_api/src/model/payment_response.dart';
 export 'package:schplitt_api/src/model/payment_snapshot_response.dart';
+export 'package:schplitt_api/src/model/pending_account_response.dart';
 export 'package:schplitt_api/src/model/permissions.dart';
 export 'package:schplitt_api/src/model/problem.dart';
 export 'package:schplitt_api/src/model/pull_response.dart';

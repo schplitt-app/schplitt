@@ -3469,6 +3469,30 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Die Seite lässt sich nicht öffnen.'**
   String get linkOpenFailed;
+
+  /// No description provided for @accountPendingTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Dein Konto wartet auf Freigabe'**
+  String get accountPendingTitle;
+
+  /// No description provided for @accountPendingText.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Person, die diesen Server betreibt, weiß Bescheid und sieht sich dein Konto bald an. Du bekommst eine Mail, sobald es losgehen kann.'**
+  String get accountPendingText;
+
+  /// No description provided for @accountPendingCheck.
+  ///
+  /// In de, this message translates to:
+  /// **'Erneut prüfen'**
+  String get accountPendingCheck;
+
+  /// No description provided for @errorAccountPending.
+  ///
+  /// In de, this message translates to:
+  /// **'Dein Konto wartet noch auf Freigabe.'**
+  String get errorAccountPending;
 }
 
 class _AppLocalizationsDelegate
