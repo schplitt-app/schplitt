@@ -1,6 +1,7 @@
 lib/schplitt_api.dart
 lib/src/api.dart
 lib/src/api/activities_api.dart
+lib/src/api/admin_api.dart
 lib/src/api/auth_api.dart
 lib/src/api/balances_api.dart
 lib/src/api/categories_api.dart
@@ -101,6 +102,7 @@ lib/src/model/payer_response.dart
 lib/src/model/payment_page_response.dart
 lib/src/model/payment_response.dart
 lib/src/model/payment_snapshot_response.dart
+lib/src/model/pending_account_response.dart
 lib/src/model/permissions.dart
 lib/src/model/problem.dart
 lib/src/model/pull_response.dart

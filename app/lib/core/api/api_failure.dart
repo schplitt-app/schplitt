@@ -72,6 +72,7 @@ String? problemCodeText(AppLocalizations l10n, String? code) => switch (code) {
   'group_full' => l10n.errorGroupFull,
   'too_many_groups' => l10n.errorTooManyGroups,
   'too_many_invites' => l10n.errorTooManyInvites,
+  'account_pending' => l10n.errorAccountPending,
   _ => null,
 };
 

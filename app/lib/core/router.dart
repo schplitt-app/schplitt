@@ -6,6 +6,7 @@ import 'package:schplitt/core/layout/adaptive_shell.dart';
 import 'package:schplitt/core/settings/device_settings.dart';
 import 'package:schplitt/core/settings/server_url.dart';
 import 'package:schplitt/features/account/presentation/account_page.dart';
+import 'package:schplitt/features/account/presentation/account_pending_page.dart';
 import 'package:schplitt/features/auth/presentation/sign_in_page.dart';
 import 'package:schplitt/features/groups/presentation/group_page.dart';
 import 'package:schplitt/features/groups/presentation/groups_page.dart';
@@ -88,7 +89,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const InvitePage(),
       ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) => AdaptiveShell(shell: shell),
+        builder: (context, state, shell) =>
+            AccountApprovalGate(child: AdaptiveShell(shell: shell)),
         branches: [
           StatefulShellBranch(
             routes: [

@@ -45,6 +45,8 @@ void main() {
       'email': 'alice@example.com',
       'locale': 'de',
       'defaultCurrency': 'EUR',
+      'approved': true,
+      'admin': false,
     };
     patchAnswer = (options) {
       me = {...me, ...(options.data as Map<String, Object?>)};

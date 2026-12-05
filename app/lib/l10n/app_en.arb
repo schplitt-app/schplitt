@@ -567,5 +567,9 @@
   "legalLinks": "Legal",
   "privacyPolicy": "Privacy policy",
   "legalNotice": "Legal notice",
-  "linkOpenFailed": "The page can't be opened."
+  "linkOpenFailed": "The page can't be opened.",
+  "accountPendingTitle": "Your account is waiting for approval",
+  "accountPendingText": "Whoever runs this server has been told and will look at your account soon. You'll get an e-mail as soon as you can get started.",
+  "accountPendingCheck": "Check again",
+  "errorAccountPending": "Your account is still waiting for approval."
 }

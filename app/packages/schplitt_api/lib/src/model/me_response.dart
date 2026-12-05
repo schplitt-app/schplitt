@@ -16,6 +16,8 @@ part 'me_response.g.dart';
 /// * [email] - Only a verified address; `null` if there is none.
 /// * [locale] - BCP 47 language tag such as `de` or `en-GB`.
 /// * [defaultCurrency]
+/// * [approved] - `false` while the account waits for an admin's approval (ADR 0004): until then, every other request answers 403 `account_pending`, except signing out and deleting the account.
+/// * [admin] - Whether the user is an admin of this server, who approves new accounts.
 @BuiltValue()
 abstract class MeResponse implements Built<MeResponse, MeResponseBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -34,6 +36,14 @@ abstract class MeResponse implements Built<MeResponse, MeResponseBuilder> {
 
   @BuiltValueField(wireName: r'defaultCurrency')
   String get defaultCurrency;
+
+  /// `false` while the account waits for an admin's approval (ADR 0004): until then, every other request answers 403 `account_pending`, except signing out and deleting the account.
+  @BuiltValueField(wireName: r'approved')
+  bool get approved;
+
+  /// Whether the user is an admin of this server, who approves new accounts.
+  @BuiltValueField(wireName: r'admin')
+  bool get admin;
 
   MeResponse._();
 
@@ -84,6 +94,16 @@ class _$MeResponseSerializer implements PrimitiveSerializer<MeResponse> {
     yield serializers.serialize(
       object.defaultCurrency,
       specifiedType: const FullType(String),
+    );
+    yield r'approved';
+    yield serializers.serialize(
+      object.approved,
+      specifiedType: const FullType(bool),
+    );
+    yield r'admin';
+    yield serializers.serialize(
+      object.admin,
+      specifiedType: const FullType(bool),
     );
   }
 
@@ -147,6 +167,20 @@ class _$MeResponseSerializer implements PrimitiveSerializer<MeResponse> {
             specifiedType: const FullType(String),
           ) as String;
           result.defaultCurrency = valueDes;
+          break;
+        case r'approved':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.approved = valueDes;
+          break;
+        case r'admin':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.admin = valueDes;
           break;
         default:
           unhandled.add(key);

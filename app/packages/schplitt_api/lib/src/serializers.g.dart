@@ -99,6 +99,7 @@ Serializers _$serializers =
           ..add(PayerRequest.serializer)
           ..add(PayerResponse.serializer)
           ..add(PaymentPageResponse.serializer)
+          ..add(PendingAccountResponse.serializer)
           ..add(Permissions.serializer)
           ..add(Problem.serializer)
           ..add(PullResponse.serializer)

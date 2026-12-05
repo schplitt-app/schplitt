@@ -89,6 +89,7 @@ import 'package:schplitt_api/src/model/payer_response.dart';
 import 'package:schplitt_api/src/model/payment_page_response.dart';
 import 'package:schplitt_api/src/model/payment_response.dart';
 import 'package:schplitt_api/src/model/payment_snapshot_response.dart';
+import 'package:schplitt_api/src/model/pending_account_response.dart';
 import 'package:schplitt_api/src/model/permissions.dart';
 import 'package:schplitt_api/src/model/problem.dart';
 import 'package:schplitt_api/src/model/pull_response.dart';
@@ -220,6 +221,7 @@ part 'serializers.g.dart';
   $PaymentResponse,
   PaymentSnapshotResponse,
   $PaymentSnapshotResponse,
+  PendingAccountResponse,
   Permissions,
   Problem,
   PullResponse,
@@ -322,6 +324,10 @@ Serializers serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(PayerRequest)]),
             () => ListBuilder<PayerRequest>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, [FullType(PendingAccountResponse)]),
+            () => ListBuilder<PendingAccountResponse>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(MutationRequest)]),

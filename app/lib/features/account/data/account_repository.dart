@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:schplitt/core/api/api_client.dart';
+import 'package:schplitt/core/auth/auth_controller.dart';
 import 'package:schplitt/core/sync/sync_controller.dart';
 import 'package:schplitt_api/schplitt_api.dart';
 
-/// The signed-in user's profile.
+/// The signed-in user's profile; asked again when someone else signs in.
 final meProvider = FutureProvider<MeResponse>((ref) async {
+  ref.watch(authControllerProvider.select((session) => session?.subject));
   final response = await ref.watch(apiProvider).getUsersApi().getMe();
   return response.requireData;
 });

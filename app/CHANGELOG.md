@@ -7,6 +7,11 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Added
+
+- Accounts waiting for an admin's approval see that instead of their
+  groups, and can check again or sign out
+
 ## [0.1.0-rc.3] - 2026-12-05
 
 ### Added

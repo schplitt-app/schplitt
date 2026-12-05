@@ -2115,4 +2115,17 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get linkOpenFailed => 'Die Seite lässt sich nicht öffnen.';
+
+  @override
+  String get accountPendingTitle => 'Dein Konto wartet auf Freigabe';
+
+  @override
+  String get accountPendingText =>
+      'Die Person, die diesen Server betreibt, weiß Bescheid und sieht sich dein Konto bald an. Du bekommst eine Mail, sobald es losgehen kann.';
+
+  @override
+  String get accountPendingCheck => 'Erneut prüfen';
+
+  @override
+  String get errorAccountPending => 'Dein Konto wartet noch auf Freigabe.';
 }

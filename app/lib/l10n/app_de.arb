@@ -1622,5 +1622,9 @@
   "legalLinks": "Rechtliches",
   "privacyPolicy": "Datenschutz",
   "legalNotice": "Impressum",
-  "linkOpenFailed": "Die Seite lässt sich nicht öffnen."
+  "linkOpenFailed": "Die Seite lässt sich nicht öffnen.",
+  "accountPendingTitle": "Dein Konto wartet auf Freigabe",
+  "accountPendingText": "Die Person, die diesen Server betreibt, weiß Bescheid und sieht sich dein Konto bald an. Du bekommst eine Mail, sobald es losgehen kann.",
+  "accountPendingCheck": "Erneut prüfen",
+  "errorAccountPending": "Dein Konto wartet noch auf Freigabe."
 }
