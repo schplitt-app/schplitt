@@ -133,6 +133,8 @@ services:
       OIDC_WEB_CLIENT_SECRET: ${DEV_OIDC_WEB_CLIENT_SECRET:?add DEV_OIDC_WEB_CLIENT_SECRET to .env (see .env.example)}
       KEYCLOAK_ACCOUNTS_CLIENT_SECRET: ${DEV_KEYCLOAK_ACCOUNTS_CLIENT_SECRET:?add DEV_KEYCLOAK_ACCOUNTS_CLIENT_SECRET to .env (see .env.example)}
       KEYCLOAK_EMAIL_ENABLED: "false"
+      # Keycloak refuses an empty sender even with e-mail off.
+      SMTP_FROM: schplitt@example.invalid
     volumes:
       - ./examples/keycloak/config:/config:ro
     restart: "no"
