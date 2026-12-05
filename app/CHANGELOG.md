@@ -7,6 +7,8 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.4] - 2026-12-05
+
 ### Added
 
 - Accounts waiting for an admin's approval see that instead of their
