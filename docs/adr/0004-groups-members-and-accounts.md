@@ -82,9 +82,32 @@ without breaking the balances of shared groups.
   providers: users delete that account themselves.
 - Clients ask the user to type a word before `DELETE /me`.
 
+### Approving new accounts
+
+- Off by default. With `ACCOUNT_APPROVAL=on`, a user created at the first
+  request waits (`users.approved_at` is `NULL`). Users from before count
+  as approved. The admins are the verified addresses in `ADMIN_EMAILS`;
+  they need no approval. Admin is a server setting, not a provider role,
+  so that it works with any OIDC provider.
+- A waiting user gets 403 `account_pending` everywhere except `GET /me`
+  (`approved: false`), the deletion endpoints and signing out. Web and app
+  show a waiting page instead of the groups.
+- The admins get a mail per new account, with a link to the web app's
+  `/admin/accounts`. There they approve (`POST
+  /admin/accounts/{id}/approve`) or decline (`…/reject`). Declining
+  deletes the account like `DELETE /me`, at Keycloak too. The user hears
+  either way by mail, in their language; the admins' mail has both
+  languages, since Schplitt does not know theirs.
+- The server sends mail itself over SMTP (`SMTP_*`, lettre); without
+  `SMTP_HOST` it only logs. Mail goes out in the background: a failure is
+  logged and changes nothing, and the admins still find the account in
+  the list.
+
 ## Consequences
 
 Trusting groups never see a permission prompt. A leaked link works until
 it expires or is revoked. Self-hosted servers' links take one more tap in
 the app. A placeholder keeps a deleted user's name until the group renames
 it. The Keycloak service account can manage all users of the realm.
+With approval on, the server needs SMTP settings of its own besides the
+provider's; a flood of sign-ups means a flood of mail to the admins.

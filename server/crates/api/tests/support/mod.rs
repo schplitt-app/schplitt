@@ -2,36 +2,38 @@
 
 #![allow(dead_code)] // Each test crate uses a different part of this module.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use api::state::{
-    CategoryUseCases, DeviceUseCases, ExpenseUseCases, GroupNotificationUseCases, GroupUseCases,
-    InviteUseCases, PaymentUseCases, ReceiptUseCases, ReminderUseCases, SyncPorts, SyncUseCases,
+    AccountReviewUseCases, CategoryUseCases, DeviceUseCases, ExpenseUseCases,
+    GroupNotificationUseCases, GroupUseCases, InviteUseCases, PaymentUseCases, ReceiptUseCases,
+    ReminderUseCases, SyncPorts, SyncUseCases,
 };
 use api::{
     AndroidApp, AppSignInConfig, AppState, ClientAddress, LegalLinks, PushConfig, RateLimiter,
     WebConfig, router,
 };
+use application::policies::AccountApproval;
 use application::ports::{
     AuthError, AuthorizationRequest, BalanceRepository, CategoryRepository, DeviceRepository,
     EntryRepository, ExpenseRepository, GroupRepository, IdentityProvider, InviteRepository,
     LoginError, MutedGroupRepository, NewUser, PaymentRepository, PendingLogin, ProviderLogin,
     ProviderLogout, ReceiptRepository, ReceiptStorage, ReferenceRateRepository, ReminderRepository,
     RepositoryError, SessionLifetime, SessionRepository, SessionToken, StatisticsRepository,
-    TokenVerifier, UserRepository, VerifiedIdentity,
+    TokenVerifier, UpsertedUser, UserRepository, VerifiedIdentity,
 };
 use application::testing::{
-    InMemoryActivities, InMemoryDeviceRepository, InMemoryGroupRepository,
+    InMemoryActivities, InMemoryDeviceRepository, InMemoryGroupRepository, InMemoryPendingAccounts,
     InMemoryProcessedMutations, InMemoryProfiles, InMemoryReceiptStorage, InMemoryReferenceRates,
-    RecordingProviderAccounts,
+    RecordingAccountMailer, RecordingProviderAccounts,
 };
 use application::use_cases::{
-    AuthenticateSession, DeleteAccount, EndProviderSession, FinishLogin, GetBalances,
-    GetExchangeRate, GetStatistics, IdentifyUser, Limits, ListActivities, ListEntries, Logout,
-    StartLogin, UpdateProfile,
+    ApproveAccount, AuthenticateSession, DeleteAccount, EndProviderSession, FinishLogin,
+    GetBalances, GetExchangeRate, GetStatistics, IdentifyUser, Limits, ListActivities, ListEntries,
+    ListPendingAccounts, Logout, RejectAccount, StartLogin, UpdateProfile,
 };
 use async_trait::async_trait;
 use axum::Router;
@@ -68,7 +70,43 @@ fn alice() -> VerifiedIdentity {
     }
 }
 
-/// Accepts "good", reports "down" as provider outage, rejects the rest.
+/// The admin of the HTTP tests' server, when it asks for approval.
+pub const ADMIN_EMAIL: &str = "admin@example.com";
+
+/// Bob, who signed up and is no admin; his token is "bob".
+fn bob() -> VerifiedIdentity {
+    VerifiedIdentity {
+        subject: "bob".to_owned(),
+        email: Some("bob@example.com".to_owned()),
+        name: Some("Bob".to_owned()),
+        locale: Some("en".to_owned()),
+        ..alice()
+    }
+}
+
+/// The admin; their token is "admin".
+fn admin() -> VerifiedIdentity {
+    VerifiedIdentity {
+        subject: "admin".to_owned(),
+        email: Some(ADMIN_EMAIL.to_owned()),
+        name: Some("Admin".to_owned()),
+        ..alice()
+    }
+}
+
+/// The user ID the fakes give the user with this subject.
+pub fn user_id(subject: &str) -> UserId {
+    let n = match subject {
+        "alice" => 1,
+        "bob" => 2,
+        "admin" => 3,
+        _ => 99,
+    };
+    UserId::from_uuid(uuid::Uuid::from_u128(n))
+}
+
+/// Accepts "good" (Alice), "bob" and "admin", reports "down" as provider
+/// outage, rejects the rest.
 pub struct FakeVerifier;
 
 #[async_trait]
@@ -76,23 +114,37 @@ impl TokenVerifier for FakeVerifier {
     async fn verify(&self, token: &str) -> Result<VerifiedIdentity, AuthError> {
         match token {
             "good" => Ok(alice()),
+            "bob" => Ok(bob()),
+            "admin" => Ok(admin()),
             "down" => Err(AuthError::ProviderUnavailable("test".to_owned())),
             _ => Err(AuthError::InvalidToken("test".to_owned())),
         }
     }
 }
 
-pub struct FakeUsers;
+/// Echoes the profile back as a user whose ID follows the subject. Alice
+/// has had her account since before approvals; for anyone else, the first
+/// call creates the user, with the approval the use case asked for.
+#[derive(Default)]
+pub struct FakeUsers {
+    seen: Mutex<HashSet<String>>,
+}
 
 #[async_trait]
 impl UserRepository for FakeUsers {
-    async fn upsert_by_identity(&self, user: &NewUser) -> Result<User, RepositoryError> {
-        Ok(User {
-            id: UserId::from_uuid(uuid::Uuid::from_u128(1)),
-            display_name: user.display_name.clone(),
-            email: user.email.clone(),
-            locale: user.locale.clone(),
-            default_currency: Currency::from_code("EUR").unwrap(),
+    async fn upsert_by_identity(&self, user: &NewUser) -> Result<UpsertedUser, RepositoryError> {
+        let alice = user.subject == "alice";
+        let created = !alice && self.seen.lock().unwrap().insert(user.subject.clone());
+        Ok(UpsertedUser {
+            user: User {
+                id: user_id(&user.subject),
+                display_name: user.display_name.clone(),
+                email: user.email.clone(),
+                locale: user.locale.clone(),
+                default_currency: Currency::from_code("EUR").unwrap(),
+                approved: alice || user.approved,
+            },
+            created,
         })
     }
 }
@@ -171,16 +223,18 @@ pub struct FakeSessions {
 
 impl FakeSessions {
     pub async fn sign_in_alice(&self) -> String {
-        let user = FakeUsers
+        let user = FakeUsers::default()
             .upsert_by_identity(&NewUser {
                 issuer: "https://auth.example".to_owned(),
                 subject: "alice".to_owned(),
                 display_name: "Alice".to_owned(),
                 email: None,
                 locale: "de".to_owned(),
+                approved: true,
             })
             .await
-            .unwrap();
+            .unwrap()
+            .user;
         let token = format!(
             "session-{}",
             self.created.fetch_add(1, Ordering::SeqCst) + 1
@@ -206,6 +260,7 @@ impl SessionRepository for FakeSessions {
             email: None,
             locale: "de".to_owned(),
             default_currency: Currency::from_code("EUR").unwrap(),
+            approved: true,
         };
         self.by_token
             .lock()
@@ -267,6 +322,9 @@ pub struct Fakes {
     pub profiles: Arc<InMemoryProfiles>,
     pub activities: Arc<InMemoryActivities>,
     pub provider_accounts: Arc<RecordingProviderAccounts>,
+    /// Accounts waiting for approval, for the admins' use cases.
+    pub pending_accounts: Arc<InMemoryPendingAccounts>,
+    pub mailer: Arc<RecordingAccountMailer>,
 }
 
 /// The largest receipt the HTTP tests' server takes.
@@ -281,6 +339,7 @@ fn profiles_with_alice() -> Arc<InMemoryProfiles> {
         email: Some("alice@example.com".to_owned()),
         locale: "de".to_owned(),
         default_currency: Currency::from_code("EUR").unwrap(),
+        approved: true,
     });
     profiles
 }
@@ -292,6 +351,41 @@ fn app_sign_in() -> AppSignInConfig {
         client_id: "schplitt-app".to_owned(),
         scopes: vec!["openid".to_owned(), "offline_access".to_owned()],
         resource_indicator: false,
+    }
+}
+
+/// Identifies users in [`FakeUsers`].
+fn identify_user(
+    approval: &AccountApproval,
+    mailer: &Arc<RecordingAccountMailer>,
+) -> Arc<IdentifyUser> {
+    Arc::new(IdentifyUser::new(
+        Arc::new(FakeUsers::default()),
+        approval.clone(),
+        mailer.clone(),
+    ))
+}
+
+/// The admins' use cases, on the accounts waiting in memory.
+fn account_review(
+    pending: &Arc<InMemoryPendingAccounts>,
+    delete_account: Arc<DeleteAccount>,
+    approval: &AccountApproval,
+    mailer: &Arc<RecordingAccountMailer>,
+) -> AccountReviewUseCases {
+    AccountReviewUseCases {
+        list: Arc::new(ListPendingAccounts::new(pending.clone(), approval.clone())),
+        approve: Arc::new(ApproveAccount::new(
+            pending.clone(),
+            approval.clone(),
+            mailer.clone(),
+        )),
+        reject: Arc::new(RejectAccount::new(
+            pending.clone(),
+            delete_account,
+            approval.clone(),
+            mailer.clone(),
+        )),
     }
 }
 
@@ -320,9 +414,23 @@ impl Fakes {
 
     /// With the server's limits for users and groups set.
     pub fn with_limits(limits: Limits) -> Self {
+        Self::build(limits, AccountApproval::default())
+    }
+
+    /// New accounts wait for the approval of the admin ([`ADMIN_EMAIL`]).
+    pub fn with_account_approval() -> Self {
+        Self::build(
+            Limits::default(),
+            AccountApproval::new(true, [ADMIN_EMAIL.to_owned()]),
+        )
+    }
+
+    fn build(limits: Limits, approval: AccountApproval) -> Self {
         let provider = Arc::new(FakeProvider::default());
         let sessions = Arc::new(FakeSessions::default());
-        let identify_user = Arc::new(IdentifyUser::new(Arc::new(FakeUsers)));
+        let mailer = Arc::new(RecordingAccountMailer::default());
+        let pending_accounts = Arc::new(InMemoryPendingAccounts::default());
+        let identify_user = identify_user(&approval, &mailer);
         let profiles = profiles_with_alice();
         let groups = Arc::new(InMemoryGroupRepository::default());
         let provider_accounts = Arc::new(RecordingProviderAccounts::default());
@@ -346,6 +454,11 @@ impl Fakes {
         let receipt_storage = Arc::new(InMemoryReceiptStorage::default());
         let storage_port: Arc<dyn ReceiptStorage> = receipt_storage.clone();
         let sync = sync_ports(&groups, processed.clone(), rate_port.clone());
+        let delete_account = Arc::new(DeleteAccount::new(
+            group_port.clone(),
+            groups.clone(),
+            Some(provider_accounts.clone()),
+        ));
         let state = AppState {
             web: WebConfig::new(PUBLIC_URL).unwrap(),
             verifier: Arc::new(FakeVerifier),
@@ -354,11 +467,9 @@ impl Fakes {
             legal_links: LegalLinks::new(Some(PRIVACY_POLICY_URL), None).unwrap(),
             identify_user: identify_user.clone(),
             update_profile: Arc::new(UpdateProfile::new(profiles.clone())),
-            delete_account: Arc::new(DeleteAccount::new(
-                group_port.clone(),
-                groups.clone(),
-                Some(provider_accounts.clone()),
-            )),
+            delete_account: delete_account.clone(),
+            account_review: account_review(&pending_accounts, delete_account, &approval, &mailer),
+            account_approval: approval,
             start_login: Arc::new(StartLogin::new(provider.clone())),
             finish_login: Arc::new(FinishLogin::new(
                 provider.clone(),
@@ -411,6 +522,8 @@ impl Fakes {
             profiles,
             activities,
             provider_accounts,
+            pending_accounts,
+            mailer,
         }
     }
 

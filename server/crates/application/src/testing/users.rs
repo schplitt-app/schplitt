@@ -16,5 +16,6 @@ pub fn user(n: u128, name: &str) -> User {
         email: None,
         locale: "en".to_owned(),
         default_currency: Currency::from_code("EUR").unwrap(),
+        approved: true,
     }
 }

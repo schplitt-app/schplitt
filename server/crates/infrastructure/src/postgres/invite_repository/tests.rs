@@ -15,9 +15,11 @@ async fn user(pool: &PgPool, subject: &str, name: &str) -> User {
             display_name: name.to_owned(),
             email: None,
             locale: "en".to_owned(),
+            approved: true,
         })
         .await
         .unwrap()
+        .user
 }
 
 /// Alice's group "Trip" with the placeholder Carol.

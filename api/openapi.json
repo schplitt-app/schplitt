@@ -174,6 +174,16 @@
               }
             }
           },
+          "403": {
+            "description": "`account_pending`: the account waits for approval",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
             "description": "`invalid_name` or `unknown_currency`",
             "content": {
@@ -207,6 +217,182 @@
           },
           "401": {
             "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/accounts/pending": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "The accounts waiting for approval, oldest first.",
+        "operationId": "listPendingAccounts",
+        "responses": {
+          "200": {
+            "description": "The accounts waiting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PendingAccountResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: only admins review accounts",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/accounts/{userId}/approve": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Approves an account; its user hears of it by mail.",
+        "operationId": "approveAccount",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "The user's ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The account is approved"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: only admins review accounts",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such account waits for approval",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/accounts/{userId}/reject": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Declines an account and deletes it, at the identity provider too where\nSchplitt may; its user hears of it by mail.",
+        "operationId": "rejectAccount",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "The user's ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The account is declined and deleted"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: only admins review accounts",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such account waits for approval",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`account_in_groups`: the user is in groups, so the account cannot simply be deleted",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The identity provider did not delete the account; nothing was deleted",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5423,7 +5609,9 @@
           "displayName",
           "email",
           "locale",
-          "defaultCurrency"
+          "defaultCurrency",
+          "approved",
+          "admin"
         ],
         "properties": {
           "id": {
@@ -5448,6 +5636,14 @@
           "defaultCurrency": {
             "type": "string",
             "example": "EUR"
+          },
+          "approved": {
+            "type": "boolean",
+            "description": "`false` while the account waits for an admin's approval (ADR 0004):\nuntil then, every other request answers 403 `account_pending`,\nexcept signing out and deleting the account."
+          },
+          "admin": {
+            "type": "boolean",
+            "description": "Whether the user is an admin of this server, who approves new\naccounts."
           }
         }
       },
@@ -6033,6 +6229,38 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "PendingAccountResponse": {
+        "type": "object",
+        "description": "An account waiting for approval.",
+        "required": [
+          "id",
+          "displayName",
+          "email",
+          "registeredAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "The name from the identity provider."
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The verified address; `null` if the provider has none."
+          },
+          "registeredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the user first signed in to Schplitt."
           }
         }
       },
@@ -7065,6 +7293,10 @@
     {
       "name": "users",
       "description": "The signed-in user"
+    },
+    {
+      "name": "admin",
+      "description": "Admins approve new accounts, if the server asks for that"
     },
     {
       "name": "groups",

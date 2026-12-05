@@ -16,6 +16,9 @@ domain = { path = "../domain" }
 futures-util = { version = "0.3.34", default-features = false, features = ["std"] }
 getrandom = "0.4.3"
 jsonwebtoken = { version = "12.0.0", default-features = false, features = ["rust_crypto"] }
+# Mail about accounts waiting for approval (ADR 0004), over SMTP with
+# rustls and ring like the rest of the server.
+lettre = { version = "0.11.25", default-features = false, features = ["builder", "hostname", "smtp-transport", "tokio1-rustls", "rustls-platform-verifier", "ring"] }
 # Receipt files in S3 (ADR 0006). Signing and TLS use ring like the rest of
 # the server, not aws-lc, which needs CMake to build.
 object_store = { version = "0.14.2", default-features = false, features = ["aws-base", "reqwest", "ring"] }
@@ -32,7 +35,7 @@ serde_json = "1.0.154"
 sha2 = "0.11.1"
 sqlx = { version = "0.9.0", default-features = false, features = ["postgres", "runtime-tokio", "chrono", "json", "macros", "migrate", "uuid"] }
 thiserror = "2.0.21"
-tokio = { version = "1.54.1", features = ["net", "sync"] }
+tokio = { version = "1.54.1", features = ["net", "rt", "sync"] }
 tracing = "0.1.44"
 url = "2.5.8"
 uuid = { version = "1.29.0", features = ["serde"] }

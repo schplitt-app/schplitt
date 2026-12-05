@@ -1,6 +1,7 @@
 //! Ports: what the use cases need from the outside world, as traits that
 //! adapters in `infrastructure` implement.
 
+pub mod account_mailer;
 pub mod account_repository;
 pub mod activity_repository;
 pub mod balance_repository;
@@ -15,6 +16,7 @@ pub mod invite_repository;
 pub mod muted_group_repository;
 pub mod page;
 pub mod payment_repository;
+pub mod pending_account_repository;
 pub mod processed_mutation_repository;
 pub mod profile_repository;
 pub mod provider_accounts;
@@ -30,6 +32,7 @@ pub mod sync_repository;
 pub mod token_verifier;
 pub mod user_repository;
 
+pub use account_mailer::AccountMailer;
 pub use account_repository::{
     AccountRepository, AccountWriteError, BeforeCommit, ProviderIdentity,
 };
@@ -48,6 +51,7 @@ pub use invite_repository::{CreatedInvite, InviteRepository, InviteToken, JoinEr
 pub use muted_group_repository::MutedGroupRepository;
 pub use page::{Page, PageCursor, PageSize};
 pub use payment_repository::{PaymentPage, PaymentRepository};
+pub use pending_account_repository::{PendingAccount, PendingAccountRepository};
 pub use processed_mutation_repository::{MutationClaim, MutationId, ProcessedMutationRepository};
 pub use profile_repository::{ProfileRepository, ProfileUpdate};
 pub use provider_accounts::{ProviderAccountError, ProviderAccounts};
@@ -61,4 +65,4 @@ pub use session_repository::{SessionLifetime, SessionRepository, SessionToken};
 pub use statistics_repository::StatisticsRepository;
 pub use sync_repository::{GroupChanges, SyncCursor, SyncRepository};
 pub use token_verifier::{AuthError, TokenVerifier, VerifiedIdentity};
-pub use user_repository::{NewUser, RepositoryError, UserRepository};
+pub use user_repository::{NewUser, RepositoryError, UpsertedUser, UserRepository};

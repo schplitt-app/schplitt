@@ -7,25 +7,48 @@ use domain::{Currency, UserId};
 use uuid::Uuid;
 
 use super::*;
+use crate::ports::UpsertedUser;
+use crate::testing::{AccountMail, RecordingAccountMailer};
 
-/// Records the profile it receives and echoes it back as a user.
+/// Records the profile it receives and echoes it back as a user, created
+/// unless `existing` is set.
 #[derive(Default)]
 struct RecordingRepository {
     received: Mutex<Option<NewUser>>,
+    existing: bool,
 }
 
 #[async_trait]
 impl UserRepository for RecordingRepository {
-    async fn upsert_by_identity(&self, user: &NewUser) -> Result<User, RepositoryError> {
+    async fn upsert_by_identity(&self, user: &NewUser) -> Result<UpsertedUser, RepositoryError> {
         *self.received.lock().unwrap() = Some(user.clone());
-        Ok(User {
-            id: UserId::from_uuid(Uuid::from_u128(7)),
-            display_name: user.display_name.clone(),
-            email: user.email.clone(),
-            locale: user.locale.clone(),
-            default_currency: Currency::from_code("EUR").unwrap(),
+        Ok(UpsertedUser {
+            user: User {
+                id: UserId::from_uuid(Uuid::from_u128(7)),
+                display_name: user.display_name.clone(),
+                email: user.email.clone(),
+                locale: user.locale.clone(),
+                default_currency: Currency::from_code("EUR").unwrap(),
+                approved: user.approved,
+            },
+            created: !self.existing,
         })
     }
+}
+
+fn identify(
+    repository: &Arc<RecordingRepository>,
+    approval: AccountApproval,
+) -> (IdentifyUser, Arc<RecordingAccountMailer>) {
+    let mailer = Arc::new(RecordingAccountMailer::default());
+    (
+        IdentifyUser::new(repository.clone(), approval, mailer.clone()),
+        mailer,
+    )
+}
+
+fn approval_required() -> AccountApproval {
+    AccountApproval::new(true, ["admin@example.com".to_owned()])
 }
 
 fn identity() -> VerifiedIdentity {
@@ -41,10 +64,8 @@ fn identity() -> VerifiedIdentity {
 
 async fn profile_for(identity: &VerifiedIdentity) -> NewUser {
     let repository = Arc::new(RecordingRepository::default());
-    IdentifyUser::new(repository.clone())
-        .execute(identity)
-        .await
-        .unwrap();
+    let (identify_user, _) = identify(&repository, AccountApproval::default());
+    identify_user.execute(identity).await.unwrap();
     repository.received.lock().unwrap().clone().unwrap()
 }
 
@@ -59,8 +80,52 @@ async fn passes_identity_and_profile_to_the_repository() {
             display_name: "Alice Example".to_owned(),
             email: Some("alice@example.com".to_owned()),
             locale: "de".to_owned(),
+            approved: true,
         }
     );
+}
+
+#[tokio::test]
+async fn new_accounts_wait_and_the_admins_hear_of_them() {
+    let repository = Arc::new(RecordingRepository::default());
+    let (identify_user, mailer) = identify(&repository, approval_required());
+
+    let user = identify_user.execute(&identity()).await.unwrap();
+
+    assert!(!user.approved);
+    assert_eq!(
+        mailer.sent(),
+        [AccountMail::Waiting {
+            admins: vec!["admin@example.com".to_owned()],
+            user: user.id,
+        }]
+    );
+}
+
+#[tokio::test]
+async fn the_admins_hear_of_an_account_only_once() {
+    let repository = Arc::new(RecordingRepository {
+        existing: true,
+        ..RecordingRepository::default()
+    });
+    let (identify_user, mailer) = identify(&repository, approval_required());
+
+    identify_user.execute(&identity()).await.unwrap();
+
+    assert_eq!(mailer.sent(), []);
+}
+
+#[tokio::test]
+async fn admins_need_no_approval() {
+    let repository = Arc::new(RecordingRepository::default());
+    let (identify_user, mailer) = identify(&repository, approval_required());
+    let mut admin = identity();
+    admin.email = Some("Admin@Example.com".to_owned());
+
+    let user = identify_user.execute(&admin).await.unwrap();
+
+    assert!(user.approved);
+    assert_eq!(mailer.sent(), []);
 }
 
 #[test]

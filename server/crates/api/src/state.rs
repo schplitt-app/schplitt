@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use application::policies::AccountApproval;
 use application::ports::{
     BalanceRepository, CategoryRepository, DeviceRepository, ExpenseRepository, GroupRepository,
     InviteRepository, MutedGroupRepository, PaymentRepository, ProcessedMutationRepository,
@@ -10,12 +11,13 @@ use application::ports::{
 };
 use application::use_cases::{
     AcceptInvite, AddCategory, AddExpense, AddPayment, AddPlaceholder, AddReceipt, ApplyMutation,
-    AuthenticateSession, CreateGroup, CreateInvite, DeleteAccount, DeleteCategory, DeleteDevice,
-    DeleteExpense, DeleteGroup, DeletePayment, DeleteReceipt, EndProviderSession, FinishLogin,
-    GetBalances, GetDevice, GetExchangeRate, GetExpense, GetGroup, GetGroupNotifications,
-    GetPayment, GetReceipt, GetStatistics, IdentifyUser, Limits, ListActivities, ListCategories,
-    ListEntries, ListExpenses, ListGroups, ListInvites, ListPayments, ListReceipts, ListReminders,
-    Logout, PreviewInvite, PullChanges, RegisterDevice, RemindToPay, RemoveMember, RenameCategory,
+    ApproveAccount, AuthenticateSession, CreateGroup, CreateInvite, DeleteAccount, DeleteCategory,
+    DeleteDevice, DeleteExpense, DeleteGroup, DeletePayment, DeleteReceipt, EndProviderSession,
+    FinishLogin, GetBalances, GetDevice, GetExchangeRate, GetExpense, GetGroup,
+    GetGroupNotifications, GetPayment, GetReceipt, GetStatistics, IdentifyUser, Limits,
+    ListActivities, ListCategories, ListEntries, ListExpenses, ListGroups, ListInvites,
+    ListPayments, ListPendingAccounts, ListReceipts, ListReminders, Logout, PreviewInvite,
+    PullChanges, RegisterDevice, RejectAccount, RemindToPay, RemoveMember, RenameCategory,
     RevokeInvite, StartLogin, UpdateDeviceNotifications, UpdateExpense, UpdateGroup,
     UpdateGroupNotifications, UpdateMember, UpdatePayment, UpdateProfile,
 };
@@ -42,6 +44,10 @@ pub struct AppState {
     pub identify_user: Arc<IdentifyUser>,
     pub update_profile: Arc<UpdateProfile>,
     pub delete_account: Arc<DeleteAccount>,
+    /// Whether new accounts wait for approval, and who the admins are
+    /// (ADR 0004).
+    pub account_approval: AccountApproval,
+    pub account_review: AccountReviewUseCases,
     pub start_login: Arc<StartLogin>,
     pub finish_login: Arc<FinishLogin>,
     pub authenticate_session: Arc<AuthenticateSession>,
@@ -68,6 +74,14 @@ pub struct AppState {
     pub push: PushConfig,
     /// Shared by previewing and accepting invites.
     pub invite_rate_limiter: Arc<RateLimiter>,
+}
+
+/// The use cases with which admins review accounts waiting for approval.
+#[derive(Clone)]
+pub struct AccountReviewUseCases {
+    pub list: Arc<ListPendingAccounts>,
+    pub approve: Arc<ApproveAccount>,
+    pub reject: Arc<RejectAccount>,
 }
 
 /// The use cases for groups and their members.

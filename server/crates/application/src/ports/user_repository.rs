@@ -14,6 +14,16 @@ pub struct NewUser {
     pub email: Option<String>,
     /// Only used when the user is created.
     pub locale: String,
+    /// Whether the account needs no approval (ADR 0004); only used when
+    /// the user is created.
+    pub approved: bool,
+}
+
+/// The user, and whether this call created them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UpsertedUser {
+    pub user: User,
+    pub created: bool,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -24,10 +34,11 @@ pub struct RepositoryError(#[source] pub Box<dyn std::error::Error + Send + Sync
 pub trait UserRepository: Send + Sync {
     /// Returns the user with this issuer and subject, creating it on first
     /// sight. Refreshes the e-mail; keeps name, locale and default
-    /// currency, which the user owns (ADR 0004).
+    /// currency, which the user owns (ADR 0004), and whether the account
+    /// is approved.
     ///
     /// # Errors
     ///
     /// [`RepositoryError`] if the storage fails.
-    async fn upsert_by_identity(&self, user: &NewUser) -> Result<User, RepositoryError>;
+    async fn upsert_by_identity(&self, user: &NewUser) -> Result<UpsertedUser, RepositoryError>;
 }

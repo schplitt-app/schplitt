@@ -14,9 +14,11 @@ async fn alice(pool: &PgPool) -> User {
             display_name: "Alice".to_owned(),
             email: None,
             locale: "de".to_owned(),
+            approved: true,
         })
         .await
         .unwrap()
+        .user
 }
 
 fn sessions(pool: &PgPool) -> PgSessionRepository {
