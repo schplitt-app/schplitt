@@ -557,7 +557,6 @@ async fn run() -> anyhow::Result<()> {
     serve(config.bind_addr, &config.static_dir, policy, state).await
 }
 
-/// Where accounts are deleted at the identity provider as well (ADR 0004).
 /// Mail over SMTP, or only a log line without `SMTP_HOST`.
 fn account_mailer(config: Option<SmtpConfig>) -> anyhow::Result<Arc<dyn AccountMailer>> {
     match config {
@@ -571,6 +570,7 @@ fn account_mailer(config: Option<SmtpConfig>) -> anyhow::Result<Arc<dyn AccountM
     }
 }
 
+/// Where accounts are deleted at the identity provider as well (ADR 0004).
 fn provider_accounts(
     keycloak: Option<KeycloakAccountsConfig>,
 ) -> anyhow::Result<Option<Arc<dyn ProviderAccounts>>> {

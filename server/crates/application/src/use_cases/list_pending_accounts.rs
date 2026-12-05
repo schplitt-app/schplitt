@@ -19,7 +19,8 @@ impl ListPendingAccounts {
         Self { accounts, approval }
     }
 
-    /// The accounts waiting, oldest first.
+    /// The accounts waiting, oldest first; admins, who need no approval,
+    /// are left out.
     ///
     /// # Errors
     ///
@@ -29,6 +30,11 @@ impl ListPendingAccounts {
         if !self.approval.is_admin(actor) {
             return Err(AccountReviewError::Forbidden);
         }
-        Ok(self.accounts.list().await?)
+        let mut accounts = self.accounts.list().await?;
+        accounts.retain(|account| !self.approval.is_admin(&account.user));
+        Ok(accounts)
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -3,6 +3,7 @@
 use chrono::TimeZone;
 
 use super::*;
+use crate::ports::PendingAccountRepository;
 use crate::testing::{
     AccountMail, InMemoryPendingAccounts, RecordingAccountMailer, RecordingProviderAccounts, Trip,
     user,
@@ -84,4 +85,50 @@ async fn only_admins_decline() {
 
     assert!(matches!(result, Err(AccountReviewError::Forbidden)));
     assert_eq!(setup.provider.deleted(), []);
+}
+
+#[tokio::test]
+async fn admins_are_never_declined() {
+    let trip = Trip::trusting();
+    let setup = setup(&trip);
+    let other_admin = User {
+        id: user(43, "Other").id,
+        ..admin()
+    };
+    setup
+        .accounts
+        .wait(&other_admin, chrono::Utc.timestamp_opt(0, 0).unwrap());
+
+    let result = setup.use_case.execute(&admin(), other_admin.id).await;
+
+    assert!(matches!(result, Err(AccountReviewError::NotWaiting)));
+    assert_eq!(setup.provider.deleted(), []);
+}
+
+#[tokio::test]
+async fn a_declined_account_cannot_be_approved_even_if_deleting_failed() {
+    let trip = Trip::trusting();
+    let setup = setup(&trip);
+    let ada = user(42, "Ada");
+    setup
+        .accounts
+        .wait(&ada, chrono::Utc.timestamp_opt(0, 0).unwrap());
+    setup
+        .provider
+        .unavailable
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+
+    let result = setup.use_case.execute(&admin(), ada.id).await;
+
+    assert!(matches!(
+        result,
+        Err(AccountReviewError::ProviderUnavailable(_))
+    ));
+    assert_eq!(setup.accounts.approve(ada.id).await.unwrap(), None);
+    // Declining again works once the provider is back.
+    setup
+        .provider
+        .unavailable
+        .store(false, std::sync::atomic::Ordering::SeqCst);
+    setup.use_case.execute(&admin(), ada.id).await.unwrap();
 }

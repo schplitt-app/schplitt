@@ -68,7 +68,10 @@ async fn from_bearer_token(token: &str, state: &AppState) -> Result<User, Proble
         .map_err(|error| {
             tracing::error!(error = ?error, "cannot load the current user");
             Problem::internal()
-        })
+        })?
+        // An admin declined the account (ADR 0004); the token is still
+        // valid, but nobody is behind it any more.
+        .ok_or_else(Problem::invalid_token)
 }
 
 /// Requests that change something must also come from the web app itself;

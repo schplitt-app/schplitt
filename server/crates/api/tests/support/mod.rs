@@ -132,10 +132,13 @@ pub struct FakeUsers {
 
 #[async_trait]
 impl UserRepository for FakeUsers {
-    async fn upsert_by_identity(&self, user: &NewUser) -> Result<UpsertedUser, RepositoryError> {
+    async fn upsert_by_identity(
+        &self,
+        user: &NewUser,
+    ) -> Result<Option<UpsertedUser>, RepositoryError> {
         let alice = user.subject == "alice";
         let created = !alice && self.seen.lock().unwrap().insert(user.subject.clone());
-        Ok(UpsertedUser {
+        Ok(Some(UpsertedUser {
             user: User {
                 id: user_id(&user.subject),
                 display_name: user.display_name.clone(),
@@ -145,7 +148,7 @@ impl UserRepository for FakeUsers {
                 approved: alice || user.approved,
             },
             created,
-        })
+        }))
     }
 }
 
@@ -233,6 +236,7 @@ impl FakeSessions {
                 approved: true,
             })
             .await
+            .unwrap()
             .unwrap()
             .user;
         let token = format!(

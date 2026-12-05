@@ -97,7 +97,7 @@ impl SmtpAccountMailer {
     }
 
     /// Sends the mail in the background; failures are only logged, without
-    /// the address.
+    /// the address and without the server's answer, which may quote it.
     fn send(&self, to: &str, mail: Mail) {
         let Ok(to) = to.parse::<Mailbox>() else {
             tracing::warn!(kind = mail.kind, "cannot mail an address lettre refuses");
@@ -119,7 +119,13 @@ impl SmtpAccountMailer {
         let transport = self.transport.clone();
         tokio::spawn(async move {
             if let Err(error) = transport.send(message).await {
-                tracing::warn!(kind = mail.kind, %error, "cannot send a mail");
+                tracing::warn!(
+                    kind = mail.kind,
+                    code = ?error.status().map(|code| code.to_string()),
+                    permanent = error.is_permanent(),
+                    timeout = error.is_timeout(),
+                    "cannot send a mail"
+                );
             }
         });
     }

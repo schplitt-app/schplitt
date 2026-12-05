@@ -18,6 +18,7 @@ async fn user(pool: &PgPool, subject: &str, name: &str) -> User {
         })
         .await
         .unwrap()
+        .unwrap()
         .user
 }
 

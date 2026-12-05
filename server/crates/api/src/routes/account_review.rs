@@ -83,8 +83,9 @@ pub(crate) async fn approve_account(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Declines an account and deletes it, at the identity provider too where
-/// Schplitt may; its user hears of it by mail.
+/// Declines an account and deletes it like `DELETE /me` does, at the
+/// identity provider too where Schplitt may; the identity never gets an
+/// account again, and the user hears of it by mail.
 #[utoipa::path(
     post,
     path = "/admin/accounts/{userId}/reject",
@@ -96,7 +97,7 @@ pub(crate) async fn approve_account(
         (status = UNAUTHORIZED, description = "Not signed in", body = ProblemBody, content_type = "application/problem+json"),
         (status = FORBIDDEN, description = "`forbidden`: only admins review accounts", body = ProblemBody, content_type = "application/problem+json"),
         (status = NOT_FOUND, description = "No such account waits for approval", body = ProblemBody, content_type = "application/problem+json"),
-        (status = CONFLICT, description = "`account_in_groups`: the user is in groups, so the account cannot simply be deleted", body = ProblemBody, content_type = "application/problem+json"),
+        (status = CONFLICT, description = "`account_in_groups`: the user is the only owner of a group with other members, so the account cannot be deleted; it stays declined", body = ProblemBody, content_type = "application/problem+json"),
         (status = SERVICE_UNAVAILABLE, description = "The identity provider did not delete the account; nothing was deleted", body = ProblemBody, content_type = "application/problem+json"),
     ),
 )]
@@ -120,7 +121,7 @@ fn review_problem(error: AccountReviewError) -> Problem {
         AccountReviewError::NotWaiting => Problem::not_found(),
         AccountReviewError::InGroups => Problem::conflict(
             "account_in_groups",
-            "The user is in groups already, so the account cannot simply be deleted.",
+            "The user is the only owner of a group with other members, so the account cannot be deleted.",
         ),
         AccountReviewError::ProviderUnavailable(reason) => {
             tracing::warn!(%reason, "cannot delete the account at the identity provider");

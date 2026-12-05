@@ -35,10 +35,14 @@ pub trait UserRepository: Send + Sync {
     /// Returns the user with this issuer and subject, creating it on first
     /// sight. Refreshes the e-mail; keeps name, locale and default
     /// currency, which the user owns (ADR 0004), and whether the account
-    /// is approved.
+    /// is approved. `None` if an admin declined this identity: it gets no
+    /// user any more (ADR 0004).
     ///
     /// # Errors
     ///
     /// [`RepositoryError`] if the storage fails.
-    async fn upsert_by_identity(&self, user: &NewUser) -> Result<UpsertedUser, RepositoryError>;
+    async fn upsert_by_identity(
+        &self,
+        user: &NewUser,
+    ) -> Result<Option<UpsertedUser>, RepositoryError>;
 }

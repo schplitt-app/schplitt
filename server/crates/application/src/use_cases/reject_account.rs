@@ -1,6 +1,7 @@
 //! Use case: an admin declines an account waiting for approval. The
-//! account is deleted, at the identity provider too where Schplitt may,
-//! and its user hears of it by mail (ADR 0004).
+//! account is deleted like `DeleteAccount` does, at the identity provider
+//! too where Schplitt may; its identity never gets a user again, and its
+//! user hears of it by mail (ADR 0004).
 
 use std::sync::Arc;
 
@@ -38,17 +39,24 @@ impl RejectAccount {
     /// # Errors
     ///
     /// [`AccountReviewError::Forbidden`] unless `actor` is an admin,
-    /// [`AccountReviewError::NotWaiting`] if the account does not wait,
-    /// [`AccountReviewError::InGroups`],
+    /// [`AccountReviewError::NotWaiting`] if the account does not wait or
+    /// is an admin's, [`AccountReviewError::InGroups`] if the user is the
+    /// only owner of a group with other members,
     /// [`AccountReviewError::ProviderUnavailable`],
     /// [`AccountReviewError::Storage`].
     pub async fn execute(&self, actor: &User, user: UserId) -> Result<(), AccountReviewError> {
         if !self.approval.is_admin(actor) {
             return Err(AccountReviewError::Forbidden);
         }
+        // Admins need no approval, so they cannot be declined either.
+        let waiting = self.accounts.find(user).await?;
+        if waiting.is_none_or(|waiting| self.approval.is_admin(&waiting)) {
+            return Err(AccountReviewError::NotWaiting);
+        }
+        // From here on, nobody can approve the account any more.
         let declined = self
             .accounts
-            .find(user)
+            .decline(user)
             .await?
             .ok_or(AccountReviewError::NotWaiting)?;
         self.delete_account
