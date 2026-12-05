@@ -118,8 +118,9 @@ export interface paths {
 		get?: never;
 		put?: never;
 		/**
-		 * Declines an account and deletes it, at the identity provider too where
-		 *     Schplitt may; its user hears of it by mail.
+		 * Declines an account and deletes it like `DELETE /me` does, at the
+		 *     identity provider too where Schplitt may; the identity never gets an
+		 *     account again, and the user hears of it by mail.
 		 */
 		post: operations['rejectAccount'];
 		delete?: never;
@@ -2429,7 +2430,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description `account_in_groups`: the user is in groups, so the account cannot simply be deleted */
+			/** @description `account_in_groups`: the user is the only owner of a group with other members, so the account cannot be deleted; it stays declined */
 			409: {
 				headers: {
 					[name: string]: unknown;

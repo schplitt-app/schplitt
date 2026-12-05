@@ -51,9 +51,14 @@
 	async function decline() {
 		const account = declining;
 		if (!account) return;
-		await rejectAccount(account.id);
-		status = m.account_rejected({ name: account.displayName });
-		await onchange();
+		busy = account.id;
+		try {
+			await rejectAccount(account.id);
+			status = m.account_rejected({ name: account.displayName });
+			await onchange();
+		} finally {
+			busy = null;
+		}
 	}
 </script>
 
