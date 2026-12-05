@@ -140,6 +140,10 @@ clients:
     implicitFlowEnabled: false
     directAccessGrantsEnabled: false
     serviceAccountsEnabled: true
+    # Keycloak 26.8.2 accepts only tokens meant for the admin API there
+    # (CVE-2026-19688); kc-admin-api puts it into their audience. Keycloak's
+    # defaults plus these two; this list replaces the defaults.
+    defaultClientScopes: [web-origins, acr, roles, profile, basic, email, service_account, kc-admin-api]
 
 # The first sign-in with Google when people may not register themselves:
 # it only links Google to the account the admin created for the same
