@@ -7,6 +7,8 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.3] - 2026-12-05
+
 ### Added
 
 - Links to the server's privacy policy and legal notice on the sign-in

@@ -7,6 +7,8 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.4] - 2026-12-05
+
 ### Added
 
 - `PRIVACY_POLICY_URL` and `LEGAL_NOTICE_URL` name the operator's privacy
