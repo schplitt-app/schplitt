@@ -33,11 +33,15 @@ const SELECT: &str = "
 /// e-mail changed: even a skipped `DO UPDATE` locks the row.
 /// If a concurrent request already wrote the same values, the insert returns
 /// no row and the second part reads the existing one. `xmax = 0` tells a
-/// row the statement inserted from one it updated.
+/// row the statement inserted from one it updated. A declined identity
+/// gets no new row (ADR 0004).
 const UPSERT: &str = "
     WITH upserted AS (
         INSERT INTO users (issuer, subject, display_name, email, locale, approved_at)
-        VALUES ($1, $2, $3, $4, $5, CASE WHEN $6 THEN now() END)
+        SELECT $1, $2, $3, $4, $5, CASE WHEN $6 THEN now() END
+        WHERE NOT EXISTS (
+            SELECT 1 FROM declined_identities WHERE issuer = $1 AND subject = $2
+        )
         ON CONFLICT (issuer, subject) DO UPDATE
             SET email = EXCLUDED.email,
                 updated_at = now()
@@ -67,16 +71,34 @@ const LIST_WAITING: &str = "
     WHERE approved_at IS NULL
     ORDER BY created_at, id";
 
+const DECLINED: &str = "
+    SELECT EXISTS (SELECT 1 FROM declined_identities WHERE issuer = $1 AND subject = $2)";
+
 const FIND_WAITING: &str = "
     SELECT id, display_name, email, locale, default_currency, false AS approved
     FROM users
     WHERE id = $1 AND approved_at IS NULL";
 
+/// Refuses declined accounts: the row lock orders it against `DECLINE`.
 const APPROVE: &str = "
     UPDATE users
     SET approved_at = now(), updated_at = now()
-    WHERE id = $1 AND approved_at IS NULL
+    WHERE id = $1 AND approved_at IS NULL AND declined_at IS NULL
     RETURNING id, display_name, email, locale, default_currency, true AS approved";
+
+/// Marks the account declined and remembers its identity, in one statement.
+const DECLINE: &str = "
+    WITH declined AS (
+        UPDATE users
+        SET declined_at = coalesce(declined_at, now()), updated_at = now()
+        WHERE id = $1 AND approved_at IS NULL
+        RETURNING id, display_name, email, locale, default_currency, issuer, subject
+    ), remembered AS (
+        INSERT INTO declined_identities (issuer, subject)
+        SELECT issuer, subject FROM declined
+        ON CONFLICT DO NOTHING
+    )
+    SELECT id, display_name, email, locale, default_currency, false AS approved FROM declined";
 
 /// A `users` row as the domain needs it; also read by the session adapter.
 #[derive(sqlx::FromRow)]
@@ -121,7 +143,10 @@ impl TryFrom<UserRow> for User {
 
 #[async_trait]
 impl UserRepository for PgUserRepository {
-    async fn upsert_by_identity(&self, user: &NewUser) -> Result<UpsertedUser, RepositoryError> {
+    async fn upsert_by_identity(
+        &self,
+        user: &NewUser,
+    ) -> Result<Option<UpsertedUser>, RepositoryError> {
         // Ordinary requests only read.
         let existing = sqlx::query_as::<_, UserRow>(SELECT)
             .bind(&user.issuer)
@@ -132,10 +157,10 @@ impl UserRepository for PgUserRepository {
         if let Some(row) = existing
             && row.email == user.email
         {
-            return Ok(UpsertedUser {
+            return Ok(Some(UpsertedUser {
                 user: row.try_into()?,
                 created: false,
-            });
+            }));
         }
 
         // If the same new user signs in twice at once, the losing statement's
@@ -153,10 +178,19 @@ impl UserRepository for PgUserRepository {
                 .await
                 .map_err(storage)?;
             if let Some(row) = row {
-                return Ok(UpsertedUser {
+                return Ok(Some(UpsertedUser {
                     user: row.user.try_into()?,
                     created: row.created,
-                });
+                }));
+            }
+            let declined: bool = sqlx::query_scalar(DECLINED)
+                .bind(&user.issuer)
+                .bind(&user.subject)
+                .fetch_one(&self.pool)
+                .await
+                .map_err(storage)?;
+            if declined {
+                return Ok(None);
             }
         }
         Err(RepositoryError("user row missing after upsert".into()))
@@ -205,6 +239,10 @@ impl PendingAccountRepository for PgUserRepository {
 
     async fn approve(&self, user: UserId) -> Result<Option<User>, RepositoryError> {
         self.fetch_user(APPROVE, user).await
+    }
+
+    async fn decline(&self, user: UserId) -> Result<Option<User>, RepositoryError> {
+        self.fetch_user(DECLINE, user).await
     }
 }
 

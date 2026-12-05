@@ -95,9 +95,13 @@ without breaking the balances of shared groups.
 - The admins get a mail per new account, with a link to the web app's
   `/admin/accounts`. There they approve (`POST
   /admin/accounts/{id}/approve`) or decline (`…/reject`). Declining
-  deletes the account like `DELETE /me`, at Keycloak too. The user hears
-  either way by mail, in their language; the admins' mail has both
-  languages, since Schplitt does not know theirs.
+  marks the account (`users.declined_at`, which approving refuses, so two
+  admins at once cannot both win) and then deletes it like `DELETE /me`,
+  at Keycloak too. Its issuer and subject stay in `declined_identities`:
+  a token issued before cannot create the user again (401), while
+  registering anew at the provider gives a new identity that waits like
+  any other. The user hears either way by mail, in their language; the
+  admins' mail has both languages, since Schplitt does not know theirs.
 - The server sends mail itself over SMTP (`SMTP_*`, lettre); without
   `SMTP_HOST` it only logs. Mail goes out in the background: a failure is
   logged and changes nothing, and the admins still find the account in

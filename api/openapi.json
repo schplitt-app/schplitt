@@ -333,7 +333,7 @@
         "tags": [
           "admin"
         ],
-        "summary": "Declines an account and deletes it, at the identity provider too where\nSchplitt may; its user hears of it by mail.",
+        "summary": "Declines an account and deletes it like `DELETE /me` does, at the\nidentity provider too where Schplitt may; the identity never gets an\naccount again, and the user hears of it by mail.",
         "operationId": "rejectAccount",
         "parameters": [
           {
@@ -382,7 +382,7 @@
             }
           },
           "409": {
-            "description": "`account_in_groups`: the user is in groups, so the account cannot simply be deleted",
+            "description": "`account_in_groups`: the user is the only owner of a group with other members, so the account cannot be deleted; it stays declined",
             "content": {
               "application/problem+json": {
                 "schema": {

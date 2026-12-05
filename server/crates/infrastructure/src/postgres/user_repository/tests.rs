@@ -15,7 +15,12 @@ fn alice() -> NewUser {
 }
 
 async fn upsert(repository: &PgUserRepository, user: &NewUser) -> User {
-    repository.upsert_by_identity(user).await.unwrap().user
+    repository
+        .upsert_by_identity(user)
+        .await
+        .unwrap()
+        .unwrap()
+        .user
 }
 
 /// Row version markers: `xmin` changes on every write, `xmax` is set
@@ -33,6 +38,7 @@ async fn creates_a_user_on_first_sight(pool: PgPool) {
     let upserted = PgUserRepository::new(pool)
         .upsert_by_identity(&alice())
         .await
+        .unwrap()
         .unwrap();
     assert!(upserted.created);
     let user = upserted.user;
@@ -155,6 +161,7 @@ async fn tells_a_created_user_from_one_seen_before(pool: PgPool) {
             .upsert_by_identity(&alice())
             .await
             .unwrap()
+            .unwrap()
             .created
     );
     let changed = NewUser {
@@ -166,12 +173,14 @@ async fn tells_a_created_user_from_one_seen_before(pool: PgPool) {
             .upsert_by_identity(&changed)
             .await
             .unwrap()
+            .unwrap()
             .created
     );
     assert!(
         !repository
             .upsert_by_identity(&changed)
             .await
+            .unwrap()
             .unwrap()
             .created
     );
@@ -211,4 +220,45 @@ async fn new_accounts_wait_until_approved(pool: PgPool) {
     // Signing in again keeps the approval, whatever the use case says.
     assert!(upsert(&repository, &waiting("ada")).await.approved);
     assert_eq!(repository.list().await.unwrap().len(), 1);
+}
+
+#[sqlx::test(migrator = "MIGRATOR")]
+async fn a_declined_account_is_never_approved_nor_created_again(pool: PgPool) {
+    let repository = PgUserRepository::new(pool.clone());
+    let ada = upsert(&repository, &waiting("ada")).await;
+
+    let declined = repository.decline(ada.id).await.unwrap().unwrap();
+    assert_eq!(declined.id, ada.id);
+    assert_eq!(repository.approve(ada.id).await.unwrap(), None);
+    // Again, for when deleting failed the first time.
+    assert!(repository.decline(ada.id).await.unwrap().is_some());
+
+    sqlx::query("DELETE FROM users WHERE id = $1")
+        .bind(ada.id.as_uuid())
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        repository
+            .upsert_by_identity(&waiting("ada"))
+            .await
+            .unwrap(),
+        None
+    );
+    assert!(
+        repository
+            .upsert_by_identity(&waiting("bob"))
+            .await
+            .unwrap()
+            .is_some()
+    );
+}
+
+#[sqlx::test(migrator = "MIGRATOR")]
+async fn an_approved_account_cannot_be_declined(pool: PgPool) {
+    let repository = PgUserRepository::new(pool);
+    let ada = upsert(&repository, &waiting("ada")).await;
+    repository.approve(ada.id).await.unwrap().unwrap();
+
+    assert_eq!(repository.decline(ada.id).await.unwrap(), None);
 }

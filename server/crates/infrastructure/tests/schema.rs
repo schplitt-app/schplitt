@@ -107,6 +107,41 @@ async fn identifies_users_by_issuer_and_subject(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "MIGRATOR")]
+async fn an_account_is_approved_or_declined_not_both(pool: PgPool) {
+    let alice = user(&pool, "alice").await;
+
+    let both =
+        sqlx::query("UPDATE users SET approved_at = now(), declined_at = now() WHERE id = $1")
+            .bind(alice)
+            .execute(&pool)
+            .await;
+    assert_eq!(kind(both), ErrorKind::CheckViolation);
+
+    let declined =
+        sqlx::query("UPDATE users SET approved_at = NULL, declined_at = now() WHERE id = $1")
+            .bind(alice)
+            .execute(&pool)
+            .await;
+    assert!(declined.is_ok());
+}
+
+#[sqlx::test(migrator = "MIGRATOR")]
+async fn declined_identities_are_kept_once(pool: PgPool) {
+    let insert = "INSERT INTO declined_identities (issuer, subject)
+                  VALUES ('https://auth.example', 'ada')";
+    sqlx::query(insert).execute(&pool).await.unwrap();
+
+    let twice = sqlx::query(insert).execute(&pool).await;
+    assert_eq!(kind(twice), ErrorKind::UniqueViolation);
+    let empty = sqlx::query(
+        "INSERT INTO declined_identities (issuer, subject) VALUES ('https://auth.example', '')",
+    )
+    .execute(&pool)
+    .await;
+    assert_eq!(kind(empty), ErrorKind::CheckViolation);
+}
+
+#[sqlx::test(migrator = "MIGRATOR")]
 async fn members_are_users_or_named_placeholders(pool: PgPool) {
     let group_id = group(&pool).await;
     let alice = user(&pool, "alice").await;

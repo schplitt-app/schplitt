@@ -164,7 +164,7 @@ class AdminApi {
     );
   }
 
-  /// Declines an account and deletes it, at the identity provider too where Schplitt may; its user hears of it by mail.
+  /// Declines an account and deletes it like &#x60;DELETE /me&#x60; does, at the identity provider too where Schplitt may; the identity never gets an account again, and the user hears of it by mail.
   ///
   ///
   /// Parameters:

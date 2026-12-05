@@ -64,8 +64,11 @@ struct FakeUsers;
 
 #[async_trait]
 impl UserRepository for FakeUsers {
-    async fn upsert_by_identity(&self, user: &NewUser) -> Result<UpsertedUser, RepositoryError> {
-        Ok(UpsertedUser {
+    async fn upsert_by_identity(
+        &self,
+        user: &NewUser,
+    ) -> Result<Option<UpsertedUser>, RepositoryError> {
+        Ok(Some(UpsertedUser {
             user: User {
                 id: UserId::from_uuid(Uuid::from_u128(7)),
                 display_name: user.display_name.clone(),
@@ -75,7 +78,7 @@ impl UserRepository for FakeUsers {
                 approved: user.approved,
             },
             created: true,
-        })
+        }))
     }
 }
 

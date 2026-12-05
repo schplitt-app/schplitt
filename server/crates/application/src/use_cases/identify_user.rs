@@ -38,10 +38,15 @@ impl IdentifyUser {
         }
     }
 
+    /// The user; `None` if an admin declined this identity (ADR 0004).
+    ///
     /// # Errors
     ///
     /// [`RepositoryError`] if the user cannot be loaded or stored.
-    pub async fn execute(&self, identity: &VerifiedIdentity) -> Result<User, RepositoryError> {
+    pub async fn execute(
+        &self,
+        identity: &VerifiedIdentity,
+    ) -> Result<Option<User>, RepositoryError> {
         let email = email(identity.email.as_deref());
         let profile = NewUser {
             issuer: identity.issuer.clone(),
@@ -51,12 +56,14 @@ impl IdentifyUser {
             email,
             locale: locale(identity.locale.as_deref()),
         };
-        let upserted = self.users.upsert_by_identity(&profile).await?;
+        let Some(upserted) = self.users.upsert_by_identity(&profile).await? else {
+            return Ok(None);
+        };
         if upserted.created && !upserted.user.approved {
             self.mailer
                 .account_waiting(self.approval.admins(), &upserted.user);
         }
-        Ok(upserted.user)
+        Ok(Some(upserted.user))
     }
 }
 

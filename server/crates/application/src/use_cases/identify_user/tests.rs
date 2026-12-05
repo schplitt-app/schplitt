@@ -11,18 +11,25 @@ use crate::ports::UpsertedUser;
 use crate::testing::{AccountMail, RecordingAccountMailer};
 
 /// Records the profile it receives and echoes it back as a user, created
-/// unless `existing` is set.
+/// unless `existing` is set; none at all if `declined` is.
 #[derive(Default)]
 struct RecordingRepository {
     received: Mutex<Option<NewUser>>,
     existing: bool,
+    declined: bool,
 }
 
 #[async_trait]
 impl UserRepository for RecordingRepository {
-    async fn upsert_by_identity(&self, user: &NewUser) -> Result<UpsertedUser, RepositoryError> {
+    async fn upsert_by_identity(
+        &self,
+        user: &NewUser,
+    ) -> Result<Option<UpsertedUser>, RepositoryError> {
         *self.received.lock().unwrap() = Some(user.clone());
-        Ok(UpsertedUser {
+        if self.declined {
+            return Ok(None);
+        }
+        Ok(Some(UpsertedUser {
             user: User {
                 id: UserId::from_uuid(Uuid::from_u128(7)),
                 display_name: user.display_name.clone(),
@@ -32,7 +39,7 @@ impl UserRepository for RecordingRepository {
                 approved: user.approved,
             },
             created: !self.existing,
-        })
+        }))
     }
 }
 
@@ -90,7 +97,7 @@ async fn new_accounts_wait_and_the_admins_hear_of_them() {
     let repository = Arc::new(RecordingRepository::default());
     let (identify_user, mailer) = identify(&repository, approval_required());
 
-    let user = identify_user.execute(&identity()).await.unwrap();
+    let user = identify_user.execute(&identity()).await.unwrap().unwrap();
 
     assert!(!user.approved);
     assert_eq!(
@@ -122,7 +129,7 @@ async fn admins_need_no_approval() {
     let mut admin = identity();
     admin.email = Some("Admin@Example.com".to_owned());
 
-    let user = identify_user.execute(&admin).await.unwrap();
+    let user = identify_user.execute(&admin).await.unwrap().unwrap();
 
     assert!(user.approved);
     assert_eq!(mailer.sent(), []);
@@ -178,4 +185,16 @@ fn normalises_locales() {
     assert_eq!(locale(Some("german")), "en");
     assert_eq!(locale(Some("")), "en");
     assert_eq!(locale(None), "en");
+}
+
+#[tokio::test]
+async fn a_declined_identity_gets_no_user() {
+    let repository = Arc::new(RecordingRepository {
+        declined: true,
+        ..RecordingRepository::default()
+    });
+    let (identify_user, mailer) = identify(&repository, approval_required());
+
+    assert_eq!(identify_user.execute(&identity()).await.unwrap(), None);
+    assert_eq!(mailer.sent(), []);
 }

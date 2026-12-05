@@ -18,6 +18,7 @@ async fn alice(pool: &PgPool) -> User {
         })
         .await
         .unwrap()
+        .unwrap()
         .user
 }
 

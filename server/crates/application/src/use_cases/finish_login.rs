@@ -32,8 +32,8 @@ impl FinishLogin {
     ///
     /// # Errors
     ///
-    /// [`LoginError::Rejected`] if the state does not match or the provider
-    /// rejects the code, [`LoginError::ProviderUnavailable`] if it cannot be
+    /// [`LoginError::Rejected`] if the state does not match, the provider
+    /// rejects the code or an admin declined the account, [`LoginError::ProviderUnavailable`] if it cannot be
     /// reached, [`LoginError::Storage`] if the user or session cannot be
     /// stored.
     pub async fn execute(
@@ -49,7 +49,11 @@ impl FinishLogin {
             ));
         }
         let login = self.provider.redeem(code, pending).await?;
-        let user = self.identify_user.execute(&login.identity).await?;
+        let user = self
+            .identify_user
+            .execute(&login.identity)
+            .await?
+            .ok_or_else(|| LoginError::Rejected("an admin declined the account".to_owned()))?;
         if let Some(previous) = previous_session {
             self.sessions.delete(previous).await?;
         }
