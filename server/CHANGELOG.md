@@ -7,6 +7,13 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Fixed
+
+- Deleting an account deletes it at Keycloak 26.8.2 again: the Keycloak
+  example gives the client `schplitt-accounts` the scope `kc-admin-api`,
+  which the admin API now asks for. Existing installations get it with
+  the next `docker compose up -d` of the example
+
 ## [0.1.0-rc.5] - 2026-12-05
 
 ### Added
