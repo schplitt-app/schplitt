@@ -7,6 +7,8 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.2] - 2026-12-05
+
 ### Added
 
 - `deploy/backup.sh` backs up the database, receipts, the Keycloak or

@@ -7,6 +7,8 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.2] - 2026-12-05
+
 ### Changed
 
 - Android opens invite links of `schplitt.de` in the app
