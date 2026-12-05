@@ -4,6 +4,7 @@
 	import { DropdownMenu } from 'bits-ui';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Settings from '@lucide/svelte/icons/settings';
+	import UserCheck from '@lucide/svelte/icons/user-check';
 
 	import { initial } from '#lib/features/people/initial.js';
 	import { LOGOUT_ACTION, type CurrentUser } from '#lib/features/session/current-user.js';
@@ -39,6 +40,15 @@
 				<Settings class="size-4" aria-hidden="true" />
 				{m.menu_settings()}
 			</DropdownMenu.Item>
+			{#if user.admin}
+				<DropdownMenu.Item
+					class="menu-item"
+					onSelect={() => goto(resolve('/(signed-in)/admin/accounts'))}
+				>
+					<UserCheck class="size-4" aria-hidden="true" />
+					{m.menu_accounts()}
+				</DropdownMenu.Item>
+			{/if}
 			<DropdownMenu.Separator class="my-1.5 h-px bg-line" />
 			<DropdownMenu.Item class="menu-item" onSelect={() => logoutForm?.requestSubmit()}>
 				<LogOut class="size-4" aria-hidden="true" />

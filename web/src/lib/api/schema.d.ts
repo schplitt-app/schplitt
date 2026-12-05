@@ -74,6 +74,60 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/admin/accounts/pending': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** The accounts waiting for approval, oldest first. */
+		get: operations['listPendingAccounts'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/accounts/{userId}/approve': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Approves an account; its user hears of it by mail. */
+		post: operations['approveAccount'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/accounts/{userId}/reject': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Declines an account and deletes it, at the identity provider too where
+		 *     Schplitt may; its user hears of it by mail.
+		 */
+		post: operations['rejectAccount'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/groups': {
 		parameters: {
 			query?: never;
@@ -1366,6 +1420,17 @@ export interface components {
 			locale: string;
 			/** @example EUR */
 			defaultCurrency: string;
+			/**
+			 * @description `false` while the account waits for an admin's approval (ADR 0004):
+			 *     until then, every other request answers 403 `account_pending`,
+			 *     except signing out and deleting the account.
+			 */
+			approved: boolean;
+			/**
+			 * @description Whether the user is an admin of this server, who approves new
+			 *     accounts.
+			 */
+			admin: boolean;
 		};
 		MemberResponse: {
 			/** Format: uuid */
@@ -1591,6 +1656,20 @@ export interface components {
 			/** Format: date */
 			paidOn: string;
 			note?: string | null;
+		};
+		/** @description An account waiting for approval. */
+		PendingAccountResponse: {
+			/** Format: uuid */
+			id: string;
+			/** @description The name from the identity provider. */
+			displayName: string;
+			/** @description The verified address; `null` if the provider has none. */
+			email: string | null;
+			/**
+			 * Format: date-time
+			 * @description When the user first signed in to Schplitt.
+			 */
+			registeredAt: string;
 		};
 		/** @description What members who are not owners may do; owners may always do all of it. */
 		Permissions: {
@@ -2169,6 +2248,15 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
+			/** @description `account_pending`: the account waits for approval */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
 			/** @description `invalid_name` or `unknown_currency` */
 			422: {
 				headers: {
@@ -2200,6 +2288,158 @@ export interface operations {
 			};
 			/** @description Not signed in */
 			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	listPendingAccounts: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The accounts waiting */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PendingAccountResponse'][];
+				};
+			};
+			/** @description Not signed in */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description `forbidden`: only admins review accounts */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	approveAccount: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The user's ID */
+				userId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The account is approved */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Not signed in */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description `forbidden`: only admins review accounts */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description No such account waits for approval */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	rejectAccount: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The user's ID */
+				userId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The account is declined and deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Not signed in */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description `forbidden`: only admins review accounts */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description No such account waits for approval */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description `account_in_groups`: the user is in groups, so the account cannot simply be deleted */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description The identity provider did not delete the account; nothing was deleted */
+			503: {
 				headers: {
 					[name: string]: unknown;
 				};
