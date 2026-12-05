@@ -117,7 +117,12 @@ people sign in that way; name it in your privacy policy.
 Keycloak's admin console is at `<KEYCLOAK_URL>/admin`, user `admin` with
 `KEYCLOAK_ADMIN_PASSWORD`. Keycloak calls this admin temporary; keep it,
 because keycloak-config signs in with it. Turn on two-factor
-authentication for it in the master realm.
+authentication for it in the master realm, but first set the step
+"Direct Grant - Conditional OTP" of the master realm's flow "direct
+grant" to "Disabled" (Authentication): keycloak-config signs in with
+the password alone and would fail otherwise. Keep the master realm away
+from the internet, as `deploy/Caddyfile.example` does, so that only the
+admin console's sign-in, which asks for the second factor, is reachable.
 
 ### A provider you already run
 
