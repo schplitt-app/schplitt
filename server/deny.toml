@@ -23,6 +23,8 @@ ignore = [
 # AGPL-3.0-or-later (ADR 0001). An SPDX expression with OR passes when one
 # of its choices is allowed.
 allow = [
+    # quoted_printable (through lettre): like MIT, without even the notice.
+    "0BSD",
     "Apache-2.0",
     "Apache-2.0 WITH LLVM-exception",
     "BSD-2-Clause",
