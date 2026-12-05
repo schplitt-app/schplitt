@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 
 	import GroupSidebar from '#lib/features/groups/GroupSidebar.svelte';
+	import AccountPending from '#lib/features/session/AccountPending.svelte';
 	import SignIn from '#lib/features/session/SignIn.svelte';
 	import TopBar from '#lib/features/shell/TopBar.svelte';
 
@@ -10,7 +11,9 @@
 	let { data, children }: LayoutProps = $props();
 </script>
 
-{#if data.user}
+{#if data.user && !data.user.approved}
+	<AccountPending />
+{:else if data.user}
 	<TopBar user={data.user} />
 	<!-- One column on phones and tablets; from 1024 px the groups in a
 	column of their own on the left, from the top bar to the bottom. -->

@@ -460,5 +460,20 @@
 	"activity_field_to": "An",
 	"legal_links": "Rechtliches",
 	"privacy_policy": "Datenschutz",
-	"legal_notice": "Impressum"
+	"legal_notice": "Impressum",
+	"account_pending_title": "Dein Konto wartet auf Freigabe",
+	"account_pending_text": "Die Person, die diesen Server betreibt, weiß Bescheid und sieht sich dein Konto bald an. Du bekommst eine Mail, sobald es losgehen kann.",
+	"account_pending_check": "Erneut prüfen",
+	"menu_accounts": "Konten freigeben",
+	"accounts_intro": "Wer sich angemeldet hat und auf deine Freigabe wartet. Die Person bekommt so oder so eine Mail.",
+	"accounts_empty": "Niemand wartet.",
+	"accounts_signed_up": "Angemeldet {when}",
+	"account_approve": "Freigeben",
+	"account_reject": "Ablehnen",
+	"account_reject_title": "Konto ablehnen?",
+	"account_reject_question": "{name} kann Schplitt dann nicht nutzen, und das Konto wird gelöscht.",
+	"account_approved": "{name} ist freigeschaltet.",
+	"account_rejected": "{name} ist abgelehnt, das Konto ist gelöscht.",
+	"error_account_pending": "Dein Konto wartet noch auf Freigabe.",
+	"error_account_in_groups": "Die Person ist schon in Gruppen, deshalb lässt sich das Konto nicht einfach löschen."
 }

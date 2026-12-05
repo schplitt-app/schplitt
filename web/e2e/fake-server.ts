@@ -13,7 +13,9 @@ export const alice: Me = {
 	displayName: 'Alice',
 	email: null,
 	locale: 'de',
-	defaultCurrency: 'EUR'
+	defaultCurrency: 'EUR',
+	approved: true,
+	admin: false
 };
 
 export const ALL_ALLOWED = {

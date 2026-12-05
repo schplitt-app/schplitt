@@ -460,5 +460,20 @@
 	"activity_field_to": "To",
 	"legal_links": "Legal",
 	"privacy_policy": "Privacy policy",
-	"legal_notice": "Legal notice"
+	"legal_notice": "Legal notice",
+	"account_pending_title": "Your account is waiting for approval",
+	"account_pending_text": "Whoever runs this server has been told and will look at your account soon. You'll get an e-mail as soon as you can get started.",
+	"account_pending_check": "Check again",
+	"menu_accounts": "Approve accounts",
+	"accounts_intro": "People who signed up and are waiting for your approval. They get an e-mail either way.",
+	"accounts_empty": "Nobody is waiting.",
+	"accounts_signed_up": "Signed up {when}",
+	"account_approve": "Approve",
+	"account_reject": "Decline",
+	"account_reject_title": "Decline account?",
+	"account_reject_question": "{name} can't use Schplitt then, and the account is deleted.",
+	"account_approved": "{name} is approved.",
+	"account_rejected": "{name} is declined; the account is deleted.",
+	"error_account_pending": "Your account is still waiting for approval.",
+	"error_account_in_groups": "This person is in groups already, so the account can't simply be deleted."
 }

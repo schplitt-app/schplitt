@@ -317,8 +317,8 @@ decide who may, set in `deploy/.env`:
 
 Then `docker compose up -d`. People who sign in for the first time see
 that their account waits; you get a mail with a link to
-`<PUBLIC_URL>/admin/accounts`, which also opens from the settings in the
-web app. Approving lets them in at once; declining deletes the account,
+`<PUBLIC_URL>/admin/accounts`, which also opens from the account menu in
+the web app. Approving lets them in at once; declining deletes the account,
 at Keycloak too if the server may (`KEYCLOAK_ACCOUNTS_CLIENT_SECRET`).
 Either way they get a mail. Everyone who had an account before stays
 approved. Without `SMTP_HOST`, nobody gets mail: look at the page

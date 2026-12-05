@@ -9,7 +9,8 @@ import type { LayoutLoad } from './$types';
 export const load: LayoutLoad = async ({ fetch, parent, depends }) => {
 	depends('app:groups', 'app:group');
 	const { user } = await parent();
-	if (!user) {
+	// A waiting account sees only that it waits (ADR 0004).
+	if (!user?.approved) {
 		return { groups: [] };
 	}
 	try {
