@@ -103,6 +103,17 @@ font and name, and German that says "du".
 `deploy/examples/keycloak/check-theme.sh` tells whether it still covers
 the Keycloak version in its `compose.yaml`.
 
+**Sign-in with Google** is off by default. To offer it, create a project
+in the [Google Cloud Console](https://console.cloud.google.com/), set up
+its OAuth consent screen (external, scopes `openid`, `email` and
+`profile`, published to production) and an OAuth client of type "Web
+application" with the redirect URI
+`<KEYCLOAK_URL>/realms/schplitt/broker/google/endpoint`. Put its ID and
+secret into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the
+example's `.env`, set `GOOGLE_SIGN_IN=true` and run `docker compose up -d`.
+The login page then offers "Sign in with Google". Google learns when
+people sign in that way; name it in your privacy policy.
+
 Keycloak's admin console is at `<KEYCLOAK_URL>/admin`, user `admin` with
 `KEYCLOAK_ADMIN_PASSWORD`. Keycloak calls this admin temporary; keep it,
 because keycloak-config signs in with it. Turn on two-factor

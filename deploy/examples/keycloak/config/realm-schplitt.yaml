@@ -139,6 +139,27 @@ clients:
     directAccessGrantsEnabled: false
     serviceAccountsEnabled: true
 
+# Sign-in with Google (identity brokering), off unless GOOGLE_SIGN_IN is
+# true. People who sign in with Google get a Keycloak account linked to
+# it; Schplitt sees an account like any other. Google confirms the
+# address, so no mail is sent; an address that has an account already is
+# linked only after its owner signs in once more or confirms by mail.
+identityProviders:
+  - alias: google
+    providerId: google
+    displayName: Google
+    enabled: $(env:GOOGLE_SIGN_IN:-false)
+    trustEmail: true
+    storeToken: false
+    firstBrokerLoginFlowAlias: first broker login
+    config:
+      clientId: "$(env:GOOGLE_CLIENT_ID:-unset)"
+      clientSecret: "$(env:GOOGLE_CLIENT_SECRET:-unset)"
+      defaultScope: openid profile email
+      # Name and address come from Google at the first sign-in only;
+      # afterwards they are the account's own.
+      syncMode: IMPORT
+
 # The service account of schplitt-accounts. keycloak-config-cli only
 # changes the users listed here and never deletes users.
 users:

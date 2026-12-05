@@ -29,6 +29,9 @@ with any OpenID Connect provider, from Keycloak to small ones like Rauthy.
   e-mail frame, and German texts that say "du".
   `deploy/examples/keycloak/check-theme.sh` lists formal texts a new
   Keycloak version adds.
+- Sign-in with other accounts, such as Google, is the provider's
+  business (Keycloak: identity brokering, `GOOGLE_SIGN_IN` in the
+  example). Schplitt sees only the provider's account.
 
 ### Audience
 

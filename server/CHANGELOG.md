@@ -7,6 +7,17 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Added
+
+- The Keycloak example can offer sign-in with Google: set
+  `GOOGLE_SIGN_IN`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in its
+  `.env` (`docs/self-hosting.md`)
+
+### Fixed
+
+- The Keycloak theme says "du" in the texts Keycloak 26.8 added, among
+  them those for linking an account with another provider
+
 ## [0.1.0-rc.2] - 2026-12-05
 
 ### Added
