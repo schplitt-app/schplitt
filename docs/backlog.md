@@ -139,6 +139,17 @@ Limits accepted for good belong in the ADRs, not here.
   containers may publish their ports a moment earlier. Ordering the unit
   before Docker needs a test of whether dockerd keeps the chain.
 
+## Keycloak (ADR 0002)
+
+- **keycloak-config without the admin's password.** It signs in as
+  `admin` with `KEYCLOAK_ADMIN_PASSWORD` through a direct grant, so that
+  grant must not ask for the second factor in the master realm
+  (docs/self-hosting.md). A confidential client in the master realm with
+  a service account (keycloak-config-cli's `client_credentials`) would let
+  the admin keep 2FA everywhere and the password leave `.env`. Waits
+  because existing installations would need to create that client once
+  (`kc.sh bootstrap-admin service`) before an update.
+
 ## Keycloak theme (ADR 0002)
 
 - **E-mails not seen in a mail client.** The e-mail frame was checked
