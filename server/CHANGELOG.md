@@ -7,6 +7,12 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Added
+
+- `PRIVACY_POLICY_URL` and `LEGAL_NOTICE_URL` name the operator's privacy
+  policy and legal notice; `GET /api/v1/legal-links` tells the web app and
+  the app where they are (`docs/self-hosting.md`)
+
 ## [0.1.0-rc.3] - 2026-12-05
 
 ### Added

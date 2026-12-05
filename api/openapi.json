@@ -34,6 +34,30 @@
         ]
       }
     },
+    "/api/v1/legal-links": {
+      "get": {
+        "tags": [
+          "legal"
+        ],
+        "summary": "Where this server's privacy policy and legal notice are.",
+        "operationId": "getLegalLinks",
+        "responses": {
+          "200": {
+            "description": "The operator's pages, or null for those they named none of",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalLinksResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/v1/me": {
       "get": {
         "tags": [
@@ -5370,6 +5394,27 @@
         },
         "additionalProperties": false
       },
+      "LegalLinksResponse": {
+        "type": "object",
+        "properties": {
+          "privacyPolicyUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The operator's privacy policy; `null` if they named none.",
+            "example": "https://schplitt.example.org/privacy"
+          },
+          "legalNoticeUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The operator's legal notice (in Germany, the Impressum); `null` if\nthey named none.",
+            "example": "https://schplitt.example.org/legal-notice"
+          }
+        }
+      },
       "MeResponse": {
         "type": "object",
         "description": "The signed-in user. The e-mail comes from the identity provider; the\nname, taken from it when the account was created, is the user's own.",
@@ -7012,6 +7057,10 @@
     {
       "name": "auth",
       "description": "How the app signs in"
+    },
+    {
+      "name": "legal",
+      "description": "The operator's privacy policy and legal notice"
     },
     {
       "name": "users",

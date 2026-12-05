@@ -63,6 +63,7 @@ import 'package:schplitt_api/src/model/group_summary_response.dart';
 import 'package:schplitt_api/src/model/invite_preview_response.dart';
 import 'package:schplitt_api/src/model/invite_response.dart';
 import 'package:schplitt_api/src/model/invite_token_request.dart';
+import 'package:schplitt_api/src/model/legal_links_response.dart';
 import 'package:schplitt_api/src/model/me_response.dart';
 import 'package:schplitt_api/src/model/member_response.dart';
 import 'package:schplitt_api/src/model/member_role.dart';
@@ -190,6 +191,7 @@ part 'serializers.g.dart';
   InvitePreviewResponse,
   InviteResponse,
   InviteTokenRequest,
+  LegalLinksResponse,
   MeResponse,
   MemberResponse,
   MemberRole,

@@ -13,6 +13,7 @@ pub mod expense;
 pub mod group;
 pub mod group_notification;
 pub mod invite;
+pub mod legal_links;
 pub mod me;
 pub mod member;
 pub mod payment;
@@ -41,6 +42,7 @@ use crate::state::AppState;
 fn api() -> OpenApiRouter<AppState> {
     let v1 = OpenApiRouter::new()
         .routes(routes!(auth_config::get_auth_config))
+        .routes(routes!(legal_links::get_legal_links))
         .routes(routes!(me::get_me, me::update_me, me::delete_me))
         .routes(routes!(me::get_account_deletion))
         .routes(routes!(group::list_groups, group::create_group))

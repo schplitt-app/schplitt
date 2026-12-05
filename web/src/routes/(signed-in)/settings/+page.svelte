@@ -2,6 +2,7 @@
 	import { invalidate } from '$app/navigation';
 
 	import DeviceSettings from '#lib/features/appearance/DeviceSettings.svelte';
+	import LegalLinks from '#lib/features/legal/LegalLinks.svelte';
 	import DeleteAccount from '#lib/features/profile/DeleteAccount.svelte';
 	import ProfileForm from '#lib/features/profile/ProfileForm.svelte';
 	import { m } from '#lib/paraglide/messages.js';
@@ -46,3 +47,5 @@
 		</div>
 	</section>
 {/if}
+
+<LegalLinks links={data.legalLinks} class="mt-12 border-t border-line pt-8" />

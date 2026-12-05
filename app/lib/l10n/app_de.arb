@@ -1618,5 +1618,9 @@
   "guestAccountHint": "Mit einem Konto auf einem Schplitt-Server teilst du Gruppen und nutzt mehrere Geräte. Gruppen auf diesem Gerät bleiben erhalten.",
   "guestConnect": "Mit Server verbinden",
   "guestModeContinue": "Ohne Anmeldung weiter",
-  "groupSignedOut": "Melde dich an, um diese Gruppe zu sehen."
+  "groupSignedOut": "Melde dich an, um diese Gruppe zu sehen.",
+  "legalLinks": "Rechtliches",
+  "privacyPolicy": "Datenschutz",
+  "legalNotice": "Impressum",
+  "linkOpenFailed": "Die Seite lässt sich nicht öffnen."
 }

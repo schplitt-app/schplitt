@@ -12,8 +12,8 @@ use api::state::{
     InviteUseCases, PaymentUseCases, ReceiptUseCases, ReminderUseCases, SyncPorts, SyncUseCases,
 };
 use api::{
-    AndroidApp, AppSignInConfig, AppState, ClientAddress, PushConfig, RateLimiter, WebConfig,
-    router,
+    AndroidApp, AppSignInConfig, AppState, ClientAddress, LegalLinks, PushConfig, RateLimiter,
+    WebConfig, router,
 };
 use application::ports::{
     AuthError, AuthorizationRequest, BalanceRepository, CategoryRepository, DeviceRepository,
@@ -52,6 +52,9 @@ pub const ANDROID_PACKAGE: &str = "de.schepel.schplitt";
 pub const ANDROID_CERT_FINGERPRINT: &str = "14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5";
 
 /// The issuer `GET /api/v1/auth-config` names.
+/// The privacy policy the HTTP tests' server names; it names no legal notice.
+pub const PRIVACY_POLICY_URL: &str = "https://schplitt.example/datenschutz";
+
 pub const ISSUER: &str = "https://auth.schplitt.example/realms/schplitt";
 
 fn alice() -> VerifiedIdentity {
@@ -292,6 +295,24 @@ fn app_sign_in() -> AppSignInConfig {
     }
 }
 
+/// The ports the sync use cases need, all on the in-memory groups.
+fn sync_ports(
+    groups: &Arc<InMemoryGroupRepository>,
+    processed: Arc<InMemoryProcessedMutations>,
+    rates: Arc<dyn ReferenceRateRepository>,
+) -> SyncPorts {
+    SyncPorts {
+        sync: groups.clone(),
+        processed,
+        groups: groups.clone(),
+        categories: groups.clone(),
+        expenses: groups.clone(),
+        payments: groups.clone(),
+        receipts: groups.clone(),
+        rates,
+    }
+}
+
 impl Fakes {
     pub fn new() -> Self {
         Self::with_limits(Limits::default())
@@ -324,21 +345,13 @@ impl Fakes {
         let receipt_port: Arc<dyn ReceiptRepository> = groups.clone();
         let receipt_storage = Arc::new(InMemoryReceiptStorage::default());
         let storage_port: Arc<dyn ReceiptStorage> = receipt_storage.clone();
-        let sync = SyncPorts {
-            sync: groups.clone(),
-            processed: processed.clone(),
-            groups: group_port.clone(),
-            categories: category_port.clone(),
-            expenses: expense_port.clone(),
-            payments: payment_port.clone(),
-            receipts: receipt_port.clone(),
-            rates: rate_port.clone(),
-        };
+        let sync = sync_ports(&groups, processed.clone(), rate_port.clone());
         let state = AppState {
             web: WebConfig::new(PUBLIC_URL).unwrap(),
             verifier: Arc::new(FakeVerifier),
             app_sign_in: app_sign_in(),
             android_app: AndroidApp::new(ANDROID_PACKAGE, ANDROID_CERT_FINGERPRINT).unwrap(),
+            legal_links: LegalLinks::new(Some(PRIVACY_POLICY_URL), None).unwrap(),
             identify_user: identify_user.clone(),
             update_profile: Arc::new(UpdateProfile::new(profiles.clone())),
             delete_account: Arc::new(DeleteAccount::new(

@@ -457,5 +457,8 @@
 	"activity_field_payers": "Bezahlt von",
 	"activity_field_shares": "Aufgeteilt auf",
 	"activity_field_from": "Von",
-	"activity_field_to": "An"
+	"activity_field_to": "An",
+	"legal_links": "Rechtliches",
+	"privacy_policy": "Datenschutz",
+	"legal_notice": "Impressum"
 }

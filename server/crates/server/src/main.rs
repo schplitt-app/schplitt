@@ -20,7 +20,9 @@ use api::state::{
     CategoryUseCases, DeviceUseCases, ExpenseUseCases, GroupNotificationUseCases, GroupUseCases,
     InviteUseCases, PaymentUseCases, ReceiptUseCases, ReminderUseCases, SyncPorts, SyncUseCases,
 };
-use api::{AndroidApp, AppSignInConfig, ClientAddress, PushConfig, RateLimiter, WebConfig};
+use api::{
+    AndroidApp, AppSignInConfig, ClientAddress, LegalLinks, PushConfig, RateLimiter, WebConfig,
+};
 use application::ports::{
     BalanceRepository, CategoryRepository, DeviceRepository, EntryRepository, ExpenseRepository,
     FetchRange, GroupRepository, InviteRepository, MutedGroupRepository, PaymentRepository,
@@ -67,6 +69,8 @@ struct Config {
     app_sign_in: AppSignInConfig,
     /// The app that may open invite links (ADR 0004).
     android_app: Option<AndroidApp>,
+    /// The operator's privacy policy and legal notice.
+    legal_links: LegalLinks,
     /// Contains the client secret; its `Debug` hides it.
     web_client: WebClientConfig,
     /// Deletes accounts at Keycloak (ADR 0004); `None` leaves them there.
@@ -149,6 +153,10 @@ impl Config {
             &env_or("ANDROID_APP_PACKAGE", "de.schepel.schplitt"),
             &env_or("ANDROID_APP_CERT_FINGERPRINTS", ""),
         )?;
+        let legal_links = LegalLinks::new(
+            optional("PRIVACY_POLICY_URL").as_deref(),
+            optional("LEGAL_NOTICE_URL").as_deref(),
+        )?;
         let keycloak_accounts = optional("KEYCLOAK_ACCOUNTS_CLIENT_SECRET").map(|client_secret| {
             KeycloakAccountsConfig {
                 issuer: issuer.clone(),
@@ -197,6 +205,7 @@ impl Config {
             oidc,
             app_sign_in,
             android_app,
+            legal_links,
             web_client,
             keycloak_accounts,
             client_address,
@@ -386,6 +395,7 @@ async fn run() -> anyhow::Result<()> {
         web: config.web,
         app_sign_in: config.app_sign_in,
         android_app: config.android_app,
+        legal_links: config.legal_links,
         verifier: Arc::new(
             JwksTokenVerifier::new(config.oidc).context("cannot set up token verification")?,
         ),

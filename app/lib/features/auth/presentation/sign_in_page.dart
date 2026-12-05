@@ -15,6 +15,7 @@ import 'package:schplitt/core/settings/server_url.dart';
 import 'package:schplitt/core/theme/app_theme.dart';
 import 'package:schplitt/features/auth/presentation/guest_mode.dart';
 import 'package:schplitt/features/groups/presentation/local_group_upload.dart';
+import 'package:schplitt/features/legal/presentation/legal_links_view.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
 
 /// Signs in at the identity provider the chosen server names, in the
@@ -160,6 +161,10 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                   child: Text(l10n.serverChange),
                 ),
                 UseWithoutAccountButton(enabled: !_busy),
+                if (server != null) ...[
+                  const SizedBox(height: 24),
+                  const LegalLinksRow(),
+                ],
               ],
             ),
           ),

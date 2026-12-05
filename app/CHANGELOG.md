@@ -7,6 +7,12 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Added
+
+- Links to the server's privacy policy and legal notice on the sign-in
+  page and in the account settings, if the server names them; they open
+  in the browser
+
 ## [0.1.0-rc.2] - 2026-12-05
 
 ### Changed

@@ -21,6 +21,23 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/legal-links': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Where this server's privacy policy and legal notice are. */
+		get: operations['getLegalLinks'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/me': {
 		parameters: {
 			query?: never;
@@ -1319,6 +1336,19 @@ export interface components {
 			/** @description The part of the link after `#`. */
 			token: string;
 		};
+		LegalLinksResponse: {
+			/**
+			 * @description The operator's privacy policy; `null` if they named none.
+			 * @example https://schplitt.example.org/privacy
+			 */
+			privacyPolicyUrl?: string | null;
+			/**
+			 * @description The operator's legal notice (in Germany, the Impressum); `null` if
+			 *     they named none.
+			 * @example https://schplitt.example.org/legal-notice
+			 */
+			legalNoticeUrl?: string | null;
+		};
 		/**
 		 * @description The signed-in user. The e-mail comes from the identity provider; the
 		 *     name, taken from it when the account was created, is the user's own.
@@ -2008,6 +2038,26 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['AuthConfigResponse'];
+				};
+			};
+		};
+	};
+	getLegalLinks: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The operator's pages, or null for those they named none of */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['LegalLinksResponse'];
 				};
 			};
 		};
