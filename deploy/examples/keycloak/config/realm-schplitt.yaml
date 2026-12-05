@@ -19,8 +19,10 @@ displayNameHtml: Schplitt
 loginTheme: schplitt
 emailTheme: schplitt
 
-# Accounts: self-registration with the e-mail address as user name.
-registrationAllowed: true
+# Accounts, with the e-mail address as user name. People register
+# themselves unless SELF_REGISTRATION is false; then only the admin
+# creates accounts, in the admin console (docs/self-hosting.md).
+registrationAllowed: $(env:SELF_REGISTRATION:-true)
 registrationEmailAsUsername: true
 loginWithEmailAllowed: true
 duplicateEmailsAllowed: false
@@ -139,11 +141,37 @@ clients:
     directAccessGrantsEnabled: false
     serviceAccountsEnabled: true
 
+# The first sign-in with Google when people may not register themselves:
+# it only links Google to the account the admin created for the same
+# address, and refuses addresses without an account. Google has
+# confirmed the address, which is what makes linking without asking safe
+# as long as the account's address was confirmed too (docs/self-hosting.md).
+authenticationFlows:
+  - alias: link existing account
+    description: First sign-in through an identity provider without creating accounts
+    providerId: basic-flow
+    topLevel: true
+    builtIn: false
+    authenticationExecutions:
+      - authenticator: idp-detect-existing-broker-user
+        requirement: REQUIRED
+        priority: 10
+        authenticatorFlow: false
+        userSetupAllowed: false
+      - authenticator: idp-auto-link
+        requirement: REQUIRED
+        priority: 20
+        authenticatorFlow: false
+        userSetupAllowed: false
+
 # Sign-in with Google (identity brokering), off unless GOOGLE_SIGN_IN is
 # true. People who sign in with Google get a Keycloak account linked to
 # it; Schplitt sees an account like any other. Google confirms the
 # address, so no mail is sent; an address that has an account already is
 # linked only after its owner signs in once more or confirms by mail.
+# Without self-registration the flow above runs instead: the compose file
+# maps SELF_REGISTRATION to the flow in FIRST_BROKER_LOGIN_FLOW_true and
+# FIRST_BROKER_LOGIN_FLOW_false (nested placeholders).
 identityProviders:
   - alias: google
     providerId: google
@@ -151,7 +179,7 @@ identityProviders:
     enabled: $(env:GOOGLE_SIGN_IN:-false)
     trustEmail: true
     storeToken: false
-    firstBrokerLoginFlowAlias: first broker login
+    firstBrokerLoginFlowAlias: "$(env:FIRST_BROKER_LOGIN_FLOW_$(env:SELF_REGISTRATION:-true))"
     config:
       clientId: "$(env:GOOGLE_CLIENT_ID:-unset)"
       clientSecret: "$(env:GOOGLE_CLIENT_SECRET:-unset)"

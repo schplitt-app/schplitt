@@ -111,6 +111,11 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
+      SELF_REGISTRATION: ${SELF_REGISTRATION:-true}
+      # The first sign-in with Google, by SELF_REGISTRATION: Keycloak's
+      # own flow creates accounts, the realm's "link existing account" does not.
+      FIRST_BROKER_LOGIN_FLOW_true: first broker login
+      FIRST_BROKER_LOGIN_FLOW_false: link existing account
       GOOGLE_SIGN_IN: ${GOOGLE_SIGN_IN:-false}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}

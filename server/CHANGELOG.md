@@ -7,6 +7,12 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Added
+
+- `SELF_REGISTRATION=false` in the Keycloak example's `.env` closes
+  registration: only the admin creates accounts, and sign-in with Google
+  only works for addresses that have one (`docs/self-hosting.md`)
+
 ## [0.1.0-rc.4] - 2026-12-05
 
 ### Added

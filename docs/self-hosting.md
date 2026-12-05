@@ -81,7 +81,8 @@ rauthy`, then `up --no-deps rauthy-clients`.
 
 Keycloak with its own PostgreSQL and the realm `schplitt` from
 `deploy/examples/keycloak/config/realm-schplitt.yaml`: anyone can register
-with their e-mail address, in German or English.
+with their e-mail address, in German or English, unless you turn that off
+(below).
 
 ```sh
 cd deploy/examples/keycloak
@@ -113,6 +114,25 @@ secret into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the
 example's `.env`, set `GOOGLE_SIGN_IN=true` and run `docker compose up -d`.
 The login page then offers "Sign in with Google". Google learns when
 people sign in that way; name it in your privacy policy.
+
+**Only accounts you create**: set `SELF_REGISTRATION=false` (lowercase
+`true` or `false`; anything else stops `keycloak-config`) in the
+example's `.env` and run `docker compose up -d`. The login page then has
+no "Register" link, and the first sign-in with Google links Google
+without asking to the account that has the same address; for any other
+address it says there is no account. Before you close registration,
+delete accounts whose address was never confirmed (Users, column "Email
+verified"): whoever signs in with Google under that address would share
+the account with whoever created it.
+
+To let someone in, open the admin console, realm `schplitt`, Users, "Add
+user": their e-mail address, first and last name, "Email verified" on.
+People who sign in with Google need nothing more. For a password, on the
+user's tab Credentials, either "Set password" with "Temporary" on sets
+one you pass on and they change at the first sign-in, or, with e-mail
+on, "Credential reset" with the action "Update Password" mails them a
+link to choose one. Keycloak does not tell you when someone would like
+an account; they have to ask you.
 
 Keycloak's admin console is at `<KEYCLOAK_URL>/admin`, user `admin` with
 `KEYCLOAK_ADMIN_PASSWORD`. Keycloak calls this admin temporary; keep it,

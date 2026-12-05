@@ -135,6 +135,10 @@ services:
       KEYCLOAK_EMAIL_ENABLED: "false"
       # Keycloak refuses an empty sender even with e-mail off.
       SMTP_FROM: schplitt@example.invalid
+      # See examples/keycloak/compose.yaml.
+      SELF_REGISTRATION: ${DEV_SELF_REGISTRATION:-true}
+      FIRST_BROKER_LOGIN_FLOW_true: first broker login
+      FIRST_BROKER_LOGIN_FLOW_false: link existing account
     volumes:
       - ./examples/keycloak/config:/config:ro
     restart: "no"
