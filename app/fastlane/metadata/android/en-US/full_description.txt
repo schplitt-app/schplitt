@@ -1,0 +1,28 @@
+Schplitt keeps track of who paid what in a group and works out who pays whom how much at the end: for the holiday, the shared flat or a night out with friends.
+
+RECORD EXPENSES
+• Expenses with description, category, date and receipt photos
+• Split equally or by shares, percentages or exact amounts
+• Several people can pay one expense together
+• Any currency, with exchange rates from the European Central Bank
+• Works offline too: entries are sent once you are back online
+
+SETTLE UP
+• Everyone's balance at a glance
+• Suggestions for as few transfers as possible, preferably between people who already paid for something together
+• Record payments and remind people of what they owe
+• Notifications when someone records something that concerns you
+
+GROUPS
+• Several groups, invitations by link
+• Add members without an account by their name
+• Statistics on where the money went
+• History of who changed what
+• Export as a spreadsheet (CSV) or a PDF report
+
+FREE AND WITHOUT ADS
+Schplitt is free software: the app under the MPL-2.0, the server under the AGPL-3.0. There are no ads, no tracking and no analytics.
+
+The app connects to a Schplitt server of your choice. To sign in, you need an account on that server. You can also run the server yourself.
+
+Source code: https://github.com/schplitt-app/schplitt
