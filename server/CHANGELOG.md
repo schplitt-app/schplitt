@@ -7,6 +7,8 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.7] - 2026-12-06
+
 ### Changed
 
 - The Keycloak example's keycloak-config signs in with a service account
