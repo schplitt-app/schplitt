@@ -7,6 +7,13 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Changed
+
+- On Android, the notifications of a group are bundled, and tapping the
+  bundle opens that group. Several entries in a row, for example from
+  someone who comes back online, ring once instead of once each.
+  Opening a group from a notification clears that group's notifications
+
 ## [0.1.0-rc.5] - 2026-12-06
 
 ### Fixed

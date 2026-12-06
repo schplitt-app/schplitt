@@ -2,6 +2,7 @@ package de.schepel.schplitt
 
 import android.Manifest
 import android.app.Activity
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -36,6 +37,10 @@ object PushBridge {
     private const val CHANNEL = "de.schepel.schplitt/push"
     private const val NOTIFICATION_CHANNEL = "group_activity"
     private const val EXTRA_GROUP = "de.schepel.schplitt.GROUP"
+    private const val SUMMARY_TAG = "summary:"
+    private const val RANG = "rang:"
+    /** Notifications of one group closer together than this ring once. */
+    private const val ROUND_MILLIS = 60_000L
     private const val PERMISSION_REQUEST = 4711
     private const val PREFERENCES = "push"
     private const val ASKED = "permissionAsked"
@@ -116,10 +121,15 @@ object PushBridge {
         }
     }
 
-    /** Opens the group of a tapped notification. */
-    fun openFrom(intent: Intent?) {
+    /**
+     * Opens the group of a tapped notification and clears the group's
+     * other notifications, the summary included, which Android would
+     * otherwise leave behind once its last entry is gone.
+     */
+    fun openFrom(context: Context, intent: Intent?) {
         val group = intent?.getStringExtra(EXTRA_GROUP) ?: return
         intent.removeExtra(EXTRA_GROUP)
+        clearGroup(context, group)
         val current = channel
         if (ready && current != null) {
             current.invokeMethod("opened", group)
@@ -266,6 +276,12 @@ object PushBridge {
     /**
      * Shows one notification per entry (`tag`); a later one for the same
      * entry replaces it. Tapping it opens the group.
+     *
+     * The notifications of a group are bundled under a silent summary of
+     * our own, which opens that group; Android's automatic bundle would
+     * open only the app. A notification rings only if its group did not
+     * ring within [ROUND_MILLIS], so a member who comes back online with
+     * twenty entries rings once, not twenty times.
      */
     private fun show(context: Context, call: MethodCall) {
         val tag = call.argument<String>("tag") ?: return
@@ -285,29 +301,74 @@ object PushBridge {
         val open = Intent(context, MainActivity::class.java)
             .setAction(Intent.ACTION_VIEW)
             .putExtra(EXTRA_GROUP, group)
-        val pending = PendingIntent.getActivity(
-            context,
-            tag.hashCode(),
-            open,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val notification = NotificationCompat.Builder(context, NOTIFICATION_CHANNEL)
+        val bundle = "group:$group"
+        val summaryTag = SUMMARY_TAG + group
+        fun builder(requestCode: Int) = NotificationCompat.Builder(context, NOTIFICATION_CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(ContextCompat.getColor(context, R.color.notification))
             .setContentTitle(title)
             .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setContentIntent(pending)
-            // No group of our own: Android's summary of it would open the
-            // app, not the group. From four on, Android stacks them itself.
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    context,
+                    requestCode,
+                    open,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
+            .setGroup(bundle)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .setAutoCancel(true)
-            .build()
         val allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(
                 context,
                 Manifest.permission.POST_NOTIFICATIONS,
             ) == PackageManager.PERMISSION_GRANTED
-        if (allowed) manager.notify(tag, 1, notification)
+        if (!allowed) return
+        val notification = builder(tag.hashCode())
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setSilent(!mayRing(context, group))
+            .build()
+        manager.notify(tag, 1, notification)
+        // Posted once and left alone: Android drops updates that come
+        // faster than a few a second, and the bundle shows the entries.
+        if (!isShown(context, summaryTag)) {
+            val summary = builder(summaryTag.hashCode())
+                .setGroupSummary(true)
+                .setSilent(true)
+                .build()
+            manager.notify(summaryTag, 1, summary)
+        }
+    }
+
+    /**
+     * Whether [group] may ring now, i.e. did not ring within
+     * [ROUND_MILLIS]; if so, notes this ring. Kept in the preferences, as
+     * Android lists a posted notification only a moment later.
+     */
+    @Synchronized
+    private fun mayRing(context: Context, group: String): Boolean {
+        val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+        val key = RANG + group
+        val now = System.currentTimeMillis()
+        val last = preferences.getLong(key, 0L)
+        if (now - last in 0 until ROUND_MILLIS) return false
+        preferences.edit().putLong(key, now).apply()
+        return true
+    }
+
+    private fun isShown(context: Context, tag: String): Boolean {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return false
+        return manager.activeNotifications.any { it.tag == tag }
+    }
+
+    /** Cancels the notifications of [group], its summary included. */
+    private fun clearGroup(context: Context, group: String) {
+        val system = context.getSystemService(NotificationManager::class.java) ?: return
+        val bundle = "group:$group"
+        system.activeNotifications
+            .filter { it.notification.group == bundle }
+            .forEach { system.cancel(it.tag, it.id) }
     }
 
     /** Lets the push service's thread go once Dart answered. */

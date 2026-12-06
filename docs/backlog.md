@@ -48,11 +48,15 @@ Limits accepted for good belong in the ADRs, not here.
 
 ## Push notifications (ADR 0008)
 
-- **Group notifications of one round.** A member who comes back online
-  and pushes twenty expenses sends every other member twenty
-  notifications at once. The app can group them per group on the
-  device; the server could also send one message per device and group.
-  Waits until the app shows notifications.
+- **A summary that counts.** A group's summary keeps the text of the
+  entry that started the bundle; where Android shows only the summary
+  (collapsed, on a watch) it reads like one entry. An `InboxStyle` or a
+  count needs a translated text from Dart.
+- **Notification taps that cannot mix up groups.** The notifications'
+  `PendingIntent`s differ only in their request code, a hash of the tag;
+  two tags with the same hash would share one intent and open the later
+  one's group. A unique `Intent` (data URI or identifier) would rule it
+  out, but `ACTION_VIEW` with data reaches Flutter's deep links.
 - **Retry when the gateway or a push service is down.** Notifications
   are sent at most once, so an outage loses them. A small outbox with a
   few retries would keep them without sending any twice. Waits until

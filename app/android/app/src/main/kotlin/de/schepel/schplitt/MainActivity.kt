@@ -22,12 +22,12 @@ class MainActivity : FlutterActivity() {
         // from recents with the intent of the notification it began with.
         val restored = savedInstanceState != null ||
             (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
-        if (!restored) PushBridge.openFrom(intent)
+        if (!restored) PushBridge.openFrom(this, intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        PushBridge.openFrom(intent)
+        PushBridge.openFrom(this, intent)
     }
 
     override fun onStart() {
