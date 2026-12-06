@@ -1,7 +1,7 @@
 //! Net balances of a group and the transfers that settle them (ADR 0003).
 
 use std::cmp::Reverse;
-use std::collections::{BTreeMap, BinaryHeap};
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::currency::Currency;
 use crate::member::MemberId;
@@ -11,10 +11,16 @@ use crate::split::{Share, SplitError, validate_shares};
 /// Net balance per member in the group's base currency. Positive means the
 /// group owes the member money, negative means the member owes the group.
 /// All balances always add up to zero.
+///
+/// It also knows which members were together in an entry, so the
+/// transfers can prefer people who know each other.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Balances {
     currency: Currency,
     net: BTreeMap<MemberId, i64>,
+    /// Pairs of members who were together in an expense or a payment, the
+    /// lower member ID first.
+    acquainted: BTreeSet<(MemberId, MemberId)>,
 }
 
 /// One payment that settles (part of) the balances.
@@ -47,6 +53,33 @@ impl Balances {
         Self {
             currency,
             net: BTreeMap::new(),
+            acquainted: BTreeSet::new(),
+        }
+    }
+
+    /// Notes that the members of each pair were together in an expense or
+    /// a payment; the transfers prefer such pairs. Balances from
+    /// [`Balances::from_net`] know nobody until told.
+    #[must_use]
+    pub fn with_acquaintances(
+        mut self,
+        pairs: impl IntoIterator<Item = (MemberId, MemberId)>,
+    ) -> Self {
+        for (a, b) in pairs {
+            self.acquaint(a, b);
+        }
+        self
+    }
+
+    /// Whether the two members were together in an expense or a payment.
+    #[must_use]
+    pub fn knows(&self, a: MemberId, b: MemberId) -> bool {
+        self.acquainted.contains(&(a.min(b), a.max(b)))
+    }
+
+    fn acquaint(&mut self, a: MemberId, b: MemberId) {
+        if a != b {
+            self.acquainted.insert((a.min(b), a.max(b)));
         }
     }
 
@@ -113,7 +146,14 @@ impl Balances {
         for &(member, minor) in &owed {
             *deltas.entry(member).or_default() -= i128::from(minor);
         }
-        self.apply(&deltas)
+        self.apply(&deltas)?;
+        let present: BTreeSet<MemberId> = deltas.keys().copied().collect();
+        for &a in &present {
+            for &b in present.range(a..) {
+                self.acquaint(a, b);
+            }
+        }
+        Ok(())
     }
 
     /// The shares as minor units, checked.
@@ -150,7 +190,9 @@ impl Balances {
         }
         amount.ensure_currency(self.currency)?;
         let minor = i128::from(amount.minor());
-        self.apply(&BTreeMap::from([(from, minor), (to, -minor)]))
+        self.apply(&BTreeMap::from([(from, minor), (to, -minor)]))?;
+        self.acquaint(from, to);
+        Ok(())
     }
 
     /// The balance of one member; zero for members without any entries.
@@ -166,14 +208,21 @@ impl Balances {
             .map(|(&member, &minor)| (member, Money::new(minor, self.currency)))
     }
 
-    /// Transfers that bring every balance to zero.
+    /// Transfers that bring every balance to zero, preferring members who
+    /// were together in an entry (ADR 0003).
     ///
-    /// Greedy: the largest debtor pays the largest creditor until one of them
-    /// is settled, ties going to the lower member ID. This needs at most
-    /// n − 1 transfers for n members with a non-zero balance.
+    /// Greedy, one transfer at a time, each settling its debtor or its
+    /// creditor, so at most n − 1 transfers for n members with a non-zero
+    /// balance. Among the debtors who know an open creditor, the one who
+    /// knows the fewest goes first, then the larger debt, then the lower
+    /// member ID; they pay the largest creditor they know. When no debtor
+    /// knows an open creditor, the largest debtor pays the largest
+    /// creditor. Where everyone knows everyone, this is the plain greedy
+    /// match of the largest debtor with the largest creditor. Ties between
+    /// creditors go to the lower member ID.
     #[must_use]
     pub fn transfers(&self) -> Vec<Transfer> {
-        greedy_transfers(&self.net)
+        settle(&self.net, &self.acquainted)
             .into_iter()
             .map(|(from, to, minor)| Transfer {
                 from,
@@ -200,30 +249,56 @@ impl Balances {
     }
 }
 
-fn greedy_transfers(net: &BTreeMap<MemberId, i64>) -> Vec<(MemberId, MemberId, i64)> {
-    // Max-heaps by amount; `Reverse` makes the lower member ID win ties.
-    let mut creditors = BinaryHeap::new();
-    let mut debtors = BinaryHeap::new();
+fn settle(
+    net: &BTreeMap<MemberId, i64>,
+    acquainted: &BTreeSet<(MemberId, MemberId)>,
+) -> Vec<(MemberId, MemberId, i64)> {
+    let mut creditors: BTreeMap<MemberId, u64> = BTreeMap::new();
+    let mut debtors: BTreeMap<MemberId, u64> = BTreeMap::new();
     for (&member, &balance) in net {
         match balance.signum() {
-            1 => creditors.push((balance.unsigned_abs(), Reverse(member))),
-            -1 => debtors.push((balance.unsigned_abs(), Reverse(member))),
+            1 => _ = creditors.insert(member, balance.unsigned_abs()),
+            -1 => _ = debtors.insert(member, balance.unsigned_abs()),
             _ => {}
         }
     }
+    let met = |a: MemberId, b: MemberId| acquainted.contains(&(a.min(b), a.max(b)));
+    // The member with the largest amount among those `with` accepts, ties
+    // to the lower member ID.
+    let largest = |open: &BTreeMap<MemberId, u64>, with: &dyn Fn(MemberId) -> bool| {
+        open.iter()
+            .filter(|&(&member, _)| with(member))
+            .max_by_key(|&(&member, &amount)| (amount, Reverse(member)))
+            .map(|(&member, _)| member)
+    };
 
     let mut transfers = Vec::new();
-    while let (Some((credit, Reverse(creditor))), Some((debt, Reverse(debtor)))) =
-        (creditors.pop(), debtors.pop())
-    {
-        let amount = credit.min(debt);
-        if credit > amount {
-            creditors.push((credit - amount, Reverse(creditor)));
+    while !creditors.is_empty() && !debtors.is_empty() {
+        let most_constrained = debtors
+            .iter()
+            .filter_map(|(&debtor, &debt)| {
+                let options = creditors.keys().filter(|&&c| met(debtor, c)).count();
+                (options > 0).then_some((options, Reverse(debt), debtor))
+            })
+            .min();
+        let (debtor, creditor) = if let Some((_, _, debtor)) = most_constrained {
+            (debtor, largest(&creditors, &|c| met(debtor, c)))
+        } else {
+            let debtor = largest(&debtors, &|_| true).expect("debtors are not empty");
+            (debtor, largest(&creditors, &|_| true))
+        };
+        let creditor = creditor.expect("creditors are not empty");
+
+        let amount = creditors[&creditor].min(debtors[&debtor]);
+        for (side, member) in [(&mut creditors, creditor), (&mut debtors, debtor)] {
+            let left = side[&member] - amount;
+            if left == 0 {
+                side.remove(&member);
+            } else {
+                side.insert(member, left);
+            }
         }
-        if debt > amount {
-            debtors.push((debt - amount, Reverse(debtor)));
-        }
-        let amount = i64::try_from(amount).expect("bounded by a positive i64 credit");
+        let amount = i64::try_from(amount).expect("bounded by a positive i64 balance");
         transfers.push((debtor, creditor, amount));
     }
     transfers

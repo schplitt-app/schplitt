@@ -874,9 +874,11 @@ export interface components {
 			 */
 			balances: components['schemas']['BalanceResponse'][];
 			/**
-			 * @description Suggested transfers that bring every balance to zero: the largest
-			 *     debtor pays the largest creditor, at most one transfer fewer than
-			 *     members with a balance. Record one as a payment once it is made.
+			 * @description Suggested transfers that bring every balance to zero, at most one
+			 *     transfer fewer than members with a balance. Debtors pay creditors
+			 *     they were with in an expense or a payment where they can; the
+			 *     largest debtor pays the largest creditor otherwise (ADR 0003).
+			 *     Record one as a payment once it is made.
 			 */
 			transfers: components['schemas']['TransferResponse'][];
 		};

@@ -9,6 +9,11 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ### Fixed
 
+- Suggested transfers prefer people who were together in an expense or a
+  payment, so nobody is asked to pay someone they may never have met
+  (ADR 0003). There are still at most n − 1 transfers for n members
+  with a balance; the web app shows them as the server suggests them
+
 - Deleting an account deletes it at Keycloak 26.8.2 again: the Keycloak
   example gives the client `schplitt-accounts` the scope `kc-admin-api`,
   which the admin API now asks for. Existing installations get it with

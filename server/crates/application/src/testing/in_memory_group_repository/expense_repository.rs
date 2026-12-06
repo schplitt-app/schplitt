@@ -97,6 +97,19 @@ impl State {
         })
     }
 
+    /// The payers and participants of each live expense of the group.
+    pub(super) fn expense_members(
+        &self,
+        group: GroupId,
+    ) -> impl Iterator<Item = Vec<MemberId>> + '_ {
+        self.live_expenses(group).map(|stored| {
+            let amounts = &stored.amounts;
+            (amounts.payers.iter().map(|payer| payer.member))
+                .chain(amounts.shares.iter().map(|share| share.member))
+                .collect()
+        })
+    }
+
     /// Removes a deleted category from the group's expenses, which get a
     /// new version.
     pub(super) fn clear_category(&mut self, group: GroupId, category: CategoryId) {

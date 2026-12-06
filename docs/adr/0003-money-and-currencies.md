@@ -17,9 +17,16 @@ travel across currencies, and members rarely know an exchange rate.
   floats.
 - Splits distribute rounding remainders with the largest-remainder method,
   so shares always sum to the total.
-- Settlement uses net balances and greedily matches the largest creditor
-  with the largest debtor: at most n − 1 transfers, close to the (NP-hard)
-  minimum and predictable.
+- Settlement uses net balances and greedily matches debtors with
+  creditors, one transfer settling at least one of them: at most n − 1
+  transfers, close to the (NP-hard) minimum and predictable. It prefers
+  members who were together in an expense or a payment, so nobody is
+  asked to pay someone they may never have met: the debtor who knows the
+  fewest open creditors goes first (then the larger debt) and pays the
+  largest creditor they know. Only when no debtor knows an open creditor
+  does the largest debtor pay the largest creditor. Where everyone knows
+  everyone, this is the plain largest-with-largest match. Ties go to the
+  lower member ID.
 
 ### Exchange rates
 
