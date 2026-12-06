@@ -80,6 +80,9 @@ settlement. One reminder per sender, person and group in 24 hours (429
 - One Flutter engine owns session, database and sync, also when a message
   starts the app. On a message the app syncs for at most six seconds, then
   shows one notification per entry on the channel "Group activity".
+  On Android they are bundled per group under a silent summary that
+  opens the group; a group rings at most once a minute, and opening it
+  from a notification clears its notifications.
 - `foss` uses the distributor chosen before or the system default, else
   asks once; without a distributor the account page explains ntfy.
 
