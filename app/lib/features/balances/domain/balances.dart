@@ -135,24 +135,31 @@ class Balances {
       return best;
     }
 
+    // How many open creditors each open debtor knows, kept up to date as
+    // creditors are settled, as on the server.
+    final options = {
+      for (final debtor in debtors.keys)
+        debtor: creditors.keys.where((c) => knows(debtor, c)).length,
+    };
+
     final transfers = <Transfer>[];
     while (creditors.isNotEmpty && debtors.isNotEmpty) {
       // The debtor with the fewest creditors they know, if any.
       String? debtor;
       var fewest = 0;
       for (final MapEntry(key: candidate, value: debt) in debtors.entries) {
-        final options = creditors.keys.where((c) => knows(candidate, c)).length;
-        if (options == 0) continue;
+        final known = options[candidate]!;
+        if (known == 0) continue;
         final better =
             debtor == null ||
-            options < fewest ||
-            (options == fewest &&
+            known < fewest ||
+            (known == fewest &&
                 (debt > debtors[debtor]! ||
                     (debt == debtors[debtor]! &&
                         candidate.compareTo(debtor) < 0)));
         if (better) {
           debtor = candidate;
-          fewest = options;
+          fewest = known;
         }
       }
       final String creditor;
@@ -173,6 +180,12 @@ class Balances {
           open.remove(member);
         } else {
           open[member] = left;
+        }
+      }
+      if (!debtors.containsKey(debtor)) options.remove(debtor);
+      if (!creditors.containsKey(creditor)) {
+        for (final other in options.keys) {
+          if (knows(other, creditor)) options[other] = options[other]! - 1;
         }
       }
       transfers.add(Transfer(from: debtor, to: creditor, amount: amount));
