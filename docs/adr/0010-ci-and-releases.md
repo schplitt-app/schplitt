@@ -94,4 +94,9 @@ the changelog before updating. CI depends on GitHub; the workflows use
 plain shell steps, so moving to another Actions-compatible forge stays
 possible. Without a transparency log a signature proves who signed, not
 when. Losing the Android key forces users to reinstall. A few update pull
-requests arrive each week.
+requests arrive each week. The image, web and Android workflows build and
+publish in one job, which asks for `contents: write` (images also
+`packages: write`) for every event, pull requests of this repository
+included, Renovate's too; no build step receives the token. Splitting
+publishing into a job of its own was judged not worth an extra job and
+passing the builds along.
