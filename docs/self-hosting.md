@@ -135,14 +135,31 @@ link to choose one. Keycloak does not tell you when someone would like
 an account; they have to ask you.
 
 Keycloak's admin console is at `<KEYCLOAK_URL>/admin`, user `admin` with
-`KEYCLOAK_ADMIN_PASSWORD`. Keycloak calls this admin temporary; keep it,
-because keycloak-config signs in with it. Turn on two-factor
-authentication for it in the master realm, but first set the step
-"Direct Grant - Conditional OTP" of the master realm's flow "direct
-grant" to "Disabled" (Authentication): keycloak-config signs in with
-the password alone and would fail otherwise. Keep the master realm away
-from the internet, as `deploy/Caddyfile.example` does, so that only the
-admin console's sign-in, which asks for the second factor, is reachable.
+`KEYCLOAK_ADMIN_PASSWORD`. Keycloak calls this admin temporary; you may
+keep it. Turn on two-factor authentication for it in the master realm.
+keycloak-config does not sign in as this admin but with the service
+account `keycloak-config` and `KEYCLOAK_CONFIG_CLIENT_SECRET`, which
+Keycloak creates at the first start; Keycloak calls it temporary as
+well, and it has to stay. Keep the master realm away from the internet,
+as `deploy/Caddyfile.example` does, so that only the admin console's
+sign-in, which asks for the second factor, is reachable.
+
+An installation set up before this service account creates it once:
+set `KEYCLOAK_CONFIG_CLIENT_SECRET` in `.env`, then, with Keycloak
+stopped for a minute (the container passes the secret on as
+`KC_BOOTSTRAP_ADMIN_CLIENT_SECRET`):
+
+```sh
+cd deploy/examples/keycloak
+docker compose stop keycloak
+docker compose run --rm keycloak bootstrap-admin service \
+  --client-id keycloak-config --client-secret:env KC_BOOTSTRAP_ADMIN_CLIENT_SECRET
+docker compose up -d
+```
+
+After that, the master realm's step "Direct Grant - Conditional OTP"
+may go back to "Conditional" if it was set to "Disabled" for
+keycloak-config.
 
 ### A provider you already run
 
