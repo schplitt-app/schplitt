@@ -7,6 +7,12 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Fixed
+
+- Suggested transfers prefer people who were together in an expense or a
+  payment, as on the server, so nobody is asked to pay someone they may
+  never have met
+
 ## [0.1.0-rc.4] - 2026-12-05
 
 ### Added

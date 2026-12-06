@@ -36,7 +36,7 @@ class Transfer {
 /// gets money, negative owes. Members at zero are left out. Not changed
 /// after it is made; the transfers are worked out once, when asked.
 class Balances {
-  Balances._(this.net, {required this.estimated});
+  Balances._(this.net, this._acquainted, {required this.estimated});
 
   /// Adds up the base amounts as the server does: an expense credits each
   /// payer with what they paid and debits each participant their share; a
@@ -45,6 +45,15 @@ class Balances {
     final net = <String, int>{};
     void add(String member, int delta) =>
         net[member] = (net[member] ?? 0) + delta;
+    final acquainted = <String>{};
+    void meet(Iterable<String> members) {
+      for (final a in members) {
+        for (final b in members) {
+          if (a != b) acquainted.add(_pair(a, b));
+        }
+      }
+    }
+
     var estimated = false;
     for (final entry in entries) {
       switch (entry) {
@@ -55,16 +64,34 @@ class Balances {
           for (final share in shares) {
             add(share.memberId, -share.baseAmount);
           }
+          meet({
+            for (final payer in payers) payer.memberId,
+            for (final share in shares) share.memberId,
+          });
           estimated |= expense.rateSource == RateOrigin.estimate.name;
         case PaymentEntry(:final payment):
           add(payment.fromMemberId, payment.baseAmount);
           add(payment.toMemberId, -payment.baseAmount);
+          meet([payment.fromMemberId, payment.toMemberId]);
           estimated |= payment.rateSource == RateOrigin.estimate.name;
       }
     }
     net.removeWhere((_, balance) => balance == 0);
-    return Balances._(Map.unmodifiable(net), estimated: estimated);
+    return Balances._(
+      Map.unmodifiable(net),
+      Set.unmodifiable(acquainted),
+      estimated: estimated,
+    );
   }
+
+  static String _pair(String a, String b) =>
+      a.compareTo(b) < 0 ? '$a $b' : '$b $a';
+
+  /// Pairs of members who were together in an expense or a payment.
+  final Set<String> _acquainted;
+
+  /// Whether [a] and [b] were together in an expense or a payment.
+  bool knows(String a, String b) => _acquainted.contains(_pair(a, b));
 
   final Map<String, int> net;
 
@@ -73,45 +100,82 @@ class Balances {
 
   int of(String member) => net[member] ?? 0;
 
-  /// Greedy, as on the server: the largest debtor pays the largest
-  /// creditor until one of them is settled, ties to the lower member ID;
-  /// at most one transfer fewer than members with a balance.
+  /// As on the server (ADR 0003): one transfer at a time, each settling
+  /// its debtor or its creditor, so at most one transfer fewer than
+  /// members with a balance. Among the debtors who know an open creditor,
+  /// the one who knows the fewest goes first, then the larger debt, then
+  /// the lower member ID; they pay the largest creditor they know. When no
+  /// debtor knows an open creditor, the largest debtor pays the largest
+  /// creditor. Ties between creditors go to the lower member ID.
   List<Transfer> transfers() => _transfers;
 
   late final List<Transfer> _transfers = List.unmodifiable(_settle());
 
   List<Transfer> _settle() {
-    int byAmountThenId(MapEntry<String, int> a, MapEntry<String, int> b) {
-      final byAmount = b.value.compareTo(a.value);
-      return byAmount != 0 ? byAmount : a.key.compareTo(b.key);
+    final creditors = {
+      for (final e in net.entries)
+        if (e.value > 0) e.key: e.value,
+    };
+    final debtors = {
+      for (final e in net.entries)
+        if (e.value < 0) e.key: -e.value,
+    };
+    // The member with the largest amount among those [accepts] takes,
+    // ties to the lower member ID.
+    String? largest(Map<String, int> open, bool Function(String) accepts) {
+      String? best;
+      for (final MapEntry(:key, :value) in open.entries) {
+        if (!accepts(key)) continue;
+        final bestAmount = best == null ? -1 : open[best]!;
+        if (value > bestAmount ||
+            (value == bestAmount && key.compareTo(best!) < 0)) {
+          best = key;
+        }
+      }
+      return best;
     }
 
-    final creditors = [
-      for (final e in net.entries)
-        if (e.value > 0) MapEntry(e.key, e.value),
-    ];
-    final debtors = [
-      for (final e in net.entries)
-        if (e.value < 0) MapEntry(e.key, -e.value),
-    ];
     final transfers = <Transfer>[];
     while (creditors.isNotEmpty && debtors.isNotEmpty) {
-      creditors.sort(byAmountThenId);
-      debtors.sort(byAmountThenId);
-      final creditor = creditors.removeAt(0);
-      final debtor = debtors.removeAt(0);
-      final amount = creditor.value < debtor.value
-          ? creditor.value
-          : debtor.value;
-      if (creditor.value > amount) {
-        creditors.add(MapEntry(creditor.key, creditor.value - amount));
+      // The debtor with the fewest creditors they know, if any.
+      String? debtor;
+      var fewest = 0;
+      for (final MapEntry(key: candidate, value: debt) in debtors.entries) {
+        final options = creditors.keys.where((c) => knows(candidate, c)).length;
+        if (options == 0) continue;
+        final better =
+            debtor == null ||
+            options < fewest ||
+            (options == fewest &&
+                (debt > debtors[debtor]! ||
+                    (debt == debtors[debtor]! &&
+                        candidate.compareTo(debtor) < 0)));
+        if (better) {
+          debtor = candidate;
+          fewest = options;
+        }
       }
-      if (debtor.value > amount) {
-        debtors.add(MapEntry(debtor.key, debtor.value - amount));
+      final String creditor;
+      if (debtor != null) {
+        final known = debtor;
+        creditor = largest(creditors, (c) => knows(known, c))!;
+      } else {
+        debtor = largest(debtors, (_) => true)!;
+        creditor = largest(creditors, (_) => true)!;
       }
-      transfers.add(
-        Transfer(from: debtor.key, to: creditor.key, amount: amount),
-      );
+
+      final amount = creditors[creditor]! < debtors[debtor]!
+          ? creditors[creditor]!
+          : debtors[debtor]!;
+      for (final (open, member) in [(creditors, creditor), (debtors, debtor)]) {
+        final left = open[member]! - amount;
+        if (left == 0) {
+          open.remove(member);
+        } else {
+          open[member] = left;
+        }
+      }
+      transfers.add(Transfer(from: debtor, to: creditor, amount: amount));
     }
     return transfers;
   }
