@@ -61,7 +61,9 @@ whose hosted runners are free for public repositories.
 
 - Server (with push gateway and `deploy/`), web app and app have their own
   SemVer version and `CHANGELOG.md`. A pull request moves `Unreleased` to
-  the version; the owner tags `server-v*`, `web-v*` or `app-v*`.
+  the version: a release pull request of its own, or the last commit of
+  a feature pull request that is to ship at once. The owner tags
+  `server-v*`, `web-v*` or `app-v*`.
   `.github/scripts/release.sh` stops when tag, manifest and changelog
   disagree, and creates the GitHub release with the files.
 - Server images get `<version>`, and for final releases also
