@@ -272,13 +272,24 @@ fn settle(
             .map(|(&member, _)| member)
     };
 
+    // How many open creditors each open debtor knows, kept up to date as
+    // creditors are settled, so that a round costs O(n log n) and not
+    // O(n² log n) (groups may have hundreds of members, ADR 0004).
+    let mut options: BTreeMap<MemberId, usize> = debtors
+        .keys()
+        .map(|&debtor| {
+            let known = creditors.keys().filter(|&&c| met(debtor, c)).count();
+            (debtor, known)
+        })
+        .collect();
+
     let mut transfers = Vec::new();
     while !creditors.is_empty() && !debtors.is_empty() {
         let most_constrained = debtors
             .iter()
             .filter_map(|(&debtor, &debt)| {
-                let options = creditors.keys().filter(|&&c| met(debtor, c)).count();
-                (options > 0).then_some((options, Reverse(debt), debtor))
+                let known = options[&debtor];
+                (known > 0).then_some((known, Reverse(debt), debtor))
             })
             .min();
         let (debtor, creditor) = if let Some((_, _, debtor)) = most_constrained {
@@ -296,6 +307,16 @@ fn settle(
                 side.remove(&member);
             } else {
                 side.insert(member, left);
+            }
+        }
+        if !debtors.contains_key(&debtor) {
+            options.remove(&debtor);
+        }
+        if !creditors.contains_key(&creditor) {
+            for (&other, known) in &mut options {
+                if met(other, creditor) {
+                    *known -= 1;
+                }
             }
         }
         let amount = i64::try_from(amount).expect("bounded by a positive i64 balance");
