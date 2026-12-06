@@ -178,3 +178,51 @@ async fn credits_every_payer_with_what_they_paid(pool: PgPool) {
         sorted(&[(trip.alice_member, 3_000), (trip.carol, -3_000)])
     );
 }
+
+#[sqlx::test(migrator = "MIGRATOR")]
+async fn knows_who_was_together_in_an_entry(pool: PgPool) {
+    let trip = trip(&pool).await;
+    let expenses = PgExpenseRepository::new(pool.clone());
+    let payments = PgPaymentRepository::new(pool.clone());
+    let balances = PgBalanceRepository::new(pool.clone());
+    // Bob pays 20 € for himself and Alice, then gives Carol 5 €.
+    let lunch = ExpenseDetails {
+        payers: Payers::one(trip.bob, Money::new(2_000, eur())).unwrap(),
+        amount: Money::new(2_000, eur()),
+        split: Split::Equal(vec![trip.alice_member, trip.bob]),
+        ..dinner(&trip)
+    };
+    let amounts = lunch.amounts(eur()).unwrap();
+    expenses
+        .add(trip.id, None, &lunch, &amounts, trip.alice.id)
+        .await
+        .unwrap();
+    let cash = PaymentDetails {
+        from: trip.bob,
+        to: trip.carol,
+        amount: Money::new(500, eur()),
+        rate: None,
+        paid_on: NaiveDate::from_ymd_opt(2026, 11, 2).unwrap(),
+        note: None,
+    };
+    payments
+        .add(trip.id, None, &cash, cash.amount, trip.alice.id)
+        .await
+        .unwrap();
+    // A deleted dinner of all three does not count.
+    let details = dinner(&trip);
+    let amounts = details.amounts(eur()).unwrap();
+    let deleted = expenses
+        .add(trip.id, None, &details, &amounts, trip.alice.id)
+        .await
+        .unwrap();
+    expenses
+        .delete(trip.id, deleted.id, 1, trip.alice.id)
+        .await
+        .unwrap();
+
+    let found = balances.balances(trip.id).await.unwrap().unwrap();
+    assert!(found.knows(trip.alice_member, trip.bob));
+    assert!(found.knows(trip.carol, trip.bob));
+    assert!(!found.knows(trip.alice_member, trip.carol));
+}

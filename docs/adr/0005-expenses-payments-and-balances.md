@@ -48,8 +48,8 @@ each other without asking, members leave, and the app must work offline.
   `settlements`), in any currency, with the same permissions as expenses
   (recorded, sent or received).
 - The database adds up balances from the base amounts in one statement;
-  they must sum to zero. Transfers are suggested greedily (ADR 0003).
-  Nothing is stored.
+  they must sum to zero. Transfers are suggested greedily, preferring
+  members who were together in an entry (ADR 0003). Nothing is stored.
 - Members who leave keep their balance and stay visible as `removed: true`
   while an entry names them; payments may name them. New expenses name only
   current members.

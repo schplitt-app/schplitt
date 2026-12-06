@@ -3,6 +3,8 @@
 use proptest::prelude::*;
 use uuid::Uuid;
 
+use std::cmp::Reverse;
+
 use super::*;
 use crate::split::Split;
 
@@ -199,6 +201,95 @@ fn breaks_ties_by_member_id() {
     assert_eq!(transfers[0].to, member(1));
 }
 
+/// Members 1 to 4 had dinner paid by 1; members 5 to 7 had lunch paid by
+/// 5 and 6. Member 4 should pay 1, whom they know, and not 5, who is
+/// owed more.
+#[test]
+fn prefers_creditors_the_debtor_knows() {
+    let mut balances = balances_with_equal_expense(1, 4_000, &[1, 2, 3, 4]);
+    let lunch = Split::Equal(vec![member(5), member(6), member(7), member(2), member(3)])
+        .apply(eur(10_000))
+        .unwrap();
+    balances
+        .record_expense(&[paid(5, 8_000), paid(6, 2_000)], &lunch)
+        .unwrap();
+    let transfers = balances.transfers();
+    let from_four: Vec<_> = transfers.iter().filter(|t| t.from == member(4)).collect();
+    assert_eq!(
+        from_four,
+        [&Transfer {
+            from: member(4),
+            to: member(1),
+            amount: eur(1_000)
+        }]
+    );
+    for transfer in &transfers {
+        assert!(
+            balances.knows(transfer.from, transfer.to),
+            "{transfer:?} pays a stranger"
+        );
+    }
+}
+
+/// 1 owes 2 and 2 owes 3 the same: 2 is settled, and 1 has nobody they
+/// know left to pay, so they pay 3.
+#[test]
+fn pays_a_stranger_when_nobody_known_is_owed() {
+    let mut balances = Balances::new(eur_currency());
+    balances
+        .record_payment(member(2), member(1), eur(500))
+        .unwrap();
+    balances
+        .record_payment(member(3), member(2), eur(500))
+        .unwrap();
+    assert_eq!(
+        balances.transfers(),
+        [Transfer {
+            from: member(1),
+            to: member(3),
+            amount: eur(500)
+        }]
+    );
+}
+
+#[test]
+fn balances_from_elsewhere_learn_who_knows_whom() {
+    let net = [(member(1), 300), (member(2), 200), (member(3), -500)];
+    let strangers = Balances::from_net(eur_currency(), net).unwrap();
+    assert_eq!(strangers.transfers()[0].to, member(1));
+    let known = strangers.with_acquaintances([(member(3), member(2))]);
+    assert_eq!(known.transfers()[0].to, member(2));
+}
+
+/// The plain greedy match of the largest debtor with the largest creditor,
+/// which the transfers follow when everyone knows everyone.
+fn plain_greedy(balances: &Balances) -> Vec<Transfer> {
+    let mut open: Vec<(MemberId, i64)> = balances.iter().map(|(m, a)| (m, a.minor())).collect();
+    let mut transfers = Vec::new();
+    loop {
+        let largest = |open: &[(MemberId, i64)], sign: i64| {
+            open.iter()
+                .filter(|(_, a)| a.signum() == sign)
+                .max_by_key(|&&(m, a)| (a.abs(), Reverse(m)))
+                .copied()
+        };
+        let (Some((creditor, credit)), Some((debtor, debt))) =
+            (largest(&open, 1), largest(&open, -1))
+        else {
+            return transfers;
+        };
+        let amount = credit.min(-debt);
+        for (member, change) in [(creditor, -amount), (debtor, amount)] {
+            open.iter_mut().find(|(m, _)| *m == member).unwrap().1 += change;
+        }
+        transfers.push(Transfer {
+            from: debtor,
+            to: creditor,
+            amount: eur(amount),
+        });
+    }
+}
+
 #[derive(Debug, Clone)]
 enum Entry {
     Expense {
@@ -293,6 +384,16 @@ proptest! {
         }
         prop_assert!(balances.iter().all(|(_, m)| m.is_zero()));
     }
+
+    #[test]
+    fn everyone_knowing_everyone_settles_largest_with_largest((members, entries) in group()) {
+        let mut balances = Balances::new(eur_currency());
+        record(&mut balances, &members, &entries);
+        let balances = balances.with_acquaintances(
+            members.iter().flat_map(|&a| members.iter().map(move |&b| (a, b))),
+        );
+        prop_assert_eq!(balances.transfers(), plain_greedy(&balances));
+    }
 }
 
 #[test]
@@ -340,7 +441,8 @@ proptest! {
             }
         }
         parts.reverse();
-        let rebuilt = Balances::from_net(eur, parts).unwrap();
+        let pairs = payments.iter().map(|&(from, to, _)| (member(to), member(from)));
+        let rebuilt = Balances::from_net(eur, parts).unwrap().with_acquaintances(pairs);
         prop_assert_eq!(rebuilt.iter().collect::<Vec<_>>(), recorded.iter().filter(|(_, m)| !m.is_zero()).collect::<Vec<_>>());
         prop_assert_eq!(rebuilt.transfers(), recorded.transfers());
     }

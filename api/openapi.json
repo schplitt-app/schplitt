@@ -4484,7 +4484,7 @@
             "items": {
               "$ref": "#/components/schemas/TransferResponse"
             },
-            "description": "Suggested transfers that bring every balance to zero: the largest\ndebtor pays the largest creditor, at most one transfer fewer than\nmembers with a balance. Record one as a payment once it is made."
+            "description": "Suggested transfers that bring every balance to zero, at most one\ntransfer fewer than members with a balance. Debtors pay creditors\nthey were with in an expense or a payment where they can; the\nlargest debtor pays the largest creditor otherwise (ADR 0003).\nRecord one as a payment once it is made."
           }
         }
       },

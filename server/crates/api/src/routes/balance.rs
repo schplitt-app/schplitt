@@ -43,9 +43,11 @@ pub struct BalancesResponse {
     /// Members whose balance is not zero, ordered by member ID; they add
     /// up to zero.
     pub balances: Vec<BalanceResponse>,
-    /// Suggested transfers that bring every balance to zero: the largest
-    /// debtor pays the largest creditor, at most one transfer fewer than
-    /// members with a balance. Record one as a payment once it is made.
+    /// Suggested transfers that bring every balance to zero, at most one
+    /// transfer fewer than members with a balance. Debtors pay creditors
+    /// they were with in an expense or a payment where they can; the
+    /// largest debtor pays the largest creditor otherwise (ADR 0003).
+    /// Record one as a payment once it is made.
     pub transfers: Vec<TransferResponse>,
 }
 

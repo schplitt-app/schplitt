@@ -227,8 +227,17 @@ impl BalanceRepository for InMemoryGroupRepository {
             *net.entry(stored.details.from).or_default() += minor;
             *net.entry(stored.details.to).or_default() -= minor;
         }
+        let mut pairs = Vec::new();
+        for present in state.expense_members(group) {
+            for &a in &present {
+                pairs.extend(present.iter().map(|&b| (a, b)));
+            }
+        }
+        for stored in state.live_payments(group) {
+            pairs.push((stored.details.from, stored.details.to));
+        }
         Balances::from_net(current.group.base_currency, net)
-            .map(Some)
+            .map(|balances| Some(balances.with_acquaintances(pairs)))
             .map_err(|error| RepositoryError(Box::new(error)))
     }
 }
