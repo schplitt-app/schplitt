@@ -153,10 +153,6 @@ Limits accepted for good belong in the ADRs, not here.
 
 ## Keycloak theme (ADR 0002)
 
-- **E-mails not seen in a mail client.** The e-mail frame was checked
-  as a rendered preview only; the development stack has no SMTP server.
-  Send a verification and a reset mail on staging (Gmail, a phone's mail
-  app) before the first release.
 - **check-theme.sh by hand.** Nothing runs it when the Keycloak version
   changes; Renovate's Keycloak pull requests only remind of it (ADR 0010).
   A CI step on pull requests that touch `deploy/compose.yaml` could run
