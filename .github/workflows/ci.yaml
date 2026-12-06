@@ -260,10 +260,21 @@ jobs:
       - name: Tests
         working-directory: app
         run: flutter test
+      # The openapi-generator jar has a cache of its own: the Flutter cache
+      # above is saved on main by android.yaml, which never runs the
+      # generator, and a pull request that hits that key exactly does not
+      # save it again. The pull request's first run downloads the jar.
+      - name: Cache openapi-generator
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /ci/openapi-generator
+          key: openapi-generator-${{ hashFiles('app/tool/generate_api.sh') }}
       # Generated code is committed: the drift database code and the Dart
       # API client, which must match api/openapi.json.
       - name: Regenerate code
         working-directory: app
+        env:
+          SCHPLITT_CACHE_DIR: /ci/openapi-generator
         run: |
           dart run build_runner build --delete-conflicting-outputs
           tool/generate_api.sh

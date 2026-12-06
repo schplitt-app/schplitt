@@ -2,7 +2,8 @@
 # Generates the Dart API client in packages/schplitt_api from
 # ../api/openapi.json with openapi-generator (dart-dio, built_value).
 # Needs Java 11 or later. The generator's jar is downloaded once into
-# ~/.cache/schplitt and checked against the SHA-256 below.
+# $SCHPLITT_CACHE_DIR (default ~/.cache/schplitt) and checked against
+# the SHA-256 below.
 set -euo pipefail
 
 VERSION=7.26.0
@@ -11,13 +12,15 @@ VERSION=7.26.0
 SHA256=1760050094997b9cc790cc1350be095f15da8c08a996b184d3eadc4ccda5e35e
 
 app_dir=$(cd "$(dirname "$0")/.." && pwd)
-cache_dir=${XDG_CACHE_HOME:-$HOME/.cache}/schplitt
+cache_dir=${SCHPLITT_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/schplitt}
 jar=$cache_dir/openapi-generator-cli-$VERSION.jar
 out=$app_dir/packages/schplitt_api
 
 if [[ ! -f $jar ]]; then
   mkdir -p "$cache_dir"
-  curl -fsSL -o "$jar.part" \
+  # Maven Central answers 429 when it gets too many requests; curl retries
+  # that with growing pauses and honours Retry-After.
+  curl -fsSL --retry 5 -o "$jar.part" \
     "https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/$VERSION/openapi-generator-cli-$VERSION.jar"
   mv "$jar.part" "$jar"
 fi
