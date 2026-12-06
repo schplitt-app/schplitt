@@ -7,6 +7,8 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.6] - 2026-12-06
+
 ### Changed
 
 - On Android, the notifications of a group are bundled, and tapping the
