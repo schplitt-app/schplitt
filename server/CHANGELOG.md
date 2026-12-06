@@ -7,6 +7,17 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Changed
+
+- The Keycloak example's keycloak-config signs in with a service account
+  `keycloak-config` and `KEYCLOAK_CONFIG_CLIENT_SECRET` instead of the
+  admin's password, so the admin can keep two-factor sign-in for direct
+  grants too. New installations get the account at the first start.
+  **Before updating** an existing installation, set
+  `KEYCLOAK_CONFIG_CLIENT_SECRET` in `deploy/examples/keycloak/.env` and
+  create the account once (docs/self-hosting.md, "Keycloak"); otherwise
+  keycloak-config stops at the update's end
+
 ## [0.1.0-rc.6] - 2026-12-06
 
 ### Fixed

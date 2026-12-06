@@ -52,9 +52,13 @@ services:
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"
-      # A temporary admin, created only while Keycloak has none.
+      # A temporary admin for the console and a service account for
+      # keycloak-config, created only at the first start, while Keycloak
+      # has no master realm yet.
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env}
+      KC_BOOTSTRAP_ADMIN_CLIENT_ID: keycloak-config
+      KC_BOOTSTRAP_ADMIN_CLIENT_SECRET: ${KEYCLOAK_CONFIG_CLIENT_SECRET:?set KEYCLOAK_CONFIG_CLIENT_SECRET in .env}
     ports:
       - "${KEYCLOAK_BIND:-127.0.0.1}:${KEYCLOAK_PORT:-8180}:8080"
     # Schplitt's login and e-mail theme (ADR 0002). Keycloak caches it;
@@ -87,8 +91,12 @@ services:
     depends_on: [keycloak]
     environment:
       KEYCLOAK_URL: http://keycloak:8080
-      KEYCLOAK_USER: admin
-      KEYCLOAK_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      # The service account from the first start, not the admin's
+      # password, so the admin can keep two-factor sign-in everywhere.
+      KEYCLOAK_LOGINREALM: master
+      KEYCLOAK_GRANTTYPE: client_credentials
+      KEYCLOAK_CLIENTID: keycloak-config
+      KEYCLOAK_CLIENTSECRET: ${KEYCLOAK_CONFIG_CLIENT_SECRET:?set KEYCLOAK_CONFIG_CLIENT_SECRET in .env}
       KEYCLOAK_AVAILABILITYCHECK_ENABLED: "true"
       # Longer than the healthcheck window above (60 s + 30 × 10 s).
       KEYCLOAK_AVAILABILITYCHECK_TIMEOUT: 420s

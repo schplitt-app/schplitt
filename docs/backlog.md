@@ -145,14 +145,11 @@ Limits accepted for good belong in the ADRs, not here.
 
 ## Keycloak (ADR 0002)
 
-- **keycloak-config without the admin's password.** It signs in as
-  `admin` with `KEYCLOAK_ADMIN_PASSWORD` through a direct grant, so that
-  grant must not ask for the second factor in the master realm
-  (docs/self-hosting.md). A confidential client in the master realm with
-  a service account (keycloak-config-cli's `client_credentials`) would let
-  the admin keep 2FA everywhere and the password leave `.env`. Waits
-  because existing installations would need to create that client once
-  (`kc.sh bootstrap-admin service`) before an update.
+- **The development stack signs in with the admin's password.**
+  `compose.dev.yaml` keeps keycloak-config's password grant, so the
+  service account of the Keycloak example is tried by hand only (it was,
+  with Keycloak 26.8.2). Switching needs a new variable in `.env` and the
+  bootstrap step for existing development volumes.
 
 ## Keycloak theme (ADR 0002)
 
