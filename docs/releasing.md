@@ -64,6 +64,15 @@ no rights for it.
    `## [1.2.3] - YYYY-MM-DD` and add an empty `## [Unreleased]` above it.
 3. Open a pull request with the title `chore(<scope>): release 1.2.3` and
    merge it.
+
+   A fix or feature that is to ship at once can carry the release
+   instead: steps 1 and 2 become its last commit,
+   `chore(<scope>): release 1.2.3`, one per component. Merging it
+   (rebase) puts that commit on `main`; tag it as in step 4. The release
+   then holds everything under `Unreleased`, not only this pull request.
+   Keep it to one such pull request per component at a time: another one
+   would have to rebase and take the next version. If it is merged on a
+   later day, update the date in the changelog heading first.
 4. Tag the merged commit on `main` and push the tag:
 
    ```sh
