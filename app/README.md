@@ -53,6 +53,12 @@ flutter run --dart-define=SCHPLITT_SERVER=http://localhost:5173
 `SCHPLITT_SERVER` only prefills the address on the first screen. Plain
 HTTP works only in debug builds.
 
+## Store texts
+
+`fastlane/metadata/android/<locale>/` holds the title and descriptions
+for Google Play and F-Droid; [docs/google-play.md](../docs/google-play.md)
+has the rest of the Play Console setup.
+
 ## API client
 
 `packages/schplitt_api` is generated from `../api/openapi.json` by

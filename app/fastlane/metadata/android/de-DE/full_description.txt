@@ -1,0 +1,28 @@
+Schplitt hält fest, wer in einer Gruppe was bezahlt hat, und rechnet am Ende aus, wer wem wie viel überweist: für den Urlaub, die WG oder den Abend mit Freunden.
+
+AUSGABEN ERFASSEN
+• Ausgaben mit Beschreibung, Kategorie, Datum und Belegfotos
+• Gleich aufteilen oder nach Anteilen, Prozenten oder festen Beträgen
+• Mehrere Leute können eine Ausgabe gemeinsam bezahlen
+• Jede Währung, mit Wechselkursen der Europäischen Zentralbank
+• Auch offline: Einträge werden übertragen, sobald du wieder online bist
+
+ABRECHNEN
+• Salden aller Mitglieder auf einen Blick
+• Vorschläge für möglichst wenige Überweisungen, bevorzugt zwischen Leuten, die schon gemeinsam etwas bezahlt haben
+• Zahlungen eintragen und an offene Beträge erinnern
+• Benachrichtigungen, wenn jemand etwas einträgt, das dich betrifft
+
+GRUPPEN
+• Mehrere Gruppen, Einladung per Link
+• Mitglieder ohne eigenes Konto mit ihrem Namen eintragen
+• Statistik, wohin das Geld ging
+• Verlauf, wer was geändert hat
+• Export als Tabelle (CSV) oder als PDF-Bericht
+
+FREI UND OHNE WERBUNG
+Schplitt ist freie Software: die App unter der MPL-2.0, der Server unter der AGPL-3.0. Es gibt keine Werbung, kein Tracking und keine Analysedienste.
+
+Die App verbindet sich mit einem Schplitt-Server deiner Wahl. Zum Anmelden brauchst du ein Konto auf diesem Server. Den Server kannst du auch selbst betreiben.
+
+Quelltext: https://github.com/schplitt-app/schplitt
