@@ -111,6 +111,31 @@ void main() {
     expect(first, Transfer(from: m(3), to: m(1), amount: 100));
   });
 
+  test('prefers creditors the debtor knows', () {
+    // 1 to 4 had dinner paid by 1; 5 to 7 and 2, 3 had lunch paid by 5 and
+    // 6. 4 pays 1, whom they know, not 5, who is owed more.
+    final balances = Balances.of([
+      expense(1, {1: 1000, 2: 1000, 3: 1000, 4: 1000}),
+      expense(
+        5,
+        {5: 2000, 6: 2000, 7: 2000, 2: 2000, 3: 2000},
+        paid: {5: 8000, 6: 2000},
+      ),
+    ]);
+    final transfers = balances.transfers();
+    expect(transfers.where((t) => t.from == m(4)), [
+      Transfer(from: m(4), to: m(1), amount: 1000),
+    ]);
+    for (final transfer in transfers) {
+      expect(balances.knows(transfer.from, transfer.to), isTrue);
+    }
+  });
+
+  test('pays a stranger when nobody known is owed', () {
+    final balances = Balances.of([payment(2, 1, 500), payment(3, 2, 500)]);
+    expect(balances.transfers(), [Transfer(from: m(1), to: m(3), amount: 500)]);
+  });
+
   test('settles uneven balances in at most n - 1 transfers', () {
     final balances = Balances.of([
       expense(1, {1: 1000, 2: 2500, 3: 500, 4: 4000}),

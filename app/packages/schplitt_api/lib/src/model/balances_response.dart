@@ -16,7 +16,7 @@ part 'balances_response.g.dart';
 /// Properties:
 /// * [currency] - The group's base currency; all amounts are in it.
 /// * [balances] - Members whose balance is not zero, ordered by member ID; they add up to zero.
-/// * [transfers] - Suggested transfers that bring every balance to zero: the largest debtor pays the largest creditor, at most one transfer fewer than members with a balance. Record one as a payment once it is made.
+/// * [transfers] - Suggested transfers that bring every balance to zero, at most one transfer fewer than members with a balance. Debtors pay creditors they were with in an expense or a payment where they can; the largest debtor pays the largest creditor otherwise (ADR 0003). Record one as a payment once it is made.
 @BuiltValue()
 abstract class BalancesResponse
     implements Built<BalancesResponse, BalancesResponseBuilder> {
@@ -28,7 +28,7 @@ abstract class BalancesResponse
   @BuiltValueField(wireName: r'balances')
   BuiltList<BalanceResponse> get balances;
 
-  /// Suggested transfers that bring every balance to zero: the largest debtor pays the largest creditor, at most one transfer fewer than members with a balance. Record one as a payment once it is made.
+  /// Suggested transfers that bring every balance to zero, at most one transfer fewer than members with a balance. Debtors pay creditors they were with in an expense or a payment where they can; the largest debtor pays the largest creditor otherwise (ADR 0003). Record one as a payment once it is made.
   @BuiltValueField(wireName: r'transfers')
   BuiltList<TransferResponse> get transfers;
 
