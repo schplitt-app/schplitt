@@ -7,6 +7,13 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Security
+
+- serde_json 1.0.157 fixes two advisories: deserializing a `RawValue`
+  from a map skipped its validation, and deeply nested untrusted JSON
+  could overflow the stack. sha2 and pin-project-lite move off yanked
+  versions
+
 ## [0.1.0-rc.7] - 2026-12-06
 
 ### Changed
