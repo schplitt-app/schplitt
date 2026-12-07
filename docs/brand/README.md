@@ -30,6 +30,7 @@ cd web && pnpm logo:generate
 | `app/android/app/src/main/res/drawable/ic_launcher_*.xml`, `mipmap-*/ic_launcher.png` | launcher icon (adaptive, themed, and PNGs for Android 7) |
 | `app/android/app/src/main/res/drawable/ic_notification.xml` | status bar icon |
 | `deploy/examples/keycloak/themes/schplitt/login/resources/img/` | Keycloak's login page |
+| `app/fastlane/metadata/android/*/images/icon.png`, `featureGraphic.png` | Google Play's icon and feature graphic |
 
 To change the shape, change the constants at the top of
 `web/scripts/generate-logo.js` and run it again. It draws the S as a
