@@ -20,6 +20,13 @@ whose hosted runners are free for public repositories.
   svelte-check, unit tests, licences, Playwright in Chromium, Firefox and
   WebKit), app (`dart format`, `flutter analyze`, `flutter test`). Jobs
   fail when a generated file differs from what its generator writes.
+- A pull request runs only the jobs of the parts it changes, found with
+  `git diff` against `main` in plain shell; the skipped jobs count as
+  passed. A change to `ci.yaml` or `api/openapi.json` runs all of them,
+  and so does a failing filter. The end-to-end tests run per browser in
+  parallel jobs, gathered into the web app's required check.
+- cargo-deny also runs on `main` every morning, so a new advisory shows
+  up there rather than failing the next, unrelated pull request.
 - `main` requires every check and an up-to-date branch, so the merged
   commit is the checked one.
 - Jobs run on GitHub's hosted runners in pinned images. Actions are pinned

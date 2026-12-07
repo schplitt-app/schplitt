@@ -1,7 +1,12 @@
 # Checks for every pull request (ADR 0010) on GitHub's hosted runners.
 # main is not checked again: its branch protection requires these checks
 # and a pull request that is up to date with main, so the merged commit is
-# the one checked here.
+# the one checked here. Only cargo-deny also runs on main, every morning:
+# a new advisory then shows up there, not in the next pull request.
+#
+# A pull request runs the jobs of the parts it changes (job `changes`);
+# the others are skipped, which counts as passed for the required checks.
+# A change to this file or to api/openapi.json runs everything.
 #
 # The jobs run in pinned images, like those in deploy/. actions/cache
 # keeps downloads between runs. GitHub scopes a pull request's cache to
@@ -12,6 +17,9 @@ name: CI
 
 on:
   pull_request:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -27,8 +35,51 @@ defaults:
     shell: bash
 
 jobs:
+  # Which parts the pull request changes. The run checks the merge commit,
+  # whose first parent is main, so its diff is what the pull request would
+  # change there. A part's job also runs when this job fails: a broken
+  # filter must not skip checks.
+  changes:
+    name: Changed parts
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    outputs:
+      server: ${{ steps.filter.outputs.server }}
+      web: ${{ steps.filter.outputs.web }}
+      app: ${{ steps.filter.outputs.app }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Filter
+        id: filter
+        run: |
+          files=$(git diff --name-only HEAD^1 HEAD)
+          printf '%s\n' "$files"
+          # The store listing (fastlane's layout) is neither built nor tested.
+          files=$(grep -v '^app/fastlane/' <<< "$files" || true)
+          changed() {
+            if grep -qE "$1|^\.github/workflows/ci\.yaml$|^api/openapi\.json$" <<< "$files"; then
+              echo true
+            else
+              echo false
+            fi
+          }
+          {
+            echo "server=$(changed '^server/')"
+            echo "web=$(changed '^web/')"
+            # The app's tests read the server's migrations and currencies.
+            echo "app=$(changed '^app/|^server/migrations/|^server/crates/domain/src/currency\.rs$')"
+          } | tee -a "$GITHUB_OUTPUT"
+
   server:
     name: Server (fmt, clippy, tests)
+    needs: changes
+    if: >-
+      !cancelled() && github.event_name == 'pull_request'
+      && (needs.changes.result != 'success' || needs.changes.outputs.server == 'true')
     runs-on: ubuntu-24.04
     container:
       image: docker.io/library/rust:1.100.0-trixie
@@ -109,6 +160,10 @@ jobs:
 
   dependencies:
     name: Server dependencies (cargo-deny)
+    needs: changes
+    if: >-
+      !cancelled() && (github.event_name != 'pull_request'
+      || needs.changes.result != 'success' || needs.changes.outputs.server == 'true')
     runs-on: ubuntu-24.04
     container:
       image: docker.io/library/rust:1.100.0-trixie
@@ -136,7 +191,11 @@ jobs:
         run: cargo deny --locked check
 
   web:
-    name: Web (lint, check, unit and end-to-end tests)
+    name: Web (lint, check, unit tests)
+    needs: changes
+    if: >-
+      !cancelled() && github.event_name == 'pull_request'
+      && (needs.changes.result != 'success' || needs.changes.outputs.web == 'true')
     runs-on: ubuntu-24.04
     # Playwright's image carries the browsers of this exact version, which
     # the unit tests (Vitest in Chromium) and the end-to-end tests need;
@@ -194,16 +253,82 @@ jobs:
         run: pnpm api:generate
       - name: No uncommitted changes
         run: git status --porcelain && test -z "$(git status --porcelain)"
+
+  # The end-to-end tests take longest, so each browser runs in a job of its
+  # own, beside `web`; every one of them must pass (web/CLAUDE.md).
+  web-e2e:
+    name: Web end-to-end (${{ matrix.browser }})
+    needs: changes
+    if: >-
+      !cancelled() && github.event_name == 'pull_request'
+      && (needs.changes.result != 'success' || needs.changes.outputs.web == 'true')
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: Chromium
+            projects: --project=chromium
+          - browser: Firefox
+            projects: --project=firefox
+          - browser: WebKit
+            projects: --project=webkit --project=mobile-webkit
+    # The same image as `web`, for the same browsers.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+    env:
+      pnpm_config_store_dir: /ci/pnpm-store
+      CI: "true"
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /ci/pnpm-store
+          key: web-${{ hashFiles('web/pnpm-lock.yaml') }}
+          restore-keys: web-
+      - name: Install pnpm and dependencies
+        working-directory: web
+        run: |
+          npm install --global --ignore-scripts pnpm@12.23.0
+          pnpm install --frozen-lockfile
       # Firefox refuses to start as root in a home directory it doesn't
-      # own, which the runner's HOME is.
-      - name: End-to-end tests in Chromium, Firefox and WebKit
+      # own, which the runner's HOME is. Playwright builds the app itself
+      # (webServer in playwright.config.ts).
+      - name: End-to-end tests
         working-directory: web
         env:
           HOME: /root
-        run: pnpm exec playwright test
+          PROJECTS: ${{ matrix.projects }}
+        run: pnpm exec playwright test $PROJECTS
+
+  # The required check for the web app, under the name it had when one job
+  # ran everything, so the ruleset needs no change: it passes when `web`
+  # and every `web-e2e` job passed or were skipped.
+  web-result:
+    name: Web (lint, check, unit and end-to-end tests)
+    needs: [web, web-e2e]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Results
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          case " $RESULTS " in
+            *" failure "* | *" cancelled "*) exit 1 ;;
+          esac
 
   app:
     name: App (format, analyze, tests, generated code)
+    needs: changes
+    if: >-
+      !cancelled() && github.event_name == 'pull_request'
+      && (needs.changes.result != 'success' || needs.changes.outputs.app == 'true')
     runs-on: ubuntu-24.04
     # No maintained image carries the Flutter version the app needs, so
     # the job installs it, checked against the SHA-256 from Flutter's
