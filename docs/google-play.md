@@ -7,12 +7,16 @@ as well); change them there and copy them into the Play Console.
 
 ## Once: the app in the Play Console
 
-1. **Create the app:** name as in `title.txt`, default language German,
-   app, free.
+1. **Create the app:** name as in `title.txt`, package
+   `de.schepel.schplitt`, default language German, app, free. Turn
+   *automatic protection* off: it adds code that sends people who
+   installed the app from elsewhere to Google Play, which works against
+   the APKs from GitHub releases and F-Droid.
 2. **Play App Signing with the existing key,** so that the build from
    Google Play and the APK from a GitHub release carry the same
-   signature and update each other. *Test and release → App integrity →
-   Play app signing → Use existing app signing key from Java keystore*,
+   signature and update each other. The Play Console asks for the key
+   with the first release; do not take the key Google offers to
+   generate, but *use existing app signing key from Java keystore*:
    download `pepk.jar` and the encryption key offered there, then:
 
    ```sh
@@ -25,8 +29,16 @@ as well); change them there and copy them into the Play Console.
    separate upload key is needed. `ANDROID_APP_CERT_FINGERPRINTS` on the
    server stays the release certificate's fingerprint.
 3. **Store listing:** title, short and full description from
-   `app/fastlane/metadata/android/de-DE/` and `en-US/`; the 512 × 512 icon,
-   a 1024 × 500 feature graphic and at least two phone screenshots.
+   `app/fastlane/metadata/android/de-DE/` and `en-US/` (English as a
+   translation of its own), and from `images/` in both: `icon.png`
+   (512 × 512), `featureGraphic.png` (1024 × 500) and
+   `phoneScreenshots/`. `pnpm logo:generate` (in `web/`) makes the icon
+   and the feature graphic; the screenshots are taken from the emulator
+   with made-up sample groups and cropped to 1080 × 2160, as Play takes
+   no image longer than twice its width.
+4. **Category and contact details:** app, *Finance*; e-mail
+   `support@schplitt.de`, website `https://schplitt.de`, no phone
+   number. All three are public.
 
 ## App content
 
@@ -34,12 +46,12 @@ as well); change them there and copy them into the Play Console.
 |---|---|
 | Privacy policy | `https://schplitt.de/datenschutz` |
 | Ads | No ads |
-| App access | Restricted: an approved review account with a sample group and the server address `https://schplitt.de`; its credentials are kept in the Play Console only |
-| Content rating (IARC) | Category *Utility, productivity, communication or other*; users exchange content (entries in shared groups); no violence, sexual content, gambling, purchases or location sharing |
-| Target audience | 18 and over |
+| App access | Restricted: an approved review account (`security@schplitt.de`, no admin, no second factor) that created a sample group, and the server address `https://schplitt.de`; its password is kept in the Play Console only. Google may *not* use the account for automated tests: a crawler could delete it or fill the group |
+| Content rating (IARC) | *All other app types*; users communicate and share images (entries and receipts in groups), shared content is the main content, groups are invite-only and admins can remove members, nothing to report or moderate, nothing public; no violence, sexual content, purchases, location sharing or online content. Rated 12 to Teen for user-generated content |
+| Target audience | 18 and over; access for users Google considers minors is not restricted, as its age estimate also hides the app from adults |
 | News app, government app, health | No |
 | Financial features | None (the app records expenses; it moves no money and offers no credit) |
-| Account deletion | In the app under *Account*, on the web at `https://schplitt.de/settings` after signing in; what is deleted and what stays in shared groups is in the privacy policy, section 6 |
+| Account deletion | `https://schplitt.de/datenschutz#konto-loeschen`: the steps (in the app under *Account*, on the web at `https://schplitt.de/settings`), what is deleted, what stays in shared groups and how long backups keep it. Google needs a page that shows this without signing in |
 
 ## Data safety
 
@@ -52,14 +64,20 @@ what members of a group see because a user added it there.
 |---|---|---|---|
 | Name | Yes | Yes | App functionality, account management |
 | Email address | Yes | Yes | App functionality, account management |
-| Other financial info (expenses, payments) | Yes | Yes | App functionality |
+| User IDs (account ID, the identity provider's subject) | Yes | Yes | App functionality, account management |
+| Purchase history (expenses: what, when, how much) | Yes | Yes | App functionality |
+| Other financial info (balances, payments) | Yes | Yes | App functionality |
 | Photos (receipts) | Yes | No | App functionality |
+| Files and docs (receipts as PDF) | Yes | No | App functionality |
 | Other user-generated content (descriptions, group names) | Yes | Yes | App functionality |
 | Device or other IDs (device ID, push token) | Yes | No | App functionality (notifications) |
 
-- Shared with third parties: no.
+- Shared with third parties: no. Processed ephemerally: no.
 - Encrypted in transit: yes (release builds connect over HTTPS only).
-- Users can request deletion: yes (see *Account deletion*).
+- Account creation: username and password, and OAuth (Google through
+  Keycloak).
+- Users can request deletion: yes (see *Account deletion*); deleting
+  data without deleting the account: no.
 - Location, contacts, app interactions, crash logs, diagnostics: not
   collected. Receipt photos lose their metadata, such as the location,
   before upload.

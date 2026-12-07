@@ -11,7 +11,7 @@
 // drawables have none, so the S is a polygon cut out with the even-odd
 // rule. PNGs are rendered with Playwright's Chromium.
 
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -232,6 +232,46 @@ async function png(page, size, { disc }) {
 	return page.locator('#m').screenshot({ omitBackground: true });
 }
 
+// The mark in white with the lighter share, as on the launcher icon.
+const whiteMark = (size) =>
+	svg({ colour: '#ffffff', shareOpacity: 0.6 }).replace(
+		'<svg ',
+		`<svg width="${size}" height="${size}" `
+	);
+
+// Google Play's app icon: a full-bleed square, as Play rounds the corners
+// itself; the mark a little larger than in the adaptive icon's safe zone.
+async function storeIcon(page) {
+	await page.setViewportSize({ width: 512, height: 512 });
+	await page.setContent(
+		`<body style="margin:0"><div id="m" style="width:512px;height:512px;background:${JADE};` +
+			`display:grid;place-items:center">${whiteMark(304)}</div></body>`
+	);
+	return page.locator('#m').screenshot();
+}
+
+// Google Play's feature graphic (1024 × 500): the mark and the name as in
+// the apps, a short line below, and the mark once more, faint and cut off.
+async function featureGraphic(page, font, tagline) {
+	await page.setViewportSize({ width: 1024, height: 500 });
+	await page.setContent(
+		`<style>@font-face{font-family:Bricolage;font-stretch:75% 100%;font-weight:200 800;` +
+			`src:url(data:font/woff2;base64,${font.toString('base64')}) format('woff2')}` +
+			`body{margin:0}#m{position:relative;overflow:hidden;width:1024px;height:500px;` +
+			`background:${JADE};font-family:Bricolage;color:#fff}` +
+			`.ghost{position:absolute;right:-150px;top:-90px;opacity:.08}` +
+			`.content{position:absolute;left:96px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:22px}` +
+			`.name{display:flex;align-items:center;gap:28px;font-size:136px;font-weight:800;` +
+			`font-stretch:75%;letter-spacing:-0.025em;line-height:1}` +
+			`.tagline{font-size:42px;font-weight:500;color:#e2f0eb;padding-left:4px}</style>` +
+			`<div id="m"><div class="ghost">${whiteMark(680)}</div><div class="content">` +
+			`<div class="name">${whiteMark(132)}<span>Schplitt</span></div>` +
+			`<div class="tagline">${tagline}</div></div></div>`
+	);
+	await page.evaluate(() => document.fonts.ready);
+	return page.locator('#m').screenshot();
+}
+
 // An .ico holding PNGs (Windows Vista and every browser read those).
 function ico(images) {
 	const header = Buffer.alloc(6 + 16 * images.length);
@@ -327,6 +367,23 @@ try {
 			{ size: 48, data: await png(page, 48, { disc: false }) }
 		])
 	);
+	// Store listing images, in fastlane's layout (F-Droid reads it too).
+	const font = await readFile(
+		join(
+			root,
+			'web/node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wdth-normal.woff2'
+		)
+	);
+	const taglines = {
+		'de-DE': 'Ausgaben teilen. Fair abrechnen.',
+		'en-US': 'Split expenses. Settle up fairly.'
+	};
+	const icon = await storeIcon(page);
+	for (const [locale, tagline] of Object.entries(taglines)) {
+		const images = `app/fastlane/metadata/android/${locale}/images`;
+		await write(`${images}/icon.png`, icon);
+		await write(`${images}/featureGraphic.png`, await featureGraphic(page, font, tagline));
+	}
 } finally {
 	await browser.close();
 }
