@@ -1,7 +1,15 @@
+// Flutter's engine artifacts (io.flutter) come from the repository the
+// Flutter Gradle plugin adds after these two. Without the filter, Gradle
+// asks Maven Central first, and a 429 from it there fails the build
+// instead of falling through.
 allprojects {
     repositories {
-        google()
-        mavenCentral()
+        google {
+            content { excludeGroup("io.flutter") }
+        }
+        mavenCentral {
+            content { excludeGroup("io.flutter") }
+        }
     }
 }
 
