@@ -75,8 +75,8 @@ jobs:
       CARGO_ZIGBUILD_VERSION: 0.24.1
       CARGO_ZIGBUILD_SHA256: f09b180a517af0e4dd4bffc921bb88e5ab705452a9dd948c61e489b3020c68c2
       # renovate: datasource=git-tags depName=https://github.com/regclient/regclient extractVersion=^v(?<version>.+)$
-      REGCTL_VERSION: 0.11.7
-      REGCTL_SHA256: 3737fbbdd791e04e7a831640b681f3397a376498e80e2ad9b1b2d27296f239bc
+      REGCTL_VERSION: 0.12.0
+      REGCTL_SHA256: 5d29de7d03b04b50e03d7504bf57430d0d0cb434ffa126989b09960f1b0180e4
       # renovate: datasource=git-tags depName=https://github.com/rust-secure-code/cargo-auditable extractVersion=^v(?<version>.+)$
       CARGO_AUDITABLE_VERSION: 0.7.8
       CARGO_AUDITABLE_SHA256: 6de0005fc0d414551da45d679bca258565d521ff8ee51c9da10ceed6b957a033

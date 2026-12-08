@@ -169,8 +169,8 @@ jobs:
       image: docker.io/library/rust:1.100.0-trixie
     env:
       # renovate: datasource=git-tags depName=https://github.com/EmbarkStudios/cargo-deny
-      CARGO_DENY_VERSION: 0.22.2
-      CARGO_DENY_SHA256: 9f831cfb5d03a5093c0810091a7bd3b5e4724a1288cbe5718d8ce8cef2590adf
+      CARGO_DENY_VERSION: 0.22.3
+      CARGO_DENY_SHA256: f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
