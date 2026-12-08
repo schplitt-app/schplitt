@@ -7,6 +7,8 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.8] - 2026-12-08
+
 ### Security
 
 - serde_json 1.0.157 fixes two advisories: deserializing a `RawValue`
