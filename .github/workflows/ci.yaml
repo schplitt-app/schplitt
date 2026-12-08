@@ -82,7 +82,7 @@ jobs:
       && (needs.changes.result != 'success' || needs.changes.outputs.server == 'true')
     runs-on: ubuntu-24.04
     container:
-      image: docker.io/library/rust:1.100.0-trixie
+      image: docker.io/library/rust:1.100.1-trixie
     services:
       postgres:
         image: docker.io/library/postgres:18.7-trixie
@@ -166,7 +166,7 @@ jobs:
       || needs.changes.result != 'success' || needs.changes.outputs.server == 'true')
     runs-on: ubuntu-24.04
     container:
-      image: docker.io/library/rust:1.100.0-trixie
+      image: docker.io/library/rust:1.100.1-trixie
     env:
       # renovate: datasource=git-tags depName=https://github.com/EmbarkStudios/cargo-deny
       CARGO_DENY_VERSION: 0.22.3
