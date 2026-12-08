@@ -14,20 +14,25 @@ as well); change them there and copy them into the Play Console.
    the APKs from GitHub releases and F-Droid.
 2. **Play App Signing with the existing key,** so that the build from
    Google Play and the APK from a GitHub release carry the same
-   signature and update each other. The Play Console asks for the key
-   with the first release; do not take the key Google offers to
-   generate, but *use existing app signing key from Java keystore*:
+   signature and update each other. Creating the app already gives it a
+   key Google generated. Before the first upload, replace it: *Test and
+   release → App integrity → App signing → Change key*, which says that
+   uploaded versions and installs of the test tracks are lost (there are
+   none yet), then *Export and upload a key from Java keystore*:
    download `pepk.jar` and the encryption key offered there, then:
 
    ```sh
-   java -jar pepk.jar --keystore=schplitt-release.p12 --alias=<alias> \
-     --output=schplitt-signing-key.zip --include-cert --rsa-aes-encryption \
-     --encryption-key-path=encryption_public_key.pem
+   java -jar pepk.jar --keystore="$HOME/.config/schplitt/schplitt-release.p12" \
+     --alias=schplitt --output=schplitt-signing-key.zip --include-cert \
+     --rsa-aes-encryption --encryption-key-path=encryption_public_key.pem
    ```
 
-   and upload the zip. The release key also signs the uploads, so no
-   separate upload key is needed. `ANDROID_APP_CERT_FINGERPRINTS` on the
-   server stays the release certificate's fingerprint.
+   PEPK asks for the passwords itself. Upload the zip and skip the new
+   upload key: the release key also signs the uploads. The Digital Asset
+   Links snippet on the page then names the release certificate
+   (`12:79:B3:…:FC:96`); `ANDROID_APP_CERT_FINGERPRINTS` on the server
+   stays that fingerprint. Never change the key after a release that
+   testers or users installed: they would have to reinstall.
 3. **Store listing:** title, short and full description from
    `app/fastlane/metadata/android/de-DE/` and `en-US/` (English as a
    translation of its own), and from `images/` in both: `icon.png`
