@@ -58,7 +58,7 @@ jobs:
       contents: write
       packages: write
     container:
-      image: docker.io/library/rust:1.100.0-trixie
+      image: docker.io/library/rust:1.100.1-trixie
     env:
       CARGO_TARGET_DIR: /ci/target
       CARGO_TERM_COLOR: always

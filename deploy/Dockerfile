@@ -33,7 +33,7 @@ RUN pnpm build
 
 # Server and push gateway. On Alpine, Rust links against musl statically,
 # so the binaries need no C library at run time.
-FROM docker.io/library/rust:1.100.0-alpine3.24 AS server
+FROM docker.io/library/rust:1.100.1-alpine3.24 AS server
 RUN apk add --no-cache musl-dev
 WORKDIR /src/server
 COPY server/ ./
