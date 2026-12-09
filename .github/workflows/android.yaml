@@ -170,6 +170,31 @@ jobs:
           cat > "$GRADLE_USER_HOME/gradle.properties" <<'EOF'
           org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=256m
           EOF
+          # Maven Central often answers GitHub's runners with 429, which
+          # fails the build. Google's mirror of it is asked first; what it
+          # lacks still comes from the project's own repositories. Only
+          # here, as F-Droid accepts only certain repositories in a project.
+          mkdir -p "$GRADLE_USER_HOME/init.d"
+          cat > "$GRADLE_USER_HOME/init.d/mirror.init.gradle.kts" <<'EOF'
+          fun RepositoryHandler.mirror() = maven {
+              name = "MavenCentralMirror"
+              url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+              // Flutter's engine is in Flutter's own repository.
+              content { excludeGroup("io.flutter") }
+          }
+          beforeSettings {
+              pluginManagement.repositories.mirror()
+              dependencyResolutionManagement.repositories.mirror()
+              // Flutter's included build relies on this default, which
+              // naming any other repository removes.
+              if (gradle.parent != null) pluginManagement.repositories.gradlePluginPortal()
+          }
+          // That build also allows no repositories in projects.
+          if (gradle.parent == null) allprojects {
+              buildscript.repositories.mirror()
+              repositories.mirror()
+          }
+          EOF
       - name: Dependencies
         working-directory: app
         run: flutter --disable-analytics > /dev/null && flutter pub get
