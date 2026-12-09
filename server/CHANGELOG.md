@@ -7,6 +7,8 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.9] - 2026-12-09
+
 ### Changed
 
 - Web Push messages (UnifiedPush) ask for urgent delivery, so a sleeping
