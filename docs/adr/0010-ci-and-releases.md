@@ -62,7 +62,14 @@ whose hosted runners are free for public repositories.
 - `main` builds the foss APK, play APK and play bundle, checks their
   certificate and keeps them with `SHA256SUMS` as the run's artifact for
   30 days.
-- `versionCode` is the commit time in seconds since 2026-01-01 (UTC).
+- `versionCode` is the number after the `+` in `app/pubspec.yaml`, one
+  higher with every release; `release.sh` refuses a tag with an old one.
+  It was the commit time before, but F-Droid can only read a number that
+  stands in a file.
+- The Android builds compile SQLite from its source
+  (`app/tool/fetch_sqlite.sh`, pinned by SHA-256, updated by Renovate).
+- The foss APK is reproducible: the same commit, paths and Flutter version
+  give the same bytes (`docs/f-droid.md`).
 
 ### Releases
 

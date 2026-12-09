@@ -18,9 +18,20 @@ const github =
   (v) =>
     `https://github.com/${repo}/releases/download/${tag(v)}/${file(v)}`;
 
-// The files the workflows and .github/scripts/release.sh download, by the
-// name before _VERSION: the project's list of checksums, or else the URL to
-// download. Keep in step with them.
+// SQLite's file names hold the version as 3540100 for 3.54.1, in a directory
+// named after the year of the release (app/tool/fetch_sqlite.sh).
+async function sqlite(v) {
+  const [major, minor, patch] = v.split('.');
+  const number = `${major}${minor.padStart(2, '0')}${patch.padStart(2, '0')}00`;
+  for (let year = new Date().getFullYear(); year >= 2026; year--) {
+    const url = `https://sqlite.org/${year}/sqlite-amalgamation-${number}.zip`;
+    if ((await fetch(url, { method: 'HEAD' })).ok) return download(url);
+  }
+}
+
+// The files the workflows, .github/scripts/release.sh and app/tool download,
+// by the name before _VERSION: the project's list of checksums, or else the
+// URL to download. Keep in step with them.
 const tools = {
   NODE: {
     list: async (v) => {
@@ -64,6 +75,7 @@ const tools = {
   },
   REGCTL: { url: github('regclient/regclient', () => 'regctl-linux-amd64') },
   COSIGN: { url: github('sigstore/cosign', () => 'cosign-linux-amd64') },
+  SQLITE: { list: sqlite },
   SYFT: { url: github('anchore/syft', (v) => `syft_${v}_linux_amd64.tar.gz`) },
 };
 

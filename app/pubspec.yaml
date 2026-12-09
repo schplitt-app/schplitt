@@ -2,7 +2,9 @@ name: schplitt
 description: "Schplitt – share group expenses"
 publish_to: none
 
-version: 0.1.0-rc.6+1
+# The number after the + is Android's version code: one higher with every
+# release (docs/releasing.md). F-Droid reads both from this line.
+version: 0.1.0-rc.6+40000000
 
 environment:
   sdk: ^3.13.7
@@ -49,7 +51,22 @@ dev_dependencies:
   shared_preferences_platform_interface: ^2.4.2
   very_good_analysis: ^11.0.0
 
+# package:sqlite3 bundles SQLite. For Android it is compiled from the source
+# tool/fetch_sqlite.sh downloads, as F-Droid wants no prebuilt libraries;
+# elsewhere (tests, iOS) the package downloads its own build.
+hooks:
+  user_defines:
+    sqlite3:
+      source:
+        android: source
+        default: sqlite3
+      path: third_party/sqlite/sqlite3.c
+
 flutter:
+  # Off by default only in Flutter's stable archive, not in a git checkout
+  # of the same version: builds would differ (docs/f-droid.md).
+  config:
+    enable-hcpp: false
   uses-material-design: true
   generate: true
   default-flavor: play

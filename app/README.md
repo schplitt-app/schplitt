@@ -57,7 +57,8 @@ HTTP works only in debug builds.
 
 `fastlane/metadata/android/<locale>/` holds the title and descriptions
 for Google Play and F-Droid; [docs/google-play.md](../docs/google-play.md)
-has the rest of the Play Console setup.
+has the rest of the Play Console setup,
+[docs/f-droid.md](../docs/f-droid.md) what F-Droid needs.
 
 ## API client
 
