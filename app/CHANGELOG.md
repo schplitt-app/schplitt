@@ -7,6 +7,8 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.7] - 2026-12-09
+
 ### Added
 
 - The `foss` app can receive notifications through the device's Google
