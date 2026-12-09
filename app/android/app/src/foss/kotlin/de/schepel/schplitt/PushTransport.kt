@@ -61,8 +61,33 @@ object PushTransport {
     }
 
     /** Receives through the Google services from now on: the user agreed. */
-    fun useGoogle(context: Context) =
-        UnifiedPush.saveDistributor(context, context.packageName)
+    fun useGoogle(context: Context) = use(context, context.packageName)
+
+    /**
+     * The distributor apps to choose from, each with `id`, `name` and
+     * whether it is `chosen`.
+     */
+    fun services(context: Context): List<Map<String, Any>> {
+        val chosen = UnifiedPush.getSavedDistributor(context)
+        return apps(context).map {
+            mapOf("id" to it, "name" to label(context, it), "chosen" to (it == chosen))
+        }
+    }
+
+    /**
+     * Receives through the distributor app [id] from now on; does nothing
+     * if it is not installed any more.
+     */
+    fun useService(context: Context, id: String) {
+        if (id in apps(context)) use(context, id)
+    }
+
+    /** Also unregisters from the distributor used before. */
+    private fun use(context: Context, distributor: String) {
+        // The one used before will not answer any more.
+        finish(null, "replaced")
+        UnifiedPush.saveDistributor(context, distributor)
+    }
 
     private fun usesGoogle(context: Context): Boolean =
         UnifiedPush.getSavedDistributor(context) == context.packageName
@@ -80,12 +105,14 @@ object PushTransport {
         val distributor = UnifiedPush.getAckDistributor(context)
             ?: UnifiedPush.getSavedDistributor(context)
             ?: return null
-        return try {
-            val manager = context.packageManager
-            manager.getApplicationLabel(manager.getApplicationInfo(distributor, 0)).toString()
-        } catch (_: PackageManager.NameNotFoundException) {
-            distributor
-        }
+        return label(context, distributor)
+    }
+
+    private fun label(context: Context, distributor: String): String = try {
+        val manager = context.packageManager
+        manager.getApplicationLabel(manager.getApplicationInfo(distributor, 0)).toString()
+    } catch (_: PackageManager.NameNotFoundException) {
+        distributor
     }
 
     /**
@@ -126,14 +153,12 @@ object PushTransport {
 
     /**
      * Lets the user choose a distributor: the one chosen before or the
-     * system's default, else the system's own picker; with [pick], always
-     * the picker. [done] says whether one was chosen.
+     * system's default, else the system's own picker. [done] says whether
+     * one was chosen.
      */
-    fun chooseService(activity: Activity, pick: Boolean, done: (Boolean) -> Unit) {
+    fun chooseService(activity: Activity, done: (Boolean) -> Unit) {
         if (apps(activity).isEmpty()) {
             done(false)
-        } else if (pick) {
-            UnifiedPush.tryPickDistributor(activity, done)
         } else {
             UnifiedPush.tryUseCurrentOrDefaultDistributor(activity, done)
         }

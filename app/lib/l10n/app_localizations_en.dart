@@ -1607,6 +1607,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'No app that delivers notifications, such as ntfy, is installed on this device. Schplitt can receive them through the device\'s Google services instead.\n\nGoogle then learns that and when a message arrives, but not what it says. You can change this at any time under “Account”.';
 
   @override
+  String get googlePushBodyInstead =>
+      'Schplitt then receives notifications through the device\'s Google services instead of an app such as ntfy.\n\nGoogle then learns that and when a message arrives, but not what it says. You can change this at any time under “Account”.';
+
+  @override
   String get googlePushDecline => 'Not now';
 
   @override
@@ -1630,6 +1634,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationsServiceNone => 'No delivery app chosen';
+
+  @override
+  String get notificationsServiceTitle => 'Deliver notifications through';
 
   @override
   String get notificationsServiceChoose => 'Choose';

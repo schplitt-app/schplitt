@@ -2681,6 +2681,12 @@ abstract class AppLocalizations {
   /// **'Auf diesem Gerät ist keine Zustell-App wie ntfy installiert. Schplitt kann Benachrichtigungen stattdessen über die Google-Dienste des Geräts empfangen.\n\nGoogle erfährt dann, dass und wann eine Nachricht kommt, aber nicht, was darin steht. Du kannst das jederzeit unter „Konto“ ändern.'**
   String get googlePushBody;
 
+  /// No description provided for @googlePushBodyInstead.
+  ///
+  /// In de, this message translates to:
+  /// **'Schplitt empfängt Benachrichtigungen dann über die Google-Dienste des Geräts statt über eine Zustell-App wie ntfy.\n\nGoogle erfährt dann, dass und wann eine Nachricht kommt, aber nicht, was darin steht. Du kannst das jederzeit unter „Konto“ ändern.'**
+  String get googlePushBodyInstead;
+
   /// No description provided for @googlePushDecline.
   ///
   /// In de, this message translates to:
@@ -2728,6 +2734,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Keine Zustell-App gewählt'**
   String get notificationsServiceNone;
+
+  /// No description provided for @notificationsServiceTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Benachrichtigungen zustellen über'**
+  String get notificationsServiceTitle;
 
   /// No description provided for @notificationsServiceChoose.
   ///

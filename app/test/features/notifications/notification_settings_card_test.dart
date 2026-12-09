@@ -104,26 +104,88 @@ void main() {
   });
 
   testWidgets('chooses the app that delivers, then registers', (tester) async {
+    platform.apps = ['ntfy', 'Sunup'];
     await pumpCard(tester);
 
     expect(find.text('Keine Zustell-App gewählt'), findsOneWidget);
     await tester.tap(find.text('Auswählen'));
     await tester.pumpAndSettle();
+    expect(find.text('Google-Dienste'), findsNothing);
+    await tester.tap(find.text('Sunup'));
+    await tester.pumpAndSettle();
 
-    expect(platform.serviceChoices, [false]);
+    expect(platform.service, 'Sunup');
     expect(find.text('Zugestellt von'), findsOneWidget);
-    expect(find.text('Distributor'), findsOneWidget);
+    expect(find.text('Sunup'), findsOneWidget);
     expect(platform.vapidKeys, ['B']);
   });
 
-  testWidgets('changes the app through the system picker', (tester) async {
-    platform.service = 'ntfy';
+  testWidgets('offers no change without another way to receive', (
+    tester,
+  ) async {
+    platform
+      ..apps = ['ntfy']
+      ..service = 'ntfy';
+    await pumpCard(tester);
+
+    expect(find.text('ntfy'), findsOneWidget);
+    expect(find.text('Ändern'), findsNothing);
+  });
+
+  testWidgets('changes nothing if the choice stays the same', (tester) async {
+    platform
+      ..apps = ['ntfy', 'Sunup']
+      ..service = 'ntfy';
     await pumpCard(tester);
 
     await tester.tap(find.text('Ändern'));
     await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithIcon(ListTile, Icons.check));
+    await tester.pumpAndSettle();
 
-    expect(platform.serviceChoices, [true]);
+    expect(platform.service, 'ntfy');
+    expect(platform.vapidKeys, isEmpty);
+  });
+
+  testWidgets('changes from an app to Google after asking, and back', (
+    tester,
+  ) async {
+    platform
+      ..apps = ['ntfy']
+      ..service = 'ntfy'
+      ..google = GooglePush.offered;
+    await pumpCard(tester);
+
+    Future<void> change(String name) async {
+      await tester.tap(find.text('Ändern'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(SimpleDialog),
+          matching: find.text(name),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await change('Google-Dienste');
+    expect(find.textContaining('statt über eine Zustell-App'), findsOneWidget);
+    await tester.tap(find.text('Nicht jetzt'));
+    await tester.pumpAndSettle();
+    expect(platform.google, GooglePush.offered);
+    expect(platform.vapidKeys, isEmpty);
+
+    await change('Google-Dienste');
+    await tester.tap(find.text('Google-Dienste nutzen'));
+    await tester.pumpAndSettle();
+    expect(platform.google, GooglePush.used);
+    expect(find.text('Google-Dienste'), findsOneWidget);
+    expect(platform.vapidKeys, ['B']);
+
+    await change('ntfy');
+    expect(platform.google, GooglePush.offered);
+    expect(find.text('ntfy'), findsOneWidget);
+    expect(platform.vapidKeys, ['B', 'B']);
   });
 
   testWidgets('shows no such choice with FCM', (tester) async {

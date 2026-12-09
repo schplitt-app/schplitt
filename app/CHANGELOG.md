@@ -7,6 +7,13 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Changed
+
+- "Change" under the `foss` app's notification settings lists the apps
+  that can deliver notifications and the device's Google services, so one
+  can switch between ntfy and Google. Google still takes your consent, and
+  the button is gone if there is nothing else to choose
+
 ## [0.1.0-rc.7] - 2026-12-09
 
 ### Added
