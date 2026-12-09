@@ -65,6 +65,8 @@ settlement. One reminder per sender, person and group in 24 hours (429
 - The server sends Web Push itself (RFC 8291, `aes128gcm`), signed with a
   VAPID key it creates once and keeps in `vapid_key`.
   `GET /api/v1/push-config` publishes it.
+- Messages are sent with `Urgency: high`, so they reach a sleeping phone,
+  like those of the gateway.
 - It resolves endpoints itself and connects only to public addresses;
   `UNIFIEDPUSH_ALLOWED_HOSTS` names exceptions. At most 16 messages at
   once, no redirects.
@@ -84,7 +86,15 @@ settlement. One reminder per sender, person and group in 24 hours (429
   opens the group; a group rings at most once a minute, and opening it
   from a notification clears its notifications.
 - `foss` uses the distributor chosen before or the system default, else
-  asks once; without a distributor the account page explains ntfy.
+  asks once.
+- Without a distributor app, `foss` can receive through the device's Google
+  services: UnifiedPush's `embedded-fcm-distributor` (Apache-2.0, no code
+  of Google's) registers with them, and the server sends Web Push to
+  `fcm.googleapis.com` with its VAPID key, without the gateway. Google sees
+  when a message comes, not what it says. As people choose `foss` to avoid
+  Google, the app contacts the Google services only after the user agreed:
+  it asks once per sign-in, and the account page offers it, takes it back
+  and explains ntfy.
 
 ## Consequences
 

@@ -1611,6 +1611,32 @@ class AppLocalizationsDe extends AppLocalizations {
   String get notificationsFindService => 'App finden';
 
   @override
+  String get googlePushTitle => 'Benachrichtigungen über Google?';
+
+  @override
+  String get googlePushBody =>
+      'Auf diesem Gerät ist keine Zustell-App wie ntfy installiert. Schplitt kann Benachrichtigungen stattdessen über die Google-Dienste des Geräts empfangen.\n\nGoogle erfährt dann, dass und wann eine Nachricht kommt, aber nicht, was darin steht. Du kannst das jederzeit unter „Konto“ ändern.';
+
+  @override
+  String get googlePushDecline => 'Nicht jetzt';
+
+  @override
+  String get googlePushUse => 'Google-Dienste nutzen';
+
+  @override
+  String get notificationsGoogleOffer =>
+      'Oder empfange sie über die Google-Dienste dieses Geräts.';
+
+  @override
+  String get notificationsGoogleUse => 'Nutzen';
+
+  @override
+  String get notificationsGoogleName => 'Google-Dienste';
+
+  @override
+  String get notificationsGoogleStop => 'Nicht mehr nutzen';
+
+  @override
   String get notificationsService => 'Zugestellt von';
 
   @override

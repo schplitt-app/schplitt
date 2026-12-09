@@ -98,8 +98,10 @@ dependencies {
     // Only the play flavor contains Firebase (ADR 0008).
     "playImplementation"(platform("com.google.firebase:firebase-bom:35.2.0"))
     "playImplementation"("com.google.firebase:firebase-messaging")
-    // Only the foss flavor contains UnifiedPush (ADR 0008).
+    // Only the foss flavor contains UnifiedPush (ADR 0008). The second one
+    // talks to the device's Google services without any code of Google's.
     "fossImplementation"("org.unifiedpush.android:connector:3.3.6")
+    "fossImplementation"("org.unifiedpush.android:embedded-fcm-distributor:3.1.0")
 }
 
 // The UnifiedPush connector depends on Tink for Java, flutter_secure_storage

@@ -10,23 +10,27 @@ import 'package:schplitt/core/sync/mutation.dart';
 import 'package:schplitt_api/schplitt_api.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Keeps this installation's device ID (ADR 0008) and whether the app
-/// asked for permission since signing in (ADR 0008).
+/// Keeps this installation's device ID and what the app asked since
+/// signing in: for permission, and whether to use Google (ADR 0008).
 abstract interface class PushDeviceStore {
   String? get deviceId;
   Future<void> setDeviceId(String? id);
 
   bool get prompted;
   Future<void> setPrompted({required bool prompted});
+
+  bool get googleAsked;
+  Future<void> setGoogleAsked({required bool asked});
 }
 
-/// [PushDeviceStore] in shared preferences; neither is a secret.
+/// [PushDeviceStore] in shared preferences; none of it is a secret.
 class PreferencesPushDeviceStore implements PushDeviceStore {
   PreferencesPushDeviceStore(this._preferences);
 
   static const deviceIdKey = 'push_device_id';
   static const promptedKey = 'push_prompted';
-  static const Set<String> keys = {deviceIdKey, promptedKey};
+  static const googleAskedKey = 'push_google_asked';
+  static const Set<String> keys = {deviceIdKey, promptedKey, googleAskedKey};
 
   final SharedPreferencesWithCache _preferences;
 
@@ -44,6 +48,13 @@ class PreferencesPushDeviceStore implements PushDeviceStore {
   @override
   Future<void> setPrompted({required bool prompted}) =>
       _preferences.setBool(promptedKey, prompted);
+
+  @override
+  bool get googleAsked => _preferences.getBool(googleAskedKey) ?? false;
+
+  @override
+  Future<void> setGoogleAsked({required bool asked}) =>
+      _preferences.setBool(googleAskedKey, asked);
 }
 
 class InMemoryPushDeviceStore implements PushDeviceStore {
@@ -54,11 +65,18 @@ class InMemoryPushDeviceStore implements PushDeviceStore {
   bool prompted = false;
 
   @override
+  bool googleAsked = false;
+
+  @override
   Future<void> setDeviceId(String? id) async => deviceId = id;
 
   @override
   Future<void> setPrompted({required bool prompted}) async =>
       this.prompted = prompted;
+
+  @override
+  Future<void> setGoogleAsked({required bool asked}) async =>
+      googleAsked = asked;
 }
 
 /// Set in `main`; tests keep the one in memory.
@@ -216,10 +234,25 @@ class DeviceRegistration {
   /// messages if none is chosen yet (ADR 0008). Only if the device can
   /// receive pushes at all, and only while the app is on screen, which
   /// the caller makes sure of.
-  Future<void> askPermissionOnce() async {
+  ///
+  /// Without such an app, [askGoogle] asks once whether to use the device's
+  /// Google services instead; after a no, the account page still offers it.
+  Future<void> askPermissionOnce({
+    required Future<bool> Function() askGoogle,
+  }) async {
     if (_store.prompted || _ref.read(authControllerProvider) == null) return;
     final platform = _ref.read(pushPlatformProvider);
-    final status = await platform.status();
+    var status = await platform.status();
+    if (status.unavailable == PushUnavailable.distributor &&
+        status.google == GooglePush.offered &&
+        !_store.googleAsked) {
+      await _store.setGoogleAsked(asked: true);
+      if (!await askGoogle()) return;
+      // Signed out while the question was open.
+      if (_ref.read(authControllerProvider) == null) return;
+      await useGoogle();
+      status = await platform.status();
+    }
     if (!status.available) return;
     await _store.setPrompted(prompted: true);
     if (status.choosesService && status.service == null) {
@@ -229,6 +262,26 @@ class DeviceRegistration {
     if (status.permission == PushPermission.ask) {
       await platform.requestPermission();
     }
+  }
+
+  /// Receives through the device's Google services: the user agreed
+  /// (ADR 0008). Registering goes on by itself.
+  Future<void> useGoogle() async {
+    await _store.setGoogleAsked(asked: true);
+    await _ref.read(pushPlatformProvider).useGoogle();
+    unawaited(registerAgain());
+  }
+
+  /// Takes that back: Google's token becomes invalid, the server forgets
+  /// the device, and the app does not ask again. Registers anew if an app
+  /// that delivers messages is installed by now.
+  Future<void> stopGoogle() async {
+    await unregister();
+    final prompted = _store.prompted;
+    await forget();
+    await _store.setPrompted(prompted: prompted);
+    await _store.setGoogleAsked(asked: true);
+    unawaited(registerAgain());
   }
 
   /// Deletes the device on the server, as far as it answers in time.
@@ -264,6 +317,7 @@ class DeviceRegistration {
     _registeredDevice.set(null);
     await _store.setDeviceId(null);
     await _store.setPrompted(prompted: false);
+    await _store.setGoogleAsked(asked: false);
     try {
       await _ref.read(pushPlatformProvider).deleteToken();
     } on Object catch (error) {

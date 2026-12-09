@@ -388,6 +388,11 @@ addresses must be HTTPS and public. If your users run their own ntfy
 server at home, name its host in `UNIFIEDPUSH_ALLOWED_HOSTS`, so your
 server may reach it even on a private address.
 
+Without a distributor app, users of `foss` can agree to receive through
+their phone's Google services. Your server then sends to
+`fcm.googleapis.com`, encrypted and without a Firebase project or gateway.
+Mention that in your privacy policy.
+
 ## 7. Backups
 
 Back up three things: Schplitt's database, the receipts and the

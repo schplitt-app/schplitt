@@ -64,6 +64,45 @@ void main() {
     expect(platform.serviceHelpOpened, 1);
   });
 
+  testWidgets('offers Google services only if the device has them', (
+    tester,
+  ) async {
+    platform.unavailable = PushUnavailable.distributor;
+    await pumpCard(tester);
+
+    expect(find.text('Nutzen'), findsNothing);
+  });
+
+  testWidgets('uses Google services after asking, and stops again', (
+    tester,
+  ) async {
+    platform
+      ..unavailable = PushUnavailable.distributor
+      ..google = GooglePush.offered;
+    await pumpCard(tester);
+
+    await tester.tap(find.text('Nutzen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nicht jetzt'));
+    await tester.pumpAndSettle();
+    expect(platform.google, GooglePush.offered);
+
+    await tester.tap(find.text('Nutzen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Google-Dienste nutzen'));
+    await tester.pumpAndSettle();
+    expect(platform.google, GooglePush.used);
+    expect(platform.vapidKeys, ['B']);
+    expect(find.text('Google-Dienste'), findsOneWidget);
+    expect(find.text('Ändern'), findsNothing);
+
+    await tester.tap(find.text('Nicht mehr nutzen'));
+    await tester.pumpAndSettle();
+    expect(platform.google, GooglePush.offered);
+    expect(platform.tokensDeleted, 1);
+    expect(find.text('Nutzen'), findsOneWidget);
+  });
+
   testWidgets('chooses the app that delivers, then registers', (tester) async {
     await pumpCard(tester);
 

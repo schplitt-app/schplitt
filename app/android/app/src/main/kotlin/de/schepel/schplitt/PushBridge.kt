@@ -165,6 +165,7 @@ object PushBridge {
                     "unavailable" to PushTransport.unavailable(context),
                     "permission" to permission(context),
                     "service" to PushTransport.service(context),
+                    "google" to PushTransport.google(context),
                 ),
             )
             "token" -> PushTransport.token(context, call.argument<String>("vapidKey")) { token, error ->
@@ -189,6 +190,10 @@ object PushBridge {
                         main.post { result.success(it) }
                     }
                 }
+            }
+            "useGoogle" -> {
+                PushTransport.useGoogle(context)
+                result.success(null)
             }
             "openServiceHelp" -> {
                 openUrl(context, DISTRIBUTORS_URL)

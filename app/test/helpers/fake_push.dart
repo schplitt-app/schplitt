@@ -12,6 +12,7 @@ class FakePushPlatform implements PushPlatform {
     this.opened,
     this.service,
     this.serviceChoice = true,
+    this.google = GooglePush.none,
   });
 
   String? transport;
@@ -20,6 +21,7 @@ class FakePushPlatform implements PushPlatform {
   PushToken pushToken;
   String? opened;
   String? service;
+  GooglePush google;
 
   /// What [chooseService] answers; the service it chooses then is
   /// `Distributor`.
@@ -43,6 +45,7 @@ class FakePushPlatform implements PushPlatform {
     unavailable: unavailable,
     permission: permission,
     service: service,
+    google: google,
   );
 
   @override
@@ -53,7 +56,12 @@ class FakePushPlatform implements PushPlatform {
   }
 
   @override
-  Future<void> deleteToken() async => tokensDeleted++;
+  Future<void> deleteToken() async {
+    tokensDeleted++;
+    if (google != GooglePush.used) return;
+    google = GooglePush.offered;
+    unavailable = PushUnavailable.distributor;
+  }
 
   @override
   Future<PushPermission> requestPermission() async {
@@ -69,6 +77,13 @@ class FakePushPlatform implements PushPlatform {
     serviceChoices.add(pick);
     if (serviceChoice) service = 'Distributor';
     return serviceChoice;
+  }
+
+  @override
+  Future<void> useGoogle() async {
+    google = GooglePush.used;
+    unavailable = null;
+    service = 'Schplitt';
   }
 
   @override

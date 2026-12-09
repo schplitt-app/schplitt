@@ -1600,6 +1600,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationsFindService => 'Find an app';
 
   @override
+  String get googlePushTitle => 'Notifications through Google?';
+
+  @override
+  String get googlePushBody =>
+      'No app that delivers notifications, such as ntfy, is installed on this device. Schplitt can receive them through the device\'s Google services instead.\n\nGoogle then learns that and when a message arrives, but not what it says. You can change this at any time under “Account”.';
+
+  @override
+  String get googlePushDecline => 'Not now';
+
+  @override
+  String get googlePushUse => 'Use Google services';
+
+  @override
+  String get notificationsGoogleOffer =>
+      'Or receive them through this device\'s Google services.';
+
+  @override
+  String get notificationsGoogleUse => 'Use';
+
+  @override
+  String get notificationsGoogleName => 'Google services';
+
+  @override
+  String get notificationsGoogleStop => 'Stop using';
+
+  @override
   String get notificationsService => 'Delivered by';
 
   @override
