@@ -165,6 +165,7 @@ object PushBridge {
                     "unavailable" to PushTransport.unavailable(context),
                     "permission" to permission(context),
                     "service" to PushTransport.service(context),
+                    "services" to PushTransport.services(context),
                     "google" to PushTransport.google(context),
                 ),
             )
@@ -186,10 +187,14 @@ object PushBridge {
                 if (activity == null) {
                     result.success(false)
                 } else {
-                    PushTransport.chooseService(activity, call.argument<Boolean>("pick") == true) {
+                    PushTransport.chooseService(activity) {
                         main.post { result.success(it) }
                     }
                 }
+            }
+            "useService" -> {
+                call.argument<String>("id")?.let { PushTransport.useService(context, it) }
+                result.success(null)
             }
             "useGoogle" -> {
                 PushTransport.useGoogle(context)

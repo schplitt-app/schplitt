@@ -8,6 +8,7 @@ import 'package:schplitt/core/push/push_platform.dart';
 import 'package:schplitt/features/members/presentation/members_tab.dart';
 import 'package:schplitt/features/notifications/data/notification_settings.dart';
 import 'package:schplitt/features/notifications/presentation/google_push_dialog.dart';
+import 'package:schplitt/features/notifications/presentation/push_service_dialog.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
 import 'package:schplitt_api/schplitt_api.dart';
 
@@ -66,22 +67,25 @@ class _NotificationSettingsCardState
     ref.invalidate(pushStatusProvider);
   }
 
-  /// Lets the user choose the app that delivers UnifiedPush messages, the
-  /// system's picker if one was chosen before, and registers anew with it
-  /// (ADR 0008).
-  Future<void> _chooseService({required bool pick}) async {
+  /// Lets the user choose what delivers UnifiedPush messages, an app or the
+  /// Google services, and registers anew with it (ADR 0008).
+  Future<void> _chooseService(PushStatus status) async {
     final registration = ref.read(deviceRegistrationProvider);
-    final chosen = await ref
-        .read(pushPlatformProvider)
-        .chooseService(pick: pick);
-    if (chosen) unawaited(registration.registerAgain());
-    if (mounted) ref.invalidate(pushStatusProvider);
+    final choice = await choosePushService(context, status);
+    if (choice == null || !mounted) return;
+    if (choice.app case final app?) {
+      if (app.chosen) return;
+      await registration.useService(app.id);
+      if (mounted) ref.invalidate(pushStatusProvider);
+    } else if (status.google != GooglePush.used) {
+      await _useGoogle(hasApp: true);
+    }
   }
 
   /// Asks before the Google services get to know this device (ADR 0008).
-  Future<void> _useGoogle() async {
+  Future<void> _useGoogle({bool hasApp = false}) async {
     final registration = ref.read(deviceRegistrationProvider);
-    if (!await askGooglePush(context)) return;
+    if (!await askGooglePush(context, hasApp: hasApp)) return;
     await registration.useGoogle();
     if (mounted) ref.invalidate(pushStatusProvider);
   }
@@ -156,10 +160,16 @@ class _NotificationSettingsCardState
             leading: const Icon(Icons.move_to_inbox_outlined),
             title: Text(l10n.notificationsService),
             subtitle: Text(l10n.notificationsGoogleName),
-            trailing: TextButton(
-              onPressed: _stopGoogle,
-              child: Text(l10n.notificationsGoogleStop),
-            ),
+            // Choosing an app instead also stops using Google.
+            trailing: status.hasOtherService
+                ? TextButton(
+                    onPressed: () => _chooseService(status),
+                    child: Text(l10n.notificationsServiceChange),
+                  )
+                : TextButton(
+                    onPressed: _stopGoogle,
+                    child: Text(l10n.notificationsGoogleStop),
+                  ),
           )
         else if (status.choosesService)
           ListTile(
@@ -170,14 +180,16 @@ class _NotificationSettingsCardState
                   : l10n.notificationsService,
             ),
             subtitle: status.service == null ? null : Text(status.service!),
-            trailing: TextButton(
-              onPressed: () => _chooseService(pick: status.service != null),
-              child: Text(
-                status.service == null
-                    ? l10n.notificationsServiceChoose
-                    : l10n.notificationsServiceChange,
-              ),
-            ),
+            trailing: status.hasOtherService
+                ? TextButton(
+                    onPressed: () => _chooseService(status),
+                    child: Text(
+                      status.service == null
+                          ? l10n.notificationsServiceChoose
+                          : l10n.notificationsServiceChange,
+                    ),
+                  )
+                : null,
           ),
         if (status.permission != PushPermission.granted)
           note(

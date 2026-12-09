@@ -11,6 +11,7 @@ class FakePushPlatform implements PushPlatform {
     this.pushToken = const PushToken('token-1'),
     this.opened,
     this.service,
+    this.apps = const [],
     this.serviceChoice = true,
     this.google = GooglePush.none,
   });
@@ -21,6 +22,10 @@ class FakePushPlatform implements PushPlatform {
   PushToken pushToken;
   String? opened;
   String? service;
+
+  /// The names, also used as IDs, of the apps that deliver UnifiedPush
+  /// messages.
+  List<String> apps;
   GooglePush google;
 
   /// What [chooseService] answers; the service it chooses then is
@@ -35,7 +40,7 @@ class FakePushPlatform implements PushPlatform {
   int tokensDeleted = 0;
   int settingsOpened = 0;
   int serviceHelpOpened = 0;
-  final serviceChoices = <bool>[];
+  int serviceChoices = 0;
   final vapidKeys = <String?>[];
   final shown = <PushNotification>[];
 
@@ -45,6 +50,10 @@ class FakePushPlatform implements PushPlatform {
     unavailable: unavailable,
     permission: permission,
     service: service,
+    services: [
+      for (final app in apps)
+        PushService(id: app, name: app, chosen: app == service),
+    ],
     google: google,
   );
 
@@ -73,10 +82,16 @@ class FakePushPlatform implements PushPlatform {
   Future<void> openSettings() async => settingsOpened++;
 
   @override
-  Future<bool> chooseService({bool pick = false}) async {
-    serviceChoices.add(pick);
+  Future<bool> chooseService() async {
+    serviceChoices++;
     if (serviceChoice) service = 'Distributor';
     return serviceChoice;
+  }
+
+  @override
+  Future<void> useService(String id) async {
+    service = id;
+    if (google == GooglePush.used) google = GooglePush.offered;
   }
 
   @override

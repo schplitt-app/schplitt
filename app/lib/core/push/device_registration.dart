@@ -264,6 +264,13 @@ class DeviceRegistration {
     }
   }
 
+  /// Receives through the app with this [PushService.id], no longer through
+  /// the one before or Google. The server keeps the device and its settings.
+  Future<void> useService(String id) async {
+    await _ref.read(pushPlatformProvider).useService(id);
+    unawaited(registerAgain());
+  }
+
   /// Receives through the device's Google services: the user agreed
   /// (ADR 0008). Registering goes on by itself.
   Future<void> useGoogle() async {

@@ -361,7 +361,7 @@ void main() {
         await registration.askPermissionOnce(askGoogle: askGoogle);
         await registration.register();
 
-        expect(platform.serviceChoices, [false]);
+        expect(platform.serviceChoices, 1);
         expect(platform.permissionRequests, 1);
         expect(registration.registered, isTrue);
       },
@@ -376,7 +376,35 @@ void main() {
           .read(deviceRegistrationProvider)
           .askPermissionOnce(askGoogle: askGoogle);
 
-      expect(platform.serviceChoices, isEmpty);
+      expect(platform.serviceChoices, 0);
+    });
+
+    test('switching between an app and Google keeps the device', () async {
+      platform
+        ..transport = 'unifiedpush'
+        ..apps = ['ntfy']
+        ..service = 'ntfy'
+        ..google = GooglePush.offered;
+      answer = (options) => options.path == '/api/v1/push-config'
+          ? jsonResponse({'transports': <String>[], 'vapidPublicKey': 'B'})
+          : device(options);
+      final registration = containerFor().read(deviceRegistrationProvider);
+      await registration.register();
+      final id = store.deviceId;
+
+      platform.pushToken = const PushToken('google');
+      await registration.useGoogle();
+      await registration.register();
+      expect((http.requests.last.data as Map)['token'], 'google');
+
+      platform.pushToken = const PushToken('ntfy');
+      await registration.useService('ntfy');
+      await registration.register();
+      expect((http.requests.last.data as Map)['token'], 'ntfy');
+
+      expect(platform.google, GooglePush.offered);
+      expect(store.deviceId, id);
+      expect(http.requests.map((r) => r.method), isNot(contains('DELETE')));
     });
 
     group('without an app that delivers messages', () {
@@ -401,7 +429,7 @@ void main() {
         expect(googleQuestions, 1);
         expect(platform.google, GooglePush.used);
         expect(platform.vapidKeys, ['B']);
-        expect(platform.serviceChoices, isEmpty);
+        expect(platform.serviceChoices, 0);
         expect(platform.permissionRequests, 1);
         expect(registration.registered, isTrue);
       });

@@ -58,7 +58,13 @@ object PushTransport {
     fun service(context: Context): String? = null
 
     /** FCM has no push service to choose. */
-    fun chooseService(activity: Activity, pick: Boolean, done: (Boolean) -> Unit) = done(false)
+    fun services(context: Context): List<Map<String, Any>> = emptyList()
+
+    /** FCM has no push service to choose. */
+    fun useService(context: Context, id: String) = Unit
+
+    /** FCM has no push service to choose. */
+    fun chooseService(activity: Activity, done: (Boolean) -> Unit) = done(false)
 
     /**
      * Fetches the token as `token`; calls [done] on any thread. FCM needs

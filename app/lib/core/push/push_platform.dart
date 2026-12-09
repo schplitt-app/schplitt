@@ -34,6 +34,20 @@ enum GooglePush {
   used,
 }
 
+/// An app on the device that delivers UnifiedPush messages, such as ntfy.
+@immutable
+class PushService {
+  const PushService({
+    required this.id,
+    required this.name,
+    this.chosen = false,
+  });
+
+  final String id;
+  final String name;
+  final bool chosen;
+}
+
 /// What the device can do about pushes.
 @immutable
 class PushStatus {
@@ -42,6 +56,7 @@ class PushStatus {
     required this.unavailable,
     required this.permission,
     this.service,
+    this.services = const [],
     this.google = GooglePush.none,
   });
 
@@ -61,10 +76,18 @@ class PushStatus {
   /// user chose one; always `null` for FCM.
   final String? service;
 
+  /// The apps to choose from, without the Google services ([google]).
+  final List<PushService> services;
+
   final GooglePush google;
 
   /// Whether the user chooses the app that delivers messages.
   bool get choosesService => transport == 'unifiedpush';
+
+  /// Whether there is another way to receive than the one in use.
+  bool get hasOtherService =>
+      services.any((service) => !service.chosen) ||
+      google == GooglePush.offered;
 
   bool get available => transport != null && unavailable == null;
 }
@@ -174,12 +197,17 @@ abstract interface class PushPlatform {
   Future<void> openSettings();
 
   /// Lets the user choose the app that delivers UnifiedPush messages:
-  /// the system's default if there is one, else the system's picker; with
-  /// [pick], always the picker. Returns whether one was chosen.
-  Future<bool> chooseService({bool pick = false});
+  /// the system's default if there is one, else the system's picker.
+  /// Returns whether one was chosen.
+  Future<bool> chooseService();
+
+  /// Receives UnifiedPush messages through the app with this
+  /// [PushService.id] from now on, and no longer through the one before.
+  Future<void> useService(String id);
 
   /// Receives UnifiedPush messages through the device's Google services
-  /// from now on. Only after the user agreed (ADR 0008).
+  /// from now on, and no longer through an app. Only after the user agreed
+  /// (ADR 0008).
   Future<void> useGoogle();
 
   /// Opens a page that lists apps which deliver UnifiedPush messages.
@@ -215,6 +243,15 @@ class ChannelPushPlatform implements PushPlatform {
           PushPermission.values.asNameMap()[status['permission']] ??
           PushPermission.blocked,
       service: status['service'] as String?,
+      services: [
+        for (final service in status['services'] as List<Object?>? ?? const [])
+          if (service case {
+            'id': final String id,
+            'name': final String name,
+            'chosen': final bool chosen,
+          })
+            PushService(id: id, name: name, chosen: chosen),
+      ],
       google:
           GooglePush.values.asNameMap()[status['google']] ?? GooglePush.none,
     );
@@ -247,9 +284,12 @@ class ChannelPushPlatform implements PushPlatform {
   Future<void> openSettings() => _channel.invokeMethod<void>('openSettings');
 
   @override
-  Future<bool> chooseService({bool pick = false}) async =>
-      await _channel.invokeMethod<bool>('chooseService', {'pick': pick}) ??
-      false;
+  Future<bool> chooseService() async =>
+      await _channel.invokeMethod<bool>('chooseService') ?? false;
+
+  @override
+  Future<void> useService(String id) =>
+      _channel.invokeMethod<void>('useService', {'id': id});
 
   @override
   Future<void> useGoogle() => _channel.invokeMethod<void>('useGoogle');
