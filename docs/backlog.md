@@ -169,6 +169,12 @@ Limits accepted for good belong in the ADRs, not here.
 - **No release notes from GitHub.** Without `RENOVATE_GITHUB_COM_TOKEN`
   Renovate's pull requests lack the release notes of projects on GitHub.
   A GitHub token without permissions would add them. (6e)
+- **Built-in Kotlin for Android.** Flutter warns that
+  `flutter_image_compress_common` applies the Kotlin Gradle plugin, which
+  a future Flutter will refuse to build. `android.builtInKotlin=false` in
+  `gradle.properties` (from Flutter's template) keeps it working. Waits
+  for a release of the plugin that supports built-in Kotlin; then drop
+  the flag.
 
 ## Deleting an account (ADR 0004)
 
