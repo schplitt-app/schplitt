@@ -7,6 +7,14 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Added
+
+- The `foss` app can receive notifications through the device's Google
+  services if no app such as ntfy delivers them. It asks first, and the
+  account page turns it off again. Google learns when a message comes, not
+  what it says. A sleeping phone gets them at once from server 0.1.0-rc.9
+  on
+
 ### Changed
 
 - The Android app compiles SQLite from its source instead of including a

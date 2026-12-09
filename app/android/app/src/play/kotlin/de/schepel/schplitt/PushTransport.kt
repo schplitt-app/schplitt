@@ -48,6 +48,12 @@ object PushTransport {
         FirebaseMessaging.getInstance().deleteToken().addOnCompleteListener { done() }
     }
 
+    /** Only a choice in the `foss` flavor. */
+    fun google(context: Context): String? = null
+
+    /** Only a choice in the `foss` flavor. */
+    fun useGoogle(context: Context) = Unit
+
     /** FCM has no push service to choose. */
     fun service(context: Context): String? = null
 

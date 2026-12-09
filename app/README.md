@@ -10,7 +10,7 @@ ADR 0007, push: ADR 0008).
 | Flavor | For | Push |
 |---|---|---|
 | `play` (default) | Google Play | FCM |
-| `foss` | F-Droid | UnifiedPush, no Google services |
+| `foss` | F-Droid | UnifiedPush; the device's Google services only if the user agrees |
 
 `flutter run` builds `play`; `flutter run --flavor foss` the other. iOS has
 no flavors.

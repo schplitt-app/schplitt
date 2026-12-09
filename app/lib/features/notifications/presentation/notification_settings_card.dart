@@ -7,6 +7,7 @@ import 'package:schplitt/core/push/device_registration.dart';
 import 'package:schplitt/core/push/push_platform.dart';
 import 'package:schplitt/features/members/presentation/members_tab.dart';
 import 'package:schplitt/features/notifications/data/notification_settings.dart';
+import 'package:schplitt/features/notifications/presentation/google_push_dialog.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
 import 'package:schplitt_api/schplitt_api.dart';
 
@@ -77,6 +78,19 @@ class _NotificationSettingsCardState
     if (mounted) ref.invalidate(pushStatusProvider);
   }
 
+  /// Asks before the Google services get to know this device (ADR 0008).
+  Future<void> _useGoogle() async {
+    final registration = ref.read(deviceRegistrationProvider);
+    if (!await askGooglePush(context)) return;
+    await registration.useGoogle();
+    if (mounted) ref.invalidate(pushStatusProvider);
+  }
+
+  Future<void> _stopGoogle() async {
+    await ref.read(deviceRegistrationProvider).stopGoogle();
+    if (mounted) ref.invalidate(pushStatusProvider);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -109,15 +123,23 @@ class _NotificationSettingsCardState
       children = const [LinearProgressIndicator()];
     } else if (!status.available) {
       children = [
-        if (status.unavailable == PushUnavailable.distributor)
+        if (status.unavailable == PushUnavailable.distributor) ...[
           note(
             l10n.notificationsUnavailableDistributor,
             action: TextButton(
               onPressed: () => ref.read(pushPlatformProvider).openServiceHelp(),
               child: Text(l10n.notificationsFindService),
             ),
-          )
-        else
+          ),
+          if (status.google == GooglePush.offered)
+            note(
+              l10n.notificationsGoogleOffer,
+              action: TextButton(
+                onPressed: _useGoogle,
+                child: Text(l10n.notificationsGoogleUse),
+              ),
+            ),
+        ] else
           note(switch (status.unavailable) {
             PushUnavailable.services => l10n.notificationsUnavailableServices,
             _ => l10n.notificationsUnavailableBuild,
@@ -129,7 +151,17 @@ class _NotificationSettingsCardState
           .value;
       final device = ref.watch(deviceNotificationsProvider);
       children = [
-        if (status.choosesService)
+        if (status.google == GooglePush.used)
+          ListTile(
+            leading: const Icon(Icons.move_to_inbox_outlined),
+            title: Text(l10n.notificationsService),
+            subtitle: Text(l10n.notificationsGoogleName),
+            trailing: TextButton(
+              onPressed: _stopGoogle,
+              child: Text(l10n.notificationsGoogleStop),
+            ),
+          )
+        else if (status.choosesService)
           ListTile(
             leading: const Icon(Icons.move_to_inbox_outlined),
             title: Text(

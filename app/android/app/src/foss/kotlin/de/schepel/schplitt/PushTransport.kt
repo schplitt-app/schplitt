@@ -14,6 +14,8 @@ import org.unifiedpush.android.connector.data.ResolvedDistributor
 /**
  * Push through UnifiedPush (ADR 0008): a distributor app such as ntfy
  * holds the connection, and the server sends to its endpoint by Web Push.
+ * Without such an app, a distributor inside this one can use the device's
+ * Google services, but only once the user agreed ([useGoogle]).
  * The connector creates the Web Push keys and decrypts messages. Main
  * thread unless it says so.
  */
@@ -40,9 +42,38 @@ object PushTransport {
 
     fun start(context: Context) = Unit
 
-    /** `distributor` if no distributor app is installed. */
+    /**
+     * `distributor` if no distributor app is installed and the user did
+     * not choose the Google services.
+     */
     fun unavailable(context: Context): String? =
-        if (UnifiedPush.getDistributors(context).isEmpty()) "distributor" else null
+        if (apps(context).isEmpty() && !usesGoogle(context)) "distributor" else null
+
+    /**
+     * `used` once the user chose the Google services, `offered` if the
+     * device has them, else `null`.
+     */
+    fun google(context: Context): String? = when {
+        usesGoogle(context) -> "used"
+        // The connector lists this app only on devices with Google services.
+        context.packageName in UnifiedPush.getDistributors(context) -> "offered"
+        else -> null
+    }
+
+    /** Receives through the Google services from now on: the user agreed. */
+    fun useGoogle(context: Context) =
+        UnifiedPush.saveDistributor(context, context.packageName)
+
+    private fun usesGoogle(context: Context): Boolean =
+        UnifiedPush.getSavedDistributor(context) == context.packageName
+
+    /**
+     * The distributor apps on the device, without the distributor inside
+     * this app. The connector would choose that one by itself if it is the
+     * only one; nothing here lets it, as that takes the user's consent.
+     */
+    private fun apps(context: Context): List<String> =
+        UnifiedPush.getDistributors(context) - context.packageName
 
     /** The name of the distributor app the user chose, if any. */
     fun service(context: Context): String? {
@@ -64,6 +95,7 @@ object PushTransport {
      */
     fun token(context: Context, vapidKey: String?, done: (Map<String, String>?, String?) -> Unit) {
         if (UnifiedPush.getSavedDistributor(context) == null) {
+            if (apps(context).isEmpty()) return done(null, "distributor")
             when (val resolved = UnifiedPush.resolveDefaultDistributor(context)) {
                 is ResolvedDistributor.Found ->
                     UnifiedPush.saveDistributor(context, resolved.packageName)
@@ -98,7 +130,9 @@ object PushTransport {
      * the picker. [done] says whether one was chosen.
      */
     fun chooseService(activity: Activity, pick: Boolean, done: (Boolean) -> Unit) {
-        if (pick) {
+        if (apps(activity).isEmpty()) {
+            done(false)
+        } else if (pick) {
             UnifiedPush.tryPickDistributor(activity, done)
         } else {
             UnifiedPush.tryUseCurrentOrDefaultDistributor(activity, done)

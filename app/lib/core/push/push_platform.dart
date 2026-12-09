@@ -25,6 +25,15 @@ enum PushUnavailable {
   distributor,
 }
 
+/// Whether the `foss` flavor receives through the device's Google services,
+/// which takes the user's consent (ADR 0008).
+enum GooglePush {
+  /// The device has no Google services, or the build does not ask.
+  none,
+  offered,
+  used,
+}
+
 /// What the device can do about pushes.
 @immutable
 class PushStatus {
@@ -33,6 +42,7 @@ class PushStatus {
     required this.unavailable,
     required this.permission,
     this.service,
+    this.google = GooglePush.none,
   });
 
   /// A device without push, e.g. in tests.
@@ -50,6 +60,8 @@ class PushStatus {
   /// The app that delivers UnifiedPush messages, such as ntfy, once the
   /// user chose one; always `null` for FCM.
   final String? service;
+
+  final GooglePush google;
 
   /// Whether the user chooses the app that delivers messages.
   bool get choosesService => transport == 'unifiedpush';
@@ -166,6 +178,10 @@ abstract interface class PushPlatform {
   /// [pick], always the picker. Returns whether one was chosen.
   Future<bool> chooseService({bool pick = false});
 
+  /// Receives UnifiedPush messages through the device's Google services
+  /// from now on. Only after the user agreed (ADR 0008).
+  Future<void> useGoogle();
+
   /// Opens a page that lists apps which deliver UnifiedPush messages.
   Future<void> openServiceHelp();
 
@@ -199,6 +215,8 @@ class ChannelPushPlatform implements PushPlatform {
           PushPermission.values.asNameMap()[status['permission']] ??
           PushPermission.blocked,
       service: status['service'] as String?,
+      google:
+          GooglePush.values.asNameMap()[status['google']] ?? GooglePush.none,
     );
   }
 
@@ -232,6 +250,9 @@ class ChannelPushPlatform implements PushPlatform {
   Future<bool> chooseService({bool pick = false}) async =>
       await _channel.invokeMethod<bool>('chooseService', {'pick': pick}) ??
       false;
+
+  @override
+  Future<void> useGoogle() => _channel.invokeMethod<void>('useGoogle');
 
   @override
   Future<void> openServiceHelp() =>

@@ -10,7 +10,7 @@ earliest date.
 
 | Rule | Here |
 |---|---|
-| No Google services | Only `play` contains Firebase (ADR 0008) |
+| No Google libraries | Only `play` contains Firebase. `foss` can use the device's Google services, if the user agrees, through a free library (ADR 0008) |
 | No prebuilt libraries, except Flutter's engine and Maven artifacts | SQLite is compiled from source (`app/tool/fetch_sqlite.sh`) |
 | No dependency list only Google can read | `dependenciesInfo` in `app/android/app/build.gradle.kts` |
 | Version name and code in a file | `version:` in `app/pubspec.yaml` |

@@ -2669,6 +2669,54 @@ abstract class AppLocalizations {
   /// **'App finden'**
   String get notificationsFindService;
 
+  /// No description provided for @googlePushTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Benachrichtigungen über Google?'**
+  String get googlePushTitle;
+
+  /// No description provided for @googlePushBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf diesem Gerät ist keine Zustell-App wie ntfy installiert. Schplitt kann Benachrichtigungen stattdessen über die Google-Dienste des Geräts empfangen.\n\nGoogle erfährt dann, dass und wann eine Nachricht kommt, aber nicht, was darin steht. Du kannst das jederzeit unter „Konto“ ändern.'**
+  String get googlePushBody;
+
+  /// No description provided for @googlePushDecline.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht jetzt'**
+  String get googlePushDecline;
+
+  /// No description provided for @googlePushUse.
+  ///
+  /// In de, this message translates to:
+  /// **'Google-Dienste nutzen'**
+  String get googlePushUse;
+
+  /// No description provided for @notificationsGoogleOffer.
+  ///
+  /// In de, this message translates to:
+  /// **'Oder empfange sie über die Google-Dienste dieses Geräts.'**
+  String get notificationsGoogleOffer;
+
+  /// No description provided for @notificationsGoogleUse.
+  ///
+  /// In de, this message translates to:
+  /// **'Nutzen'**
+  String get notificationsGoogleUse;
+
+  /// No description provided for @notificationsGoogleName.
+  ///
+  /// In de, this message translates to:
+  /// **'Google-Dienste'**
+  String get notificationsGoogleName;
+
+  /// No description provided for @notificationsGoogleStop.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht mehr nutzen'**
+  String get notificationsGoogleStop;
+
   /// No description provided for @notificationsService.
   ///
   /// In de, this message translates to:

@@ -16,6 +16,7 @@ import 'package:schplitt/features/groups/presentation/create_group_form.dart';
 import 'package:schplitt/features/groups/presentation/group_page.dart';
 import 'package:schplitt/features/groups/presentation/local_group_upload.dart';
 import 'package:schplitt/features/invites/presentation/paste_invite_dialog.dart';
+import 'package:schplitt/features/notifications/presentation/google_push_dialog.dart';
 import 'package:schplitt/features/sync/presentation/sync_indicator.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
 import 'package:schplitt_api/schplitt_api.dart';
@@ -59,15 +60,21 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
     if (ref.read(uploadOfferProvider.notifier).take()) {
       unawaited(
         offerUpload(context, ref).whenComplete(() {
-          if (mounted) {
-            unawaited(ref.read(deviceRegistrationProvider).askPermissionOnce());
-          }
+          if (mounted) _askOnce();
         }),
       );
       return;
     }
-    unawaited(ref.read(deviceRegistrationProvider).askPermissionOnce());
+    _askOnce();
   }
+
+  void _askOnce() => unawaited(
+    ref
+        .read(deviceRegistrationProvider)
+        .askPermissionOnce(
+          askGoogle: () async => mounted && await askGooglePush(context),
+        ),
+  );
 
   @override
   void dispose() {

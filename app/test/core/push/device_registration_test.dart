@@ -306,12 +306,25 @@ void main() {
   });
 
   group('askPermissionOnce', () {
+    late int googleQuestions;
+    late bool googleAnswer;
+
+    setUp(() {
+      googleQuestions = 0;
+      googleAnswer = false;
+    });
+
+    Future<bool> askGoogle() async {
+      googleQuestions++;
+      return googleAnswer;
+    }
+
     test('asks once while Android asks', () async {
       platform.permission = PushPermission.ask;
       final registration = containerFor().read(deviceRegistrationProvider);
 
-      await registration.askPermissionOnce();
-      await registration.askPermissionOnce();
+      await registration.askPermissionOnce(askGoogle: askGoogle);
+      await registration.askPermissionOnce(askGoogle: askGoogle);
 
       expect(platform.permissionRequests, 1);
       expect(store.prompted, isTrue);
@@ -326,7 +339,7 @@ void main() {
         store.prompted = false;
         await containerFor()
             .read(deviceRegistrationProvider)
-            .askPermissionOnce();
+            .askPermissionOnce(askGoogle: askGoogle);
       }
 
       expect(platform.permissionRequests, 0);
@@ -344,8 +357,8 @@ void main() {
         final container = containerFor();
         final registration = container.read(deviceRegistrationProvider);
 
-        await registration.askPermissionOnce();
-        await registration.askPermissionOnce();
+        await registration.askPermissionOnce(askGoogle: askGoogle);
+        await registration.askPermissionOnce(askGoogle: askGoogle);
         await registration.register();
 
         expect(platform.serviceChoices, [false]);
@@ -359,9 +372,89 @@ void main() {
         ..transport = 'unifiedpush'
         ..service = 'ntfy';
 
-      await containerFor().read(deviceRegistrationProvider).askPermissionOnce();
+      await containerFor()
+          .read(deviceRegistrationProvider)
+          .askPermissionOnce(askGoogle: askGoogle);
 
       expect(platform.serviceChoices, isEmpty);
+    });
+
+    group('without an app that delivers messages', () {
+      setUp(() {
+        platform
+          ..transport = 'unifiedpush'
+          ..unavailable = PushUnavailable.distributor
+          ..google = GooglePush.offered
+          ..permission = PushPermission.ask;
+        answer = (options) => options.path == '/api/v1/push-config'
+            ? jsonResponse({'transports': <String>[], 'vapidPublicKey': 'B'})
+            : device(options);
+      });
+
+      test('uses Google once the user agrees, then registers', () async {
+        googleAnswer = true;
+        final registration = containerFor().read(deviceRegistrationProvider);
+
+        await registration.askPermissionOnce(askGoogle: askGoogle);
+        await registration.register();
+
+        expect(googleQuestions, 1);
+        expect(platform.google, GooglePush.used);
+        expect(platform.vapidKeys, ['B']);
+        expect(platform.serviceChoices, isEmpty);
+        expect(platform.permissionRequests, 1);
+        expect(registration.registered, isTrue);
+      });
+
+      test('leaves Google alone after a no and asks only once', () async {
+        final registration = containerFor().read(deviceRegistrationProvider);
+
+        await registration.askPermissionOnce(askGoogle: askGoogle);
+        await registration.askPermissionOnce(askGoogle: askGoogle);
+        await registration.register();
+
+        expect(googleQuestions, 1);
+        expect(platform.google, GooglePush.offered);
+        expect(platform.vapidKeys, isEmpty);
+        expect(registration.registered, isFalse);
+        // An app installed later still gets its questions.
+        expect(store.prompted, isFalse);
+      });
+
+      test('does not ask on a device without Google services', () async {
+        platform.google = GooglePush.none;
+
+        await containerFor()
+            .read(deviceRegistrationProvider)
+            .askPermissionOnce(askGoogle: askGoogle);
+
+        expect(googleQuestions, 0);
+      });
+
+      test('stopping deletes the token and the device', () async {
+        final registration = containerFor().read(deviceRegistrationProvider);
+        await registration.useGoogle();
+        await registration.register();
+        expect(registration.registered, isTrue);
+
+        await registration.stopGoogle();
+        await registration.register();
+
+        expect(http.requests.last.method, 'DELETE');
+        expect(platform.tokensDeleted, 1);
+        expect(platform.google, GooglePush.offered);
+        expect(store.deviceId, isNull);
+        expect(registration.registered, isFalse);
+        expect(store.googleAsked, isTrue);
+      });
+
+      test('the next sign-in may ask again', () async {
+        store.googleAsked = true;
+
+        await containerFor().read(deviceRegistrationProvider).forget();
+
+        expect(store.googleAsked, isFalse);
+      });
     });
 
     test('waits for a device that can receive pushes', () async {
@@ -370,7 +463,7 @@ void main() {
         ..unavailable = PushUnavailable.services;
       final registration = containerFor().read(deviceRegistrationProvider);
 
-      await registration.askPermissionOnce();
+      await registration.askPermissionOnce(askGoogle: askGoogle);
 
       expect(platform.permissionRequests, 0);
       expect(store.prompted, isFalse);
