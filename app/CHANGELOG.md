@@ -7,6 +7,13 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Changed
+
+- The Android app compiles SQLite from its source instead of including a
+  prebuilt library, and the `foss` APK can be reproduced byte for byte
+  from the source (`docs/f-droid.md`). Its version no longer ends in
+  `-foss`
+
 ## [0.1.0-rc.6] - 2026-12-06
 
 ### Changed

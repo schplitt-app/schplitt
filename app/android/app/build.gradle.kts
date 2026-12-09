@@ -20,10 +20,7 @@ android {
         applicationId = "de.schepel.schplitt"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
-        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
-        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
-        // flag during build.
+        // Both from pubspec.yaml.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         // The identity provider sends the browser back to
@@ -38,6 +35,12 @@ android {
 
     buildFeatures {
         buildConfig = true
+    }
+
+    // A list of the dependencies that only Google can decrypt. F-Droid
+    // refuses APKs with it; Google Play gets it in the bundle.
+    dependenciesInfo {
+        includeInApk = false
     }
 
     // play: Google Play, push through FCM. foss: F-Droid, no Google
@@ -60,7 +63,6 @@ android {
         }
         create("foss") {
             dimension = "distribution"
-            versionNameSuffix = "-foss"
         }
     }
 
@@ -158,4 +160,12 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// The SQLite source that Flutter's build compiles (pubspec.yaml, "hooks").
+val fetchSqlite = tasks.register<Exec>("fetchSqlite") {
+    commandLine("bash", rootProject.file("../tool/fetch_sqlite.sh").path)
+}
+tasks.matching { it.name.startsWith("compileFlutterBuild") }.configureEach {
+    dependsOn(fetchSqlite)
 }

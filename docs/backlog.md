@@ -214,11 +214,6 @@ Limits accepted for good belong in the ADRs, not here.
 
 ## App
 
-- **SQLite for F-Droid.** `package:sqlite3` downloads prebuilt SQLite
-  libraries during the build (checked against SHA-256 sums in the
-  package). F-Droid builds everything from source; the `foss` flavor
-  will need the hook's user defines to compile SQLite instead, or
-  `source: system`. Decide when the F-Droid build is set up.
 - **Entry list reloads.** A group's list reloads all its entries after
   every write to expenses, payments or the outbox, in any group. Cheap
   for groups of a few hundred entries; for large groups, watch per group

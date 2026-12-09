@@ -6,7 +6,8 @@
 #   release.sh tools                     install cosign and syft
 #   release.sh check                     check the tag in GITHUB_REF_NAME and
 #                                        write COMPONENT, VERSION and
-#                                        PRERELEASE to GITHUB_ENV
+#                                        PRERELEASE to GITHUB_ENV; the app's
+#                                        version code must be a new one
 #   release.sh version <component>       print the version in its manifest
 #   release.sh notes <component> <version>
 #                                        print the version's changelog section
@@ -61,6 +62,23 @@ version() {
   esac
 }
 
+# The app's version code at a commit or tag.
+version_code() { git show "$1:app/pubspec.yaml" | sed -n 's/^version: [^+ ]*+\([0-9]\+\)$/\1/p'; }
+
+# Android, Google Play and F-Droid take an update only with a higher code.
+check_version_code() {
+  local code tag other
+  code=$(version_code HEAD)
+  [ -n "$code" ] || fail "app/pubspec.yaml has no version code (version: 1.2.3+<code>)."
+  git fetch --quiet --depth=1 origin 'refs/tags/app-v*:refs/tags/app-v*'
+  for tag in $(git tag --list 'app-v*'); do
+    [ "$tag" != "$1" ] || continue
+    other=$(version_code "$tag")
+    [ "$code" -gt "${other:-0}" ] ||
+      fail "$1: the version code $code in app/pubspec.yaml must be higher than $other of $tag."
+  done
+}
+
 # The section of a version, without its heading, up to the next version.
 notes() {
   local file
@@ -84,6 +102,7 @@ check() {
   grep -Eq "^## \[$(printf '%s' "$version" | sed 's/\./\\./g')\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$" "$file" ||
     fail "$tag: $file has no section \"## [$version] - <date>\"."
   [ -n "$(notes "$component" "$version")" ] || fail "$tag: the section of $version in $file is empty."
+  [ "$component" != app ] || check_version_code "$tag"
   local prerelease=false
   [[ $version == *-* ]] && prerelease=true
   echo "Releasing $component $version (pre-release: $prerelease)."

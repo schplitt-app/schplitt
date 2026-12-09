@@ -90,7 +90,7 @@ what members of a group see because a user added it there.
 ## A release on Google Play
 
 Every `app-v*` release attaches `schplitt-play.aab`, signed with the
-release key and numbered by the commit time (`android.yaml`). Upload it
+release key, with the version code from `app/pubspec.yaml`. Upload it
 in the Play Console to the track in question and copy the release notes
 from `app/CHANGELOG.md`.
 

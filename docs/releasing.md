@@ -58,8 +58,10 @@ no rights for it.
 1. On a branch, set the version in the component's manifest. For the
    server, run `cargo check` in `server/` afterwards so that `Cargo.lock`
    follows, and `UPDATE_OPENAPI=1 cargo test -p api --test openapi` so
-   that `api/openapi.json` names the new version. Keep the `+<number>` in `app/pubspec.yaml`; CI sets the
-   version code itself.
+   that `api/openapi.json` names the new version. For the app, also raise
+   the version code, the number after the `+` in `app/pubspec.yaml`, by
+   one: Android, Google Play and F-Droid take an update only with a
+   higher one.
 2. In the component's changelog, rename `## [Unreleased]` to
    `## [1.2.3] - YYYY-MM-DD` and add an empty `## [Unreleased]` above it.
 3. Open a pull request with the title `chore(<scope>): release 1.2.3` and

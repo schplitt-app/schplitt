@@ -25,6 +25,7 @@ on:
       - app/android/**
       - app/pubspec.yaml
       - app/pubspec.lock
+      - app/tool/fetch_sqlite.sh
       - .github/workflows/android.yaml
 
 # A new push to a pull request cancels the run for the commit before it.
@@ -186,16 +187,11 @@ jobs:
           mkdir /tmp/secrets
           printf '%s' "$ANDROID_KEYSTORE" | base64 -d > /tmp/secrets/release.p12
           printf '%s' "$FIREBASE_CONFIG" > /tmp/secrets/google-services.json
-      # versionCode is the commit's time in seconds since 2026, so every
-      # later commit on main gets a higher one; releases use the same rule.
-      - name: Version
-        run: |
-          echo "BUILD_NUMBER=$(( $(git log -1 --format=%ct) - 1767225600 ))" >> "$GITHUB_ENV"
       - name: Build without signing key
         if: env.PUBLISH != 'true'
         working-directory: app
         run: |
-          build() { flutter build "$@" --build-number="$BUILD_NUMBER" && (cd android && ./gradlew -q --stop); }
+          build() { flutter build "$@" && (cd android && ./gradlew -q --stop); }
           build apk --flavor foss
           build appbundle --flavor play
       # Only this step sees the key's password, and only for main and
@@ -211,7 +207,7 @@ jobs:
           [ -n "$SCHPLITT_KEYSTORE_PASSWORD" ] || { echo "The secret ANDROID_KEYSTORE_PASSWORD is missing."; exit 1; }
           [ -n "$SCHPLITT_KEY_ALIAS" ] || { echo "The variable ANDROID_KEY_ALIAS is missing."; exit 1; }
           firebase=-Pschplitt.firebaseConfig=/tmp/secrets/google-services.json
-          build() { flutter build "$@" --build-number="$BUILD_NUMBER" && (cd android && ./gradlew -q --stop); }
+          build() { flutter build "$@" && (cd android && ./gradlew -q --stop); }
           build apk --flavor foss
           build apk --flavor play "$firebase"
           build appbundle --flavor play "$firebase"

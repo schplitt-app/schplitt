@@ -54,7 +54,10 @@
       // on the line above its NAME_VERSION. A NAME_SHA256 below it is
       // updated by .github/scripts/renovate-checksums.mjs.
       customType: 'regex',
-      managerFilePatterns: ['/^\\.github/(workflows|scripts)/[^/]+\\.(ya?ml|sh)$/'],
+      managerFilePatterns: [
+        '/^\\.github/(workflows|scripts)/[^/]+\\.(ya?ml|sh)$/',
+        '/^app/tool/[^/]+\\.sh$/',
+      ],
       matchStrings: [
         '#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(\\s+registryUrl=(?<registryUrl>\\S+))?(\\s+versioning=(?<versioning>\\S+))?(\\s+extractVersion=(?<extractVersion>\\S+))?\\s*\\n\\s*[A-Z0-9_]+_VERSION(:\\s*|=)"?(?<currentValue>[^\\s"]+)',
       ],
@@ -120,6 +123,13 @@
       matchManagers: ['custom.regex'],
       matchUpdateTypes: ['minor', 'patch'],
       groupName: 'CI tools',
+    },
+
+    {
+      // Compiled into the Android app, so not a CI tool.
+      matchPackageNames: ['https://github.com/sqlite/sqlite'],
+      groupName: 'SQLite',
+      semanticCommitScope: 'app',
     },
 
     // Versions that have to match across files (CLAUDE.md): each set in
