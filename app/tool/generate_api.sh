@@ -18,10 +18,13 @@ out=$app_dir/packages/schplitt_api
 
 if [[ ! -f $jar ]]; then
   mkdir -p "$cache_dir"
-  # Maven Central answers 429 when it gets too many requests; curl retries
-  # that with growing pauses and honours Retry-After.
-  curl -fsSL --retry 5 -o "$jar.part" \
-    "https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/$VERSION/openapi-generator-cli-$VERSION.jar"
+  # Maven Central answers 429 when it gets too many requests, often to
+  # GitHub's runners. curl retries that for up to a minute; then Google's
+  # mirror of Maven Central takes over. Both must match the SHA-256.
+  path=org/openapitools/openapi-generator-cli/$VERSION/openapi-generator-cli-$VERSION.jar
+  curl -fsSL --retry 3 --retry-max-time 60 -o "$jar.part" "https://repo1.maven.org/maven2/$path" ||
+    curl -fsSL --retry 3 -o "$jar.part" \
+      "https://maven-central.storage-download.googleapis.com/maven2/$path"
   mv "$jar.part" "$jar"
 fi
 if ! echo "$SHA256  $jar" | sha256sum --check --quiet; then
