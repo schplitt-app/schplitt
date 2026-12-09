@@ -7,6 +7,8 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.8] - 2026-12-10
+
 ### Changed
 
 - "Change" under the `foss` app's notification settings lists the apps
