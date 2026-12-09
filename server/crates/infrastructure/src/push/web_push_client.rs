@@ -147,6 +147,9 @@ impl WebPushClient {
             .header(CONTENT_ENCODING, "aes128gcm")
             .header(CONTENT_TYPE, "application/octet-stream")
             .header("TTL", TIME_TO_LIVE)
+            // Wakes a sleeping phone: without it FCM waits until the phone
+            // wakes up by itself. The push gateway does the same.
+            .header("Urgency", "high")
             .body(body)
             .send()
             .await

@@ -7,6 +7,11 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Changed
+
+- Web Push messages (UnifiedPush) ask for urgent delivery, so a sleeping
+  phone shows them at once, as it does for the app from Google Play
+
 ## [0.1.0-rc.8] - 2026-12-08
 
 ### Security
