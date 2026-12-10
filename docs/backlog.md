@@ -57,12 +57,6 @@ Limits accepted for good belong in the ADRs, not here.
 
 ## Compose (ADR 0009)
 
-- **Trust forwarded headers only from the proxy.** With `SCHPLITT_BIND`
-  on a LAN address, `CLIENT_ADDRESS=x-forwarded-for` and Keycloak's
-  `KC_PROXY_HEADERS` rely on a host firewall alone. A list of proxy
-  addresses (for the server, and `KC_PROXY_TRUSTED_ADDRESSES` for
-  Keycloak) would fail closed instead. Needs a change in the rate
-  limiter.
 - **Firewall before the containers start.** The guide loads the
   `DOCKER-USER` rules from a unit that starts with `docker.service`; the
   containers may publish their ports a moment earlier. Ordering the unit

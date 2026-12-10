@@ -51,6 +51,7 @@ services:
       KC_HOSTNAME: ${KEYCLOAK_URL:?set KEYCLOAK_URL in .env}
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
+      KC_PROXY_TRUSTED_ADDRESSES: ${KEYCLOAK_TRUSTED_PROXIES:-0.0.0.0/0,::/0}
       KC_HEALTH_ENABLED: "true"
       # A temporary admin for the console and a service account for
       # keycloak-config, created only at the first start, while Keycloak
