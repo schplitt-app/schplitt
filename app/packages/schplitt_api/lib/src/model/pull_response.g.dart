@@ -27,6 +27,8 @@ class _$PullResponse extends PullResponse {
   final String cursor;
   @override
   final bool complete;
+  @override
+  final String? nextPage;
 
   factory _$PullResponse([void Function(PullResponseBuilder)? updates]) =>
       (PullResponseBuilder()..update(updates))._build();
@@ -42,6 +44,7 @@ class _$PullResponse extends PullResponse {
     required this.deletedReceiptIds,
     required this.cursor,
     required this.complete,
+    this.nextPage,
   }) : super._();
   @override
   PullResponse rebuild(void Function(PullResponseBuilder) updates) =>
@@ -63,7 +66,8 @@ class _$PullResponse extends PullResponse {
         deletedPaymentIds == other.deletedPaymentIds &&
         deletedReceiptIds == other.deletedReceiptIds &&
         cursor == other.cursor &&
-        complete == other.complete;
+        complete == other.complete &&
+        nextPage == other.nextPage;
   }
 
   @override
@@ -79,6 +83,7 @@ class _$PullResponse extends PullResponse {
     _$hash = $jc(_$hash, deletedReceiptIds.hashCode);
     _$hash = $jc(_$hash, cursor.hashCode);
     _$hash = $jc(_$hash, complete.hashCode);
+    _$hash = $jc(_$hash, nextPage.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -95,7 +100,8 @@ class _$PullResponse extends PullResponse {
           ..add('deletedPaymentIds', deletedPaymentIds)
           ..add('deletedReceiptIds', deletedReceiptIds)
           ..add('cursor', cursor)
-          ..add('complete', complete))
+          ..add('complete', complete)
+          ..add('nextPage', nextPage))
         .toString();
   }
 }
@@ -158,6 +164,10 @@ class PullResponseBuilder
   bool? get complete => _$this._complete;
   set complete(bool? complete) => _$this._complete = complete;
 
+  String? _nextPage;
+  String? get nextPage => _$this._nextPage;
+  set nextPage(String? nextPage) => _$this._nextPage = nextPage;
+
   PullResponseBuilder() {
     PullResponse._defaults(this);
   }
@@ -175,6 +185,7 @@ class PullResponseBuilder
       _deletedReceiptIds = $v.deletedReceiptIds.toBuilder();
       _cursor = $v.cursor;
       _complete = $v.complete;
+      _nextPage = $v.nextPage;
       _$v = null;
     }
     return this;
@@ -217,6 +228,7 @@ class PullResponseBuilder
               r'PullResponse',
               'complete',
             ),
+            nextPage: nextPage,
           );
     } catch (_) {
       late String _$failedField;

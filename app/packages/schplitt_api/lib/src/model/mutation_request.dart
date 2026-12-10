@@ -10,6 +10,7 @@ import 'package:schplitt_api/src/model/mutation_request_one_of9.dart';
 import 'package:schplitt_api/src/model/rename_category_request.dart';
 import 'package:schplitt_api/src/model/mutation_request_one_of.dart';
 import 'package:schplitt_api/src/model/mutation_request_one_of7.dart';
+import 'package:schplitt_api/src/model/mutation_request_one_of11.dart';
 import 'package:schplitt_api/src/model/mutation_request_one_of4.dart';
 import 'package:schplitt_api/src/model/mutation_request_one_of1.dart';
 import 'package:built_collection/built_collection.dart';
@@ -33,7 +34,7 @@ part 'mutation_request.g.dart';
 /// * [expenseId]
 /// * [expense]
 /// * [type]
-/// * [version] - The version the deletion is based on.
+/// * [version] - The version the removal is based on.
 /// * [paymentId]
 /// * [payment]
 /// * [categoryId]
@@ -44,7 +45,7 @@ part 'mutation_request.g.dart';
 @BuiltValue()
 abstract class MutationRequest
     implements Built<MutationRequest, MutationRequestBuilder> {
-  /// One Of [MutationRequestOneOf], [MutationRequestOneOf1], [MutationRequestOneOf10], [MutationRequestOneOf2], [MutationRequestOneOf3], [MutationRequestOneOf4], [MutationRequestOneOf5], [MutationRequestOneOf6], [MutationRequestOneOf7], [MutationRequestOneOf8], [MutationRequestOneOf9]
+  /// One Of [MutationRequestOneOf], [MutationRequestOneOf1], [MutationRequestOneOf10], [MutationRequestOneOf11], [MutationRequestOneOf2], [MutationRequestOneOf3], [MutationRequestOneOf4], [MutationRequestOneOf5], [MutationRequestOneOf6], [MutationRequestOneOf7], [MutationRequestOneOf8], [MutationRequestOneOf9]
   OneOf get oneOf;
 
   MutationRequest._();
@@ -107,6 +108,7 @@ class _$MutationRequestSerializer
       FullType(MutationRequestOneOf8),
       FullType(MutationRequestOneOf9),
       FullType(MutationRequestOneOf10),
+      FullType(MutationRequestOneOf11),
     ]);
     oneOfDataSrc = serialized;
     result.oneOf = serializers.deserialize(
@@ -151,6 +153,9 @@ class MutationRequestTypeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'deleteReceipt')
   static const MutationRequestTypeEnum deleteReceipt =
       _$mutationRequestTypeEnum_deleteReceipt;
+  @BuiltValueEnumConst(wireName: r'removeMember')
+  static const MutationRequestTypeEnum removeMember =
+      _$mutationRequestTypeEnum_removeMember;
 
   static Serializer<MutationRequestTypeEnum> get serializer =>
       _$mutationRequestTypeEnumSerializer;

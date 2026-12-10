@@ -26,7 +26,8 @@ part 'pull_response.g.dart';
 /// * [deletedPaymentIds] - Payments deleted since `since`; empty without `since`.
 /// * [deletedReceiptIds] - Receipts deleted since `since`; empty without `since`. Receipts of deleted expenses go with them.
 /// * [cursor] - Pass it as `since` to the next pull.
-/// * [complete] - `true` without `since`, or if `since` does not fit the server's history (say, after it restored a backup): the pull has every expense and payment, so the client replaces what it stored.
+/// * [complete] - `true` without `since`, or if `since` does not fit the server's history (say, after it restored a backup): the pull has every expense and payment, so the client replaces what it stored. In pages, only all pages together have them: replace only after the last.
+/// * [nextPage] - Set if more pages follow: pass it as `page` to get the next one. The last page has none; its `cursor` is the one to keep, the same on every page.
 @BuiltValue()
 abstract class PullResponse
     implements Built<PullResponse, PullResponseBuilder> {
@@ -66,9 +67,13 @@ abstract class PullResponse
   @BuiltValueField(wireName: r'cursor')
   String get cursor;
 
-  /// `true` without `since`, or if `since` does not fit the server's history (say, after it restored a backup): the pull has every expense and payment, so the client replaces what it stored.
+  /// `true` without `since`, or if `since` does not fit the server's history (say, after it restored a backup): the pull has every expense and payment, so the client replaces what it stored. In pages, only all pages together have them: replace only after the last.
   @BuiltValueField(wireName: r'complete')
   bool get complete;
+
+  /// Set if more pages follow: pass it as `page` to get the next one. The last page has none; its `cursor` is the one to keep, the same on every page.
+  @BuiltValueField(wireName: r'nextPage')
+  String? get nextPage;
 
   PullResponse._();
 
@@ -143,6 +148,13 @@ class _$PullResponseSerializer implements PrimitiveSerializer<PullResponse> {
       object.complete,
       specifiedType: const FullType(bool),
     );
+    if (object.nextPage != null) {
+      yield r'nextPage';
+      yield serializers.serialize(
+        object.nextPage,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
   }
 
   @override
@@ -247,6 +259,14 @@ class _$PullResponseSerializer implements PrimitiveSerializer<PullResponse> {
             specifiedType: const FullType(bool),
           ) as bool;
           result.complete = valueDes;
+          break;
+        case r'nextPage':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.nextPage = valueDes;
           break;
         default:
           unhandled.add(key);

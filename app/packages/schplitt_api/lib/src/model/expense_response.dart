@@ -32,6 +32,7 @@ part 'expense_response.g.dart';
 /// * [note]
 /// * [createdBy] - The member who recorded it, also after they left; `null` once their account is deleted.
 /// * [version] - Send it back when changing or deleting the expense.
+/// * [receiptCount] - How many receipts it has (`…/expenses/{expenseId}/receipts`). A sync pull sends it as it was when the expense last changed: adding a receipt does not change the expense, so clients that sync count the receipts they hold instead. Servers before 0.1.0-rc.10 leave it out; read it as 0 then.
 @BuiltValue(instantiable: false)
 abstract class ExpenseResponse {
   @BuiltValueField(wireName: r'id')
@@ -87,6 +88,10 @@ abstract class ExpenseResponse {
   /// Send it back when changing or deleting the expense.
   @BuiltValueField(wireName: r'version')
   int get version;
+
+  /// How many receipts it has (`…/expenses/{expenseId}/receipts`). A sync pull sends it as it was when the expense last changed: adding a receipt does not change the expense, so clients that sync count the receipts they hold instead. Servers before 0.1.0-rc.10 leave it out; read it as 0 then.
+  @BuiltValueField(wireName: r'receiptCount')
+  int? get receiptCount;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ExpenseResponse> get serializer =>
@@ -191,6 +196,13 @@ class _$ExpenseResponseSerializer
       object.version,
       specifiedType: const FullType(int),
     );
+    if (object.receiptCount != null) {
+      yield r'receiptCount';
+      yield serializers.serialize(
+        object.receiptCount,
+        specifiedType: const FullType.nullable(int),
+      );
+    }
   }
 
   @override
@@ -379,6 +391,14 @@ class _$$ExpenseResponseSerializer
             specifiedType: const FullType(int),
           ) as int;
           result.version = valueDes;
+          break;
+        case r'receiptCount':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
+          if (valueDes == null) continue;
+          result.receiptCount = valueDes;
           break;
         default:
           unhandled.add(key);

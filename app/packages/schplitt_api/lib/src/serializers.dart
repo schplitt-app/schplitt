@@ -75,6 +75,7 @@ import 'package:schplitt_api/src/model/mutation_request.dart';
 import 'package:schplitt_api/src/model/mutation_request_one_of.dart';
 import 'package:schplitt_api/src/model/mutation_request_one_of1.dart';
 import 'package:schplitt_api/src/model/mutation_request_one_of10.dart';
+import 'package:schplitt_api/src/model/mutation_request_one_of11.dart';
 import 'package:schplitt_api/src/model/mutation_request_one_of2.dart';
 import 'package:schplitt_api/src/model/mutation_request_one_of3.dart';
 import 'package:schplitt_api/src/model/mutation_request_one_of4.dart';
@@ -96,11 +97,13 @@ import 'package:schplitt_api/src/model/pull_response.dart';
 import 'package:schplitt_api/src/model/push_config_response.dart';
 import 'package:schplitt_api/src/model/push_request.dart';
 import 'package:schplitt_api/src/model/push_response.dart';
+import 'package:schplitt_api/src/model/receipt_limits_response.dart';
 import 'package:schplitt_api/src/model/receipt_response.dart';
 import 'package:schplitt_api/src/model/register_device_request.dart';
 import 'package:schplitt_api/src/model/remind_to_pay_request.dart';
 import 'package:schplitt_api/src/model/reminder_response.dart';
 import 'package:schplitt_api/src/model/reminders_response.dart';
+import 'package:schplitt_api/src/model/remove_member_mutation.dart';
 import 'package:schplitt_api/src/model/rename_category_mutation.dart';
 import 'package:schplitt_api/src/model/rename_category_request.dart';
 import 'package:schplitt_api/src/model/share_request.dart';
@@ -205,6 +208,7 @@ part 'serializers.g.dart';
   MutationRequestOneOf,
   MutationRequestOneOf1,
   MutationRequestOneOf10,
+  MutationRequestOneOf11,
   MutationRequestOneOf2,
   MutationRequestOneOf3,
   MutationRequestOneOf4,
@@ -228,11 +232,14 @@ part 'serializers.g.dart';
   PushConfigResponse,
   PushRequest,
   PushResponse,
+  ReceiptLimitsResponse,
   ReceiptResponse,
   RegisterDeviceRequest,
   RemindToPayRequest,
   ReminderResponse,
   RemindersResponse,
+  RemoveMemberMutation,
+  $RemoveMemberMutation,
   RenameCategoryMutation,
   $RenameCategoryMutation,
   RenameCategoryRequest,
@@ -400,6 +407,7 @@ Serializers serializers =
           ..add(MemberSnapshotResponse.serializer)
           ..add(PaymentResponse.serializer)
           ..add(PaymentSnapshotResponse.serializer)
+          ..add(RemoveMemberMutation.serializer)
           ..add(RenameCategoryMutation.serializer)
           ..add(UpdateExpenseMutation.serializer)
           ..add(UpdatePaymentMutation.serializer)

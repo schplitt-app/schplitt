@@ -16,6 +16,8 @@ class _$GroupSummaryResponse extends GroupSummaryResponse {
   @override
   final MemberRole role;
   @override
+  final int? balance;
+  @override
   final int version;
 
   factory _$GroupSummaryResponse([
@@ -27,6 +29,7 @@ class _$GroupSummaryResponse extends GroupSummaryResponse {
     required this.name,
     required this.baseCurrency,
     required this.role,
+    this.balance,
     required this.version,
   }) : super._();
   @override
@@ -46,6 +49,7 @@ class _$GroupSummaryResponse extends GroupSummaryResponse {
         name == other.name &&
         baseCurrency == other.baseCurrency &&
         role == other.role &&
+        balance == other.balance &&
         version == other.version;
   }
 
@@ -56,6 +60,7 @@ class _$GroupSummaryResponse extends GroupSummaryResponse {
     _$hash = $jc(_$hash, name.hashCode);
     _$hash = $jc(_$hash, baseCurrency.hashCode);
     _$hash = $jc(_$hash, role.hashCode);
+    _$hash = $jc(_$hash, balance.hashCode);
     _$hash = $jc(_$hash, version.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -68,6 +73,7 @@ class _$GroupSummaryResponse extends GroupSummaryResponse {
           ..add('name', name)
           ..add('baseCurrency', baseCurrency)
           ..add('role', role)
+          ..add('balance', balance)
           ..add('version', version))
         .toString();
   }
@@ -93,6 +99,10 @@ class GroupSummaryResponseBuilder
   MemberRole? get role => _$this._role;
   set role(MemberRole? role) => _$this._role = role;
 
+  int? _balance;
+  int? get balance => _$this._balance;
+  set balance(int? balance) => _$this._balance = balance;
+
   int? _version;
   int? get version => _$this._version;
   set version(int? version) => _$this._version = version;
@@ -108,6 +118,7 @@ class GroupSummaryResponseBuilder
       _name = $v.name;
       _baseCurrency = $v.baseCurrency;
       _role = $v.role;
+      _balance = $v.balance;
       _version = $v.version;
       _$v = null;
     }
@@ -151,6 +162,7 @@ class GroupSummaryResponseBuilder
             r'GroupSummaryResponse',
             'role',
           ),
+          balance: balance,
           version: BuiltValueNullFieldError.checkNotNull(
             version,
             r'GroupSummaryResponse',
