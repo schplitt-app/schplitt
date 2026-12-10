@@ -51,10 +51,19 @@ const ADVANCE: &str = "
 /// low again; the cursor starts over from there.
 const RESET: &str = "UPDATE notification_cursor SET tx = $1::text::xid8, updated_at = now()";
 
+/// The members taken off expenses in the window have been read, or will
+/// never be: the job reads every window once.
+const FORGET_REMOVED: &str = "DELETE FROM removed_participants WHERE tx < $1::text::xid8";
+
+/// After a reset, the notes from the old history (from the old cursor on)
+/// would never be read.
+const FORGET_OLD_HISTORY: &str = "DELETE FROM removed_participants WHERE tx >= $1::text::xid8";
+
 /// The events in the window with the users they concern now:
 ///
 /// * changes of expenses and payments, once per entry, kind and author,
-///   with the users the entry names;
+///   with the users the entry names, and for a changed expense those
+///   it named before the change;
 /// * joins (entity `member`, the member who joined), with every member;
 /// * reminders (entity `reminder`, the member who sent it), with the
 ///   member reminded.
@@ -80,7 +89,12 @@ const EVENTS: &str = "
                          WHERE l.entity = 'expense' AND expense_id = l.entity_id
                          UNION ALL
                          SELECT unnest(ARRAY[from_member_id, to_member_id]) FROM settlements
-                         WHERE l.entity = 'payment' AND id = l.entity_id)
+                         WHERE l.entity = 'payment' AND id = l.entity_id
+                         UNION ALL
+                         SELECT member_id FROM removed_participants
+                         WHERE l.entity = 'expense' AND l.event = 'changed'
+                           AND expense_id = l.entity_id
+                           AND tx >= $1::text::xid8 AND tx < $2::text::xid8)
                ) AS participants
         FROM (
             SELECT group_id, entity, entity_id, event, actor, min(tx) AS tx
@@ -184,6 +198,11 @@ impl ChangeFeed for PgChangeFeed {
                 .execute(&mut *transaction)
                 .await
                 .map_err(storage)?;
+            sqlx::query(FORGET_OLD_HISTORY)
+                .bind(&since)
+                .execute(&mut *transaction)
+                .await
+                .map_err(storage)?;
             transaction.commit().await.map_err(storage)?;
             return Ok(Vec::new());
         }
@@ -195,6 +214,11 @@ impl ChangeFeed for PgChangeFeed {
             .map_err(storage)?;
         sqlx::query(ADVANCE)
             .bind(&since)
+            .bind(&until)
+            .execute(&mut *transaction)
+            .await
+            .map_err(storage)?;
+        sqlx::query(FORGET_REMOVED)
             .bind(&until)
             .execute(&mut *transaction)
             .await

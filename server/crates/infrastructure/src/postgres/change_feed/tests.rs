@@ -197,6 +197,55 @@ async fn changes_and_deletions_name_who_made_them(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "MIGRATOR")]
+async fn members_taken_off_an_expense_hear_of_the_change(pool: PgPool) {
+    let setup = setup(&pool).await;
+    let alice_member = setup.trip.alice_member.as_uuid();
+    let id = setup
+        .expense(alice_member, &[alice_member, setup.bob_member])
+        .await;
+    setup.take_settled().await;
+
+    // Alice saves the expense without Bob's share, as the repository
+    // does: in one transaction, replacing the shares.
+    let mut transaction = pool.begin().await.unwrap();
+    sqlx::query("DELETE FROM expense_shares WHERE expense_id = $1")
+        .bind(id)
+        .execute(&mut *transaction)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO expense_shares (group_id, expense_id, member_id, amount, base_amount)
+         VALUES ($1, $2, $3, 0, 0)",
+    )
+    .bind(setup.trip.id.as_uuid())
+    .bind(id)
+    .bind(alice_member)
+    .execute(&mut *transaction)
+    .await
+    .unwrap();
+    sqlx::query("UPDATE expenses SET version = version + 1, updated_by = $2 WHERE id = $1")
+        .bind(id)
+        .bind(setup.alice().as_uuid())
+        .execute(&mut *transaction)
+        .await
+        .unwrap();
+    transaction.commit().await.unwrap();
+    let changed = setup.take_settled().await;
+
+    assert_eq!(
+        summary(&changed),
+        [(expense(id, ChangeKind::Changed), Some(setup.alice()))]
+    );
+    assert_eq!(changed[0].recipients(), [setup.bob]);
+    // Read once, then forgotten.
+    let left: i64 = sqlx::query_scalar("SELECT count(*) FROM removed_participants")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(left, 0);
+}
+
+#[sqlx::test(migrator = "MIGRATOR")]
 async fn payments_name_their_sender_and_receiver(pool: PgPool) {
     let setup = setup(&pool).await;
     let id: Uuid = sqlx::query_scalar(
