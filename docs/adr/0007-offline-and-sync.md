@@ -22,7 +22,9 @@ to use the app without any server.
   `applied` or `failed` with the REST problem; one failure does not stop
   the others.
 - Offline mutations: add, change and delete expenses and payments;
-  add, rename and delete categories; add placeholders; delete receipts.
+  add, rename and delete categories; add placeholders; remove members
+  (for uploading a local group from which a placeholder was removed);
+  delete receipts.
   Everything else is online only.
 - **Idempotency:** applied mutations are stored in `processed_mutations`
   per user; a resent one counts as applied. An advisory lock per mutation

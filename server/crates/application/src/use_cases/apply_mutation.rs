@@ -16,7 +16,8 @@ use crate::ports::{
 };
 use crate::use_cases::{
     AddCategory, AddExpense, AddPayment, AddPlaceholder, DeleteCategory, DeleteExpense,
-    DeletePayment, DeleteReceipt, GroupError, RenameCategory, UpdateExpense, UpdatePayment,
+    DeletePayment, DeleteReceipt, GroupError, RemoveMember, RenameCategory, UpdateExpense,
+    UpdatePayment,
 };
 
 /// A change from a client's outbox. New expenses, payments, categories
@@ -73,6 +74,12 @@ pub enum Change {
     AddPlaceholder {
         id: MemberId,
         name: Name,
+    },
+    /// Removes a member; as `removeMember` online. Uploading a local group
+    /// needs it for placeholders removed there.
+    RemoveMember {
+        id: MemberId,
+        version: i64,
     },
     /// Receipts are uploaded online, but may be deleted offline.
     DeleteReceipt {
@@ -208,6 +215,11 @@ impl ApplyMutation {
             Change::AddPlaceholder { id, name } => {
                 AddPlaceholder::new(groups)
                     .execute(user, group, Some(*id), name)
+                    .await?;
+            }
+            Change::RemoveMember { id, version } => {
+                RemoveMember::new(groups)
+                    .execute(user, group, *id, *version)
                     .await?;
             }
             Change::DeleteReceipt {

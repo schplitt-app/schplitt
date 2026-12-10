@@ -6136,6 +6136,27 @@
           {
             "allOf": [
               {
+                "$ref": "#/components/schemas/RemoveMemberMutation"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "type"
+                ],
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "removeMember"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "allOf": [
+              {
                 "$ref": "#/components/schemas/DeleteReceiptMutation"
               },
               {
@@ -6768,6 +6789,36 @@
             "description": "Ordered by member."
           }
         }
+      },
+      "RemoveMemberMutation": {
+        "type": "object",
+        "description": "Removes a member, as `removeMember`; the app sends it when it uploads\na local group from which a placeholder was removed.",
+        "required": [
+          "id",
+          "groupId",
+          "memberId",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "memberId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The version the removal is based on."
+          }
+        },
+        "additionalProperties": false
       },
       "RenameCategoryMutation": {
         "type": "object",

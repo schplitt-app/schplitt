@@ -122,6 +122,7 @@ pub enum MutationRequest {
     RenameCategory(RenameCategoryMutation),
     DeleteCategory(DeleteCategoryMutation),
     AddPlaceholder(AddPlaceholderMutation),
+    RemoveMember(RemoveMemberMutation),
     DeleteReceipt(DeleteReceiptMutation),
 }
 
@@ -216,6 +217,18 @@ pub struct AddPlaceholderMutation {
     pub group_id: Uuid,
     pub member_id: Uuid,
     pub member: AddPlaceholderRequest,
+}
+
+/// Removes a member, as `removeMember`; the app sends it when it uploads
+/// a local group from which a placeholder was removed.
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RemoveMemberMutation {
+    pub id: Uuid,
+    pub group_id: Uuid,
+    pub member_id: Uuid,
+    /// The version the removal is based on.
+    pub version: i64,
 }
 
 /// Receipts are uploaded online (`uploadReceipt`), but may be deleted
@@ -468,6 +481,13 @@ fn new_id(id: Uuid) -> Result<Uuid, Problem> {
     }
 }
 
+fn remove_member(mutation: &RemoveMemberMutation) -> Change {
+    Change::RemoveMember {
+        id: MemberId::from_uuid(mutation.member_id),
+        version: mutation.version,
+    }
+}
+
 /// The mutation's ID, and the mutation if its fields parse.
 fn mutation(request: MutationRequest) -> (Uuid, Result<Mutation, Problem>) {
     let (id, group, change) = match request {
@@ -547,6 +567,7 @@ fn mutation(request: MutationRequest) -> (Uuid, Result<Mutation, Problem>) {
                 version: m.version,
             }),
         ),
+        MutationRequest::RemoveMember(m) => (m.id, m.group_id, Ok(remove_member(&m))),
         MutationRequest::AddPlaceholder(m) => {
             let change = new_id(m.member_id).and_then(|id| {
                 Ok(Change::AddPlaceholder {

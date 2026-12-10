@@ -20,6 +20,8 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 - Expenses tell how many receipts they have (`receiptCount`)
 - A complete sync pull comes in pages with `limit`, so a large group no
   longer arrives as one response of several megabytes
+- Sync pushes can remove a member (`removeMember`), so the app can upload
+  a local group from which a placeholder with entries was removed
 - `TRUSTED_PROXIES` names the reverse proxies whose `X-Forwarded-For` the
   rate limits believe; requests from other addresses count by their own.
   Set it when the port is bound to a LAN address (`SCHPLITT_BIND`). The
