@@ -107,6 +107,12 @@ async fn adds_up_expenses_and_payments(pool: PgPool) {
             (trip.carol, -3_000 - 9_234 + 3_000),
         ])
     );
+    // The list of groups tells Alice her own balance, added up alike.
+    let own = |groups: Vec<application::ports::GroupSummary>| groups[0].balance;
+    assert_eq!(
+        own(trip.groups.list_for_user(trip.alice.id).await.unwrap()),
+        3_000
+    );
 
     // Deleted entries no longer count.
     expenses
@@ -120,6 +126,10 @@ async fn adds_up_expenses_and_payments(pool: PgPool) {
             (trip.bob, 9_234),
             (trip.carol, -9_234 + 3_000),
         ])
+    );
+    assert_eq!(
+        own(trip.groups.list_for_user(trip.alice.id).await.unwrap()),
+        -3_000
     );
 }
 

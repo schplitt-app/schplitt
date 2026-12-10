@@ -68,6 +68,9 @@ pub struct GroupSummary {
     pub group: Group,
     /// The user's role in the group.
     pub role: Role,
+    /// The user's net balance in the group's base currency, in minor
+    /// units: positive if they get money, negative if they owe.
+    pub balance: i64,
 }
 
 /// Why a write did not happen.

@@ -41,9 +41,27 @@ const INSERT_OWNER: &str = "
     INSERT INTO group_members (id, group_id, user_id, role, created_by, updated_by)
     VALUES (coalesce($3, uuidv7()), $1, $2, 'owner', $2, $2)";
 
+/// With the user's net balance, added up like the balances of
+/// `PgBalanceRepository`: payers get the expense, participants owe their
+/// share, senders get the payment, receivers owe it.
 const LIST_FOR_USER: &str = "
     SELECT g.id, g.name, g.base_currency, g.members_can_invite, g.members_can_manage_members,
-           g.members_can_edit_all_entries, g.version, m.role
+           g.members_can_edit_all_entries, g.version, m.role,
+           (SELECT coalesce(sum(amount), 0)::bigint FROM (
+                SELECT p.base_amount
+                FROM expense_payers p JOIN expenses e ON e.id = p.expense_id
+                WHERE p.group_id = g.id AND p.member_id = m.id AND e.deleted_at IS NULL
+                UNION ALL
+                SELECT -s.base_amount
+                FROM expense_shares s JOIN expenses e ON e.id = s.expense_id
+                WHERE s.group_id = g.id AND s.member_id = m.id AND e.deleted_at IS NULL
+                UNION ALL
+                SELECT t.base_amount FROM settlements t
+                WHERE t.group_id = g.id AND t.from_member_id = m.id AND t.deleted_at IS NULL
+                UNION ALL
+                SELECT -t.base_amount FROM settlements t
+                WHERE t.group_id = g.id AND t.to_member_id = m.id AND t.deleted_at IS NULL
+           ) AS movements (amount)) AS balance
     FROM groups g JOIN group_members m ON m.group_id = g.id
     WHERE m.user_id = $1 AND m.deleted_at IS NULL AND g.deleted_at IS NULL
     ORDER BY g.name, g.id";
@@ -204,6 +222,7 @@ struct SummaryRow {
     #[sqlx(flatten)]
     group: GroupRow,
     role: String,
+    balance: i64,
 }
 
 #[derive(sqlx::FromRow)]
@@ -336,6 +355,7 @@ impl GroupRepository for PgGroupRepository {
             .into_iter()
             .map(|row| {
                 Ok(GroupSummary {
+                    balance: row.balance,
                     role: role(&row.role)?,
                     group: row.group.try_into()?,
                 })
