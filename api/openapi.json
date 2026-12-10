@@ -5307,7 +5307,8 @@
           "payers",
           "splitMethod",
           "shares",
-          "version"
+          "version",
+          "receiptCount"
         ],
         "properties": {
           "id": {
@@ -5395,6 +5396,12 @@
             "type": "integer",
             "format": "int64",
             "description": "Send it back when changing or deleting the expense."
+          },
+          "receiptCount": {
+            "type": "integer",
+            "description": "How many receipts it has (`…/expenses/{expenseId}/receipts`). A\nsync pull sends it as it was when the expense last changed: adding\na receipt does not change the expense, so clients that sync count\nthe receipts they hold instead.",
+            "example": 1,
+            "minimum": 0
           }
         }
       },

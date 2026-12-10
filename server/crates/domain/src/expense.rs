@@ -281,6 +281,9 @@ pub struct Expense {
     pub created_by: Option<MemberId>,
     /// See [`Group::version`](crate::Group::version).
     pub version: i64,
+    /// How many receipts it has that are not deleted; up to
+    /// [`Receipt::MAX_PER_EXPENSE`](crate::Receipt::MAX_PER_EXPENSE).
+    pub receipts: usize,
 }
 
 #[cfg(test)]

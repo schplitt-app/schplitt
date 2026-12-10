@@ -44,6 +44,7 @@ fn dinner(note: Option<&str>) -> Entry {
         amounts,
         created_by: Some(member(1)),
         version: 1,
+        receipts: 0,
     })
 }
 

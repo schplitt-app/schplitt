@@ -364,3 +364,28 @@ async fn photos_have_thumbnails_and_pdfs_none() {
     .await;
     assert_eq!(unknown.status(), StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn expenses_tell_how_many_receipts_they_have() {
+    let fakes = Fakes::new();
+    let receipts = dinner(&fakes).await;
+    upload(&fakes, &receipts, &id(1), jpeg(1)).await;
+    upload(&fakes, &receipts, &id(2), jpeg(2)).await;
+    let expense = receipts.trim_end_matches("/receipts");
+    let group = expense.split("/expenses").next().unwrap();
+
+    let read = json_body(send(&fakes, Method::GET, expense, Body::empty()).await).await;
+    let entries = json_body(
+        send(
+            &fakes,
+            Method::GET,
+            &format!("{group}/entries"),
+            Body::empty(),
+        )
+        .await,
+    )
+    .await;
+
+    assert_eq!(read["receiptCount"], 2);
+    assert_eq!(entries["entries"][0]["receiptCount"], 2);
+}

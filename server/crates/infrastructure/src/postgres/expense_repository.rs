@@ -43,7 +43,10 @@ macro_rules! select_expenses {
             "SELECT e.id, e.title, e.category_id, e.spent_on, e.amount, e.currency,
                     e.exchange_rate::text AS exchange_rate, e.rate_source, e.base_amount,
                     g.base_currency, e.split_method, e.note, m.id AS created_by,
-                    e.version
+                    e.version,
+                    (SELECT count(*) FROM receipts r
+                     WHERE r.group_id = e.group_id AND r.expense_id = e.id
+                       AND r.deleted_at IS NULL) AS receipts
              FROM expenses e
              JOIN groups g ON g.id = e.group_id
              LEFT JOIN group_members m ON m.group_id = e.group_id AND m.user_id = e.created_by
@@ -174,6 +177,7 @@ struct ExpenseRow {
     note: Option<String>,
     created_by: Option<Uuid>,
     version: i64,
+    receipts: i64,
 }
 
 #[derive(sqlx::FromRow)]
@@ -261,6 +265,7 @@ fn expense(
         },
         created_by: row.created_by.map(MemberId::from_uuid),
         version: row.version,
+        receipts: usize::try_from(row.receipts).map_err(storage)?,
     })
 }
 
