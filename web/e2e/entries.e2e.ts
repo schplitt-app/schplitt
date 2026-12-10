@@ -33,7 +33,7 @@ test('shows expenses and payments newest first with what they mean for the user'
 	page
 }) => {
 	await signIn(page);
-	await serveGroup(page, rome, [payback, groceries, dinner]);
+	await serveGroup(page, rome, [payback, groceries, { ...dinner, receiptCount: 2 }]);
 	await page.goto(groupPath);
 
 	await expect(rows(page)).toHaveCount(3);
@@ -51,6 +51,8 @@ test('shows expenses and payments newest first with what they mean for the user'
 	await expect(rows(page).nth(2)).toContainText('Abendessen');
 	await expect(rows(page).nth(2)).toContainText('Du hast bezahlt');
 	await expect(rows(page).nth(2)).toContainText('du bekommst 60,00 €');
+	await expect(rows(page).nth(2)).toContainText('2 Belege');
+	await expect(rows(page).nth(1)).not.toContainText('Beleg');
 });
 
 test('invites to add the first expense', async ({ page }) => {

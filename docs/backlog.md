@@ -60,9 +60,6 @@ Limits accepted for good belong in the ADRs, not here.
 
 ## Web app
 
-- **Show receipts in the entry list.** Whether an expense has receipts
-  shows only in its dialog: the entry list has no receipt count. Adding
-  one to the expense response needs a server change.
 - **Small thumbnails.** The 56-pixel tiles of stored photos load the
   whole file, up to 2560 pixels and a few megabytes each, every time an
   expense with photos is opened on a new device. Thumbnails made by the

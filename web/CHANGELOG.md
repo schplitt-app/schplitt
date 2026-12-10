@@ -10,6 +10,8 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
 ### Added
 
 - PDF receipts open in the page instead of being downloaded
+- The list of expenses and payments shows how many receipts an expense
+  has
 - Photo receipts show the server's small thumbnails, so opening an
   expense no longer loads whole photos
 
