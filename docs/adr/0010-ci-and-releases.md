@@ -18,7 +18,8 @@ whose hosted runners are free for public repositories.
 - `ci.yaml` checks every pull request: server (rustfmt, clippy, tests
   against PostgreSQL and SeaweedFS, cargo-deny), web (Prettier, ESLint,
   svelte-check, unit tests, licences, Playwright in Chromium, Firefox and
-  WebKit), app (`dart format`, `flutter analyze`, `flutter test`). Jobs
+  WebKit), app (`dart format`, `flutter analyze`, `flutter test`,
+  licences from the packages' LICENSE files and no Firebase package). Jobs
   fail when a generated file differs from what its generator writes.
 - A pull request runs only the jobs of the parts it changes, found with
   `git diff` against `main` in plain shell; the skipped jobs count as
