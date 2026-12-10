@@ -6,10 +6,12 @@ import type { Member } from '#lib/features/groups/groups.js';
 import { getLocale, overwriteGetLocale } from '#lib/paraglide/runtime.js';
 
 import {
+	addsUp,
 	balanceChange,
 	csvCell,
 	exportFileName,
 	exportMembers,
+	untilAddsUp,
 	oldestFirst,
 	period,
 	toCsv,
@@ -214,5 +216,50 @@ describe('period and totalSpent', () => {
 		expect(period(entries)).toEqual({ from: '2026-07-01', to: '2026-07-03' });
 		expect(period([])).toBeNull();
 		expect(totalSpent(entries)).toBe(11100);
+	});
+});
+
+describe('addsUp', () => {
+	const balances = {
+		balances: [
+			{ memberId: 'a', amount: 450 },
+			{ memberId: 'b', amount: 1500 },
+			{ memberId: 'c', amount: -1950 }
+		]
+	};
+
+	it('tells whether the entries give the balances the server has', () => {
+		expect(addsUp(entries, balances)).toBe(true);
+		expect(addsUp([payment, dinner], balances)).toBe(false);
+		expect(addsUp([], { balances: [] })).toBe(true);
+	});
+});
+
+describe('untilAddsUp', () => {
+	const balances = async () => ({
+		balances: [
+			{ memberId: 'a', amount: 450 },
+			{ memberId: 'b', amount: 1500 },
+			{ memberId: 'c', amount: -1950 }
+		]
+	});
+
+	/** Answers each load with the next list, the last one from then on. */
+	function loads(answers: Entry[][]) {
+		let count = 0;
+		const load = async () => answers[Math.min(count++, answers.length - 1)];
+		return { load, count: () => count };
+	}
+
+	it('loads again when the sums do not match the balances', async () => {
+		const server = loads([[payment, dinner], entries]);
+		expect(await untilAddsUp(server.load, balances)).toEqual(entries);
+		expect(server.count()).toBe(2);
+	});
+
+	it('takes the last load after three that do not match', async () => {
+		const server = loads([[payment]]);
+		expect(await untilAddsUp(server.load, balances)).toEqual([payment]);
+		expect(server.count()).toBe(3);
 	});
 });

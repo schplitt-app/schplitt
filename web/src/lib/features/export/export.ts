@@ -2,6 +2,7 @@
 // report (ADR 0006). Built in the browser from what the API sends.
 
 import { api, unwrap } from '#lib/api/client.js';
+import { getBalances, type Balances } from '#lib/features/balances/balances.js';
 import { categoryName, type Category } from '#lib/features/categories/categories.js';
 import { decimalsOf, type Currency } from '#lib/features/currencies/currencies.js';
 import type { Entry } from '#lib/features/entries/entries.js';
@@ -17,11 +18,60 @@ import { m } from '#lib/paraglide/messages.js';
 /** Entries per request; the most the server sends at once. */
 const PAGE_SIZE = 200;
 
-/** Every expense and payment of the group, page by page; newest first. */
+/** Loads tried before the export takes what it has. */
+const ATTEMPTS = 3;
+
+/**
+ * Every expense and payment of the group, newest first, matching the
+ * server's balances. Pages come one after another; an entry another
+ * member moves meanwhile to a page already loaded would be missing, so
+ * the sums are checked against the balances and, if they differ, it all
+ * loads again. While members keep changing entries, the last try counts.
+ */
 export async function listAllEntries(
 	groupId: string,
 	fetcher: typeof fetch = fetch
 ): Promise<Entry[]> {
+	return untilAddsUp(
+		() => listEntryPages(groupId, fetcher),
+		() => getBalances(groupId, fetcher)
+	);
+}
+
+/** Loads the entries until they match the balances, at most three times. */
+export async function untilAddsUp(
+	load: () => Promise<Entry[]>,
+	balances: () => Promise<Pick<Balances, 'balances'>>
+): Promise<Entry[]> {
+	let entries: Entry[] = [];
+	for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+		entries = await load();
+		if (addsUp(entries, await balances())) break;
+	}
+	return entries;
+}
+
+/** Whether the entries give every member the balance the server has. */
+export function addsUp(entries: Entry[], balances: Pick<Balances, 'balances'>): boolean {
+	const sums = new Map<string, number>();
+	for (const entry of entries) {
+		const members =
+			entry.type === 'payment'
+				? [entry.fromMemberId, entry.toMemberId]
+				: [...entry.payers, ...entry.shares].map((part) => part.memberId);
+		for (const member of new Set(members)) {
+			sums.set(member, (sums.get(member) ?? 0) + balanceChange(entry, member));
+		}
+	}
+	const expected = new Map(balances.balances.map((balance) => [balance.memberId, balance.amount]));
+	for (const member of new Set([...sums.keys(), ...expected.keys()])) {
+		if ((sums.get(member) ?? 0) !== (expected.get(member) ?? 0)) return false;
+	}
+	return true;
+}
+
+/** Every expense and payment of the group, page by page; newest first. */
+async function listEntryPages(groupId: string, fetcher: typeof fetch): Promise<Entry[]> {
 	const entries: Entry[] = [];
 	const seen = new Set<string>();
 	let cursor: string | undefined;

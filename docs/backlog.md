@@ -64,14 +64,6 @@ Limits accepted for good belong in the ADRs, not here.
   whole file, up to 2560 pixels and a few megabytes each, every time an
   expense with photos is opened on a new device. Thumbnails made by the
   server, or by the app on upload, would save data and memory on phones.
-- **A consistent snapshot for the export.** The web app loads all entries
-  page by page with the list's cursor (date, then ID). If another member
-  moves an entry that is not loaded yet to a later date meanwhile, it
-  lands before the cursor and is missing from the CSV and the report, so
-  their balance row no longer matches the server's balances. Needs a
-  second, rare coincidence within the seconds an export takes; a fix
-  would compare the sums with the balances and load again, or page by a
-  key that edits do not move.
 
 ## App
 

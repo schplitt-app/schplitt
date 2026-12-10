@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 import {
 	ALICE,
 	BRUNO,
+	CARLA,
 	dinner,
 	groceries,
 	payback,
@@ -24,17 +25,35 @@ const balances = {
 	transfers: [{ fromMemberId: BRUNO, toMemberId: ALICE, amount: 2356 }]
 };
 
+/** What dinner, groceries and payback add up to. */
+const exact = {
+	currency: 'EUR',
+	balances: [
+		{ memberId: ALICE, amount: -2356 },
+		{ memberId: BRUNO, amount: 5356 },
+		{ memberId: CARLA, amount: -3000 }
+	],
+	transfers: []
+};
+
 test('downloads every entry as CSV, page by page', async ({ page }) => {
 	await signIn(page);
 	const cursors: (string | null)[] = [];
-	// Two pages, newest first, as the server sends them.
-	await serveGroup(page, rome, (url) => {
-		const cursor = url.searchParams.get('cursor');
-		cursors.push(cursor);
-		return cursor === 'next'
-			? { entries: [dinner], nextCursor: null }
-			: { entries: [payback, groceries], nextCursor: 'next' };
-	});
+	// Two pages, newest first, as the server sends them. The first time,
+	// the dinner moved meanwhile and is missing, so the sums do not match
+	// the balances and it all loads again.
+	await serveGroup(
+		page,
+		rome,
+		(url) => {
+			const cursor = url.searchParams.get('cursor');
+			cursors.push(cursor);
+			return cursor === 'next'
+				? { entries: cursors.length > 2 ? [dinner] : [], nextCursor: null }
+				: { entries: [payback, groceries], nextCursor: 'next' };
+		},
+		{ balances: exact }
+	);
 	await page.goto(`/groups/${rome.id}/settings`);
 
 	const exportSection = page.getByRole('region', { name: 'Exportieren' });
@@ -42,7 +61,7 @@ test('downloads every entry as CSV, page by page', async ({ page }) => {
 		page.waitForEvent('download'),
 		exportSection.getByRole('button', { name: 'Tabelle (CSV)' }).click()
 	]);
-	expect(cursors).toEqual([null, 'next']);
+	expect(cursors).toEqual([null, 'next', null, 'next']);
 	expect(download.suggestedFilename()).toMatch(/^Rom-2027-\d{4}-\d{2}-\d{2}\.csv$/);
 
 	const csv = await readFile(await download.path(), 'utf8');

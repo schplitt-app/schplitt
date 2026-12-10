@@ -22,6 +22,8 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
 - One "Add" button opens the form for an expense, with a switch at the
   top to record a payment instead, which says what a payment is. The
   separate payment button, which testers did not understand, is gone
+- The CSV export and the report check their sums against the balances
+  and load again if another member moved an entry meanwhile
 - The largest receipt and the receipts per expense come from the server
   instead of being fixed at 10 MiB and 10
 
