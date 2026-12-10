@@ -24,6 +24,13 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 - A daily job removes receipt files that a failed upload left behind
   without a receipt, once they are a day old
 
+### Security
+
+- lettre 0.11.26 fixes five advisories (RUSTSEC-2026-0665 to 0669), among
+  them header and SMTP command injection through line breaks. The
+  server sends mail with fixed headers and addresses from its own
+  configuration and accounts
+
 ## [0.1.0-rc.9] - 2026-12-09
 
 ### Changed
