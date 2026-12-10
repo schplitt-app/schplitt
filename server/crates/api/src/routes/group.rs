@@ -29,8 +29,9 @@ pub struct GroupSummaryResponse {
     pub role: MemberRole,
     /// The user's net balance in the base currency, in minor units:
     /// positive if they get money, negative if they owe, 0 if settled up.
+    /// Servers before 0.1.0-rc.10 leave it out.
     #[schema(example = -2550)]
-    pub balance: i64,
+    pub balance: Option<i64>,
     pub version: i64,
 }
 
@@ -460,7 +461,7 @@ fn summary(summary: GroupSummary) -> GroupSummaryResponse {
         name: summary.group.name.into_string(),
         base_currency: summary.group.base_currency.code().to_owned(),
         role: summary.role.into(),
-        balance: summary.balance,
+        balance: Some(summary.balance),
         version: summary.group.version,
     }
 }

@@ -1306,10 +1306,11 @@ export interface components {
 			 * @description How many receipts it has (`…/expenses/{expenseId}/receipts`). A
 			 *     sync pull sends it as it was when the expense last changed: adding
 			 *     a receipt does not change the expense, so clients that sync count
-			 *     the receipts they hold instead.
+			 *     the receipts they hold instead. Servers before 0.1.0-rc.10 leave
+			 *     it out; read it as 0 then.
 			 * @example 1
 			 */
-			receiptCount: number;
+			receiptCount?: number | null;
 		};
 		ExpenseSnapshotResponse: {
 			title: string;
@@ -1391,9 +1392,10 @@ export interface components {
 			 * Format: int64
 			 * @description The user's net balance in the base currency, in minor units:
 			 *     positive if they get money, negative if they owe, 0 if settled up.
+			 *     Servers before 0.1.0-rc.10 leave it out.
 			 * @example -2550
 			 */
-			balance: number;
+			balance?: number | null;
 			/** Format: int64 */
 			version: number;
 		};
@@ -1598,13 +1600,13 @@ export interface components {
 					/** @enum {string} */
 					type: 'addPlaceholder';
 			  })
-			| (components['schemas']['RemoveMemberMutation'] & {
-					/** @enum {string} */
-					type: 'removeMember';
-			  })
 			| (components['schemas']['DeleteReceiptMutation'] & {
 					/** @enum {string} */
 					type: 'deleteReceipt';
+			  })
+			| (components['schemas']['RemoveMemberMutation'] & {
+					/** @enum {string} */
+					type: 'removeMember';
 			  });
 		MutationResultResponse: {
 			/**

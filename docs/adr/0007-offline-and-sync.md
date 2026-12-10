@@ -40,7 +40,10 @@ to use the app without any server.
   ends at the cursor of the first page, so what changes between pages
   comes with the next pull. The client replaces what it stored only after
   the last page. Without `limit`, and for incremental pulls, nothing
-  changes, so older apps keep working.
+  changes, so older apps keep working. Servers before 0.1.0-rc.10 answer
+  400 to `limit`; apps then pull whole.
+- New fields in responses are optional in the OpenAPI document, so an
+  app keeps reading an older server that does not send them.
 - **Change log:** triggers on `expenses` and `settlements` write
   `change_log` rows keyed by transaction ID (`xid8`). The next cursor is
   the oldest running transaction (`pg_snapshot_xmin`), so no commit is

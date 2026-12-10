@@ -5327,8 +5327,7 @@
           "payers",
           "splitMethod",
           "shares",
-          "version",
-          "receiptCount"
+          "version"
         ],
         "properties": {
           "id": {
@@ -5418,8 +5417,11 @@
             "description": "Send it back when changing or deleting the expense."
           },
           "receiptCount": {
-            "type": "integer",
-            "description": "How many receipts it has (`…/expenses/{expenseId}/receipts`). A\nsync pull sends it as it was when the expense last changed: adding\na receipt does not change the expense, so clients that sync count\nthe receipts they hold instead.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "How many receipts it has (`…/expenses/{expenseId}/receipts`). A\nsync pull sends it as it was when the expense last changed: adding\na receipt does not change the expense, so clients that sync count\nthe receipts they hold instead. Servers before 0.1.0-rc.10 leave\nit out; read it as 0 then.",
             "example": 1,
             "minimum": 0
           }
@@ -5593,7 +5595,6 @@
           "name",
           "baseCurrency",
           "role",
-          "balance",
           "version"
         ],
         "properties": {
@@ -5614,9 +5615,12 @@
             "description": "The user's role in the group."
           },
           "balance": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int64",
-            "description": "The user's net balance in the base currency, in minor units:\npositive if they get money, negative if they owe, 0 if settled up.",
+            "description": "The user's net balance in the base currency, in minor units:\npositive if they get money, negative if they owe, 0 if settled up.\nServers before 0.1.0-rc.10 leave it out.",
             "example": -2550
           },
           "version": {
@@ -6136,27 +6140,6 @@
           {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RemoveMemberMutation"
-              },
-              {
-                "type": "object",
-                "required": [
-                  "type"
-                ],
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "enum": [
-                      "removeMember"
-                    ]
-                  }
-                }
-              }
-            ]
-          },
-          {
-            "allOf": [
-              {
                 "$ref": "#/components/schemas/DeleteReceiptMutation"
               },
               {
@@ -6169,6 +6152,27 @@
                     "type": "string",
                     "enum": [
                       "deleteReceipt"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RemoveMemberMutation"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "type"
+                ],
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "removeMember"
                     ]
                   }
                 }

@@ -118,11 +118,12 @@
 									<span class="truncate text-lg font-semibold">{entry.title}</span>
 									<span class="flex min-w-0 items-center gap-2 text-sm text-muted">
 										<span class="truncate">{paidLabel(entry)}</span>
-										{#if entry.receiptCount > 0}
+										{#if (entry.receiptCount ?? 0) > 0}
 											<span class="flex shrink-0 items-center gap-0.5">
 												<Paperclip class="size-3.5" aria-hidden="true" />
-												<span aria-hidden="true">{entry.receiptCount}</span>
-												<span class="sr-only">{m.receipt_count({ count: entry.receiptCount })}</span
+												<span aria-hidden="true">{entry.receiptCount ?? 0}</span>
+												<span class="sr-only"
+													>{m.receipt_count({ count: entry.receiptCount ?? 0 })}</span
 												>
 											</span>
 										{/if}
