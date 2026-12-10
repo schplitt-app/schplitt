@@ -26,7 +26,9 @@ changed what. Receipts may show personal data.
   expense. Served with `nosniff` and `default-src 'none'; sandbox`; images
   `inline`, PDFs as `attachment`.
 - Deleted receipts keep their row for sync; an hourly job removes the files
-  and sets `purged_at`.
+  and sets `purged_at`. A daily job removes files under `receipts/` older
+  than a day that no receipt has: an upload that failed after storing its
+  file leaves it behind.
 - The app turns photos into JPEGs (shorter edge ≤ 1920 px, quality 85),
   dropping EXIF, queues them in `receipt_uploads` and uploads after each
   push. Uploads refused for good stay visible until discarded.

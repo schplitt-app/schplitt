@@ -14,6 +14,8 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
   a short outage no longer loses them
 - Members taken off an expense are notified that it changed, like those
   still on it
+- A daily job removes receipt files that a failed upload left behind
+  without a receipt, once they are a day old
 
 ## [0.1.0-rc.9] - 2026-12-09
 

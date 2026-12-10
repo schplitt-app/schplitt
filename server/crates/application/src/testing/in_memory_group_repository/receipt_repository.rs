@@ -193,4 +193,19 @@ impl ReceiptRepository for InMemoryGroupRepository {
         }
         Ok(())
     }
+
+    async fn known_keys(&self, keys: &[String]) -> Result<Vec<String>, RepositoryError> {
+        self.check()?;
+        let state = self.state.lock().unwrap();
+        Ok(keys
+            .iter()
+            .filter(|key| {
+                state
+                    .receipts
+                    .iter()
+                    .any(|row| !row.purged && row.new.storage_key == **key)
+            })
+            .cloned()
+            .collect())
+    }
 }

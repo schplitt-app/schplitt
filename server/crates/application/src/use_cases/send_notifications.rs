@@ -123,10 +123,12 @@ impl SendNotifications {
             Err(error) => {
                 let mut outbox = self.outbox.lock().unwrap_or_else(PoisonError::into_inner);
                 let round = outbox.round;
-                outbox.waiting.extend(retries.into_iter().map(|retry| Retry {
-                    due: round + 1,
-                    ..retry
-                }));
+                outbox
+                    .waiting
+                    .extend(retries.into_iter().map(|retry| Retry {
+                        due: round + 1,
+                        ..retry
+                    }));
                 return Err(error);
             }
         };

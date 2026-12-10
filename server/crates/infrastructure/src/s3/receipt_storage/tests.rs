@@ -49,6 +49,37 @@ async fn stores_reads_and_removes_files() {
     storage.delete(&key).await.unwrap();
 }
 
+#[tokio::test]
+async fn lists_the_files_written_before_a_time_under_a_folder() {
+    crate::tls::install_crypto_provider();
+    let storage = S3ReceiptStorage::new(&config()).unwrap();
+    let key = key("old.jpg");
+    let folder = format!("{}/", key.rsplit_once('/').unwrap().0);
+    storage
+        .put(&key, Bytes::from_static(b"\xFF\xD8\xFFreceipt"))
+        .await
+        .unwrap();
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+
+    let old = storage
+        .written_before(&folder, Duration::from_secs(1))
+        .await
+        .unwrap();
+    let recent = storage
+        .written_before(&folder, Duration::from_hours(1))
+        .await
+        .unwrap();
+    let elsewhere = storage
+        .written_before("elsewhere/", Duration::ZERO)
+        .await
+        .unwrap();
+    storage.delete(&key).await.unwrap();
+
+    assert_eq!(old, std::slice::from_ref(&key));
+    assert_eq!(recent, Vec::<String>::new());
+    assert!(!elsewhere.contains(&key));
+}
+
 #[test]
 fn the_secret_stays_out_of_debug_output() {
     let config = S3Config {
