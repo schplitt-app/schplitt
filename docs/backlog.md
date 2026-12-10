@@ -57,10 +57,10 @@ Limits accepted for good belong in the ADRs, not here.
 
 ## Compose (ADR 0009)
 
-- **Firewall before the containers start.** The guide loads the
-  `DOCKER-USER` rules from a unit that starts with `docker.service`; the
-  containers may publish their ports a moment earlier. Ordering the unit
-  before Docker needs a test of whether dockerd keeps the chain.
+- **Check the proxy firewall on a Docker host.** The guide now filters
+  published ports in an nftables table of its own, loaded at boot before
+  any container starts. Its syntax is checked, its effect only by
+  reasoning: try it once on a host with Docker and a proxy elsewhere.
 
 ## Dependency updates (ADR 0010)
 
