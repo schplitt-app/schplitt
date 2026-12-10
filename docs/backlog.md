@@ -42,11 +42,6 @@ Limits accepted for good belong in the ADRs, not here.
 
 ## Continuous integration (ADR 0010)
 
-- **Licences of the app's dependencies.** CI checks the server's
-  (cargo-deny) and the web app's dependencies, not the Flutter
-  app's. `flutter pub deps` gives the packages but not their
-  licences; a check needs the licence files from the pub cache. The
-  `foss` flavour must stay free of Firebase.
 - **Drop the ignored advisories.** `server/deny.toml` ignores rsa 0.9
   (RUSTSEC-2023-0071, only through openidconnect 4.1) and the
   unmaintained chrono (RUSTSEC-2026-0543, required by openidconnect and
