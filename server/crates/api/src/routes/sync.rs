@@ -122,8 +122,9 @@ pub enum MutationRequest {
     RenameCategory(RenameCategoryMutation),
     DeleteCategory(DeleteCategoryMutation),
     AddPlaceholder(AddPlaceholderMutation),
-    RemoveMember(RemoveMemberMutation),
     DeleteReceipt(DeleteReceiptMutation),
+    // New variants go last: the Dart client numbers them in this order.
+    RemoveMember(RemoveMemberMutation),
 }
 
 #[derive(Debug, Deserialize, ToSchema)]

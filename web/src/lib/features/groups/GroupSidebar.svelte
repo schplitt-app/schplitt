@@ -53,7 +53,7 @@ members below them. -->
 						<span class="flex min-w-0 flex-1 flex-col">
 							<span class="truncate">{group.name}</span>
 							<span class="font-normal"
-								><GroupBalance balance={group.balance} currency={group.baseCurrency} /></span
+								><GroupBalance balance={group.balance ?? 0} currency={group.baseCurrency} /></span
 							>
 						</span>
 					</a>

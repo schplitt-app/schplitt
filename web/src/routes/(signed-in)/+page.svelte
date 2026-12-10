@@ -42,7 +42,7 @@
 				>
 					<span class="flex min-w-0 flex-1 flex-col">
 						<span class="truncate text-xl font-semibold">{group.name}</span>
-						<GroupBalance balance={group.balance} currency={group.baseCurrency} />
+						<GroupBalance balance={group.balance ?? 0} currency={group.baseCurrency} />
 					</span>
 					<ChevronRight
 						class="size-5 transition-transform group-hover:translate-x-0.5"
