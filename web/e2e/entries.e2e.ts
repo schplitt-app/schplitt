@@ -159,7 +159,7 @@ test('adds an expense split by percent', async ({ page }) => {
 	await page.goto(groupPath);
 	await expect.poll(() => listed).toBe(1);
 
-	await page.getByRole('button', { name: 'Ausgabe erfassen' }).click();
+	await page.getByRole('button', { name: 'Ausgabe oder Zahlung eintragen' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Ausgabe erfassen' });
 
 	await dialog.getByRole('button', { name: 'Speichern' }).click();
@@ -225,7 +225,7 @@ test('adds an expense that several members paid', async ({ page }) => {
 	await page.goto(groupPath);
 	await expect.poll(() => listed).toBe(1);
 
-	await page.getByRole('button', { name: 'Ausgabe erfassen' }).click();
+	await page.getByRole('button', { name: 'Ausgabe oder Zahlung eintragen' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Ausgabe erfassen' });
 	await dialog.getByLabel('Wofür?').fill('Abendessen');
 	await dialog.getByLabel('Betrag', { exact: true }).fill('90');
@@ -278,7 +278,7 @@ test('converts a foreign expense with the ECB rate or one typed in', async ({ pa
 	});
 	await page.goto(groupPath);
 
-	await page.getByRole('button', { name: 'Ausgabe erfassen' }).click();
+	await page.getByRole('button', { name: 'Ausgabe oder Zahlung eintragen' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Ausgabe erfassen' });
 	await dialog.getByLabel('Wofür?').fill('Sushi');
 	await dialog.getByLabel('Betrag', { exact: true }).fill('100');
@@ -311,7 +311,7 @@ test('starts every split method with equal parts', async ({ page }) => {
 	await serveGroup(page, rome);
 	await page.goto(groupPath);
 
-	await page.getByRole('button', { name: 'Ausgabe erfassen' }).click();
+	await page.getByRole('button', { name: 'Ausgabe oder Zahlung eintragen' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Ausgabe erfassen' });
 	await dialog.getByLabel('Betrag', { exact: true }).fill('5');
 
@@ -363,7 +363,7 @@ test('shares the rest among the values that are not locked', async ({ page }) =>
 	await serveGroup(page, rome);
 	await page.goto(groupPath);
 
-	await page.getByRole('button', { name: 'Ausgabe erfassen' }).click();
+	await page.getByRole('button', { name: 'Ausgabe oder Zahlung eintragen' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Ausgabe erfassen' });
 	await dialog.getByLabel('Betrag', { exact: true }).fill('60');
 	await dialog.getByText('Prozent', { exact: true }).click();
@@ -488,8 +488,12 @@ test('records a payment', async ({ page }) => {
 	});
 	await page.goto(groupPath);
 
-	await page.getByRole('button', { name: 'Zahlung erfassen' }).click();
+	await page.getByRole('button', { name: 'Ausgabe oder Zahlung eintragen' }).click();
+	// The form starts as an expense; the switch makes it a payment.
+	await expect(page.getByRole('dialog', { name: 'Ausgabe erfassen' })).toBeVisible();
+	await page.getByRole('radio', { name: 'Zahlung' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Zahlung erfassen' });
+	await expect(dialog).toContainText('Geld, das eine Person einer anderen gegeben hat');
 	await expect(dialog.getByLabel('Wer hat gezahlt?')).toHaveValue(ALICE);
 	await dialog.getByLabel('An wen?').selectOption(ALICE);
 	await dialog.getByLabel('Betrag', { exact: true }).fill('30');

@@ -2,8 +2,8 @@
 	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { navigating } from '$app/state';
-	import HandCoins from '@lucide/svelte/icons/hand-coins';
 	import Plus from '@lucide/svelte/icons/plus';
+	import { ToggleGroup } from 'bits-ui';
 	import { MediaQuery } from 'svelte/reactivity';
 
 	import { errorMessage } from '#lib/api/error-message.js';
@@ -144,26 +144,16 @@
 			<section class="mt-10 xl:mt-8" aria-labelledby="entries-title">
 				<div class="flex flex-wrap items-center justify-between gap-3">
 					<h2 id="entries-title" class="text-xl font-bold">{m.entries_title()}</h2>
-					<div class="flex gap-2">
-						<button
-							type="button"
-							class="btn-quiet border border-line"
-							aria-label={m.payment_add_label()}
-							onclick={() => open('payment', null)}
-						>
-							<HandCoins class="size-5" aria-hidden="true" />
-							{m.payment_add()}
-						</button>
-						<button
-							type="button"
-							class="btn-primary"
-							aria-label={m.expense_add_label()}
-							onclick={() => open('expense', null)}
-						>
-							<Plus class="size-5" aria-hidden="true" />
-							{m.expense_add()}
-						</button>
-					</div>
+					<!-- One button: an expense is one tap away, a payment one more. -->
+					<button
+						type="button"
+						class="btn-primary"
+						aria-label={m.entry_add_label()}
+						onclick={() => open('expense', null)}
+					>
+						<Plus class="size-5" aria-hidden="true" />
+						{m.entry_add()}
+					</button>
 				</div>
 
 				<div class="mt-4">
@@ -247,6 +237,26 @@
 	</div>
 
 	{#snippet editor()}
+		{#if !editing.entry && !editing.suggestion}
+			<ToggleGroup.Root
+				type="single"
+				value={editing.kind}
+				onValueChange={(kind) => {
+					if (kind === 'expense' || kind === 'payment') editing = { kind, entry: null };
+				}}
+				aria-label={m.entry_kind()}
+				class="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-line bg-sunken p-1"
+			>
+				{#each [['expense', m.expense_add()], ['payment', m.payment_add()]] as [kind, label] (kind)}
+					<ToggleGroup.Item
+						value={kind}
+						class="min-h-11 rounded-lg px-3 font-semibold text-muted data-[state=on]:bg-surface data-[state=on]:text-ink data-[state=on]:shadow-sm"
+					>
+						{label}
+					</ToggleGroup.Item>
+				{/each}
+			</ToggleGroup.Root>
+		{/if}
 		{#if editing.kind === 'expense'}
 			<ExpenseForm
 				{group}
