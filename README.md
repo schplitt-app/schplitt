@@ -3,7 +3,7 @@
 Self-hostable app for sharing group expenses. Groups record what they spend,
 Schplitt keeps track of who owes whom and settles up at the end.
 
-> **Status:** early development, not usable yet.
+> **Status:** release candidates for 0.1.0. Usable, but expect bugs and changes.
 
 ## Features (planned for the first release)
 
@@ -24,6 +24,43 @@ Schplitt keeps track of who owes whom and settles up at the end.
 | `app/` | Mobile app (iOS, Android, tablets) | Flutter |
 | `deploy/` | Docker image and Compose files | Docker / Podman |
 | `docs/` | Architecture decisions, self-hosting guide | Markdown |
+
+## Install the app (Android)
+
+The app needs Android 7.0 or later and a Schplitt server: on first start it
+asks for the server's address. So far there are only prereleases.
+
+**With [Obtainium](https://github.com/ImranR98/Obtainium)**, which installs
+the app from this repository's releases and finds updates. Add an app with
+the source URL `https://github.com/schplitt-app/schplitt` and set:
+
+| Option | Value |
+|---|---|
+| Include prereleases | on |
+| Filter release titles by regex | `^App` |
+| Filter links by regex | `foss` |
+
+The title filter skips the releases of the server and the web app.
+
+**By hand:** download `schplitt-foss.apk` from the newest *App* release
+under [Releases](https://github.com/schplitt-app/schplitt/releases?q=app-v)
+and open it on the phone. Android asks once whether the browser or file
+manager may install apps. You have to look for updates yourself.
+
+**Google Play and F-Droid** are planned; on Google Play, the app is in a
+closed test.
+
+The `foss` APK contains no Google libraries. For notifications it uses a
+[UnifiedPush](https://unifiedpush.org) app such as [ntfy](https://ntfy.sh)
+or, if you agree, the phone's Google services. All release APKs are signed
+with the same certificate, whose SHA-256 fingerprint is:
+
+```text
+12:79:B3:CD:D5:01:6F:34:BF:93:CA:4D:3F:5F:78:28:66:50:48:67:8A:87:7A:08:50:AB:24:AF:1B:20:FC:96
+```
+
+How to check a download against the signed `SHA256SUMS` is described in
+[docs/self-hosting.md](docs/self-hosting.md#8-updates).
 
 ## Development
 
