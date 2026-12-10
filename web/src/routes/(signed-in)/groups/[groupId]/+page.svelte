@@ -118,6 +118,15 @@
 		await Promise.all([invalidate('app:entries'), invalidate('app:balances')]);
 	}
 
+	/**
+	 * Closes the form. Receipts upload and delete on their own, so the list
+	 * loads again for their count.
+	 */
+	function close() {
+		editorOpen = false;
+		void invalidate('app:entries');
+	}
+
 	async function done() {
 		editorOpen = false;
 		await refresh();
@@ -207,11 +216,7 @@
 			>
 				{#if editorOpen}
 					{#key editing}
-						<SidePanel
-							title={editorTitle}
-							description={editorDescription}
-							onclose={() => (editorOpen = false)}
-						>
+						<SidePanel title={editorTitle} description={editorDescription} onclose={close}>
 							{@render editor()}
 						</SidePanel>
 					{/key}
@@ -240,10 +245,14 @@
 		{#if !editing.entry && !editing.suggestion}
 			<ToggleGroup.Root
 				type="single"
-				value={editing.kind}
-				onValueChange={(kind) => {
-					if (kind === 'expense' || kind === 'payment') editing = { kind, entry: null };
-				}}
+				bind:value={
+					() => editing.kind,
+					(kind) => {
+						// Tapping the chosen side again keeps it chosen.
+						if (kind === 'expense' || kind === 'payment') editing = { kind, entry: null };
+						else editing = { ...editing };
+					}
+				}
 				aria-label={m.entry_kind()}
 				class="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-line bg-sunken p-1"
 			>
@@ -278,7 +287,7 @@
 	{/snippet}
 
 	<FormDialog
-		bind:open={() => editorOpen && !wide.current, (open) => (editorOpen = open)}
+		bind:open={() => editorOpen && !wide.current, (open) => (open ? (editorOpen = true) : close())}
 		title={editorTitle}
 		description={editorDescription}
 	>
