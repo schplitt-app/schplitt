@@ -7,6 +7,12 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Changed
+
+- Notifications that the push gateway or a push service could not take
+  are sent again after about 15 seconds, one minute and four minutes, so
+  a short outage no longer loses them
+
 ## [0.1.0-rc.9] - 2026-12-09
 
 ### Changed

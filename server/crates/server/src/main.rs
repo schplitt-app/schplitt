@@ -762,6 +762,7 @@ async fn send_notifications(notify: SendNotifications) {
             Ok(round) => tracing::info!(
                 sent = round.sent,
                 failed = round.failed,
+                retrying = round.retrying,
                 removed = round.removed,
                 "sent notifications"
             ),
