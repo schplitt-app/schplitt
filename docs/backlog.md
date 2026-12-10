@@ -145,3 +145,37 @@ Limits accepted for good belong in the ADRs, not here.
 - **Removing a placeholder with entries from a local group.** The sync
   protocol cannot upload a removed member, so local groups refuse it
   (ADR 0007). A `removeMember` mutation would lift that.
+
+## Feedback from testers
+
+- **One button for expenses and payments.** The small payment button has
+  only an icon, and nobody knows what it does. A single "+" opens the
+  expense form, with a switch *Expense | Payment* at the top and a
+  sentence on what a payment is. An expense stays one tap away. In the
+  app and the web app.
+- **No bottom bar inside a group.** *Groups* and *Account* stay on the
+  list of groups; inside a group the bar only takes space. On tablets the
+  navigation is at the side: show the owner the tablet design before
+  building it.
+- **Own balance in the list of groups.** Each group shows "You get …",
+  "You owe …" or that you are settled up, instead of "Settles in EUR".
+  Groups only on this device keep a mark. The app has the data; for the
+  web app, the server has to add the balance to the list. No total across
+  groups: currencies differ, and debts to different people do not cancel
+  out.
+
+## Payment details
+
+- **Say how you want to be paid.** Signed-in users can save, in their
+  account, a PayPal.Me name, an IBAN and a phone number or e-mail address
+  for Wero, all optional. Whoever owes them money sees these next to the
+  suggested transfer, with the open amount and its currency to copy: a
+  PayPal.Me link without an amount (a currency fits into the link only
+  with an amount), the IBAN and the Wero contact to copy. The user enters
+  their PayPal.Me name, or pastes their own PayPal.Me link and the app
+  keeps the name; other addresses are refused, as free links could lead
+  to fake pages. A preview of the link lets them check it once, as
+  Schplitt cannot tell whether the name exists. Visible only to members
+  of shared groups, deleted with the account. Needs a decision on storage
+  and offline use (ADR) and a change to the privacy policy. Schplitt does
+  not move money itself.
