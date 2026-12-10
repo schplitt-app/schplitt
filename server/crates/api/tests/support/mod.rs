@@ -14,7 +14,7 @@ use api::state::{
 };
 use api::{
     AndroidApp, AppSignInConfig, AppState, ClientAddress, LegalLinks, PushConfig, RateLimiter,
-    WebConfig, router,
+    TrustedProxies, WebConfig, router,
 };
 use application::policies::AccountApproval;
 use application::ports::{
@@ -42,6 +42,9 @@ use axum::http::{Request, Response, header};
 use domain::{Currency, Transport, User, UserId};
 use serde_json::Value;
 use tower::ServiceExt;
+
+/// The rate limits trust any proxy: requests in tests have no peer.
+const FORWARDED_FOR: ClientAddress = ClientAddress::ForwardedFor(TrustedProxies::any());
 
 pub const PUBLIC_URL: &str = "https://schplitt.example";
 
@@ -512,7 +515,7 @@ impl Fakes {
                 transports: vec![Transport::UnifiedPush],
                 vapid_public_key: VAPID_PUBLIC_KEY.to_owned(),
             },
-            invite_rate_limiter: Arc::new(RateLimiter::for_invites(ClientAddress::ForwardedFor)),
+            invite_rate_limiter: Arc::new(RateLimiter::for_invites(FORWARDED_FOR)),
         };
         Self {
             state,

@@ -14,10 +14,6 @@ Limits accepted for good belong in the ADRs, not here.
 - **Upload rate limit per user.** Size and count limits bound one expense,
   but not how many expenses a member fills. Members are invited people, so
   this waited.
-- **Remove files left behind.** After a storage error during an upload,
-  the file stays, because an identical upload at the same time may own it.
-  A sweep could delete objects without a receipt row that are older than a
-  day.
 
 ## Statistics (ADR 0006)
 
@@ -32,41 +28,33 @@ Limits accepted for good belong in the ADRs, not here.
   entry that started the bundle; where Android shows only the summary
   (collapsed, on a watch) it reads like one entry. An `InboxStyle` or a
   count needs a translated text from Dart.
-- **Retry when the gateway or a push service is down.** Notifications
-  are sent at most once, so an outage loses them. A small outbox with a
-  few retries would keep them without sending any twice. Waits until
-  lost notifications are noticed.
-- **Tell members a change removed from an expense.** The job sees the
-  expense as it is now, so someone taken off the shares is not notified.
-  The log would need the members before the change.
+
+- **Retry only what may succeed.** Every `failed` outcome is tried again,
+  also those that cannot change: a Web Push endpoint that answers 400 or
+  403, or one at a private address. Such a message costs three more
+  attempts and warnings. A separate outcome for permanent failures would
+  skip them. (code review)
+- **Removed members and later edits.** A member taken off an expense is
+  added to every change of it in the same five-second window, so an edit
+  by someone else right after can notify them too. Matching the note to
+  its transaction would need the event's transaction, not the earliest
+  per author. (code review)
 
 ## Continuous integration (ADR 0010)
 
-- **Licences of the app's dependencies.** CI checks the server's
-  (cargo-deny) and the web app's dependencies, not the Flutter
-  app's. `flutter pub deps` gives the packages but not their
-  licences; a check needs the licence files from the pub cache. The
-  `foss` flavour must stay free of Firebase.
 - **Drop the ignored advisories.** `server/deny.toml` ignores rsa 0.9
   (RUSTSEC-2023-0071, only through openidconnect 4.1) and the
   unmaintained chrono (RUSTSEC-2026-0543, required by openidconnect and
-  object_store) and humantime (RUSTSEC-2026-0542, object_store). None
-  affects the server today. Remove each ignore when a release of those
+  object_store). Neither affects the server today. Remove each ignore when a release of those
   crates drops the dependency; replacing chrono in our own code alone
   would not clear the advisory.
 
 ## Compose (ADR 0009)
 
-- **Trust forwarded headers only from the proxy.** With `SCHPLITT_BIND`
-  on a LAN address, `CLIENT_ADDRESS=x-forwarded-for` and Keycloak's
-  `KC_PROXY_HEADERS` rely on a host firewall alone. A list of proxy
-  addresses (for the server, and `KC_PROXY_TRUSTED_ADDRESSES` for
-  Keycloak) would fail closed instead. Needs a change in the rate
-  limiter.
-- **Firewall before the containers start.** The guide loads the
-  `DOCKER-USER` rules from a unit that starts with `docker.service`; the
-  containers may publish their ports a moment earlier. Ordering the unit
-  before Docker needs a test of whether dockerd keeps the chain.
+- **Check the proxy firewall on a Docker host.** The guide now filters
+  published ports in an nftables table of its own, loaded at boot before
+  any container starts. Its syntax is checked, its effect only by
+  reasoning: try it once on a host with Docker and a proxy elsewhere.
 
 ## Dependency updates (ADR 0010)
 
@@ -153,6 +141,10 @@ Limits accepted for good belong in the ADRs, not here.
   expense form, with a switch *Expense | Payment* at the top and a
   sentence on what a payment is. An expense stays one tap away. In the
   app and the web app.
+- **Quicker buttons when swiping.** In a group, swiping between
+  *Expenses* and *Balances* fades the buttons for a new expense and
+  payment in and out slowly. They should come and go quickly and follow
+  the swipe back and forth. Do it with the single "+" above.
 - **No bottom bar inside a group.** *Groups* and *Account* stay on the
   list of groups; inside a group the bar only takes space. On tablets the
   navigation is at the side: show the owner the tablet design before

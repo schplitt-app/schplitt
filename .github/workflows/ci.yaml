@@ -385,6 +385,11 @@ jobs:
       - name: Tests
         working-directory: app
         run: flutter test
+      # Licences of the packages the app ships with, and no Firebase among
+      # them (app/tool/check_licenses.dart).
+      - name: Licences of dependencies
+        working-directory: app
+        run: flutter pub deps --json | dart run tool/check_licenses.dart
       # The openapi-generator jar has a cache of its own: the Flutter cache
       # above is saved on main by android.yaml, which never runs the
       # generator, and a pull request that hits that key exactly does not

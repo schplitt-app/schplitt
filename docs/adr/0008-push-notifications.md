@@ -31,10 +31,18 @@ cannot use them directly. The F-Droid build must contain no Google code.
   (`notification_cursor`). Servers sharing a database take turns through
   an advisory lock.
 - Recipients are the users an entry names (payers, shares, sender,
-  receiver), minus whoever made the change, placeholders, members who left
+  receiver; for a changed expense also those it named before, which a
+  trigger notes in `removed_participants` when the change replaces
+  them), minus whoever made the change, placeholders, members who left
   and those who muted the group. Joins go to all other members.
-- At most once: the cursor moves before sending, nothing is retried, and
-  events older than ten minutes are dropped.
+- The cursor moves before sending, so an event is read once; events
+  older than ten minutes are dropped.
+- A message that fails is tried again after about 15 seconds, one minute
+  and four minutes, then dropped; a retry goes only to a device still
+  registered with the same address that still wants it. The waiting messages live in the
+  server's memory, so a restart loses them. Messages a push service took
+  are never sent again; one that timed out may arrive twice, which the
+  app shows as one notification, as it tags them per entry.
 - Payloads carry only kind and IDs, as strings, e.g.
   `{"type": "expense_created", "groupId": "…", "expenseId": "…"}`. The app
   syncs and writes the text in its own language.
@@ -100,7 +108,7 @@ settlement. One reminder per sender, person and group in 24 hours (429
 ## Consequences
 
 Notifications cover every way an entry changes without code in the use
-cases, arrive up to five seconds late and are lost rather than repeated
-when a service fails. Self-hosters reach UnifiedPush devices without a
+cases, arrive up to five seconds late and survive an outage of a few minutes
+of the gateway or a push service; a longer one loses them. Self-hosters reach UnifiedPush devices without a
 gateway; FCM and APNs need the official gateway's key or their own app
 build. The native code is tested on a device, not automatically.

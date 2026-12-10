@@ -1,13 +1,15 @@
 //! `ReceiptStorage` adapter: receipt files in an S3 bucket.
 
 use std::fmt;
+use std::time::Duration;
 
 use application::ports::{ReceiptStorage, RepositoryError};
 use async_trait::async_trait;
 use bytes::Bytes;
+use futures_util::TryStreamExt;
 use object_store::aws::{AmazonS3, AmazonS3Builder};
 use object_store::path::Path;
-use object_store::{ObjectStoreExt, PutPayload};
+use object_store::{ObjectStore, ObjectStoreExt, PutPayload};
 
 /// Where the bucket is and how to sign in to it.
 #[derive(Clone)]
@@ -94,6 +96,26 @@ impl ReceiptStorage for S3ReceiptStorage {
             Err(error) => Err(storage(error)),
         }
     }
+
+    async fn written_before(
+        &self,
+        prefix: &str,
+        age: Duration,
+    ) -> Result<Vec<String>, RepositoryError> {
+        let age = chrono::TimeDelta::from_std(age).map_err(|error| storage_other(&error))?;
+        let before = chrono::Utc::now() - age;
+        self.store
+            .list(Some(&Path::from(prefix)))
+            .try_filter(|object| std::future::ready(object.last_modified < before))
+            .map_ok(|object| object.location.to_string())
+            .try_collect()
+            .await
+            .map_err(storage)
+    }
+}
+
+fn storage_other(error: &dyn fmt::Display) -> RepositoryError {
+    RepositoryError(error.to_string().into())
 }
 
 #[cfg(test)]

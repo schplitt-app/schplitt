@@ -17,6 +17,9 @@ use crate::use_cases::group_error::ensure;
 /// 10 MiB.
 pub const DEFAULT_MAX_RECEIPT_BYTES: u64 = 10 * 1024 * 1024;
 
+/// Where the files of all receipts are kept in the storage.
+pub(crate) const RECEIPT_FOLDER: &str = "receipts/";
+
 pub struct AddReceipt {
     groups: Arc<dyn GroupRepository>,
     expenses: Arc<dyn ExpenseRepository>,
@@ -111,7 +114,7 @@ impl AddReceipt {
         }
         // The key holds the hash, so a different file for a taken ID never
         // replaces the stored one.
-        let storage_key = format!("receipts/{group}/{expense}/{id}/{hash}");
+        let storage_key = format!("{RECEIPT_FOLDER}{group}/{expense}/{id}/{hash}");
         self.storage.put(&storage_key, content).await?;
         let new = NewReceipt {
             id,

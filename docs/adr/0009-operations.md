@@ -23,7 +23,10 @@ can be rolled back.
   (ADR 0002).
 - TLS ends at a reverse proxy. Ports listen on 127.0.0.1 by default, with
   `CLIENT_ADDRESS=x-forwarded-for`; `SCHPLITT_BIND` moves them to a LAN
-  address for a proxy elsewhere. `deploy/Caddyfile.example` shows Caddy.
+  address for a proxy elsewhere, and `TRUSTED_PROXIES` (Keycloak:
+  `KC_PROXY_TRUSTED_ADDRESSES`) then names it, so the header counts from
+  the proxy only. Unset, any peer is trusted, which keeps existing
+  installations working. `deploy/Caddyfile.example` shows Caddy.
 - Data lives in named volumes, or in host directories via `DB_DATA` and
   `S3_DATA`.
 

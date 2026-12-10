@@ -273,28 +273,51 @@ resolve to the proxy on this host too.
 
 **A proxy on another machine** cannot reach 127.0.0.1. Set
 `SCHPLITT_BIND` (and `RAUTHY_BIND` or `KEYCLOAK_BIND`) to this host's LAN address (IPv6 in
-brackets, such as `[fd00::20]`), point the proxy there, and let only the
-proxy reach those ports. Anyone else could send their own
-`X-Forwarded-For` and evade the rate limits, or open the provider's admin
-pages past the proxy's restriction. Docker's published ports bypass
-the host's input rules; filter them in the `DOCKER-USER` chain. With this
-host at 192.168.1.20, the proxy at 192.168.1.10 and the default ports:
+brackets, such as `[fd00::20]`), point the proxy there, and name the
+proxy's address in `TRUSTED_PROXIES` (and `KEYCLOAK_TRUSTED_PROXIES` for
+Keycloak): only requests from there may say whom they forward, so nobody
+else can send their own `X-Forwarded-For` and evade the rate limits.
+Still let only the proxy reach those ports, or anyone could open the
+provider's admin pages past the proxy's restriction. Published ports of
+Docker and Podman bypass the host's input rules, as the traffic is
+forwarded to the containers. Filter it in a table of your own, which
+`nftables.service` loads at boot before the network comes up, so before
+any container publishes a port. With this host at 192.168.1.20, the proxy
+at 192.168.1.10 and the default ports, write
+`/etc/nftables.d/schplitt-proxy.nft`:
 
-```sh
-iptables -I DOCKER-USER -p tcp -m conntrack --ctdir ORIGINAL \
-  --ctorigdst 192.168.1.20 --ctorigdstport 8080 ! -s 192.168.1.10 -j DROP
-iptables -I DOCKER-USER -p tcp -m conntrack --ctdir ORIGINAL \
-  --ctorigdst 192.168.1.20 --ctorigdstport 8280 ! -s 192.168.1.10 -j DROP
+```nft
+table inet schplitt-proxy
+flush table inet schplitt-proxy
+table inet schplitt-proxy {
+	chain forward {
+		type filter hook forward priority filter - 10; policy accept;
+		ct direction original ct original ip daddr 192.168.1.20 \
+			ct original proto-dst { 8080, 8280 } ip saddr != 192.168.1.10 drop
+	}
+}
 ```
 
-(8280 is Rauthy's port, 8180 Keycloak's.)
+(8280 is Rauthy's port, 8180 Keycloak's; for IPv6 add a rule with
+`ip6 daddr` and `ip6 saddr`.) Add `include "/etc/nftables.d/*.nft"` at
+the end of `/etc/nftables.conf`, run `sudo systemctl enable nftables`,
+and load the table now with `sudo nft -f
+/etc/nftables.d/schplitt-proxy.nft`; `sudo nft list table inet
+schplitt-proxy` shows it. Debian's `/etc/nftables.conf` begins with
+`flush ruleset`, which is fine at boot but removes Docker's and Podman's
+rules if you restart `nftables.service` while containers run: load
+single files instead, or restart the containers afterwards.
 
-Keep `--ctorigdst`: traffic between the containers passes this chain too,
-and without it the rules would also drop a setup job such as
-`rauthy-clients` talking to the provider on port 8080. The rules are lost on reboot; load them from a
-systemd unit that starts with `docker.service`. Podman has no
-`DOCKER-USER` chain; there, filter the forwarded traffic in your own
-nftables rules.
+The rule matches the address and port the client connected to
+(`ct original`), before they were translated to the container's.
+Traffic between the containers goes to their own addresses and passes,
+so a setup job such as `rauthy-clients` still reaches the provider. A
+drop in any table is final, whatever Docker's or Podman's own rules
+accept. This holds for Docker and for Podman run as root. Rootless
+Podman passes published ports through a process of its own, so the
+traffic is local, not forwarded, and the server sees that process's
+address instead of the proxy's: put the proxy on this host, or run the
+containers as root.
 
 ### Invite links and the app
 
