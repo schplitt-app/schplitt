@@ -5566,6 +5566,7 @@
           "name",
           "baseCurrency",
           "role",
+          "balance",
           "version"
         ],
         "properties": {
@@ -5584,6 +5585,12 @@
           "role": {
             "$ref": "#/components/schemas/MemberRole",
             "description": "The user's role in the group."
+          },
+          "balance": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The user's net balance in the base currency, in minor units:\npositive if they get money, negative if they owe, 0 if settled up.",
+            "example": -2550
           },
           "version": {
             "type": "integer",

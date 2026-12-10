@@ -586,3 +586,16 @@ async fn strangers_find_no_expenses() {
     let response = send(&fakes, Method::GET, &format!("{path}/not-a-uuid"), None).await;
     assert_eq!(response.status(), StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn the_list_of_groups_tells_the_users_own_balance() {
+    let fakes = Fakes::new();
+    let trip = alices_trip(&fakes).await;
+    let response = send(&fakes, Method::POST, &trip.expenses, Some(trip.dinner())).await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+
+    let groups = json_body(send(&fakes, Method::GET, "/api/v1/groups", None).await).await;
+
+    // Alice paid 90 € and owes half of it: she gets 45 €.
+    assert_eq!(groups[0]["balance"], 4500);
+}

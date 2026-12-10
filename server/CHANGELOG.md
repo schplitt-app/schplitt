@@ -15,6 +15,8 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 - Photo receipts (JPEG, PNG) get a thumbnail of at most 256 pixels when
   uploaded, served at `…/receipts/{receiptId}/thumbnail`, so lists of
   receipts no longer load whole photos
+- The list of groups (`GET /api/v1/groups`) tells the user's own balance
+  in each group (`balance`, in the group's base currency)
 - `TRUSTED_PROXIES` names the reverse proxies whose `X-Forwarded-For` the
   rate limits believe; requests from other addresses count by their own.
   Set it when the port is bound to a LAN address (`SCHPLITT_BIND`). The

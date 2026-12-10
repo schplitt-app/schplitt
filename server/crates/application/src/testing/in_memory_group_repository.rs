@@ -304,10 +304,11 @@ impl GroupRepository for InMemoryGroupRepository {
             .filter(|stored| !stored.deleted)
             .filter_map(|stored| {
                 let group = stored.with_members();
-                let role = group.member_of_user(user)?.role;
+                let member = group.member_of_user(user)?;
                 Some(GroupSummary {
+                    balance: state.net_balance(group.group.id, member.id),
+                    role: member.role,
                     group: group.group,
-                    role,
                 })
             })
             .collect();

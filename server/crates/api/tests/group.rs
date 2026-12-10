@@ -187,6 +187,7 @@ async fn lists_and_reads_the_users_groups() {
             "name": "Trip",
             "baseCurrency": "EUR",
             "role": "owner",
+            "balance": 0,
             "version": 1,
         }])
     );

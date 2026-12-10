@@ -210,6 +210,31 @@ impl PaymentRepository for InMemoryGroupRepository {
     }
 }
 
+impl State {
+    /// The member's net balance in the group's base currency.
+    pub(super) fn net_balance(&self, group: GroupId, member: MemberId) -> i64 {
+        let expenses: i64 = self
+            .expense_movements(group)
+            .filter(|(moved, _)| *moved == member)
+            .map(|(_, movement)| movement)
+            .sum();
+        let payments: i64 = self
+            .live_payments(group)
+            .map(|stored| {
+                let minor = stored.base_amount.minor();
+                if stored.details.from == member {
+                    minor
+                } else if stored.details.to == member {
+                    -minor
+                } else {
+                    0
+                }
+            })
+            .sum();
+        expenses + payments
+    }
+}
+
 #[async_trait]
 impl BalanceRepository for InMemoryGroupRepository {
     async fn balances(&self, group: GroupId) -> Result<Option<Balances>, RepositoryError> {
