@@ -13,7 +13,7 @@ use sqlx::error::ErrorKind;
 use sqlx::types::Uuid;
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 
-use super::sync_repository::ChangeWindow;
+use super::sync_repository::{ChangeWindow, Slice};
 use super::{is_id_taken, lock_group, missed, rate, rate_source, storage};
 
 pub struct PgPaymentRepository {
@@ -56,7 +56,11 @@ const NEXT_PAGE: &str = concat!(
 
 const FIND_PAYMENT: &str = select_payments!("t.id = $2");
 
-const ALL_PAYMENTS: &str = concat!(select_payments!(), " ORDER BY t.id");
+/// Those after `$2` by ID, up to `$3` of them (`NULL`: all).
+const ALL_PAYMENTS: &str = concat!(
+    select_payments!("($2::uuid IS NULL OR t.id > $2)"),
+    " ORDER BY t.id LIMIT $3"
+);
 
 const PAYMENTS_BY_ID: &str = select_payments!("t.id = ANY($2)");
 
@@ -207,10 +211,16 @@ impl PgPaymentRepository {
         connection: &mut PgConnection,
         group: GroupId,
         window: Option<&ChangeWindow>,
+        slice: &Slice,
     ) -> Result<(Vec<Payment>, Vec<PaymentId>), RepositoryError> {
         let Some(window) = window else {
+            if slice.none {
+                return Ok((Vec::new(), Vec::new()));
+            }
             let payments = sqlx::query_as::<_, PaymentRow>(ALL_PAYMENTS)
                 .bind(group.as_uuid())
+                .bind(slice.after)
+                .bind(slice.limit)
                 .fetch_all(&mut *connection)
                 .await
                 .map_err(storage)?

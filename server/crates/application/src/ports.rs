@@ -64,7 +64,7 @@ pub use reference_rate_source::{FetchRange, ReferenceRateSource, SourceError};
 pub use reminder_repository::{RecordedReminders, ReminderRepository, SentReminder};
 pub use session_repository::{SessionLifetime, SessionRepository, SessionToken};
 pub use statistics_repository::StatisticsRepository;
-pub use sync_repository::{GroupChanges, SyncCursor, SyncRepository};
+pub use sync_repository::{GroupChanges, PageMark, PullPage, SyncCursor, SyncRepository};
 pub use thumbnail_maker::{THUMBNAIL_SIZE, ThumbnailMaker};
 pub use token_verifier::{AuthError, TokenVerifier, VerifiedIdentity};
 pub use user_repository::{NewUser, RepositoryError, UpsertedUser, UserRepository};

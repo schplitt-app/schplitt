@@ -350,3 +350,79 @@ async fn a_storage_failure_stops_the_push() {
     let pulled = json_body(pull(&fakes, &format!("group={group}")).await).await;
     assert_eq!(pulled["group"]["members"].as_array().unwrap().len(), 2);
 }
+
+#[tokio::test]
+async fn a_complete_pull_comes_in_pages_when_asked() {
+    let fakes = Fakes::new();
+    let (group, alice) = alices_trip(&fakes).await;
+    let mut mutations = Vec::new();
+    for n in 0..3 {
+        mutations.push(json!({
+            "type": "createExpense", "id": id(10 + n), "groupId": group, "expenseId": id(200 + n),
+            "expense": {
+                "title": "Dinner", "spentOn": "2026-11-01", "amount": 9000, "currency": "EUR",
+                "payers": [{ "memberId": alice, "amount": 9000 }], "splitMethod": "equal",
+                "shares": [{ "memberId": alice }],
+            },
+        }));
+    }
+    results(push(&fakes, Value::Array(mutations)).await).await;
+
+    let first = json_body(pull(&fakes, &format!("group={group}&limit=2")).await).await;
+    assert_eq!(first["expenses"].as_array().unwrap().len(), 2);
+    assert_eq!(first["complete"], true);
+    let token = first["nextPage"].as_str().unwrap();
+    let second =
+        json_body(pull(&fakes, &format!("group={group}&limit=2&page={token}")).await).await;
+    assert_eq!(
+        second["expenses"],
+        json!([first_of(&fakes, &group, 2).await])
+    );
+    assert_eq!(second.get("nextPage"), None);
+    assert_eq!(second["cursor"], first["cursor"]);
+    // Without a limit, it comes whole and has no `nextPage`.
+    let whole = json_body(pull(&fakes, &format!("group={group}")).await).await;
+    assert_eq!(whole["expenses"].as_array().unwrap().len(), 3);
+    assert_eq!(whole.get("nextPage"), None);
+}
+
+/// The `n`th expense of a whole pull, counted from 0.
+async fn first_of(fakes: &Fakes, group: &str, n: usize) -> Value {
+    json_body(pull(fakes, &format!("group={group}")).await).await["expenses"][n].clone()
+}
+
+#[tokio::test]
+async fn pages_need_a_limit_and_a_token_from_a_pull() {
+    let fakes = Fakes::new();
+    let (group, _) = alices_trip(&fakes).await;
+    let token = format!("1~-~.~{}", id(3));
+    for query in [
+        format!("group={group}&limit=0"),
+        format!("group={group}&limit=1001"),
+    ] {
+        let response = pull(&fakes, &query).await;
+        assert_eq!(
+            response.status(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{query}"
+        );
+        assert_eq!(json_body(response).await["code"], "invalid_limit");
+    }
+    for query in [
+        format!("group={group}&page={token}"),
+        format!("group={group}&limit=2&since=1&page={token}"),
+        format!("group={group}&limit=2&page=1~-~."),
+        format!("group={group}&limit=2&page=x~-~.~-"),
+        format!("group={group}&limit=2&page=1~-~.~nope"),
+    ] {
+        let response = pull(&fakes, &query).await;
+        assert_eq!(
+            response.status(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{query}"
+        );
+        assert_eq!(json_body(response).await["code"], "invalid_page", "{query}");
+    }
+    let fine = pull(&fakes, &format!("group={group}&limit=2&page={token}")).await;
+    assert_eq!(fine.status(), StatusCode::OK);
+}

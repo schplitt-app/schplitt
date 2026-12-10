@@ -16,7 +16,7 @@ use sqlx::error::ErrorKind;
 use sqlx::types::Uuid;
 use sqlx::{PgPool, Postgres, Transaction};
 
-use super::sync_repository::ChangeWindow;
+use super::sync_repository::{ChangeWindow, Slice};
 use super::{corrupt, is_id_taken, lock_group, missed, rate, rate_source, storage};
 
 pub struct PgExpenseRepository {
@@ -68,7 +68,11 @@ const NEXT_PAGE: &str = concat!(
 
 const FIND_EXPENSE: &str = select_expenses!("e.id = $2");
 
-const ALL_EXPENSES: &str = concat!(select_expenses!(), " ORDER BY e.id");
+/// Those after `$2` by ID, up to `$3` of them (`NULL`: all).
+const ALL_EXPENSES: &str = concat!(
+    select_expenses!("($2::uuid IS NULL OR e.id > $2)"),
+    " ORDER BY e.id LIMIT $3"
+);
 
 const EXPENSES_BY_ID: &str = select_expenses!("e.id = ANY($2)");
 
@@ -370,10 +374,16 @@ impl PgExpenseRepository {
         transaction: &mut Transaction<'_, Postgres>,
         group: GroupId,
         window: Option<&ChangeWindow>,
+        slice: &Slice,
     ) -> Result<(Vec<Expense>, Vec<ExpenseId>), RepositoryError> {
         let Some(window) = window else {
+            if slice.none {
+                return Ok((Vec::new(), Vec::new()));
+            }
             let rows = sqlx::query_as::<_, ExpenseRow>(ALL_EXPENSES)
                 .bind(group.as_uuid())
+                .bind(slice.after)
+                .bind(slice.limit)
                 .fetch_all(&mut **transaction)
                 .await
                 .map_err(storage)?;

@@ -10,7 +10,7 @@ use domain::{ContentHash, ExpenseId, GroupId, MemberId, Receipt, ReceiptId, Rece
 use sqlx::types::Uuid;
 use sqlx::{PgConnection, PgPool};
 
-use super::sync_repository::ChangeWindow;
+use super::sync_repository::{ChangeWindow, Slice};
 use super::{corrupt, is_id_taken, missed, storage};
 
 pub struct PgReceiptRepository {
@@ -47,7 +47,11 @@ const LIST_RECEIPTS: &str = concat!(select_receipts!("r.expense_id = $2"), " ORD
 
 const FIND_RECEIPT: &str = select_receipts!("r.expense_id = $2", "r.id = $3");
 
-const ALL_RECEIPTS: &str = concat!(select_receipts!(), " ORDER BY r.id");
+/// Those after `$2` by ID, up to `$3` of them (`NULL`: all).
+const ALL_RECEIPTS: &str = concat!(
+    select_receipts!("($2::uuid IS NULL OR r.id > $2)"),
+    " ORDER BY r.id LIMIT $3"
+);
 
 /// Receipts that changed in the transactions from `$2` up to `$3`, not
 /// including it (see `PgSyncRepository`).
@@ -186,10 +190,16 @@ impl PgReceiptRepository {
         connection: &mut PgConnection,
         group: GroupId,
         window: Option<&ChangeWindow>,
+        slice: &Slice,
     ) -> Result<(Vec<Receipt>, Vec<ReceiptId>), RepositoryError> {
         let Some(window) = window else {
+            if slice.none {
+                return Ok((Vec::new(), Vec::new()));
+            }
             let rows = sqlx::query_as::<_, ReceiptRow>(ALL_RECEIPTS)
                 .bind(group.as_uuid())
+                .bind(slice.after)
+                .bind(slice.limit)
                 .fetch_all(&mut *connection)
                 .await
                 .map_err(storage)?;

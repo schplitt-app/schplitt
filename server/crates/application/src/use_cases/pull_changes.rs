@@ -6,7 +6,7 @@ use std::sync::Arc;
 use domain::{GroupId, MemberId, UserId};
 
 use crate::policies::GroupAccess;
-use crate::ports::{GroupChanges, GroupRepository, SyncCursor, SyncRepository};
+use crate::ports::{GroupChanges, GroupRepository, PullPage, SyncCursor, SyncRepository};
 use crate::use_cases::GroupError;
 
 /// The changes, and the member who asked.
@@ -27,7 +27,8 @@ impl PullChanges {
         Self { groups, sync }
     }
 
-    /// Without `since`, every expense and payment that is not deleted.
+    /// Without `since`, every expense and payment that is not deleted,
+    /// or with `page` one page of them.
     /// Membership is checked before the pull, so others cause no work,
     /// and again on the state that is pulled.
     ///
@@ -41,12 +42,13 @@ impl PullChanges {
         user: UserId,
         group: GroupId,
         since: Option<SyncCursor>,
+        page: Option<PullPage>,
     ) -> Result<PulledChanges, GroupError> {
         let current = self.groups.find(group).await?.ok_or(GroupError::NotFound)?;
         GroupAccess::of(user, &current).ok_or(GroupError::NotFound)?;
         let changes = self
             .sync
-            .changes(group, since)
+            .changes(group, since, page)
             .await?
             .ok_or(GroupError::NotFound)?;
         let me = GroupAccess::of(user, &changes.group)

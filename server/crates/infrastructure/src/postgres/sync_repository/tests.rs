@@ -73,7 +73,11 @@ impl Repositories {
     }
 
     async fn pull(&self, trip: &Trip, since: Option<SyncCursor>) -> GroupChanges {
-        self.sync.changes(trip.id, since).await.unwrap().unwrap()
+        self.sync
+            .changes(trip.id, since, None)
+            .await
+            .unwrap()
+            .unwrap()
     }
 
     /// Pulls once every transaction that started so far has ended. Tests
@@ -281,7 +285,14 @@ async fn a_deleted_group_has_no_changes(pool: PgPool) {
     let trip = trip(&pool).await;
     let repos = repositories(&pool);
     trip.groups.delete(trip.id, 1, trip.alice.id).await.unwrap();
-    assert!(repos.sync.changes(trip.id, None).await.unwrap().is_none());
+    assert!(
+        repos
+            .sync
+            .changes(trip.id, None, None)
+            .await
+            .unwrap()
+            .is_none()
+    );
 }
 
 #[sqlx::test(migrator = "MIGRATOR")]
@@ -344,4 +355,69 @@ async fn receipts_sync_like_expenses(pool: PgPool) {
     assert_eq!(next.receipts, vec![second]);
     assert_eq!(next.deleted_receipts, vec![first.id]);
     assert_eq!(next.expenses, []);
+}
+
+#[sqlx::test(migrator = "MIGRATOR")]
+async fn a_complete_pull_comes_in_pages_that_add_up_to_the_whole(pool: PgPool) {
+    let trip = trip(&pool).await;
+    let repos = repositories(&pool);
+    for n in 0..5 {
+        repos
+            .add(&trip, &expense(&trip, &format!("Dinner {n}"), 1_000 + n))
+            .await
+            .unwrap();
+    }
+    for _ in 0..2 {
+        repos.pay(&trip).await;
+    }
+    let whole = repos.pull(&trip, None).await;
+    assert_eq!(whole.next_page, None);
+
+    let mut page = Some(PullPage::first(2));
+    let (mut expenses, mut payments, mut pages) = (Vec::new(), Vec::new(), 0);
+    while let Some(asked) = page {
+        let pulled = repos
+            .sync
+            .changes(trip.id, None, Some(asked))
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(pulled.complete);
+        assert!(pulled.expenses.len() <= 2 && pulled.payments.len() <= 2);
+        expenses.extend(pulled.expenses);
+        payments.extend(pulled.payments);
+        page = pulled.next_page;
+        pages += 1;
+    }
+
+    // Five expenses in pages of two: three pages, the payments done after
+    // the second.
+    assert_eq!(pages, 3);
+    assert_eq!(expenses, whole.expenses);
+    assert_eq!(payments, whole.payments);
+}
+
+#[sqlx::test(migrator = "MIGRATOR")]
+async fn an_incremental_pull_comes_whole(pool: PgPool) {
+    let trip = trip(&pool).await;
+    let repos = repositories(&pool);
+    let first = repos.pull_settled(&trip, None).await;
+    for n in 0..3 {
+        repos
+            .add(&trip, &expense(&trip, &format!("Lunch {n}"), 500 + n))
+            .await
+            .unwrap();
+    }
+
+    // Wait until the writes are behind the cursor, as `pull_settled` does.
+    repos.pull_settled(&trip, Some(first.cursor)).await;
+    let changes = repos
+        .sync
+        .changes(trip.id, Some(first.cursor), Some(PullPage::first(1)))
+        .await
+        .unwrap()
+        .unwrap();
+
+    assert_eq!(changes.expenses.len(), 3);
+    assert_eq!(changes.next_page, None);
 }
