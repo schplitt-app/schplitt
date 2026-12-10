@@ -41,6 +41,7 @@ use application::use_cases::{
 };
 use axum::http::{HeaderValue, header};
 use infrastructure::ecb::EcbReferenceRateSource;
+use infrastructure::image::ImageThumbnailMaker;
 use infrastructure::keycloak::{KeycloakAccounts, KeycloakAccountsConfig, KeycloakSetupError};
 use infrastructure::oidc::{JwksTokenVerifier, OidcConfig, OidcIdentityProvider, WebClientConfig};
 use infrastructure::postgres::{
@@ -547,6 +548,7 @@ async fn run() -> anyhow::Result<()> {
             &receipt_storage,
             config.receipt_max_bytes,
             config.receipt_uploads_per_hour,
+            Arc::new(ImageThumbnailMaker),
         ),
         sync: SyncUseCases::new(sync),
         devices: DeviceUseCases::new(&devices),

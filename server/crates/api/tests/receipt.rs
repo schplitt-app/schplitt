@@ -176,7 +176,8 @@ async fn refuses_files_that_are_no_receipts_too_large_or_misnamed() {
     upload(&fakes, &receipts, &id(1), jpeg(1)).await;
     let other = upload(&fakes, &receipts, &id(1), jpeg(2)).await;
     assert_eq!(code(other, StatusCode::CONFLICT).await, "id_taken");
-    assert_eq!(fakes.receipt_storage.keys().len(), 1);
+    // The first file and its thumbnail; the second file is gone.
+    assert_eq!(fakes.receipt_storage.keys().len(), 2);
 }
 
 #[tokio::test]
@@ -318,4 +319,48 @@ async fn a_user_adds_only_so_many_receipts_an_hour() {
         code(response, StatusCode::TOO_MANY_REQUESTS).await,
         "too_many_uploads"
     );
+}
+
+#[tokio::test]
+async fn photos_have_thumbnails_and_pdfs_none() {
+    let fakes = Fakes::new();
+    let receipts = dinner(&fakes).await;
+    upload(&fakes, &receipts, &id(1), jpeg(1)).await;
+    upload(&fakes, &receipts, &id(2), b"%PDF-1.7 receipt".to_vec()).await;
+
+    let photo = send(
+        &fakes,
+        Method::GET,
+        &format!("{receipts}/{}/thumbnail", id(1)),
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(photo.status(), StatusCode::OK);
+    assert_eq!(header_of(&photo, header::CONTENT_TYPE), "image/jpeg");
+    assert_eq!(
+        header_of(&photo, header::CONTENT_SECURITY_POLICY),
+        "default-src 'none'; sandbox"
+    );
+    let body = to_bytes(photo.into_body(), usize::MAX).await.unwrap();
+    assert_eq!(
+        &body[..],
+        application::testing::FixedThumbnailMaker::PICTURE
+    );
+
+    let pdf = send(
+        &fakes,
+        Method::GET,
+        &format!("{receipts}/{}/thumbnail", id(2)),
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(code(pdf, StatusCode::NOT_FOUND).await, "no_thumbnail");
+    let unknown = send(
+        &fakes,
+        Method::GET,
+        &format!("{receipts}/{}/thumbnail", id(3)),
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(unknown.status(), StatusCode::NOT_FOUND);
 }

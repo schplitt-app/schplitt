@@ -4,6 +4,7 @@
 
 pub mod ecb;
 mod http_client;
+pub mod image;
 pub mod keycloak;
 pub mod oidc;
 pub mod postgres;

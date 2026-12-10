@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use crate::ports::{ReceiptRepository, ReceiptStorage, RepositoryError};
+use crate::use_cases::add_receipt::thumbnail_key;
 
 /// How many receipts one round looks at.
 const BATCH: usize = 100;
@@ -37,7 +38,11 @@ impl PurgeReceipts {
             };
             after = Some(*last);
             for (id, key) in batch {
-                if let Err(error) = self.storage.delete(&key).await {
+                let deleted = match self.storage.delete(&thumbnail_key(&key)).await {
+                    Ok(()) => self.storage.delete(&key).await,
+                    Err(error) => Err(error),
+                };
+                if let Err(error) = deleted {
                     tracing::warn!(error = ?error, receipt = %id, "cannot remove a receipt's file");
                     continue;
                 }

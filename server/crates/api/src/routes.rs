@@ -83,6 +83,7 @@ fn api() -> OpenApiRouter<AppState> {
             receipt::get_receipt,
             receipt::delete_receipt
         ))
+        .routes(routes!(receipt::get_receipt_thumbnail))
         .routes(routes!(balance::get_balances))
         .routes(routes!(statistics::get_statistics))
         .routes(routes!(

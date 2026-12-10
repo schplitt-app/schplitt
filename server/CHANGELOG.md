@@ -12,6 +12,9 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 - A user adds at most 50 receipts an hour (`RECEIPT_UPLOADS_PER_HOUR`,
   0 for no limit); more get 429 `too_many_uploads`.
   `GET /api/v1/receipt-limits` tells the apps the limits for receipts
+- Photo receipts (JPEG, PNG) get a thumbnail of at most 256 pixels when
+  uploaded, served at `…/receipts/{receiptId}/thumbnail`, so lists of
+  receipts no longer load whole photos
 - `TRUSTED_PROXIES` names the reverse proxies whose `X-Forwarded-For` the
   rate limits believe; requests from other addresses count by their own.
   Set it when the port is bound to a LAN address (`SCHPLITT_BIND`). The

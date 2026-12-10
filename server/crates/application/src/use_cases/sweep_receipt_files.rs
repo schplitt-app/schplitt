@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::ports::{ReceiptRepository, ReceiptStorage, RepositoryError};
-use crate::use_cases::add_receipt::RECEIPT_FOLDER;
+use crate::use_cases::add_receipt::{RECEIPT_FOLDER, file_of_thumbnail};
 
 /// Files younger than this may still get their receipt: an upload in
 /// progress has stored the file but not yet the receipt.
@@ -40,9 +40,22 @@ impl SweepReceiptFiles {
         let keys = self.storage.written_before(RECEIPT_FOLDER, MIN_AGE).await?;
         let mut removed = 0;
         for batch in keys.chunks(BATCH) {
-            let known: HashSet<String> =
-                self.receipts.known_keys(batch).await?.into_iter().collect();
-            for key in batch.iter().filter(|key| !known.contains(*key)) {
+            // A thumbnail belongs to the receipt that has its file.
+            let files: Vec<String> = batch
+                .iter()
+                .map(|key| file_of_thumbnail(key).unwrap_or(key).to_owned())
+                .collect();
+            let known: HashSet<String> = self
+                .receipts
+                .known_keys(&files)
+                .await?
+                .into_iter()
+                .collect();
+            for (key, _) in batch
+                .iter()
+                .zip(&files)
+                .filter(|(_, file)| !known.contains(*file))
+            {
                 if let Err(error) = self.storage.delete(key).await {
                     tracing::warn!(error = ?error, "cannot remove a file no receipt has");
                     continue;

@@ -29,6 +29,7 @@ pub mod reminder_repository;
 pub mod session_repository;
 pub mod statistics_repository;
 pub mod sync_repository;
+pub mod thumbnail_maker;
 pub mod token_verifier;
 pub mod user_repository;
 
@@ -64,5 +65,6 @@ pub use reminder_repository::{RecordedReminders, ReminderRepository, SentReminde
 pub use session_repository::{SessionLifetime, SessionRepository, SessionToken};
 pub use statistics_repository::StatisticsRepository;
 pub use sync_repository::{GroupChanges, SyncCursor, SyncRepository};
+pub use thumbnail_maker::{THUMBNAIL_SIZE, ThumbnailMaker};
 pub use token_verifier::{AuthError, TokenVerifier, VerifiedIdentity};
 pub use user_repository::{NewUser, RepositoryError, UpsertedUser, UserRepository};
