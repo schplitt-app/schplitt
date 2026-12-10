@@ -18,6 +18,11 @@ changed what. Receipts may show personal data.
 - JPEG, PNG, HEIC or PDF, recognised by their first bytes; at most 10 MiB
   (`RECEIPT_MAX_BYTES`) and 10 per expense. Size and permission are checked
   before the body is read.
+- A user adds at most 50 receipts an hour (`RECEIPT_UPLOADS_PER_HOUR`),
+  deleted ones included; more get 429 `too_many_uploads` with
+  `Retry-After`. The same upload sent again counts against no limit.
+  `GET /api/v1/receipt-limits` tells clients the limits, so they refuse
+  a file before sending it.
 - `PUT …/expenses/{expenseId}/receipts/{receiptId}` with a UUIDv7 the
   client chooses, so a broken upload can be repeated (same content: 200,
   other content: `id_taken`). Object key

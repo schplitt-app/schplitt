@@ -347,6 +347,11 @@ pub(crate) fn problem(error: GroupError) -> Problem {
             "too_many_receipts",
             "An expense has at most 10 receipts; delete one first.",
         ),
+        GroupError::TooManyUploads(wait) => Problem::too_many_requests(
+            wait.to_std().unwrap_or_default(),
+        )
+        .code("too_many_uploads")
+        .detail("You added as many receipts as the server allows in an hour; wait as long as `Retry-After` says."),
         GroupError::GroupFull => Problem::conflict(
             "group_full",
             "The group has as many members as it may have; remove one first.",

@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use bytes::Bytes;
+use chrono::TimeDelta;
 use domain::{ContentHash, Expense, ExpenseId, GroupId, Receipt, ReceiptId, ReceiptType, UserId};
 use sha2::{Digest, Sha256};
 
@@ -17,6 +18,10 @@ use crate::use_cases::group_error::ensure;
 /// 10 MiB.
 pub const DEFAULT_MAX_RECEIPT_BYTES: u64 = 10 * 1024 * 1024;
 
+/// How many receipts a user may add within an hour unless configured
+/// otherwise.
+pub const DEFAULT_RECEIPT_UPLOADS_PER_HOUR: usize = 50;
+
 /// Where the files of all receipts are kept in the storage.
 pub(crate) const RECEIPT_FOLDER: &str = "receipts/";
 
@@ -26,6 +31,8 @@ pub struct AddReceipt {
     receipts: Arc<dyn ReceiptRepository>,
     storage: Arc<dyn ReceiptStorage>,
     max_bytes: u64,
+    /// `None` sets no limit.
+    uploads_per_hour: Option<usize>,
 }
 
 /// A receipt that was added, or that was there already.
@@ -51,13 +58,30 @@ impl AddReceipt {
             receipts,
             storage,
             max_bytes,
+            uploads_per_hour: None,
         }
+    }
+
+    /// Lets a user add at most this many receipts within an hour, deleted
+    /// ones included, so nobody fills the storage by uploading and
+    /// deleting. `None` sets no limit.
+    #[must_use]
+    pub const fn with_uploads_per_hour(mut self, limit: Option<usize>) -> Self {
+        self.uploads_per_hour = limit;
+        self
     }
 
     /// The largest receipt this takes, in bytes.
     #[must_use]
     pub const fn max_bytes(&self) -> u64 {
         self.max_bytes
+    }
+
+    /// How many receipts a user may add within an hour; `None` if any
+    /// number.
+    #[must_use]
+    pub const fn uploads_per_hour(&self) -> Option<usize> {
+        self.uploads_per_hour
     }
 
     /// Whether the user may add receipts to the expense. Checking this
@@ -88,7 +112,9 @@ impl AddReceipt {
     /// See [`receipt_expense`]; [`GroupError::Forbidden`] if the user may
     /// not change the expense, [`GroupError::ReceiptTooLarge`],
     /// [`GroupError::NotAReceipt`], [`GroupError::IdTaken`] if another
-    /// receipt has the ID, [`GroupError::TooManyReceipts`].
+    /// receipt has the ID, [`GroupError::TooManyReceipts`],
+    /// [`GroupError::TooManyUploads`]. The same upload sent again counts
+    /// against no limit.
     pub async fn execute(
         &self,
         user: UserId,
@@ -106,6 +132,16 @@ impl AddReceipt {
         let hash = ContentHash(Sha256::digest(&content).into());
         if let Some(added) = self.added_before(group, expense, id, hash).await? {
             return Ok(added);
+        }
+        // Uploads at the same moment may pass the limit by a few, like
+        // other limits checked before the write.
+        if let Some(limit) = self.uploads_per_hour
+            && let Some(wait) = self
+                .receipts
+                .upload_wait(user, TimeDelta::hours(1), limit)
+                .await?
+        {
+            return Err(GroupError::TooManyUploads(wait));
         }
         // Spares uploading a file that cannot be kept; the repository
         // enforces the limit.

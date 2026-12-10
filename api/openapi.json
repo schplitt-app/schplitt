@@ -2692,6 +2692,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "`too_many_uploads`: the user added as many receipts within the last hour as the server allows (`GET /receipt-limits`); `Retry-After` says when the next may come",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       },
@@ -3459,6 +3469,37 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PushConfigResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/receipt-limits": {
+      "get": {
+        "tags": [
+          "receipts"
+        ],
+        "summary": "What receipts this server takes.",
+        "operationId": "getReceiptLimits",
+        "responses": {
+          "200": {
+            "description": "The limits for receipts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptLimitsResponse"
                 }
               }
             }
@@ -6457,6 +6498,37 @@
       "ReceiptFile": {
         "type": "string",
         "format": "binary"
+      },
+      "ReceiptLimitsResponse": {
+        "type": "object",
+        "required": [
+          "maxBytes",
+          "maxPerExpense"
+        ],
+        "properties": {
+          "maxBytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The largest file the server takes, in bytes (`RECEIPT_MAX_BYTES`);\nlarger ones get 413 `receipt_too_large`.",
+            "example": 10485760,
+            "minimum": 0
+          },
+          "maxPerExpense": {
+            "type": "integer",
+            "description": "Most receipts of one expense; more get 409 `too_many_receipts`.",
+            "example": 10,
+            "minimum": 0
+          },
+          "uploadsPerHour": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Most receipts a user may add within an hour, deleted ones included\n(`RECEIPT_UPLOADS_PER_HOUR`); more get 429 `too_many_uploads`.\nAbsent if there is no such limit.",
+            "example": 50,
+            "minimum": 0
+          }
+        }
       },
       "ReceiptResponse": {
         "type": "object",

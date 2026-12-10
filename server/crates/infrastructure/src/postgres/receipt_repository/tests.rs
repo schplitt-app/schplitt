@@ -153,3 +153,51 @@ async fn receipts_of_deleted_groups_are_gone(pool: PgPool) {
     assert_eq!(receipts.list(trip.id, expense.id).await.unwrap(), []);
     assert_eq!(receipts.to_purge(None, 10).await.unwrap().len(), 1);
 }
+
+#[sqlx::test(migrator = "MIGRATOR")]
+async fn tells_how_long_until_the_next_upload(pool: PgPool) {
+    let trip = trip(&pool).await;
+    let expense = dinner(&pool, &trip).await;
+    let receipts = PgReceiptRepository::new(pool.clone());
+    let hour = TimeDelta::hours(1);
+    for n in 1..=3 {
+        receipts
+            .add(trip.id, expense.id, &new_receipt(n), trip.alice.id)
+            .await
+            .unwrap();
+    }
+    // The first was added 50 minutes ago, and deleted: it still counts.
+    sqlx::query("UPDATE receipts SET created_at = now() - interval '50 minutes' WHERE id = $1")
+        .bind(new_receipt(1).id.as_uuid())
+        .execute(&pool)
+        .await
+        .unwrap();
+    receipts
+        .delete(trip.id, expense.id, new_receipt(1).id, 1, trip.alice.id)
+        .await
+        .unwrap();
+
+    assert_eq!(
+        receipts.upload_wait(trip.alice.id, hour, 4).await.unwrap(),
+        None
+    );
+    let wait = receipts
+        .upload_wait(trip.alice.id, hour, 3)
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(
+        wait > TimeDelta::minutes(9) && wait <= TimeDelta::minutes(10),
+        "{wait}"
+    );
+    // With a limit of two, the latest two count: wait almost an hour.
+    let wait = receipts
+        .upload_wait(trip.alice.id, hour, 2)
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(wait > TimeDelta::minutes(59), "{wait}");
+    // Someone else added none.
+    let other = crate::postgres::testing::user(&pool, "dave", "Dave").await;
+    assert_eq!(receipts.upload_wait(other.id, hour, 1).await.unwrap(), None);
+}

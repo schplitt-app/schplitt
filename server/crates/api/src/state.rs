@@ -281,7 +281,9 @@ pub struct ReceiptUseCases {
 }
 
 impl ReceiptUseCases {
-    /// `max_bytes` is the largest receipt the server takes.
+    /// `max_bytes` is the largest receipt the server takes,
+    /// `uploads_per_hour` how many a user may add within an hour (`None`:
+    /// any number).
     #[must_use]
     pub fn new(
         groups: &Arc<dyn GroupRepository>,
@@ -289,6 +291,7 @@ impl ReceiptUseCases {
         receipts: &Arc<dyn ReceiptRepository>,
         storage: &Arc<dyn ReceiptStorage>,
         max_bytes: u64,
+        uploads_per_hour: Option<usize>,
     ) -> Self {
         Self {
             list: Arc::new(ListReceipts::new(
@@ -296,13 +299,16 @@ impl ReceiptUseCases {
                 expenses.clone(),
                 receipts.clone(),
             )),
-            add: Arc::new(AddReceipt::new(
-                groups.clone(),
-                expenses.clone(),
-                receipts.clone(),
-                storage.clone(),
-                max_bytes,
-            )),
+            add: Arc::new(
+                AddReceipt::new(
+                    groups.clone(),
+                    expenses.clone(),
+                    receipts.clone(),
+                    storage.clone(),
+                    max_bytes,
+                )
+                .with_uploads_per_hour(uploads_per_hour),
+            ),
             get: Arc::new(GetReceipt::new(
                 groups.clone(),
                 expenses.clone(),

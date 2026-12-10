@@ -1,6 +1,9 @@
 //! The receipts of [`InMemoryGroupRepository`].
 
+use std::time::SystemTime;
+
 use async_trait::async_trait;
+use chrono::TimeDelta;
 use domain::{ExpenseId, GroupId, Receipt, ReceiptId, UserId};
 
 use super::{InMemoryGroupRepository, State};
@@ -16,6 +19,7 @@ pub(super) struct StoredReceiptRow {
     version: i64,
     deleted: bool,
     purged: bool,
+    created_at: SystemTime,
 }
 
 impl State {
@@ -131,10 +135,37 @@ impl ReceiptRepository for InMemoryGroupRepository {
             version: 1,
             deleted: false,
             purged: false,
+            created_at: SystemTime::now(),
         };
         let added = state.receipt(&row);
         state.receipts.push(row);
         Ok(added)
+    }
+
+    async fn upload_wait(
+        &self,
+        user: UserId,
+        interval: TimeDelta,
+        limit: usize,
+    ) -> Result<Option<TimeDelta>, RepositoryError> {
+        self.check()?;
+        let state = self.state.lock().unwrap();
+        let now = SystemTime::now();
+        let interval = interval.to_std().unwrap_or_default();
+        let mut ages: Vec<_> = state
+            .receipts
+            .iter()
+            .filter(|row| row.created_by == user)
+            .map(|row| now.duration_since(row.created_at).unwrap_or_default())
+            .filter(|age| *age < interval)
+            .collect();
+        ages.sort();
+        Ok(ages
+            .get(limit.wrapping_sub(1))
+            .filter(|_| limit > 0)
+            .map(|oldest| {
+                TimeDelta::from_std(interval.saturating_sub(*oldest)).unwrap_or_default()
+            }))
     }
 
     async fn delete(

@@ -33,11 +33,11 @@ use application::ports::{
     ReferenceRateRepository, ReminderRepository, SessionLifetime, StatisticsRepository,
 };
 use application::use_cases::{
-    ApproveAccount, AuthenticateSession, DEFAULT_MAX_RECEIPT_BYTES, DeleteAccount,
-    EndProviderSession, FinishLogin, GetBalances, GetExchangeRate, GetStatistics, IdentifyUser,
-    Limits, ListActivities, ListEntries, ListPendingAccounts, Logout, PurgeReceipts,
-    RefreshReferenceRates, RejectAccount, SendNotifications, StartLogin, SweepReceiptFiles,
-    UpdateProfile,
+    ApproveAccount, AuthenticateSession, DEFAULT_MAX_RECEIPT_BYTES,
+    DEFAULT_RECEIPT_UPLOADS_PER_HOUR, DeleteAccount, EndProviderSession, FinishLogin, GetBalances,
+    GetExchangeRate, GetStatistics, IdentifyUser, Limits, ListActivities, ListEntries,
+    ListPendingAccounts, Logout, PurgeReceipts, RefreshReferenceRates, RejectAccount,
+    SendNotifications, StartLogin, SweepReceiptFiles, UpdateProfile,
 };
 use axum::http::{HeaderValue, header};
 use infrastructure::ecb::EcbReferenceRateSource;
@@ -91,6 +91,8 @@ struct Config {
     s3: S3Config,
     /// The largest receipt the server takes, in bytes.
     receipt_max_bytes: u64,
+    /// How many receipts a user may add within an hour; `None` if any.
+    receipt_uploads_per_hour: Option<usize>,
     push: PushSettings,
     /// What one user may take up (`MAX_GROUPS_PER_USER`, `MAX_GROUP_MEMBERS`).
     limits: Limits,
@@ -205,9 +207,7 @@ impl Config {
             secret_access_key: required("S3_SECRET_ACCESS_KEY")?,
         };
         let smtp = smtp(web.origin())?;
-        let receipt_max_bytes = env_or("RECEIPT_MAX_BYTES", &DEFAULT_MAX_RECEIPT_BYTES.to_string())
-            .parse()
-            .context("RECEIPT_MAX_BYTES is not a number of bytes")?;
+        let (receipt_max_bytes, receipt_uploads_per_hour) = receipt_limits()?;
         let push = PushSettings {
             gateway_url: optional("PUSH_GATEWAY_URL"),
             gateway_key: optional("PUSH_GATEWAY_KEY"),
@@ -229,12 +229,31 @@ impl Config {
             ecb_rates,
             s3,
             receipt_max_bytes,
+            receipt_uploads_per_hour,
             push,
             limits: limits()?,
             account_approval: account_approval()?,
             smtp,
         })
     }
+}
+
+/// `RECEIPT_MAX_BYTES` (default 10 MiB) and `RECEIPT_UPLOADS_PER_HOUR`
+/// (default 50; 0 sets no limit).
+fn receipt_limits() -> anyhow::Result<(u64, Option<usize>)> {
+    let max_bytes = env_or("RECEIPT_MAX_BYTES", &DEFAULT_MAX_RECEIPT_BYTES.to_string())
+        .parse()
+        .context("RECEIPT_MAX_BYTES is not a number of bytes")?;
+    let uploads_per_hour = env_or(
+        "RECEIPT_UPLOADS_PER_HOUR",
+        &DEFAULT_RECEIPT_UPLOADS_PER_HOUR.to_string(),
+    )
+    .parse::<usize>()
+    .context("RECEIPT_UPLOADS_PER_HOUR is not a number")?;
+    Ok((
+        max_bytes,
+        (uploads_per_hour > 0).then_some(uploads_per_hour),
+    ))
 }
 
 /// `ACCOUNT_APPROVAL` (on or off, default off) and `ADMIN_EMAILS`, the
@@ -527,6 +546,7 @@ async fn run() -> anyhow::Result<()> {
             &receipts,
             &receipt_storage,
             config.receipt_max_bytes,
+            config.receipt_uploads_per_hour,
         ),
         sync: SyncUseCases::new(sync),
         devices: DeviceUseCases::new(&devices),

@@ -5,6 +5,7 @@ use application::ports::{
     NewReceipt, ReceiptRepository, RepositoryError, StoredReceipt, WriteError,
 };
 use async_trait::async_trait;
+use chrono::TimeDelta;
 use domain::{ContentHash, ExpenseId, GroupId, MemberId, Receipt, ReceiptId, ReceiptType, UserId};
 use sqlx::types::Uuid;
 use sqlx::{PgConnection, PgPool};
@@ -111,6 +112,18 @@ const TO_PURGE: &str = "
     LIMIT $2";
 
 const PURGED: &str = "UPDATE receipts SET purged_at = now(), updated_at = now() WHERE id = $1";
+
+/// The latest `$3` receipts the user added within the last `$2`, deleted
+/// ones included: if there are as many, how long until the oldest of them
+/// leaves the window.
+const UPLOAD_WAIT: &str = "
+    SELECT min(created_at) + $2 - now() FROM (
+        SELECT created_at FROM receipts
+        WHERE created_by = $1 AND created_at > now() - $2
+        ORDER BY created_at DESC
+        LIMIT $3
+    ) latest
+    HAVING count(*) >= $3";
 
 const KNOWN_KEYS: &str =
     "SELECT storage_key FROM receipts WHERE storage_key = ANY($1) AND purged_at IS NULL";
@@ -333,6 +346,24 @@ impl ReceiptRepository for PgReceiptRepository {
             .await
             .map_err(storage)?;
         Ok(())
+    }
+
+    async fn upload_wait(
+        &self,
+        user: UserId,
+        interval: TimeDelta,
+        limit: usize,
+    ) -> Result<Option<TimeDelta>, RepositoryError> {
+        let wait: Option<sqlx::postgres::types::PgInterval> = sqlx::query_scalar(UPLOAD_WAIT)
+            .bind(user.as_uuid())
+            .bind(interval)
+            .bind(i64::try_from(limit).map_err(storage)?)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(storage)?;
+        Ok(wait.map(|wait| {
+            TimeDelta::microseconds(wait.microseconds) + TimeDelta::days(i64::from(wait.days))
+        }))
     }
 
     async fn known_keys(&self, keys: &[String]) -> Result<Vec<String>, RepositoryError> {
