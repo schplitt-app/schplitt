@@ -15,13 +15,6 @@ Limits accepted for good belong in the ADRs, not here.
   but not how many expenses a member fills. Members are invited people, so
   this waited.
 
-## Statistics (ADR 0006)
-
-- **Read the group once.** `GetStatistics`, like `GetBalances`, loads
-  the group with its members for the access check, and the repository
-  looks the group up again for its base currency. That is two queries
-  per request; it matters only if a statistics page refetches often.
-
 ## Push notifications (ADR 0008)
 
 - **A summary that counts.** A group's summary keeps the text of the
