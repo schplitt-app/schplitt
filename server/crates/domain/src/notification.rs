@@ -64,7 +64,8 @@ pub struct NotificationEvent {
     pub actor: Option<UserId>,
     /// The users it concerns, as the group is now: for an entry the
     /// members it names (the payers and everyone with a share, or the
-    /// sender and the receiver), for a join every member, for a reminder
+    /// sender and the receiver; for a changed expense also those it
+    /// named before), for a join every member, for a reminder
     /// the member reminded. Members who left or were removed,
     /// placeholders and members who muted the group are not among them.
     /// May hold a user twice.

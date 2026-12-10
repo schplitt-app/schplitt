@@ -32,9 +32,6 @@ Limits accepted for good belong in the ADRs, not here.
   entry that started the bundle; where Android shows only the summary
   (collapsed, on a watch) it reads like one entry. An `InboxStyle` or a
   count needs a translated text from Dart.
-- **Tell members a change removed from an expense.** The job sees the
-  expense as it is now, so someone taken off the shares is not notified.
-  The log would need the members before the change.
 
 - **Retry only what may succeed.** Every `failed` outcome is tried again,
   also those that cannot change: a Web Push endpoint that answers 400 or

@@ -31,7 +31,9 @@ cannot use them directly. The F-Droid build must contain no Google code.
   (`notification_cursor`). Servers sharing a database take turns through
   an advisory lock.
 - Recipients are the users an entry names (payers, shares, sender,
-  receiver), minus whoever made the change, placeholders, members who left
+  receiver; for a changed expense also those it named before, which a
+  trigger notes in `removed_participants` when the change replaces
+  them), minus whoever made the change, placeholders, members who left
   and those who muted the group. Joins go to all other members.
 - The cursor moves before sending, so an event is read once; events
   older than ten minutes are dropped.
