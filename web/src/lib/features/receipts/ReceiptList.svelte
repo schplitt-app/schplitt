@@ -289,8 +289,8 @@
 
 	/**
 	 * What the tile shows: the local photo, else the server's thumbnail,
-	 * else the file itself if the browser may draw it (HEIC only some
-	 * can), else nothing and an icon.
+	 * else a JPEG or PNG file itself, else nothing and an icon. HEIC files
+	 * are not tried: most browsers cannot draw them.
 	 */
 	function thumbnail(item: Item): string | null {
 		if (item.preview) return item.preview;
@@ -299,7 +299,7 @@
 			case undefined:
 				return thumbnailUrl(groupId, expenseId, item.receipt.id);
 			case 'thumbnail':
-				return href(item);
+				return isShownInline(item.receipt) ? href(item) : null;
 			default:
 				return null;
 		}

@@ -486,6 +486,11 @@ test('records a payment', async ({ page }) => {
 		created = route.request().postDataJSON();
 		return route.fulfill({ status: 201, json: payback });
 	});
+	// The list of groups shows the user's balance, so it loads again.
+	let groupLists = 0;
+	page.on('request', (request) => {
+		if (new URL(request.url()).pathname === '/api/v1/groups') groupLists += 1;
+	});
 	await page.goto(groupPath);
 
 	await page.getByRole('button', { name: 'Ausgabe oder Zahlung eintragen' }).click();
@@ -501,9 +506,11 @@ test('records a payment', async ({ page }) => {
 	await expect(dialog.getByText('Wähle zwei verschiedene Personen.')).toBeVisible();
 
 	await dialog.getByLabel('An wen?').selectOption(CARLA);
+	const listsBefore = groupLists;
 	await dialog.getByLabel('Notiz').fill('  Bar  ');
 	await dialog.getByRole('button', { name: 'Speichern' }).click();
 	await expect(dialog).toBeHidden();
+	await expect.poll(() => groupLists).toBeGreaterThan(listsBefore);
 	expect(created).toEqual({
 		fromMemberId: ALICE,
 		toMemberId: CARLA,
