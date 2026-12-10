@@ -4,6 +4,7 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 
 	import CreateGroupDialog from '#lib/features/groups/CreateGroupDialog.svelte';
+	import GroupBalance from '#lib/features/groups/GroupBalance.svelte';
 	import type { Group } from '#lib/features/groups/groups.js';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -39,11 +40,10 @@
 					href={resolve('/(signed-in)/groups/[groupId]', { groupId: group.id })}
 					class="group flex min-h-16 items-center gap-4 px-1 py-3 hover:bg-sunken"
 				>
-					<span class="min-w-0 flex-1 truncate text-xl font-semibold">{group.name}</span>
-					<span
-						class="rounded-full border border-line px-2.5 py-0.5 text-sm text-muted tabular-nums"
-						>{group.baseCurrency}</span
-					>
+					<span class="flex min-w-0 flex-1 flex-col">
+						<span class="truncate text-xl font-semibold">{group.name}</span>
+						<GroupBalance balance={group.balance} currency={group.baseCurrency} />
+					</span>
 					<ChevronRight
 						class="size-5 transition-transform group-hover:translate-x-0.5"
 						aria-hidden="true"

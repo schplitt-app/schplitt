@@ -8,6 +8,7 @@
 	import type { Invite } from '#lib/features/invites/invites.js';
 
 	import CreateGroupDialog from './CreateGroupDialog.svelte';
+	import GroupBalance from './GroupBalance.svelte';
 	import type { Group, GroupSummary } from './groups.js';
 	import MembersSection from './MembersSection.svelte';
 
@@ -49,8 +50,12 @@ members below them. -->
 							current ? 'bg-accent-soft font-semibold text-accent' : 'hover:bg-sunken'
 						]}
 					>
-						<span class="min-w-0 flex-1 truncate">{group.name}</span>
-						<span class="text-xs text-muted tabular-nums">{group.baseCurrency}</span>
+						<span class="flex min-w-0 flex-1 flex-col">
+							<span class="truncate">{group.name}</span>
+							<span class="font-normal"
+								><GroupBalance balance={group.balance} currency={group.baseCurrency} /></span
+							>
+						</span>
 					</a>
 				</li>
 			{/each}

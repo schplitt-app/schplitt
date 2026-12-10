@@ -16,10 +16,22 @@ test('invites to create the first group', async ({ page }) => {
 
 test('lists the groups and opens one', async ({ page }) => {
 	await signIn(page);
-	await page.route('/api/v1/groups', (route) => route.fulfill({ json: [summary(rome)] }));
+	await page.route('/api/v1/groups', (route) =>
+		route.fulfill({
+			json: [
+				summary(rome, 4550),
+				{ ...summary(rome, -1200), id: 'other', name: 'Tessin', baseCurrency: 'JPY' },
+				{ ...summary(rome), id: 'third', name: 'WG' }
+			]
+		})
+	);
 	await serveGroup(page, rome);
 	await page.goto('/');
 
+	// What the user gets or owes in each group, in its currency.
+	await expect(page.getByRole('link', { name: /Rom 2027/ })).toContainText(/Du bekommst 45,50\s€/);
+	await expect(page.getByRole('link', { name: /Tessin/ })).toContainText(/Du schuldest 1\.200\s¥/);
+	await expect(page.getByRole('link', { name: /WG/ })).toContainText('Du bist quitt');
 	await page.getByRole('link', { name: /Rom 2027/ }).click();
 	await expect(page).toHaveURL(`/groups/${rome.id}`);
 	await expect(page.getByRole('heading', { level: 1, name: 'Rom 2027' })).toBeVisible();
