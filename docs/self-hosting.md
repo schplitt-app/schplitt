@@ -273,10 +273,12 @@ resolve to the proxy on this host too.
 
 **A proxy on another machine** cannot reach 127.0.0.1. Set
 `SCHPLITT_BIND` (and `RAUTHY_BIND` or `KEYCLOAK_BIND`) to this host's LAN address (IPv6 in
-brackets, such as `[fd00::20]`), point the proxy there, and let only the
-proxy reach those ports. Anyone else could send their own
-`X-Forwarded-For` and evade the rate limits, or open the provider's admin
-pages past the proxy's restriction. Docker's published ports bypass
+brackets, such as `[fd00::20]`), point the proxy there, and name the
+proxy's address in `TRUSTED_PROXIES` (and `KEYCLOAK_TRUSTED_PROXIES` for
+Keycloak): only requests from there may say whom they forward, so nobody
+else can send their own `X-Forwarded-For` and evade the rate limits.
+Still let only the proxy reach those ports, or anyone could open the
+provider's admin pages past the proxy's restriction. Docker's published ports bypass
 the host's input rules; filter them in the `DOCKER-USER` chain. With this
 host at 192.168.1.20, the proxy at 192.168.1.10 and the default ports:
 

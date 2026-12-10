@@ -11,15 +11,18 @@ use axum::http::request::Parts;
 use governor::clock::Clock;
 use governor::{DefaultKeyedRateLimiter, Quota};
 
+use crate::trusted_proxies::TrustedProxies;
+
 /// Where the client's address comes from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ClientAddress {
     /// The TCP peer: clients reach the server directly.
     Peer,
     /// The last address in `X-Forwarded-For`, which a reverse proxy such as
-    /// Caddy sets. Only correct behind such a proxy: otherwise clients
-    /// could claim any address.
-    ForwardedFor,
+    /// Caddy sets, if the peer is one of these proxies; else the peer.
+    /// Clients that reach the server past the proxies could otherwise
+    /// claim any address.
+    ForwardedFor(TrustedProxies),
 }
 
 pub struct RateLimiter {
@@ -69,17 +72,21 @@ impl RateLimiter {
     }
 
     fn client_address(&self, parts: &Parts) -> IpAddr {
-        let forwarded = match self.address {
-            ClientAddress::Peer => None,
-            ClientAddress::ForwardedFor => last_forwarded_for(parts),
+        let peer = parts
+            .extensions
+            .get::<ConnectInfo<SocketAddr>>()
+            .map(|ConnectInfo(peer)| peer.ip());
+        let forwarded = match &self.address {
+            // Without a peer (in tests), the header is all there is.
+            ClientAddress::ForwardedFor(proxies)
+                if peer.is_none_or(|peer| proxies.trusts(peer)) =>
+            {
+                last_forwarded_for(parts)
+            }
+            ClientAddress::Peer | ClientAddress::ForwardedFor(_) => None,
         };
         forwarded
-            .or_else(|| {
-                parts
-                    .extensions
-                    .get::<ConnectInfo<SocketAddr>>()
-                    .map(|ConnectInfo(peer)| peer.ip())
-            })
+            .or(peer)
             // Without an address, all such requests share one limit.
             .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
     }

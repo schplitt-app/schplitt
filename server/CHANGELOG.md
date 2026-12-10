@@ -7,6 +7,13 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Added
+
+- `TRUSTED_PROXIES` names the reverse proxies whose `X-Forwarded-For` the
+  rate limits believe; requests from other addresses count by their own.
+  Set it when the port is bound to a LAN address (`SCHPLITT_BIND`). The
+  Keycloak example gets `KEYCLOAK_TRUSTED_PROXIES` likewise
+
 ### Changed
 
 - Notifications that the push gateway or a push service could not take

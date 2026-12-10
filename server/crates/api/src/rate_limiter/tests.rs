@@ -1,6 +1,7 @@
 use axum::http::Request;
 
 use super::*;
+use crate::trusted_proxies::TrustedProxies;
 
 fn parts(peer: Option<&str>, forwarded_for: &[&str]) -> Parts {
     let mut request = Request::builder();
@@ -32,7 +33,7 @@ fn uses_the_peer_unless_told_to_trust_the_proxy() {
         ip("192.0.2.1")
     );
     assert_eq!(
-        limiter(ClientAddress::ForwardedFor).client_address(&request),
+        limiter(ClientAddress::ForwardedFor(TrustedProxies::any())).client_address(&request),
         ip("198.51.100.7")
     );
 }
@@ -45,14 +46,14 @@ fn trusts_only_the_address_the_proxy_added() {
         &["203.0.113.9", "10.0.0.1, 198.51.100.7"],
     );
     assert_eq!(
-        limiter(ClientAddress::ForwardedFor).client_address(&request),
+        limiter(ClientAddress::ForwardedFor(TrustedProxies::any())).client_address(&request),
         ip("198.51.100.7")
     );
 }
 
 #[test]
 fn reads_addresses_with_ports() {
-    let limiter = limiter(ClientAddress::ForwardedFor);
+    let limiter = limiter(ClientAddress::ForwardedFor(TrustedProxies::any()));
     for (header, expected) in [
         ("198.51.100.7:80", "198.51.100.7"),
         ("[2001:db8::1]:443", "2001:db8::1"),
@@ -67,7 +68,8 @@ fn falls_back_to_the_peer_without_a_usable_header() {
     let peer = Some("192.0.2.1:4000");
     for headers in [&[][..], &["unknown"], &["198.51.100.7, "]] {
         assert_eq!(
-            limiter(ClientAddress::ForwardedFor).client_address(&parts(peer, headers)),
+            limiter(ClientAddress::ForwardedFor(TrustedProxies::any()))
+                .client_address(&parts(peer, headers)),
             ip("192.0.2.1"),
         );
     }
@@ -98,4 +100,19 @@ fn refuses_requests_over_the_limit() {
     let wait = limiter.check(&alice).unwrap_err();
     assert!(wait > Duration::from_mins(29), "{wait:?}");
     assert!(limiter.check(&bob).is_ok());
+}
+
+#[test]
+fn believes_the_header_only_from_trusted_proxies() {
+    let proxies = TrustedProxies::parse("192.168.1.10").unwrap();
+    let limiter = limiter(ClientAddress::ForwardedFor(proxies));
+    assert_eq!(
+        limiter.client_address(&parts(Some("192.168.1.10:4000"), &["198.51.100.7"])),
+        ip("198.51.100.7")
+    );
+    // Someone in the LAN past the proxy, claiming another address.
+    assert_eq!(
+        limiter.client_address(&parts(Some("192.168.1.66:4000"), &["198.51.100.7"])),
+        ip("192.168.1.66")
+    );
 }

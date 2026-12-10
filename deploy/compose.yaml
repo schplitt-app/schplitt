@@ -65,9 +65,10 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
       # Behind the reverse proxy, which appends the client's address to
-      # X-Forwarded-For. Safe only while nothing but the proxy reaches the
-      # port below: 127.0.0.1, or a firewall that admits only the proxy.
+      # X-Forwarded-For. Without TRUSTED_PROXIES, safe only while nothing
+      # but the proxy reaches the port below (127.0.0.1).
       CLIENT_ADDRESS: ${CLIENT_ADDRESS:-x-forwarded-for}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       S3_ENDPOINT: http://s3:8333
       S3_BUCKET: schplitt
       S3_ACCESS_KEY_ID: schplitt

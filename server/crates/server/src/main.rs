@@ -22,7 +22,8 @@ use api::state::{
     ReminderUseCases, SyncPorts, SyncUseCases,
 };
 use api::{
-    AndroidApp, AppSignInConfig, ClientAddress, LegalLinks, PushConfig, RateLimiter, WebConfig,
+    AndroidApp, AppSignInConfig, ClientAddress, LegalLinks, PushConfig, RateLimiter,
+    TrustedProxies, WebConfig,
 };
 use application::policies::AccountApproval;
 use application::ports::{
@@ -186,7 +187,9 @@ impl Config {
         };
         let client_address = match env_or("CLIENT_ADDRESS", "peer").as_str() {
             "peer" => ClientAddress::Peer,
-            "x-forwarded-for" => ClientAddress::ForwardedFor,
+            "x-forwarded-for" => ClientAddress::ForwardedFor(
+                TrustedProxies::parse(&env_or("TRUSTED_PROXIES", "")).context("TRUSTED_PROXIES")?,
+            ),
             other => anyhow::bail!("CLIENT_ADDRESS must be peer or x-forwarded-for, not {other:?}"),
         };
         let ecb_rates = match env_or("ECB_RATES", "on").as_str() {
@@ -424,7 +427,7 @@ async fn run() -> anyhow::Result<()> {
         Arc::new(PgReminderRepository::new(database.clone()));
     let rates: Arc<dyn ReferenceRateRepository> =
         Arc::new(PgReferenceRateRepository::new(database.clone()));
-    let invite_rate_limiter = Arc::new(RateLimiter::for_invites(config.client_address));
+    let invite_rate_limiter = Arc::new(RateLimiter::for_invites(config.client_address.clone()));
     let receipts: Arc<dyn ReceiptRepository> = Arc::new(PgReceiptRepository::new(database.clone()));
     let receipt_storage: Arc<dyn ReceiptStorage> =
         Arc::new(S3ReceiptStorage::new(&config.s3).context("cannot set up the receipt storage")?);
