@@ -53,6 +53,9 @@ abstract mixin class ExpenseResponseBuilder {
 
   int? get version;
   set version(int? version);
+
+  int? get receiptCount;
+  set receiptCount(int? receiptCount);
 }
 
 class _$$ExpenseResponse extends $ExpenseResponse {
@@ -86,6 +89,8 @@ class _$$ExpenseResponse extends $ExpenseResponse {
   final String? createdBy;
   @override
   final int version;
+  @override
+  final int? receiptCount;
 
   factory _$$ExpenseResponse([
     void Function($ExpenseResponseBuilder)? updates,
@@ -107,6 +112,7 @@ class _$$ExpenseResponse extends $ExpenseResponse {
     this.note,
     this.createdBy,
     required this.version,
+    this.receiptCount,
   }) : super._();
   @override
   $ExpenseResponse rebuild(void Function($ExpenseResponseBuilder) updates) =>
@@ -134,7 +140,8 @@ class _$$ExpenseResponse extends $ExpenseResponse {
         shares == other.shares &&
         note == other.note &&
         createdBy == other.createdBy &&
-        version == other.version;
+        version == other.version &&
+        receiptCount == other.receiptCount;
   }
 
   @override
@@ -155,6 +162,7 @@ class _$$ExpenseResponse extends $ExpenseResponse {
     _$hash = $jc(_$hash, note.hashCode);
     _$hash = $jc(_$hash, createdBy.hashCode);
     _$hash = $jc(_$hash, version.hashCode);
+    _$hash = $jc(_$hash, receiptCount.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -176,7 +184,8 @@ class _$$ExpenseResponse extends $ExpenseResponse {
           ..add('shares', shares)
           ..add('note', note)
           ..add('createdBy', createdBy)
-          ..add('version', version))
+          ..add('version', version)
+          ..add('receiptCount', receiptCount))
         .toString();
   }
 }
@@ -255,6 +264,11 @@ class $ExpenseResponseBuilder
   int? get version => _$this._version;
   set version(covariant int? version) => _$this._version = version;
 
+  int? _receiptCount;
+  int? get receiptCount => _$this._receiptCount;
+  set receiptCount(covariant int? receiptCount) =>
+      _$this._receiptCount = receiptCount;
+
   $ExpenseResponseBuilder() {
     $ExpenseResponse._defaults(this);
   }
@@ -277,6 +291,7 @@ class $ExpenseResponseBuilder
       _note = $v.note;
       _createdBy = $v.createdBy;
       _version = $v.version;
+      _receiptCount = $v.receiptCount;
       _$v = null;
     }
     return this;
@@ -348,6 +363,7 @@ class $ExpenseResponseBuilder
               r'$ExpenseResponse',
               'version',
             ),
+            receiptCount: receiptCount,
           );
     } catch (_) {
       late String _$failedField;

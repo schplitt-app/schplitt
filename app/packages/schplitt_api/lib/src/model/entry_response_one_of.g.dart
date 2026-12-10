@@ -90,6 +90,8 @@ class _$EntryResponseOneOf extends EntryResponseOneOf {
   final String? createdBy;
   @override
   final int version;
+  @override
+  final int? receiptCount;
 
   factory _$EntryResponseOneOf([
     void Function(EntryResponseOneOfBuilder)? updates,
@@ -112,6 +114,7 @@ class _$EntryResponseOneOf extends EntryResponseOneOf {
     this.note,
     this.createdBy,
     required this.version,
+    this.receiptCount,
   }) : super._();
   @override
   EntryResponseOneOf rebuild(
@@ -141,7 +144,8 @@ class _$EntryResponseOneOf extends EntryResponseOneOf {
         shares == other.shares &&
         note == other.note &&
         createdBy == other.createdBy &&
-        version == other.version;
+        version == other.version &&
+        receiptCount == other.receiptCount;
   }
 
   @override
@@ -163,6 +167,7 @@ class _$EntryResponseOneOf extends EntryResponseOneOf {
     _$hash = $jc(_$hash, note.hashCode);
     _$hash = $jc(_$hash, createdBy.hashCode);
     _$hash = $jc(_$hash, version.hashCode);
+    _$hash = $jc(_$hash, receiptCount.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -185,7 +190,8 @@ class _$EntryResponseOneOf extends EntryResponseOneOf {
           ..add('shares', shares)
           ..add('note', note)
           ..add('createdBy', createdBy)
-          ..add('version', version))
+          ..add('version', version)
+          ..add('receiptCount', receiptCount))
         .toString();
   }
 }
@@ -268,6 +274,11 @@ class EntryResponseOneOfBuilder
   int? get version => _$this._version;
   set version(covariant int? version) => _$this._version = version;
 
+  int? _receiptCount;
+  int? get receiptCount => _$this._receiptCount;
+  set receiptCount(covariant int? receiptCount) =>
+      _$this._receiptCount = receiptCount;
+
   EntryResponseOneOfBuilder() {
     EntryResponseOneOf._defaults(this);
   }
@@ -291,6 +302,7 @@ class EntryResponseOneOfBuilder
       _note = $v.note;
       _createdBy = $v.createdBy;
       _version = $v.version;
+      _receiptCount = $v.receiptCount;
       _$v = null;
     }
     return this;
@@ -367,6 +379,7 @@ class EntryResponseOneOfBuilder
               r'EntryResponseOneOf',
               'version',
             ),
+            receiptCount: receiptCount,
           );
     } catch (_) {
       late String _$failedField;

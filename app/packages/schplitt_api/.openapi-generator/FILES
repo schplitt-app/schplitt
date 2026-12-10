@@ -88,6 +88,7 @@ lib/src/model/mutation_request.dart
 lib/src/model/mutation_request_one_of.dart
 lib/src/model/mutation_request_one_of1.dart
 lib/src/model/mutation_request_one_of10.dart
+lib/src/model/mutation_request_one_of11.dart
 lib/src/model/mutation_request_one_of2.dart
 lib/src/model/mutation_request_one_of3.dart
 lib/src/model/mutation_request_one_of4.dart
@@ -109,11 +110,13 @@ lib/src/model/pull_response.dart
 lib/src/model/push_config_response.dart
 lib/src/model/push_request.dart
 lib/src/model/push_response.dart
+lib/src/model/receipt_limits_response.dart
 lib/src/model/receipt_response.dart
 lib/src/model/register_device_request.dart
 lib/src/model/remind_to_pay_request.dart
 lib/src/model/reminder_response.dart
 lib/src/model/reminders_response.dart
+lib/src/model/remove_member_mutation.dart
 lib/src/model/rename_category_mutation.dart
 lib/src/model/rename_category_request.dart
 lib/src/model/share_request.dart

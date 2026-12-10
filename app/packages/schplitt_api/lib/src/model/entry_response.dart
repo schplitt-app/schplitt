@@ -35,6 +35,7 @@ part 'entry_response.g.dart';
 /// * [note]
 /// * [createdBy] - The member who recorded it, also after they left; `null` once their account is deleted.
 /// * [version] - Send it back when changing or deleting the payment.
+/// * [receiptCount] - How many receipts it has (`…/expenses/{expenseId}/receipts`). A sync pull sends it as it was when the expense last changed: adding a receipt does not change the expense, so clients that sync count the receipts they hold instead. Servers before 0.1.0-rc.10 leave it out; read it as 0 then.
 /// * [type]
 /// * [fromMemberId]
 /// * [toMemberId]

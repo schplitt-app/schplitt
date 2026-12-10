@@ -27,6 +27,8 @@ class SyncApi {
   /// Parameters:
   /// * [group] - The group's ID.
   /// * [since] - `cursor` of the previous pull. Left out, the pull has every expense and payment that is not deleted.
+  /// * [limit] - Splits a complete pull into pages of up to this many expenses, payments and receipts each, 1 to 1000. Left out, it comes whole. An incremental pull always comes whole.
+  /// * [page] - `nextPage` of the previous page, with the same `limit` and without `since`.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -39,6 +41,8 @@ class SyncApi {
   Future<Response<PullResponse>> pullChanges({
     required String group,
     String? since,
+    int? limit,
+    String? page,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -75,6 +79,18 @@ class SyncApi {
         r'since': encodeQueryParameter(
           _serializers,
           since,
+          const FullType(String),
+        ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(int),
+        ),
+      if (page != null)
+        r'page': encodeQueryParameter(
+          _serializers,
+          page,
           const FullType(String),
         ),
     };

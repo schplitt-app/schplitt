@@ -16,6 +16,7 @@ part 'group_summary_response.g.dart';
 /// * [name]
 /// * [baseCurrency] - ISO 4217 code; balances are in this currency.
 /// * [role] - The user's role in the group.
+/// * [balance] - The user's net balance in the base currency, in minor units: positive if they get money, negative if they owe, 0 if settled up. Servers before 0.1.0-rc.10 leave it out.
 /// * [version]
 @BuiltValue()
 abstract class GroupSummaryResponse
@@ -34,6 +35,10 @@ abstract class GroupSummaryResponse
   @BuiltValueField(wireName: r'role')
   MemberRole get role;
   // enum roleEnum {  owner,  member,  };
+
+  /// The user's net balance in the base currency, in minor units: positive if they get money, negative if they owe, 0 if settled up. Servers before 0.1.0-rc.10 leave it out.
+  @BuiltValueField(wireName: r'balance')
+  int? get balance;
 
   @BuiltValueField(wireName: r'version')
   int get version;
@@ -87,6 +92,13 @@ class _$GroupSummaryResponseSerializer
       object.role,
       specifiedType: const FullType(MemberRole),
     );
+    if (object.balance != null) {
+      yield r'balance';
+      yield serializers.serialize(
+        object.balance,
+        specifiedType: const FullType.nullable(int),
+      );
+    }
     yield r'version';
     yield serializers.serialize(
       object.version,
@@ -146,6 +158,14 @@ class _$GroupSummaryResponseSerializer
             specifiedType: const FullType(MemberRole),
           ) as MemberRole;
           result.role = valueDes;
+          break;
+        case r'balance':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
+          if (valueDes == null) continue;
+          result.balance = valueDes;
           break;
         case r'version':
           final valueDes = serializers.deserialize(
