@@ -57,7 +57,8 @@ const dinner: Entry = {
 		{ memberId: 'c', amount: 3000, baseAmount: 3000 }
 	],
 	note: 'mit "Dessert"',
-	version: 1
+	version: 1,
+	receiptCount: 0
 };
 
 const train: Entry = {
@@ -77,7 +78,8 @@ const train: Entry = {
 		{ memberId: 'c', amount: 1000, baseAmount: 1050 }
 	],
 	note: null,
-	version: 1
+	version: 1,
+	receiptCount: 0
 };
 
 const payment: Entry = {

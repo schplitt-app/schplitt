@@ -250,7 +250,12 @@ test('shows, uploads and deletes the receipts of an expense', async ({ page }) =
 	const photoLink = dialog.getByRole('link', { name: 'Foto · 845 kB' });
 	await expect(photoLink).toHaveAttribute('href', receiptPath(dinner.id, photo.id));
 	await expect(photoLink).toHaveAttribute('target', '_blank');
-	await expect(dialog.getByRole('link', { name: 'PDF · 1,2 MB' })).toHaveAttribute('download', '');
+	// Without a thumbnail from the server, the tile shows the photo itself.
+	await expect(receiptRows(page).first().locator('img')).toHaveAttribute(
+		'src',
+		receiptPath(dinner.id, photo.id)
+	);
+	await expect(dialog.getByRole('button', { name: 'PDF · 1,2 MB', exact: true })).toBeVisible();
 
 	// Uploads at once; a failed upload can be sent again.
 	await attach(page, [{ name: 'taxi.png', mimeType: 'image/png', buffer: PNG }]);
@@ -291,7 +296,67 @@ test('shows receipts read-only to members who may not change the expense', async
 
 	await openFirstEntry(page);
 	const dialog = page.getByRole('dialog', { name: 'Ausgabe bearbeiten' });
-	await expect(dialog.getByRole('link', { name: 'PDF · 1,2 MB' })).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'PDF · 1,2 MB', exact: true })).toBeVisible();
 	await expect(dialog.getByRole('button', { name: 'Beleg anhängen' })).toHaveCount(0);
 	await expect(dialog.getByRole('button', { name: /löschen/ })).toHaveCount(0);
+});
+
+/** A one-page PDF with the word "Quittung"; pdf.js mends its offsets. */
+const PDF = Buffer.from(
+	[
+		'%PDF-1.4',
+		'1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+		'2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
+		'3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R',
+		'/Resources << /Font << /F1 5 0 R >> >> >> endobj',
+		'4 0 obj << /Length 44 >> stream',
+		'BT /F1 24 Tf 20 40 Td (Quittung) Tj ET',
+		'endstream endobj',
+		'5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj',
+		'trailer << /Root 1 0 R >>',
+		'%%EOF'
+	].join('\n')
+);
+
+test('shows thumbnails from the server and PDFs in the page', async ({ page }) => {
+	await signIn(page);
+	await serveGroup(page, rome, [dinner], { receipts: { [dinner.id]: [photo, scan] } });
+	await page.route(`${receiptPath(dinner.id, photo.id)}/thumbnail`, (route) =>
+		route.fulfill({ contentType: 'image/jpeg', body: PNG })
+	);
+	await page.route(receiptPath(dinner.id, scan.id), (route) =>
+		route.fulfill({ contentType: 'application/pdf', body: PDF })
+	);
+	await page.goto(groupPath);
+
+	await openFirstEntry(page);
+	const dialog = page.getByRole('dialog', { name: 'Ausgabe bearbeiten' });
+	await expect(receiptRows(page).first().locator('img')).toHaveAttribute(
+		'src',
+		`${receiptPath(dinner.id, photo.id)}/thumbnail`
+	);
+	await dialog.getByRole('button', { name: 'PDF · 1,2 MB', exact: true }).click();
+
+	const viewer = page.getByRole('dialog', { name: 'PDF · 1,2 MB' });
+	await expect(viewer.getByLabel('Seite 1 von 1')).toBeVisible();
+	await expect(viewer.getByRole('alert')).toHaveCount(0);
+	await expect(viewer.getByRole('link', { name: 'Herunterladen' })).toHaveAttribute(
+		'href',
+		receiptPath(dinner.id, scan.id)
+	);
+	await viewer.getByRole('button', { name: 'Schließen' }).click();
+	await expect(viewer).toBeHidden();
+	await expect(dialog).toBeVisible();
+});
+
+test('takes the limits the server tells', async ({ page }) => {
+	await signIn(page);
+	await serveGroup(page, rome, [dinner]);
+	await page.route('/api/v1/receipt-limits', (route) =>
+		route.fulfill({ json: { maxBytes: 2_000_000, maxPerExpense: 3 } })
+	);
+	await page.goto(groupPath);
+
+	await openFirstEntry(page);
+	await expect(page.getByRole('dialog')).toContainText('Fotos oder PDFs bis 2 MB.');
 });

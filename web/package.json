@@ -55,6 +55,7 @@
 	},
 	"dependencies": {
 		"layerchart": "^2.9.2",
+		"pdfjs-dist": "6.5.438",
 		"uqr": "0.1.3"
 	}
 }

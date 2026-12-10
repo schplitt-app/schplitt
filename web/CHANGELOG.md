@@ -7,6 +7,17 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Added
+
+- PDF receipts open in the page instead of being downloaded
+- Photo receipts show the server's small thumbnails, so opening an
+  expense no longer loads whole photos
+
+### Changed
+
+- The largest receipt and the receipts per expense come from the server
+  instead of being fixed at 10 MiB and 10
+
 ## [0.1.0-rc.4] - 2026-12-05
 
 ### Added

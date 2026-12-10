@@ -39,6 +39,7 @@ function expense(fields: Partial<Extract<Entry, { type: 'expense' }>> = {}): Ent
 		shares: [],
 		createdBy: other,
 		version: 1,
+		receiptCount: 0,
 		...fields
 	};
 }

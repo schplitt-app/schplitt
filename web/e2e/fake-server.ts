@@ -67,12 +67,13 @@ export const rome: Group = {
 	]
 };
 
-export function summary(group: Group): GroupSummary {
+export function summary(group: Group, balance = 0): GroupSummary {
 	return {
 		id: group.id,
 		name: group.name,
 		baseCurrency: group.baseCurrency,
 		role: 'owner',
+		balance,
 		version: group.version
 	};
 }
@@ -145,7 +146,8 @@ export const dinner: ExpenseEntry = {
 	})),
 	note: null,
 	createdBy: ALICE,
-	version: 3
+	version: 3,
+	receiptCount: 0
 };
 
 /** 100 CHF of groceries on 2 November, paid by Bruno for Alice and Bruno. */
@@ -168,7 +170,8 @@ export const groceries: ExpenseEntry = {
 	],
 	note: null,
 	createdBy: BRUNO,
-	version: 1
+	version: 1,
+	receiptCount: 0
 };
 
 /** Bruno pays Alice 30 € on 3 November. */
@@ -214,6 +217,14 @@ export async function serveGroup(
 		reminders?: Reminder[];
 	} = {}
 ) {
+	await page.route('/api/v1/receipt-limits', (route) =>
+		route.fulfill({ json: { maxBytes: 10 * 1024 * 1024, maxPerExpense: 10, uploadsPerHour: 50 } })
+	);
+	// Receipts have no thumbnail unless a test serves one.
+	await page.route(
+		(url) => /\/receipts\/[^/]+\/thumbnail$/.test(url.pathname),
+		(route) => problem(route, 404, 'no_thumbnail')
+	);
 	await page.route(
 		(url) => /^\/api\/v1\/groups\/[^/]+\/expenses\/[^/]+\/receipts$/.test(url.pathname),
 		(route) => {

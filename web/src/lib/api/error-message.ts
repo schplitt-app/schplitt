@@ -26,6 +26,8 @@ export function errorMessage(error: unknown): string {
 				return m.error_receipt_too_large();
 			case 'too_many_receipts':
 				return m.error_too_many_receipts();
+			case 'too_many_uploads':
+				return m.error_too_many_uploads();
 			case 'name_taken':
 				return m.category_name_taken();
 			case 'reminded_recently':

@@ -390,6 +390,23 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/groups/{groupId}/expenses/{expenseId}/receipts/{receiptId}/thumbnail': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** A small JPEG of a photo receipt, at most 256 pixels wide and high. */
+		get: operations['getReceiptThumbnail'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/groups/{groupId}/balances': {
 		parameters: {
 			query?: never;
@@ -505,6 +522,23 @@ export interface paths {
 		};
 		/** How this server delivers push notifications. */
 		get: operations['getPushConfig'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/receipt-limits': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** What receipts this server takes. */
+		get: operations['getReceiptLimits'];
 		put?: never;
 		post?: never;
 		delete?: never;
@@ -1268,6 +1302,14 @@ export interface components {
 			 * @description Send it back when changing or deleting the expense.
 			 */
 			version: number;
+			/**
+			 * @description How many receipts it has (`…/expenses/{expenseId}/receipts`). A
+			 *     sync pull sends it as it was when the expense last changed: adding
+			 *     a receipt does not change the expense, so clients that sync count
+			 *     the receipts they hold instead.
+			 * @example 1
+			 */
+			receiptCount: number;
 		};
 		ExpenseSnapshotResponse: {
 			title: string;
@@ -1345,6 +1387,13 @@ export interface components {
 			baseCurrency: string;
 			/** @description The user's role in the group. */
 			role: components['schemas']['MemberRole'];
+			/**
+			 * Format: int64
+			 * @description The user's net balance in the base currency, in minor units:
+			 *     positive if they get money, negative if they owe, 0 if settled up.
+			 * @example -2550
+			 */
+			balance: number;
 			/** Format: int64 */
 			version: number;
 		};
@@ -1549,6 +1598,10 @@ export interface components {
 					/** @enum {string} */
 					type: 'addPlaceholder';
 			  })
+			| (components['schemas']['RemoveMemberMutation'] & {
+					/** @enum {string} */
+					type: 'removeMember';
+			  })
 			| (components['schemas']['DeleteReceiptMutation'] & {
 					/** @enum {string} */
 					type: 'deleteReceipt';
@@ -1741,9 +1794,17 @@ export interface components {
 			/**
 			 * @description `true` without `since`, or if `since` does not fit the server's
 			 *     history (say, after it restored a backup): the pull has every
-			 *     expense and payment, so the client replaces what it stored.
+			 *     expense and payment, so the client replaces what it stored. In
+			 *     pages, only all pages together have them: replace only after the
+			 *     last.
 			 */
 			complete: boolean;
+			/**
+			 * @description Set if more pages follow: pass it as `page` to get the next one.
+			 *     The last page has none; its `cursor` is the one to keep, the same
+			 *     on every page.
+			 */
+			nextPage?: string | null;
 		};
 		PushConfigResponse: {
 			/**
@@ -1773,6 +1834,27 @@ export interface components {
 		};
 		/** Format: binary */
 		ReceiptFile: string;
+		ReceiptLimitsResponse: {
+			/**
+			 * Format: int64
+			 * @description The largest file the server takes, in bytes (`RECEIPT_MAX_BYTES`);
+			 *     larger ones get 413 `receipt_too_large`.
+			 * @example 10485760
+			 */
+			maxBytes: number;
+			/**
+			 * @description Most receipts of one expense; more get 409 `too_many_receipts`.
+			 * @example 10
+			 */
+			maxPerExpense: number;
+			/**
+			 * @description Most receipts a user may add within an hour, deleted ones included
+			 *     (`RECEIPT_UPLOADS_PER_HOUR`); more get 429 `too_many_uploads`.
+			 *     Absent if there is no such limit.
+			 * @example 50
+			 */
+			uploadsPerHour?: number | null;
+		};
 		ReceiptResponse: {
 			/** Format: uuid */
 			id: string;
@@ -1830,6 +1912,23 @@ export interface components {
 		RemindersResponse: {
 			/** @description Ordered by member. */
 			reminders: components['schemas']['ReminderResponse'][];
+		};
+		/**
+		 * @description Removes a member, as `removeMember`; the app sends it when it uploads
+		 *     a local group from which a placeholder was removed.
+		 */
+		RemoveMemberMutation: {
+			/** Format: uuid */
+			id: string;
+			/** Format: uuid */
+			groupId: string;
+			/** Format: uuid */
+			memberId: string;
+			/**
+			 * Format: int64
+			 * @description The version the removal is based on.
+			 */
+			version: number;
 		};
 		RenameCategoryMutation: {
 			/** Format: uuid */
@@ -4101,6 +4200,15 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
+			/** @description `too_many_uploads`: the user added as many receipts within the last hour as the server allows (`GET /receipt-limits`); `Retry-After` says when the next may come */
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
 		};
 	};
 	deleteReceipt: {
@@ -4158,6 +4266,51 @@ export interface operations {
 			};
 			/** @description `version_conflict` */
 			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	getReceiptThumbnail: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The group's ID */
+				groupId: string;
+				/** @description The expense's ID */
+				expenseId: string;
+				/** @description The receipt's ID */
+				receiptId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The thumbnail, a JPEG; it never changes */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'image/jpeg': components['schemas']['ReceiptFile'];
+				};
+			};
+			/** @description Not signed in */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description No such group, expense or receipt, or the user is not a member; `no_thumbnail`: the receipt has none (HEIC, PDF, or a photo the server could not draw), show the file instead */
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -4687,6 +4840,35 @@ export interface operations {
 			};
 		};
 	};
+	getReceiptLimits: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The limits for receipts */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ReceiptLimitsResponse'];
+				};
+			};
+			/** @description Not signed in */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
 	listCurrencies: {
 		parameters: {
 			query?: never;
@@ -4786,6 +4968,17 @@ export interface operations {
 				 *     and payment that is not deleted.
 				 */
 				since?: string;
+				/**
+				 * @description Splits a complete pull into pages of up to this many expenses,
+				 *     payments and receipts each, 1 to 1000. Left out, it comes whole. An
+				 *     incremental pull always comes whole.
+				 */
+				limit?: number;
+				/**
+				 * @description `nextPage` of the previous page, with the same `limit` and without
+				 *     `since`.
+				 */
+				page?: string;
 			};
 			header?: never;
 			path?: never;
