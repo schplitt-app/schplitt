@@ -426,3 +426,49 @@ async fn pages_need_a_limit_and_a_token_from_a_pull() {
     let fine = pull(&fakes, &format!("group={group}&limit=2&page={token}")).await;
     assert_eq!(fine.status(), StatusCode::OK);
 }
+
+#[tokio::test]
+async fn a_push_removes_a_member_as_the_upload_of_a_local_group_needs() {
+    let fakes = Fakes::new();
+    let (group, alice) = alices_trip(&fakes).await;
+    results(push(&fakes, outbox(&group, &alice)).await).await;
+    // Dave paid back his half of the dinner, so he is settled.
+    let removed = results(
+        push(
+            &fakes,
+            json!([{
+                "type": "removeMember", "id": id(20), "groupId": group,
+                "memberId": id(100), "version": 1,
+            }]),
+        )
+        .await,
+    )
+    .await;
+    assert_eq!(removed, [json!({ "id": id(20), "outcome": "applied" })]);
+
+    let pulled = json_body(pull(&fakes, &format!("group={group}")).await).await;
+    // He stays in the group's members, marked removed, as entries name him.
+    let dave = pulled["group"]["members"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|member| member["id"] == id(100))
+        .unwrap();
+    assert_eq!(dave["removed"], true);
+    // His expense and payment stay.
+    assert_eq!(pulled["expenses"].as_array().unwrap().len(), 1);
+    assert_eq!(pulled["payments"].as_array().unwrap().len(), 1);
+
+    let again = results(
+        push(
+            &fakes,
+            json!([{
+                "type": "removeMember", "id": id(21), "groupId": group,
+                "memberId": id(100), "version": 1,
+            }]),
+        )
+        .await,
+    )
+    .await;
+    assert_eq!(again[0]["outcome"], "failed");
+}
