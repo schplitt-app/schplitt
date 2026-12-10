@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import HandCoins from '@lucide/svelte/icons/hand-coins';
+	import Paperclip from '@lucide/svelte/icons/paperclip';
 
 	import type { Category } from '#lib/features/categories/categories.js';
 	import { categoryName } from '#lib/features/categories/categories.js';
@@ -115,8 +116,16 @@
 								</span>
 								<span class="flex min-w-0 flex-1 flex-col">
 									<span class="truncate text-lg font-semibold">{entry.title}</span>
-									<span class="truncate text-sm text-muted">
-										{paidLabel(entry)}
+									<span class="flex min-w-0 items-center gap-2 text-sm text-muted">
+										<span class="truncate">{paidLabel(entry)}</span>
+										{#if entry.receiptCount > 0}
+											<span class="flex shrink-0 items-center gap-0.5">
+												<Paperclip class="size-3.5" aria-hidden="true" />
+												<span aria-hidden="true">{entry.receiptCount}</span>
+												<span class="sr-only">{m.receipt_count({ count: entry.receiptCount })}</span
+												>
+											</span>
+										{/if}
 									</span>
 								</span>
 								<span class="flex shrink-0 flex-col items-end text-right">
