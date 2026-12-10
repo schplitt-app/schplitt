@@ -196,10 +196,13 @@ impl AddReceipt {
                 Some(added) => Ok(added),
                 None => Err(self.forget(&new.storage_key, GroupError::IdTaken).await),
             },
-            // No receipt of this upload can have the file: a deleted expense
-            // takes no receipts, and a full one took none of this ID.
+            // The same upload sent at the same time may have taken the last
+            // place, and own the file; otherwise no receipt has it.
             Err(error @ (WriteError::NotFound | WriteError::TooManyReceipts)) => {
-                Err(self.forget(&new.storage_key, error.into()).await)
+                match self.added_before(group, expense, id, hash).await? {
+                    Some(added) => Ok(added),
+                    None => Err(self.forget(&new.storage_key, error.into()).await),
+                }
             }
             // The same upload sent at the same time may have stored its
             // receipt with this file; keep it.

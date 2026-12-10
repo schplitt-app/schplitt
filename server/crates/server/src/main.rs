@@ -548,7 +548,7 @@ async fn run() -> anyhow::Result<()> {
             &receipt_storage,
             config.receipt_max_bytes,
             config.receipt_uploads_per_hour,
-            Arc::new(ImageThumbnailMaker),
+            Arc::new(ImageThumbnailMaker::default()),
         ),
         sync: SyncUseCases::new(sync),
         devices: DeviceUseCases::new(&devices),
