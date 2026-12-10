@@ -32,6 +32,13 @@ to use the app without any server.
   members and categories every time; expenses and payments changed since
   the cursor plus IDs deleted since. Without `since` it is complete
   (`complete: true`). No longer a member or a deleted group: 404.
+- **Pages:** with `limit` (1–1000), a complete pull comes in pages of up
+  to that many expenses, payments and receipts each, by ID; `nextPage`
+  asks for the next one. Every page brings the group and categories and
+  ends at the cursor of the first page, so what changes between pages
+  comes with the next pull. The client replaces what it stored only after
+  the last page. Without `limit`, and for incremental pulls, nothing
+  changes, so older apps keep working.
 - **Change log:** triggers on `expenses` and `settlements` write
   `change_log` rows keyed by transaction ID (`xid8`). The next cursor is
   the oldest running transaction (`pg_snapshot_xmin`), so no commit is
@@ -74,6 +81,6 @@ recording is the app's job.
 ## Consequences
 
 Clients need two endpoints and reuse the REST shapes. A long transaction
-anywhere in the database delays pulls but loses nothing. Pulls are not
+anywhere in the database delays pulls but loses nothing. Incremental pulls are not
 paged, and `change_log` and `processed_mutations` grow until pruning is
 built. Without a network the web app cannot save.

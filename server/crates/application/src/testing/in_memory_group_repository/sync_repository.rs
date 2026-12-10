@@ -8,7 +8,8 @@ use domain::GroupId;
 
 use super::InMemoryGroupRepository;
 use crate::ports::{
-    CategoryRepository, GroupChanges, GroupRepository, RepositoryError, SyncCursor, SyncRepository,
+    CategoryRepository, GroupChanges, GroupRepository, PageMark, PullPage, RepositoryError,
+    SyncCursor, SyncRepository,
 };
 
 /// The cursor every pull ends at.
@@ -20,6 +21,7 @@ impl SyncRepository for InMemoryGroupRepository {
         &self,
         group: GroupId,
         since: Option<SyncCursor>,
+        page: Option<PullPage>,
     ) -> Result<Option<GroupChanges>, RepositoryError> {
         let Some(found) = GroupRepository::find(self, group).await? else {
             return Ok(None);
@@ -32,6 +34,12 @@ impl SyncRepository for InMemoryGroupRepository {
         let (payments, deleted_payments) = state.payment_changes(group);
         let (receipts, deleted_receipts) = state.receipt_changes(group);
         let complete = since.is_none();
+        let page = page.filter(|_| complete);
+        let (expenses, expenses_next) = slice(page, |p| p.expenses, expenses, |e| e.id);
+        let (payments, payments_next) = slice(page, |p| p.payments, payments, |p| p.id);
+        let (receipts, receipts_next) = slice(page, |p| p.receipts, receipts, |r| r.id);
+        let next_page =
+            page.and_then(|page| page.next(expenses_next, payments_next, receipts_next));
         Ok(Some(GroupChanges {
             group: found,
             removed_members,
@@ -44,6 +52,7 @@ impl SyncRepository for InMemoryGroupRepository {
             deleted_receipts: unless(complete, deleted_receipts),
             cursor: CURSOR,
             complete,
+            next_page,
         }))
     }
 }
@@ -51,4 +60,27 @@ impl SyncRepository for InMemoryGroupRepository {
 /// No deleted IDs in a complete pull.
 fn unless<T>(complete: bool, deleted: Vec<T>) -> Vec<T> {
     if complete { Vec::new() } else { deleted }
+}
+
+/// The page's part of `all`, ordered by ID, and where the kind goes on.
+fn slice<T, Id: Copy + Ord>(
+    page: Option<PullPage>,
+    mark: impl Fn(&PullPage) -> PageMark<Id>,
+    all: Vec<T>,
+    id: impl Fn(&T) -> Id,
+) -> (Vec<T>, PageMark<Id>) {
+    let Some(page) = page else {
+        return (all, PageMark::Done);
+    };
+    let taken: Vec<T> = match mark(&page) {
+        PageMark::Done => Vec::new(),
+        PageMark::Start => all.into_iter().take(page.limit).collect(),
+        PageMark::After(after) => all
+            .into_iter()
+            .filter(|item| id(item) > after)
+            .take(page.limit)
+            .collect(),
+    };
+    let next = page.mark_after(mark(&page), &taken.iter().map(&id).collect::<Vec<_>>());
+    (taken, next)
 }

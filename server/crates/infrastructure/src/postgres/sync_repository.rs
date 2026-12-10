@@ -9,10 +9,13 @@
 //! transactions cannot come from this database's history and gets a
 //! complete pull.
 
-use application::ports::{GroupChanges, RepositoryError, SyncCursor, SyncRepository};
+use application::ports::{
+    GroupChanges, PageMark, PullPage, RepositoryError, SyncCursor, SyncRepository,
+};
 use async_trait::async_trait;
-use domain::GroupId;
+use domain::{ExpenseId, GroupId, PaymentId, ReceiptId};
 use sqlx::PgPool;
+use sqlx::types::Uuid;
 
 use super::storage;
 use super::{
@@ -41,6 +44,47 @@ pub(super) struct ChangeWindow {
     until: String,
 }
 
+/// Which of all objects of a kind a complete pull reads: those after an
+/// ID, by ID, up to a number; by default all.
+#[derive(Default)]
+pub(super) struct Slice {
+    pub(super) after: Option<Uuid>,
+    /// `None` reads all; `LIMIT NULL` means no limit.
+    pub(super) limit: Option<i64>,
+    /// The kind is done: read nothing.
+    pub(super) none: bool,
+}
+
+impl Slice {
+    fn of<Id>(
+        page: Option<&PullPage>,
+        mark: impl Fn(&PullPage) -> PageMark<Id>,
+        uuid: impl Fn(Id) -> Uuid,
+    ) -> Result<Self, RepositoryError> {
+        let Some(page) = page else {
+            return Ok(Self::default());
+        };
+        let limit = Some(i64::try_from(page.limit).map_err(storage)?);
+        Ok(match mark(page) {
+            PageMark::Start => Self {
+                after: None,
+                limit,
+                none: false,
+            },
+            PageMark::After(id) => Self {
+                after: Some(uuid(id)),
+                limit,
+                none: false,
+            },
+            PageMark::Done => Self {
+                after: None,
+                limit,
+                none: true,
+            },
+        })
+    }
+}
+
 impl ChangeWindow {
     pub(super) fn since(&self) -> &str {
         &self.since
@@ -57,6 +101,7 @@ impl SyncRepository for PgSyncRepository {
         &self,
         group: GroupId,
         since: Option<SyncCursor>,
+        page: Option<PullPage>,
     ) -> Result<Option<GroupChanges>, RepositoryError> {
         let mut transaction = self
             .pool
@@ -82,13 +127,33 @@ impl SyncRepository for PgSyncRepository {
         let removed_members =
             PgGroupRepository::removed_members_in(&mut transaction, group).await?;
         let categories = PgCategoryRepository::list_in(&mut transaction, group).await?;
+        // Only a complete pull comes in pages.
+        let page = page.filter(|_| window.is_none());
+        let slice = |kind| match kind {
+            0 => Slice::of(page.as_ref(), |p| p.expenses, ExpenseId::as_uuid),
+            1 => Slice::of(page.as_ref(), |p| p.payments, PaymentId::as_uuid),
+            _ => Slice::of(page.as_ref(), |p| p.receipts, ReceiptId::as_uuid),
+        };
         let (expenses, deleted_expenses) =
-            PgExpenseRepository::changes_in(&mut transaction, group, window.as_ref()).await?;
+            PgExpenseRepository::changes_in(&mut transaction, group, window.as_ref(), &slice(0)?)
+                .await?;
         let (payments, deleted_payments) =
-            PgPaymentRepository::changes_in(&mut transaction, group, window.as_ref()).await?;
+            PgPaymentRepository::changes_in(&mut transaction, group, window.as_ref(), &slice(1)?)
+                .await?;
         let (receipts, deleted_receipts) =
-            PgReceiptRepository::changes_in(&mut transaction, group, window.as_ref()).await?;
+            PgReceiptRepository::changes_in(&mut transaction, group, window.as_ref(), &slice(2)?)
+                .await?;
         transaction.commit().await.map_err(storage)?;
+        let next_page = page.and_then(|page| {
+            let expense_ids: Vec<ExpenseId> = expenses.iter().map(|e| e.id).collect();
+            let payment_ids: Vec<PaymentId> = payments.iter().map(|p| p.id).collect();
+            let receipt_ids: Vec<ReceiptId> = receipts.iter().map(|r| r.id).collect();
+            page.next(
+                page.mark_after(page.expenses, &expense_ids),
+                page.mark_after(page.payments, &payment_ids),
+                page.mark_after(page.receipts, &receipt_ids),
+            )
+        });
         Ok(Some(GroupChanges {
             group: found,
             removed_members,
@@ -101,6 +166,7 @@ impl SyncRepository for PgSyncRepository {
             deleted_receipts,
             cursor,
             complete: window.is_none(),
+            next_page,
         }))
     }
 }

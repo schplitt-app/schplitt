@@ -1,7 +1,7 @@
 //! `/api/v1/sync`: offline clients pull what changed in a group and push
 //! the changes from their outbox (ADR 0007).
 
-use application::ports::{MutationId, SyncCursor};
+use application::ports::{MutationId, PageMark, PullPage, SyncCursor};
 use application::use_cases::{Change, GroupDetails, GroupError, Mutation, PulledChanges};
 use axum::Json;
 use axum::extract::State;
@@ -39,7 +39,20 @@ pub struct PullQuery {
     /// and payment that is not deleted.
     #[serde(default)]
     pub since: Option<String>,
+    /// Splits a complete pull into pages of up to this many expenses,
+    /// payments and receipts each, 1 to 1000. Left out, it comes whole. An
+    /// incremental pull always comes whole.
+    #[param(minimum = 1, maximum = 1000)]
+    #[serde(default)]
+    pub limit: Option<usize>,
+    /// `nextPage` of the previous page, with the same `limit` and without
+    /// `since`.
+    #[serde(default)]
+    pub page: Option<String>,
 }
+
+/// The most objects of a kind one page of a pull may carry.
+const MAX_PAGE: usize = 1000;
 
 /// A group as it is now, with the expenses and payments that changed.
 #[derive(Debug, Serialize, ToSchema)]
@@ -70,8 +83,15 @@ pub struct PullResponse {
     pub cursor: String,
     /// `true` without `since`, or if `since` does not fit the server's
     /// history (say, after it restored a backup): the pull has every
-    /// expense and payment, so the client replaces what it stored.
+    /// expense and payment, so the client replaces what it stored. In
+    /// pages, only all pages together have them: replace only after the
+    /// last.
     pub complete: bool,
+    /// Set if more pages follow: pass it as `page` to get the next one.
+    /// The last page has none; its `cursor` is the one to keep, the same
+    /// on every page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_page: Option<String>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -265,13 +285,36 @@ pub(crate) async fn pull_changes(
     QueryParams(query): QueryParams<PullQuery>,
 ) -> Result<Json<PullResponse>, Problem> {
     let since = query.since.as_deref().map(cursor).transpose()?;
+    let limit = match query.limit {
+        Some(limit @ 1..=MAX_PAGE) => Some(limit),
+        Some(_) => {
+            return Err(Problem::invalid(
+                "invalid_limit",
+                "A page holds 1 to 1000 objects of each kind.",
+            ));
+        }
+        None => None,
+    };
+    let (started, page) = match (query.page.as_deref(), limit) {
+        (None, limit) => (None, limit.map(PullPage::first)),
+        (Some(token), Some(limit)) if since.is_none() => {
+            let (started, page) = pull_page(token, limit)?;
+            (Some(started), Some(page))
+        }
+        (Some(_), _) => {
+            return Err(Problem::invalid(
+                "invalid_page",
+                "Ask for the next page with `page` and the same `limit`, without `since`.",
+            ));
+        }
+    };
     let pulled = state
         .sync
         .pull
-        .execute(user.id, GroupId::from_uuid(query.group), since)
+        .execute(user.id, GroupId::from_uuid(query.group), since, page)
         .await
         .map_err(problem)?;
-    Ok(Json(pull_response(pulled)))
+    Ok(Json(pull_response(pulled, started)))
 }
 
 /// Applies the changes from a client's outbox, one after another.
@@ -352,6 +395,56 @@ fn mutation_id(value: &serde_json::Value) -> Result<Uuid, Problem> {
                 "Every mutation is an object with a UUID as its `id`.",
             )
         })
+}
+
+/// A `nextPage`: the cursor of the first page, then where expenses,
+/// payments and receipts go on, each `-` (from the start), `.` (done) or
+/// the last ID sent.
+fn page_token(cursor: SyncCursor, page: &PullPage) -> String {
+    fn mark<Id: std::fmt::Display>(mark: PageMark<Id>) -> String {
+        match mark {
+            PageMark::Start => "-".to_owned(),
+            PageMark::Done => ".".to_owned(),
+            PageMark::After(id) => id.to_string(),
+        }
+    }
+    format!(
+        "{}~{}~{}~{}",
+        cursor.value(),
+        mark(page.expenses),
+        mark(page.payments),
+        mark(page.receipts)
+    )
+}
+
+/// Reads a `nextPage`.
+fn pull_page(token: &str, limit: usize) -> Result<(SyncCursor, PullPage), Problem> {
+    fn mark<Id>(part: &str, id: fn(Uuid) -> Id) -> Option<PageMark<Id>> {
+        match part {
+            "-" => Some(PageMark::Start),
+            "." => Some(PageMark::Done),
+            uuid => uuid.parse().ok().map(|uuid| PageMark::After(id(uuid))),
+        }
+    }
+    let invalid = || {
+        Problem::invalid(
+            "invalid_page",
+            "Pass the `nextPage` of the previous page unchanged.",
+        )
+    };
+    let parts: Vec<&str> = token.split('~').collect();
+    let [started, expenses, payments, receipts] = parts[..] else {
+        return Err(invalid());
+    };
+    Ok((
+        cursor(started).map_err(|_| invalid())?,
+        PullPage {
+            limit,
+            expenses: mark(expenses, ExpenseId::from_uuid).ok_or_else(invalid)?,
+            payments: mark(payments, PaymentId::from_uuid).ok_or_else(invalid)?,
+            receipts: mark(receipts, ReceiptId::from_uuid).ok_or_else(invalid)?,
+        },
+    ))
 }
 
 fn cursor(input: &str) -> Result<SyncCursor, Problem> {
@@ -488,8 +581,12 @@ fn add_payment(m: CreatePaymentMutation) -> Result<Change, Problem> {
     })
 }
 
-fn pull_response(pulled: PulledChanges) -> PullResponse {
+/// `started` is the cursor of the first page if this is a later one:
+/// every page of a pull ends at the same cursor.
+fn pull_response(pulled: PulledChanges, started: Option<SyncCursor>) -> PullResponse {
     let changes = pulled.changes;
+    let cursor = started.unwrap_or(changes.cursor);
+    let next_page = changes.next_page.map(|page| page_token(cursor, &page));
     let details = GroupDetails {
         group: changes.group.group,
         members: changes.group.members,
@@ -517,7 +614,8 @@ fn pull_response(pulled: PulledChanges) -> PullResponse {
             .into_iter()
             .map(ReceiptId::as_uuid)
             .collect(),
-        cursor: changes.cursor.value().to_string(),
+        cursor: cursor.value().to_string(),
         complete: changes.complete,
+        next_page,
     }
 }

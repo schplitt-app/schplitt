@@ -3736,6 +3736,26 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Splits a complete pull into pages of up to this many expenses,\npayments and receipts each, 1 to 1000. Left out, it comes whole. An\nincremental pull always comes whole.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "`nextPage` of the previous page, with the same `limit` and without\n`since`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -6526,7 +6546,14 @@
           },
           "complete": {
             "type": "boolean",
-            "description": "`true` without `since`, or if `since` does not fit the server's\nhistory (say, after it restored a backup): the pull has every\nexpense and payment, so the client replaces what it stored."
+            "description": "`true` without `since`, or if `since` does not fit the server's\nhistory (say, after it restored a backup): the pull has every\nexpense and payment, so the client replaces what it stored. In\npages, only all pages together have them: replace only after the\nlast."
+          },
+          "nextPage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Set if more pages follow: pass it as `page` to get the next one.\nThe last page has none; its `cursor` is the one to keep, the same\non every page."
           }
         }
       },
