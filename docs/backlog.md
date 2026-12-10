@@ -45,8 +45,7 @@ Limits accepted for good belong in the ADRs, not here.
 - **Drop the ignored advisories.** `server/deny.toml` ignores rsa 0.9
   (RUSTSEC-2023-0071, only through openidconnect 4.1) and the
   unmaintained chrono (RUSTSEC-2026-0543, required by openidconnect and
-  object_store) and humantime (RUSTSEC-2026-0542, object_store). None
-  affects the server today. Remove each ignore when a release of those
+  object_store). Neither affects the server today. Remove each ignore when a release of those
   crates drops the dependency; replacing chrono in our own code alone
   would not clear the advisory.
 
@@ -142,6 +141,10 @@ Limits accepted for good belong in the ADRs, not here.
   expense form, with a switch *Expense | Payment* at the top and a
   sentence on what a payment is. An expense stays one tap away. In the
   app and the web app.
+- **Quicker buttons when swiping.** In a group, swiping between
+  *Expenses* and *Balances* fades the buttons for a new expense and
+  payment in and out slowly. They should come and go quickly and follow
+  the swipe back and forth. Do it with the single "+" above.
 - **No bottom bar inside a group.** *Groups* and *Account* stay on the
   list of groups; inside a group the bar only takes space. On tablets the
   navigation is at the side: show the owner the tablet design before

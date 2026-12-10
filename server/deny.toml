@@ -12,10 +12,8 @@ ignore = [
     # to rsa 0.10, as jsonwebtoken 12 did.
     { id = "RUSTSEC-2023-0071", reason = "rsa 0.9 only verifies with public keys" },
     # Unmaintained, without a known vulnerability. openidconnect and
-    # object_store require chrono, object_store humantime; see
-    # docs/backlog.md.
+    # object_store require chrono; see docs/backlog.md.
     { id = "RUSTSEC-2026-0543", reason = "chrono: unmaintained, required by our dependencies" },
-    { id = "RUSTSEC-2026-0542", reason = "humantime: unmaintained, required by object_store" },
 ]
 
 [licenses]
