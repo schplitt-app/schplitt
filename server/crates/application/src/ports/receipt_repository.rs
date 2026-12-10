@@ -97,4 +97,12 @@ pub trait ReceiptRepository: Send + Sync {
     ///
     /// [`RepositoryError`] if the storage fails.
     async fn purged(&self, id: ReceiptId) -> Result<(), RepositoryError>;
+
+    /// Those of `keys` that belong to a receipt whose file was not
+    /// removed, deleted or not.
+    ///
+    /// # Errors
+    ///
+    /// [`RepositoryError`] if the storage fails.
+    async fn known_keys(&self, keys: &[String]) -> Result<Vec<String>, RepositoryError>;
 }

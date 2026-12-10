@@ -120,10 +120,24 @@ async fn deleted_receipts_and_those_of_deleted_expenses_are_purged(pool: PgPool)
             (new_receipt(3).id, new_receipt(3).storage_key),
         ]
     );
+    // Deleted receipts keep their files until purged.
+    let keys = [1, 2, 3].map(|n| new_receipt(n).storage_key);
+    let mut known = receipts
+        .known_keys(&[keys.to_vec(), vec!["receipts/stray".to_owned()]].concat())
+        .await
+        .unwrap();
+    known.sort();
+    let mut all = keys.to_vec();
+    all.sort();
+    assert_eq!(known, all);
     for (id, _) in to_purge {
         receipts.purged(id).await.unwrap();
     }
     assert_eq!(receipts.to_purge(None, 10).await.unwrap(), []);
+    assert_eq!(
+        receipts.known_keys(&keys).await.unwrap(),
+        [new_receipt(2).storage_key]
+    );
 }
 
 #[sqlx::test(migrator = "MIGRATOR")]

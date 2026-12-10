@@ -14,10 +14,6 @@ Limits accepted for good belong in the ADRs, not here.
 - **Upload rate limit per user.** Size and count limits bound one expense,
   but not how many expenses a member fills. Members are invited people, so
   this waited.
-- **Remove files left behind.** After a storage error during an upload,
-  the file stays, because an identical upload at the same time may own it.
-  A sweep could delete objects without a receipt row that are older than a
-  day.
 
 ## Statistics (ADR 0006)
 

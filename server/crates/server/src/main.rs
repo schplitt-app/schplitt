@@ -35,7 +35,8 @@ use application::use_cases::{
     ApproveAccount, AuthenticateSession, DEFAULT_MAX_RECEIPT_BYTES, DeleteAccount,
     EndProviderSession, FinishLogin, GetBalances, GetExchangeRate, GetStatistics, IdentifyUser,
     Limits, ListActivities, ListEntries, ListPendingAccounts, Logout, PurgeReceipts,
-    RefreshReferenceRates, RejectAccount, SendNotifications, StartLogin, UpdateProfile,
+    RefreshReferenceRates, RejectAccount, SendNotifications, StartLogin, SweepReceiptFiles,
+    UpdateProfile,
 };
 use axum::http::{HeaderValue, header};
 use infrastructure::ecb::EcbReferenceRateSource;
@@ -125,6 +126,9 @@ const ECB_RATES_RETRY: Duration = Duration::from_mins(10);
 
 /// Files of deleted receipts are removed this often.
 const RECEIPT_CLEANUP_INTERVAL: Duration = Duration::from_hours(1);
+
+/// Files no receipt has are looked for this often.
+const RECEIPT_SWEEP_INTERVAL: Duration = Duration::from_hours(24);
 
 /// The change log is checked for news this often.
 const NOTIFICATION_INTERVAL: Duration = Duration::from_secs(5);
@@ -542,7 +546,8 @@ async fn run() -> anyhow::Result<()> {
         devices: pg_devices,
         send_notifications,
         invite_rate_limiter,
-        purge_receipts: PurgeReceipts::new(receipts, receipt_storage),
+        purge_receipts: PurgeReceipts::new(receipts.clone(), receipt_storage.clone()),
+        sweep_receipt_files: SweepReceiptFiles::new(receipts, receipt_storage),
         reference_rates: if config.ecb_rates {
             let source =
                 EcbReferenceRateSource::new().context("cannot set up fetching ECB rates")?;
@@ -707,6 +712,7 @@ struct Jobs {
     send_notifications: SendNotifications,
     invite_rate_limiter: Arc<RateLimiter>,
     purge_receipts: PurgeReceipts,
+    sweep_receipt_files: SweepReceiptFiles,
     /// `None` with `ECB_RATES=off`.
     reference_rates: Option<RefreshReferenceRates>,
 }
@@ -718,6 +724,7 @@ fn spawn_jobs(jobs: Jobs) {
     tokio::spawn(delete_unseen_devices(jobs.devices));
     tokio::spawn(forget_idle_clients(jobs.invite_rate_limiter));
     tokio::spawn(purge_receipts(jobs.purge_receipts));
+    tokio::spawn(sweep_receipt_files(jobs.sweep_receipt_files));
     if let Some(refresh) = jobs.reference_rates {
         tokio::spawn(refresh_reference_rates(refresh));
     }
@@ -804,6 +811,24 @@ async fn purge_receipts(purge: PurgeReceipts) {
             Err(error) => {
                 tracing::warn!(error = ?error, "cannot remove the files of deleted receipts");
             }
+        }
+    }
+}
+
+/// Runs for the whole life of the server.
+/// The first sweep waits a whole interval: a database restored only after
+/// the server started would otherwise look as if no file had a receipt.
+async fn sweep_receipt_files(sweep: SweepReceiptFiles) {
+    let mut interval = tokio::time::interval_at(
+        tokio::time::Instant::now() + RECEIPT_SWEEP_INTERVAL,
+        RECEIPT_SWEEP_INTERVAL,
+    );
+    loop {
+        interval.tick().await;
+        match sweep.execute().await {
+            Ok(0) => {}
+            Ok(count) => tracing::info!(count, "removed files no receipt has"),
+            Err(error) => tracing::warn!(error = ?error, "cannot look for files no receipt has"),
         }
     }
 }

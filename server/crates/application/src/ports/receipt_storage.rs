@@ -1,5 +1,7 @@
 //! Port: where receipt files live, an S3 bucket in production (ADR 0006).
 
+use std::time::Duration;
+
 use async_trait::async_trait;
 use bytes::Bytes;
 
@@ -28,4 +30,16 @@ pub trait ReceiptStorage: Send + Sync {
     ///
     /// [`RepositoryError`] if the storage fails.
     async fn delete(&self, key: &str) -> Result<(), RepositoryError>;
+
+    /// The keys under `prefix` (a folder, ending in `/`) of the objects
+    /// written more than `age` ago.
+    ///
+    /// # Errors
+    ///
+    /// [`RepositoryError`] if the storage fails.
+    async fn written_before(
+        &self,
+        prefix: &str,
+        age: Duration,
+    ) -> Result<Vec<String>, RepositoryError>;
 }

@@ -112,6 +112,9 @@ const TO_PURGE: &str = "
 
 const PURGED: &str = "UPDATE receipts SET purged_at = now(), updated_at = now() WHERE id = $1";
 
+const KNOWN_KEYS: &str =
+    "SELECT storage_key FROM receipts WHERE storage_key = ANY($1) AND purged_at IS NULL";
+
 #[derive(sqlx::FromRow)]
 struct ReceiptRow {
     id: Uuid,
@@ -330,6 +333,14 @@ impl ReceiptRepository for PgReceiptRepository {
             .await
             .map_err(storage)?;
         Ok(())
+    }
+
+    async fn known_keys(&self, keys: &[String]) -> Result<Vec<String>, RepositoryError> {
+        sqlx::query_scalar(KNOWN_KEYS)
+            .bind(keys)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(storage)
     }
 }
 
