@@ -32,13 +32,20 @@ Limits accepted for good belong in the ADRs, not here.
   entry that started the bundle; where Android shows only the summary
   (collapsed, on a watch) it reads like one entry. An `InboxStyle` or a
   count needs a translated text from Dart.
-- **Retry when the gateway or a push service is down.** Notifications
-  are sent at most once, so an outage loses them. A small outbox with a
-  few retries would keep them without sending any twice. Waits until
-  lost notifications are noticed.
 - **Tell members a change removed from an expense.** The job sees the
   expense as it is now, so someone taken off the shares is not notified.
   The log would need the members before the change.
+
+- **Retry only what may succeed.** Every `failed` outcome is tried again,
+  also those that cannot change: a Web Push endpoint that answers 400 or
+  403, or one at a private address. Such a message costs three more
+  attempts and warnings. A separate outcome for permanent failures would
+  skip them. (code review)
+- **Removed members and later edits.** A member taken off an expense is
+  added to every change of it in the same five-second window, so an edit
+  by someone else right after can notify them too. Matching the note to
+  its transaction would need the event's transaction, not the earliest
+  per author. (code review)
 
 ## Continuous integration (ADR 0010)
 

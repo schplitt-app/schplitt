@@ -120,6 +120,7 @@ async fn notifies_every_device_of_the_participants_but_not_the_author() {
         SentNotifications {
             sent: 2,
             failed: 0,
+            retrying: 0,
             removed: 0
         }
     );
@@ -213,6 +214,7 @@ async fn devices_their_push_service_no_longer_knows_are_removed() {
         SentNotifications {
             sent: 2,
             failed: 4,
+            retrying: 2,
             removed: 1
         }
     );
@@ -254,4 +256,120 @@ async fn nothing_is_sent_without_changes_or_recipients() {
         SentNotifications::default()
     );
     assert_eq!(setup.sender.sent(), []);
+}
+
+#[tokio::test]
+async fn a_failed_message_is_tried_again_in_later_rounds_until_it_arrives() {
+    let setup = setup(&[Transport::Fcm]);
+    setup.register(user(2), device_id(2), &fcm("bob")).await;
+    setup.register(user(3), device_id(3), &fcm("carol")).await;
+    setup.sender.answer("bob", PushOutcome::Failed);
+    setup.feed.add(NotificationEvent {
+        notification: payment(),
+        actor: Some(user(1)),
+        participants: vec![user(2), user(3)],
+    });
+
+    let first = setup.send.execute().await.unwrap();
+    assert_eq!((first.sent, first.failed, first.retrying), (1, 1, 1));
+    // Not yet due in the next two rounds.
+    for _ in 0..2 {
+        assert_eq!(
+            setup.send.execute().await.unwrap(),
+            SentNotifications::default()
+        );
+    }
+    setup.sender.answer("bob", PushOutcome::Sent);
+    let third = setup.send.execute().await.unwrap();
+
+    assert_eq!((third.sent, third.failed, third.retrying), (1, 0, 0));
+    let tokens: Vec<String> = setup.sent().into_iter().map(|(token, _)| token).collect();
+    assert_eq!(tokens, ["bob", "carol", "bob"]);
+    // Sent once, so never again.
+    for _ in 0..100 {
+        setup.send.execute().await.unwrap();
+    }
+    assert_eq!(setup.sent().len(), 3);
+}
+
+#[tokio::test]
+async fn a_message_that_keeps_failing_is_dropped_after_four_attempts() {
+    let setup = setup(&[Transport::Fcm]);
+    setup.register(user(2), device_id(2), &fcm("bob")).await;
+    setup.sender.answer("bob", PushOutcome::Failed);
+    setup.feed.add(NotificationEvent {
+        notification: payment(),
+        actor: Some(user(1)),
+        participants: vec![user(2)],
+    });
+
+    let mut retrying = Vec::new();
+    for _ in 0..200 {
+        let round = setup.send.execute().await.unwrap();
+        if round.failed > 0 {
+            retrying.push(round.retrying);
+        }
+    }
+
+    assert_eq!(retrying, [1, 1, 1, 0]);
+    assert_eq!(setup.sent().len(), 4);
+}
+
+#[tokio::test]
+async fn an_unreachable_device_is_not_tried_again() {
+    let setup = setup(&[Transport::Fcm]);
+    setup.register(user(2), device_id(2), &fcm("gone")).await;
+    setup.sender.answer("gone", PushOutcome::Unreachable);
+    setup.feed.add(NotificationEvent {
+        notification: payment(),
+        actor: Some(user(1)),
+        participants: vec![user(2)],
+    });
+
+    let first = setup.send.execute().await.unwrap();
+    for _ in 0..100 {
+        setup.send.execute().await.unwrap();
+    }
+
+    assert_eq!((first.failed, first.retrying, first.removed), (1, 0, 1));
+    assert_eq!(setup.sent().len(), 1);
+}
+
+#[tokio::test]
+async fn a_device_gone_or_no_longer_interested_gets_no_retry() {
+    let setup = setup(&[Transport::Fcm]);
+    setup.register(user(2), device_id(2), &fcm("bob")).await;
+    setup.register(user(3), device_id(3), &fcm("carol")).await;
+    setup.sender.answer("bob", PushOutcome::Failed);
+    setup.sender.answer("carol", PushOutcome::Failed);
+    setup.feed.add(NotificationEvent {
+        notification: payment(),
+        actor: Some(user(1)),
+        participants: vec![user(2), user(3)],
+    });
+    assert_eq!(setup.send.execute().await.unwrap().retrying, 2);
+
+    // Bob signs out; Carol no longer wants payments.
+    setup
+        .devices
+        .delete_unreachable(device_id(2), "bob")
+        .await
+        .unwrap();
+    setup
+        .devices
+        .update_notifications(
+            user(3),
+            device_id(3),
+            NotificationSettings {
+                payments: false,
+                ..NotificationSettings::default()
+            },
+        )
+        .await
+        .unwrap();
+    for _ in 0..100 {
+        setup.send.execute().await.unwrap();
+    }
+
+    assert_eq!(setup.sent().len(), 2);
 }
