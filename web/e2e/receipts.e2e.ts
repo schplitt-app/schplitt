@@ -102,7 +102,7 @@ test('attaches photos to a new expense and uploads them once it is saved', async
 	const uploads = await serveUploads(page, dinner.id);
 	await page.goto(groupPath);
 
-	await page.getByRole('button', { name: 'Ausgabe erfassen' }).click();
+	await page.getByRole('button', { name: 'Ausgabe oder Zahlung eintragen' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Ausgabe erfassen' });
 	await expect(dialog.getByText('Fotos werden verkleinert, Aufnahmeort')).toBeVisible();
 	await dialog.getByLabel('Wofür?').fill('Abendessen');
@@ -151,7 +151,7 @@ test('keeps the dialog open when a receipt fails after the expense is saved', as
 	await page.goto(groupPath);
 	await expect.poll(() => listed).toBe(1);
 
-	await page.getByRole('button', { name: 'Ausgabe erfassen' }).click();
+	await page.getByRole('button', { name: 'Ausgabe oder Zahlung eintragen' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Ausgabe erfassen' });
 	await dialog.getByLabel('Wofür?').fill('Abendessen');
 	await dialog.getByLabel('Betrag', { exact: true }).fill('90');
@@ -190,7 +190,7 @@ test('changes the created expense when it was edited before saving again', async
 	await serveUploads(page, dinner.id, 1);
 	await page.goto(groupPath);
 
-	await page.getByRole('button', { name: 'Ausgabe erfassen' }).click();
+	await page.getByRole('button', { name: 'Ausgabe oder Zahlung eintragen' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Ausgabe erfassen' });
 	await dialog.getByLabel('Wofür?').fill('Abendessen');
 	await dialog.getByLabel('Betrag', { exact: true }).fill('90');

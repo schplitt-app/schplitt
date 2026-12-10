@@ -208,7 +208,7 @@ test.describe('on a wide screen', () => {
 		await expect(panel).toBeHidden();
 		await expect(balances.getByRole('heading', { name: 'Salden' })).toBeVisible();
 
-		await page.getByRole('button', { name: 'Ausgabe erfassen' }).click();
+		await page.getByRole('button', { name: 'Ausgabe oder Zahlung eintragen' }).click();
 		await expect(page.getByRole('dialog', { name: 'Ausgabe erfassen' })).toBeVisible();
 	});
 
