@@ -276,3 +276,46 @@ async fn uploads_are_refused_before_their_body_is_read() {
         "receipt_too_large"
     );
 }
+
+#[tokio::test]
+async fn tells_its_limits() {
+    let fakes = Fakes::new();
+    let response = send(&fakes, Method::GET, "/api/v1/receipt-limits", Body::empty()).await;
+
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        json_body(response).await,
+        json!({
+            "maxBytes": support::RECEIPT_MAX_BYTES,
+            "maxPerExpense": 10,
+            "uploadsPerHour": support::RECEIPT_UPLOADS_PER_HOUR,
+        })
+    );
+}
+
+#[tokio::test]
+async fn a_user_adds_only_so_many_receipts_an_hour() {
+    let fakes = Fakes::new();
+    let limit = u32::try_from(support::RECEIPT_UPLOADS_PER_HOUR).unwrap();
+    let mut n = 0;
+    // An expense takes ten receipts, so the uploads go to several.
+    while n < limit {
+        let receipts = dinner(&fakes).await;
+        for _ in 0..5.min(limit - n) {
+            n += 1;
+            let file = jpeg(u8::try_from(n).unwrap());
+            let response = upload(&fakes, &receipts, &id(n), file).await;
+            assert_eq!(response.status(), StatusCode::CREATED);
+        }
+    }
+    let receipts = dinner(&fakes).await;
+
+    let response = upload(&fakes, &receipts, &id(limit + 1), jpeg(200)).await;
+
+    let retry_after: u64 = header_of(&response, header::RETRY_AFTER).parse().unwrap();
+    assert!(retry_after > 3500 && retry_after <= 3600, "{retry_after}");
+    assert_eq!(
+        code(response, StatusCode::TOO_MANY_REQUESTS).await,
+        "too_many_uploads"
+    );
+}

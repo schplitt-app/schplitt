@@ -63,6 +63,10 @@ pub enum GroupError {
     /// The expense has as many receipts as it may have.
     #[error("too many receipts")]
     TooManyReceipts,
+    /// The user added as many receipts as the server allows within an
+    /// hour; they may add another after the wait.
+    #[error("too many uploads")]
+    TooManyUploads(TimeDelta),
     /// The group has as many current members as it may have
     /// ([`domain::Group::MAX_MEMBERS`]).
     #[error("the group is full")]

@@ -20,6 +20,7 @@ pub mod member;
 pub mod payment;
 pub mod push_config;
 pub mod receipt;
+pub mod receipt_limits;
 pub mod reminder;
 pub mod statistics;
 pub mod sync;
@@ -96,6 +97,7 @@ fn api() -> OpenApiRouter<AppState> {
         ))
         .routes(routes!(device::update_device_notifications))
         .routes(routes!(push_config::get_push_config))
+        .routes(routes!(receipt_limits::get_receipt_limits))
         .routes(routes!(currency::list_currencies))
         .routes(routes!(exchange_rate::get_exchange_rate))
         .routes(routes!(sync::pull_changes))

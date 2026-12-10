@@ -336,6 +336,8 @@ pub struct Fakes {
 
 /// The largest receipt the HTTP tests' server takes.
 pub const RECEIPT_MAX_BYTES: u64 = 64;
+/// How many receipts a user may add within an hour in tests.
+pub const RECEIPT_UPLOADS_PER_HOUR: usize = 12;
 
 /// Holds Alice, the user of the token "good".
 fn profiles_with_alice() -> Arc<InMemoryProfiles> {
@@ -506,6 +508,7 @@ impl Fakes {
                 &receipt_port,
                 &storage_port,
                 RECEIPT_MAX_BYTES,
+                Some(RECEIPT_UPLOADS_PER_HOUR),
             ),
             sync: SyncUseCases::new(sync),
             devices: DeviceUseCases::new(&device_port),

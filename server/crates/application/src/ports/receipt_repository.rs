@@ -2,6 +2,7 @@
 //! [`super::ReceiptStorage`] (ADR 0006).
 
 use async_trait::async_trait;
+use chrono::TimeDelta;
 use domain::{ContentHash, ExpenseId, GroupId, Receipt, ReceiptId, ReceiptType, UserId};
 
 use crate::ports::{RepositoryError, WriteError};
@@ -64,6 +65,21 @@ pub trait ReceiptRepository: Send + Sync {
         receipt: &NewReceipt,
         by: UserId,
     ) -> Result<Receipt, WriteError>;
+
+    /// How long until the user may add another receipt, if they added
+    /// `limit` or more within the last `interval`, deleted ones included:
+    /// until the oldest of the latest `limit` is older than `interval`.
+    /// `None` if they may now.
+    ///
+    /// # Errors
+    ///
+    /// [`RepositoryError`] if the storage fails.
+    async fn upload_wait(
+        &self,
+        user: UserId,
+        interval: TimeDelta,
+        limit: usize,
+    ) -> Result<Option<TimeDelta>, RepositoryError>;
 
     /// Marks the receipt as deleted; the cleanup job removes its file.
     ///

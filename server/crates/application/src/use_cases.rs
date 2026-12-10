@@ -74,7 +74,9 @@ pub use add_category::AddCategory;
 pub use add_expense::AddExpense;
 pub use add_payment::AddPayment;
 pub use add_placeholder::AddPlaceholder;
-pub use add_receipt::{AddReceipt, AddedReceipt, DEFAULT_MAX_RECEIPT_BYTES};
+pub use add_receipt::{
+    AddReceipt, AddedReceipt, DEFAULT_MAX_RECEIPT_BYTES, DEFAULT_RECEIPT_UPLOADS_PER_HOUR,
+};
 pub use apply_mutation::{ApplyMutation, Change, Mutation};
 pub use approve_account::ApproveAccount;
 pub use authenticate_session::AuthenticateSession;

@@ -112,6 +112,7 @@ pub(crate) async fn list_receipts(
         (status = FORBIDDEN, description = "The group lets members change only the expenses they recorded or paid", body = ProblemBody, content_type = "application/problem+json"),
         (status = NOT_FOUND, description = "No such group or expense, or the user is not a member", body = ProblemBody, content_type = "application/problem+json"),
         (status = CONFLICT, description = "`id_taken`: another file has this ID; `too_many_receipts`", body = ProblemBody, content_type = "application/problem+json"),
+        (status = TOO_MANY_REQUESTS, description = "`too_many_uploads`: the user added as many receipts within the last hour as the server allows (`GET /receipt-limits`); `Retry-After` says when the next may come", body = ProblemBody, content_type = "application/problem+json"),
         (status = BAD_REQUEST, description = "`incomplete_body`: the upload broke off; send it again", body = ProblemBody, content_type = "application/problem+json"),
         (status = PAYLOAD_TOO_LARGE, description = "`receipt_too_large`: the file is larger than the server allows", body = ProblemBody, content_type = "application/problem+json"),
         (status = UNPROCESSABLE_ENTITY, description = "`not_a_receipt`, or `invalid_id` for a receipt ID that is no UUIDv7", body = ProblemBody, content_type = "application/problem+json"),
