@@ -58,15 +58,12 @@ Limits accepted for good belong in the ADRs, not here.
   for a release of the plugin that supports built-in Kotlin; then drop
   the flag.
 
-## Web app
-
-- **Small thumbnails.** The 56-pixel tiles of stored photos load the
-  whole file, up to 2560 pixels and a few megabytes each, every time an
-  expense with photos is opened on a new device. Thumbnails made by the
-  server, or by the app on upload, would save data and memory on phones.
-
 ## App
 
+- **Small thumbnails.** The receipt tiles load the whole file, up to
+  2560 pixels and a few megabytes each, on every device that opens the
+  expense. The server now has thumbnails (`…/thumbnail`); the web app
+  uses them already.
 - **Entry list reloads.** A group's list reloads all its entries after
   every write to expenses, payments or the outbox, in any group. Cheap
   for groups of a few hundred entries; for large groups, watch per group
