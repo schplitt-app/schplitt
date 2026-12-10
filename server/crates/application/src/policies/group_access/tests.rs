@@ -229,6 +229,7 @@ fn expense(payer: u128, creator: Option<u128>) -> Expense {
         details,
         created_by: creator.map(id),
         version: 1,
+        receipts: 0,
     }
 }
 

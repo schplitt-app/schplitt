@@ -32,6 +32,7 @@ impl State {
             amounts: stored.amounts.clone(),
             created_by: self.member_id_of(stored.group, stored.created_by),
             version: stored.version,
+            receipts: self.receipt_count(stored.group, stored.id),
         }
     }
 

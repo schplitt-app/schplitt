@@ -17,6 +17,7 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
   receipts no longer load whole photos
 - The list of groups (`GET /api/v1/groups`) tells the user's own balance
   in each group (`balance`, in the group's base currency)
+- Expenses tell how many receipts they have (`receiptCount`)
 - `TRUSTED_PROXIES` names the reverse proxies whose `X-Forwarded-For` the
   rate limits believe; requests from other addresses count by their own.
   Set it when the port is bound to a LAN address (`SCHPLITT_BIND`). The

@@ -155,6 +155,7 @@ async fn records_reads_changes_and_deletes_an_expense() {
             "note": "Pizza\nand wine",
             "createdBy": trip.alice,
             "version": 1,
+            "receiptCount": 0,
         })
     );
 

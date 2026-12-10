@@ -23,6 +23,14 @@ pub(super) struct StoredReceiptRow {
 }
 
 impl State {
+    /// How many receipts of the expense are not deleted.
+    pub(super) fn receipt_count(&self, group: GroupId, expense: ExpenseId) -> usize {
+        self.receipts
+            .iter()
+            .filter(|row| row.group == group && row.expense == expense && !row.deleted)
+            .count()
+    }
+
     fn receipt(&self, row: &StoredReceiptRow) -> Receipt {
         Receipt {
             id: row.new.id,

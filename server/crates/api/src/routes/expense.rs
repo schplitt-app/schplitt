@@ -194,6 +194,12 @@ pub struct ExpenseResponse {
     pub created_by: Option<Uuid>,
     /// Send it back when changing or deleting the expense.
     pub version: i64,
+    /// How many receipts it has (`…/expenses/{expenseId}/receipts`). A
+    /// sync pull sends it as it was when the expense last changed: adding
+    /// a receipt does not change the expense, so clients that sync count
+    /// the receipts they hold instead.
+    #[schema(example = 1)]
+    pub receipt_count: usize,
 }
 
 /// A page of a group's expenses.
@@ -590,6 +596,7 @@ impl From<Expense> for ExpenseResponse {
             note: details.note.map(|note| note.as_str().to_owned()),
             created_by: expense.created_by.map(MemberId::as_uuid),
             version: expense.version,
+            receipt_count: expense.receipts,
         }
     }
 }
