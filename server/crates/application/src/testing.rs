@@ -1,6 +1,7 @@
 //! In-memory adapters of the ports, for tests of the use cases and of the
 //! HTTP layer. Only built for tests and with the `testing` feature.
 
+pub mod fixed_thumbnail_maker;
 pub mod in_memory_activities;
 pub mod in_memory_change_feed;
 pub mod in_memory_device_repository;
@@ -17,6 +18,7 @@ pub mod recording_push_sender;
 pub mod trip;
 pub mod users;
 
+pub use fixed_thumbnail_maker::FixedThumbnailMaker;
 pub use in_memory_activities::InMemoryActivities;
 pub use in_memory_change_feed::InMemoryChangeFeed;
 pub use in_memory_device_repository::InMemoryDeviceRepository;

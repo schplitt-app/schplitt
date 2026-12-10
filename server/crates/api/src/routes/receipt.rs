@@ -198,6 +198,52 @@ pub(crate) async fn get_receipt(
     Ok(file_response(&receipt, content))
 }
 
+/// A small JPEG of a photo receipt, at most 256 pixels wide and high.
+#[utoipa::path(
+    get,
+    path = "/groups/{groupId}/expenses/{expenseId}/receipts/{receiptId}/thumbnail",
+    tag = "receipts",
+    operation_id = "getReceiptThumbnail",
+    params(
+        ("groupId" = Uuid, Path, description = "The group's ID"),
+        ("expenseId" = Uuid, Path, description = "The expense's ID"),
+        ("receiptId" = Uuid, Path, description = "The receipt's ID"),
+    ),
+    responses(
+        (status = OK, description = "The thumbnail, a JPEG; it never changes", body = ReceiptFile, content_type = "image/jpeg"),
+        (status = UNAUTHORIZED, description = "Not signed in", body = ProblemBody, content_type = "application/problem+json"),
+        (status = NOT_FOUND, description = "No such group, expense or receipt, or the user is not a member; `no_thumbnail`: the receipt has none (HEIC, PDF, or a photo the server could not draw), show the file instead", body = ProblemBody, content_type = "application/problem+json"),
+    ),
+)]
+pub(crate) async fn get_receipt_thumbnail(
+    State(state): State<AppState>,
+    CurrentUser(user): CurrentUser,
+    PathParams((group_id, expense_id, receipt_id)): PathParams<(Uuid, Uuid, Uuid)>,
+) -> Result<Response, Problem> {
+    let thumbnail = state
+        .receipts
+        .get
+        .thumbnail(
+            user.id,
+            GroupId::from_uuid(group_id),
+            ExpenseId::from_uuid(expense_id),
+            ReceiptId::from_uuid(receipt_id),
+        )
+        .await
+        .map_err(problem)?
+        .ok_or_else(|| {
+            Problem::not_found_because(
+                "no_thumbnail",
+                "The receipt has no thumbnail; show its file instead.",
+            )
+        })?;
+    let mut response = thumbnail.into_response();
+    let headers = response.headers_mut();
+    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("image/jpeg"));
+    protect(headers);
+    Ok(response)
+}
+
 /// Deletes a receipt.
 #[utoipa::path(
     delete,
@@ -288,6 +334,12 @@ fn file_response(receipt: &Receipt, content: Bytes) -> Response {
     if let Ok(etag) = HeaderValue::from_str(&format!("\"{}\"", receipt.hash)) {
         headers.insert(header::ETAG, etag);
     }
+    protect(headers);
+    response
+}
+
+/// Lets browsers keep a file, which never changes, and run nothing in it.
+fn protect(headers: &mut HeaderMap) {
     headers.insert(
         header::CACHE_CONTROL,
         HeaderValue::from_static("private, max-age=31536000, immutable"),
@@ -300,7 +352,6 @@ fn file_response(receipt: &Receipt, content: Bytes) -> Response {
         header::CONTENT_SECURITY_POLICY,
         HeaderValue::from_static("default-src 'none'; sandbox"),
     );
-    response
 }
 
 impl From<Receipt> for ReceiptResponse {

@@ -85,3 +85,30 @@ async fn a_file_the_storage_refuses_is_tried_again_later() {
     assert_eq!(purge.execute().await.unwrap(), 1);
     assert_eq!(storage.keys(), Vec::<String>::new());
 }
+
+#[tokio::test]
+async fn removes_thumbnails_with_their_files() {
+    let trip = Trip::trusting();
+    let storage = Arc::new(InMemoryReceiptStorage::default());
+    let dinner = trip.record(&trip.alice, &trip.dinner()).await;
+    AddReceipt::new(
+        trip.groups.clone(),
+        trip.groups.clone(),
+        trip.groups.clone(),
+        storage.clone(),
+        1024,
+    )
+    .with_thumbnails(Arc::new(crate::testing::FixedThumbnailMaker))
+    .execute(trip.alice.id, trip.id, dinner.id, receipt_id(1), jpeg(1))
+    .await
+    .unwrap();
+    assert_eq!(storage.keys().len(), 2);
+    DeleteExpense::new(trip.groups.clone(), trip.groups.clone())
+        .execute(trip.alice.id, trip.id, dinner.id, dinner.version)
+        .await
+        .unwrap();
+
+    let purge = PurgeReceipts::new(trip.groups.clone(), storage.clone());
+    assert_eq!(purge.execute().await.unwrap(), 1);
+    assert_eq!(storage.keys(), Vec::<String>::new());
+}

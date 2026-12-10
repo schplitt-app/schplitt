@@ -9,7 +9,7 @@ use crate::ports::{
     ExpenseRepository, GroupRepository, ReceiptRepository, ReceiptStorage, RepositoryError,
 };
 use crate::use_cases::GroupError;
-use crate::use_cases::add_receipt::receipt_expense;
+use crate::use_cases::add_receipt::{receipt_expense, thumbnail_key};
 
 pub struct GetReceipt {
     groups: Arc<dyn GroupRepository>,
@@ -58,6 +58,32 @@ impl GetReceipt {
             .await?
             .ok_or_else(|| RepositoryError("the file of a stored receipt is missing".into()))?;
         Ok((stored.receipt, content))
+    }
+
+    /// The receipt's thumbnail, a JPEG; `None` if it has none (HEIC, PDF,
+    /// receipts from before thumbnails, or a photo the server could not
+    /// draw).
+    ///
+    /// # Errors
+    ///
+    /// As [`GetReceipt::execute`].
+    pub async fn thumbnail(
+        &self,
+        user: UserId,
+        group: GroupId,
+        expense: ExpenseId,
+        id: ReceiptId,
+    ) -> Result<Option<Bytes>, GroupError> {
+        receipt_expense(&self.groups, &self.expenses, user, group, expense).await?;
+        let stored = self
+            .receipts
+            .find(group, expense, id)
+            .await?
+            .ok_or(GroupError::NotFound)?;
+        Ok(self
+            .storage
+            .get(&thumbnail_key(&stored.storage_key))
+            .await?)
     }
 }
 

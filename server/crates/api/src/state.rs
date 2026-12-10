@@ -7,7 +7,7 @@ use application::ports::{
     BalanceRepository, CategoryRepository, DeviceRepository, ExpenseRepository, GroupRepository,
     InviteRepository, MutedGroupRepository, PaymentRepository, ProcessedMutationRepository,
     ReceiptRepository, ReceiptStorage, ReferenceRateRepository, ReminderRepository,
-    SessionLifetime, SyncRepository, TokenVerifier,
+    SessionLifetime, SyncRepository, ThumbnailMaker, TokenVerifier,
 };
 use application::use_cases::{
     AcceptInvite, AddCategory, AddExpense, AddPayment, AddPlaceholder, AddReceipt, ApplyMutation,
@@ -292,6 +292,7 @@ impl ReceiptUseCases {
         storage: &Arc<dyn ReceiptStorage>,
         max_bytes: u64,
         uploads_per_hour: Option<usize>,
+        thumbnails: Arc<dyn ThumbnailMaker>,
     ) -> Self {
         Self {
             list: Arc::new(ListReceipts::new(
@@ -307,7 +308,8 @@ impl ReceiptUseCases {
                     storage.clone(),
                     max_bytes,
                 )
-                .with_uploads_per_hour(uploads_per_hour),
+                .with_uploads_per_hour(uploads_per_hour)
+                .with_thumbnails(thumbnails),
             ),
             get: Arc::new(GetReceipt::new(
                 groups.clone(),

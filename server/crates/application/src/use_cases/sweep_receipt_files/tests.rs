@@ -39,6 +39,20 @@ async fn removes_old_files_without_a_receipt_only() {
     // Left behind by failed uploads: one old, one maybe still in progress.
     storage.put("receipts/old", jpeg(3)).await.unwrap();
     storage.put("receipts/new", jpeg(4)).await.unwrap();
+    // A thumbnail next to a receipt's file stays; one without goes.
+    let dinner_key = storage
+        .keys()
+        .into_iter()
+        .find(|key| key.contains(&dinner.id.to_string()))
+        .unwrap();
+    storage
+        .put(&format!("{dinner_key}.thumbnail.jpg"), jpeg(6))
+        .await
+        .unwrap();
+    storage
+        .put("receipts/old.thumbnail.jpg", jpeg(7))
+        .await
+        .unwrap();
     // Not a receipt's file at all: not ours to remove.
     storage.put("backups/old", jpeg(5)).await.unwrap();
     for key in storage.keys() {
@@ -48,10 +62,11 @@ async fn removes_old_files_without_a_receipt_only() {
     }
 
     let sweep = SweepReceiptFiles::new(trip.groups.clone(), storage.clone());
-    assert_eq!(sweep.execute().await.unwrap(), 1);
+    assert_eq!(sweep.execute().await.unwrap(), 2);
 
     let keys = storage.keys();
-    assert_eq!(keys.len(), 4);
+    assert_eq!(keys.len(), 5);
+    assert!(keys.contains(&format!("{dinner_key}.thumbnail.jpg")));
     assert!(!keys.contains(&"receipts/old".to_owned()));
     assert!(keys.contains(&"receipts/new".to_owned()));
     assert_eq!(sweep.execute().await.unwrap(), 0);

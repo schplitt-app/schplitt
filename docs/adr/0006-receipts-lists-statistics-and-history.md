@@ -23,6 +23,12 @@ changed what. Receipts may show personal data.
   `Retry-After`. The same upload sent again counts against no limit.
   `GET /api/v1/receipt-limits` tells clients the limits, so they refuse
   a file before sending it.
+- The server stores a thumbnail next to each JPEG and PNG it can read
+  (a JPEG of at most 256 pixels, turned as the photo's EXIF says, at key
+  `….thumbnail.jpg`), drawn with the `image` crate on a blocking thread
+  and at most 256 MiB of pixels. `GET …/receipts/{receiptId}/thumbnail`
+  serves it; HEIC, PDF and older receipts answer 404 `no_thumbnail` and
+  clients show the file. Purging a receipt removes both.
 - `PUT …/expenses/{expenseId}/receipts/{receiptId}` with a UUIDv7 the
   client chooses, so a broken upload can be repeated (same content: 200,
   other content: `id_taken`). Object key

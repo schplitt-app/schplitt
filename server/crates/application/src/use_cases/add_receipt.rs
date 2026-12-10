@@ -9,7 +9,8 @@ use sha2::{Digest, Sha256};
 
 use crate::policies::GroupAccess;
 use crate::ports::{
-    ExpenseRepository, GroupRepository, NewReceipt, ReceiptRepository, ReceiptStorage, WriteError,
+    ExpenseRepository, GroupRepository, NewReceipt, ReceiptRepository, ReceiptStorage,
+    ThumbnailMaker, WriteError,
 };
 use crate::use_cases::GroupError;
 use crate::use_cases::group_error::ensure;
@@ -25,6 +26,21 @@ pub const DEFAULT_RECEIPT_UPLOADS_PER_HOUR: usize = 50;
 /// Where the files of all receipts are kept in the storage.
 pub(crate) const RECEIPT_FOLDER: &str = "receipts/";
 
+/// A receipt's thumbnail lies next to its file, under the file's key
+/// with this added.
+const THUMBNAIL_SUFFIX: &str = ".thumbnail.jpg";
+
+/// The key of the thumbnail of the receipt whose file has `storage_key`.
+pub(crate) fn thumbnail_key(storage_key: &str) -> String {
+    format!("{storage_key}{THUMBNAIL_SUFFIX}")
+}
+
+/// The key of the file a thumbnail belongs to; `None` if `key` is no
+/// thumbnail's.
+pub(crate) fn file_of_thumbnail(key: &str) -> Option<&str> {
+    key.strip_suffix(THUMBNAIL_SUFFIX)
+}
+
 pub struct AddReceipt {
     groups: Arc<dyn GroupRepository>,
     expenses: Arc<dyn ExpenseRepository>,
@@ -33,6 +49,8 @@ pub struct AddReceipt {
     max_bytes: u64,
     /// `None` sets no limit.
     uploads_per_hour: Option<usize>,
+    /// `None` stores no thumbnails.
+    thumbnails: Option<Arc<dyn ThumbnailMaker>>,
 }
 
 /// A receipt that was added, or that was there already.
@@ -59,7 +77,15 @@ impl AddReceipt {
             storage,
             max_bytes,
             uploads_per_hour: None,
+            thumbnails: None,
         }
+    }
+
+    /// Stores a thumbnail next to each photo it can draw.
+    #[must_use]
+    pub fn with_thumbnails(mut self, maker: Arc<dyn ThumbnailMaker>) -> Self {
+        self.thumbnails = Some(maker);
+        self
     }
 
     /// Lets a user add at most this many receipts within an hour, deleted
@@ -151,7 +177,8 @@ impl AddReceipt {
         // The key holds the hash, so a different file for a taken ID never
         // replaces the stored one.
         let storage_key = format!("{RECEIPT_FOLDER}{group}/{expense}/{id}/{hash}");
-        self.storage.put(&storage_key, content).await?;
+        self.storage.put(&storage_key, content.clone()).await?;
+        self.store_thumbnail(kind, &storage_key, content).await;
         let new = NewReceipt {
             id,
             kind,
@@ -199,11 +226,31 @@ impl AddReceipt {
         }
     }
 
-    /// Removes a file no receipt has, and returns `error`. A file left
-    /// behind only takes space.
+    /// Stores the photo's thumbnail if the maker draws one. A receipt
+    /// whose thumbnail is missing still works: clients then show the file.
+    async fn store_thumbnail(&self, kind: ReceiptType, storage_key: &str, content: Bytes) {
+        let Some(maker) = &self.thumbnails else {
+            return;
+        };
+        let Some(thumbnail) = maker.make(kind, content).await else {
+            return;
+        };
+        if let Err(error) = self
+            .storage
+            .put(&thumbnail_key(storage_key), thumbnail)
+            .await
+        {
+            tracing::warn!(error = ?error, "cannot store a receipt's thumbnail");
+        }
+    }
+
+    /// Removes a file no receipt has, with its thumbnail, and returns
+    /// `error`. A file left behind only takes space until the daily sweep.
     async fn forget(&self, key: &str, error: GroupError) -> GroupError {
-        if let Err(failed) = self.storage.delete(key).await {
-            tracing::warn!(error = ?failed, "cannot remove the file of a receipt not stored");
+        for key in [thumbnail_key(key), key.to_owned()] {
+            if let Err(failed) = self.storage.delete(&key).await {
+                tracing::warn!(error = ?failed, "cannot remove the file of a receipt not stored");
+            }
         }
         error
     }

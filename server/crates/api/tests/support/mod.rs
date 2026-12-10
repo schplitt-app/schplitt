@@ -26,9 +26,9 @@ use application::ports::{
     TokenVerifier, UpsertedUser, UserRepository, VerifiedIdentity,
 };
 use application::testing::{
-    InMemoryActivities, InMemoryDeviceRepository, InMemoryGroupRepository, InMemoryPendingAccounts,
-    InMemoryProcessedMutations, InMemoryProfiles, InMemoryReceiptStorage, InMemoryReferenceRates,
-    RecordingAccountMailer, RecordingProviderAccounts,
+    FixedThumbnailMaker, InMemoryActivities, InMemoryDeviceRepository, InMemoryGroupRepository,
+    InMemoryPendingAccounts, InMemoryProcessedMutations, InMemoryProfiles, InMemoryReceiptStorage,
+    InMemoryReferenceRates, RecordingAccountMailer, RecordingProviderAccounts,
 };
 use application::use_cases::{
     ApproveAccount, AuthenticateSession, DeleteAccount, EndProviderSession, FinishLogin,
@@ -42,6 +42,24 @@ use axum::http::{Request, Response, header};
 use domain::{Currency, Transport, User, UserId};
 use serde_json::Value;
 use tower::ServiceExt;
+
+/// Receipts with the test limits and a thumbnail for every photo.
+fn receipt_use_cases(
+    groups: &Arc<dyn GroupRepository>,
+    expenses: &Arc<dyn ExpenseRepository>,
+    receipts: &Arc<dyn ReceiptRepository>,
+    storage: &Arc<dyn ReceiptStorage>,
+) -> ReceiptUseCases {
+    ReceiptUseCases::new(
+        groups,
+        expenses,
+        receipts,
+        storage,
+        RECEIPT_MAX_BYTES,
+        Some(RECEIPT_UPLOADS_PER_HOUR),
+        Arc::new(FixedThumbnailMaker),
+    )
+}
 
 /// The rate limits trust any proxy: requests in tests have no peer.
 const FORWARDED_FOR: ClientAddress = ClientAddress::ForwardedFor(TrustedProxies::any());
@@ -502,14 +520,7 @@ impl Fakes {
             balances: Arc::new(GetBalances::new(group_port.clone(), balance_port.clone())),
             statistics: Arc::new(GetStatistics::new(group_port.clone(), statistics_port)),
             exchange_rate: Arc::new(GetExchangeRate::new(rate_port)),
-            receipts: ReceiptUseCases::new(
-                &group_port,
-                &expense_port,
-                &receipt_port,
-                &storage_port,
-                RECEIPT_MAX_BYTES,
-                Some(RECEIPT_UPLOADS_PER_HOUR),
-            ),
+            receipts: receipt_use_cases(&group_port, &expense_port, &receipt_port, &storage_port),
             sync: SyncUseCases::new(sync),
             devices: DeviceUseCases::new(&device_port),
             group_notifications: GroupNotificationUseCases::new(&group_port, &muted_port),
