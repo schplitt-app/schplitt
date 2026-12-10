@@ -60,18 +60,9 @@ Limits accepted for good belong in the ADRs, not here.
 
 ## Web app
 
-- **Receipt limit from the server.** The web app refuses files over
-  10 MiB before sending them, the server's default. A server with another
-  `RECEIPT_MAX_BYTES` is not asked: with a higher limit, the browser
-  refuses files the server would take; with a lower one, the server
-  answers `receipt_too_large` after the upload. An endpoint
-  with the server's limits would fix both.
 - **Show receipts in the entry list.** Whether an expense has receipts
   shows only in its dialog: the entry list has no receipt count. Adding
   one to the expense response needs a server change.
-- **HEIC and PDF previews.** Only JPEG and PNG get a thumbnail; HEIC
-  photos the browser could not redraw and PDFs show an icon and are
-  downloaded. A PDF viewer in the app (ADR 0006) would show them in place.
 - **Small thumbnails.** The 56-pixel tiles of stored photos load the
   whole file, up to 2560 pixels and a few megabytes each, every time an
   expense with photos is opened on a new device. Thumbnails made by the

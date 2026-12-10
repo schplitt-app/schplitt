@@ -342,10 +342,25 @@
 	"receipt_delete": "{name} löschen",
 	"receipt_delete_confirm": "Alle in der Gruppe sehen den Beleg dann nicht mehr.",
 	"receipt_too_large": "Die Datei ist größer als {size}.",
+	"receipt_download": "Herunterladen",
+	"receipt_pdf_failed": "Das PDF lässt sich hier nicht anzeigen. Lade es herunter, um es zu öffnen.",
+	"receipt_pdf_page": "Seite {number} von {count}",
+	"receipt_pdf_more": "Hier werden nur die ersten {count} Seiten gezeigt. Lade das PDF herunter, um alle zu sehen.",
+	"receipt_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "1 Beleg",
+				"countPlural=other": "{count} Belege"
+			}
+		}
+	],
 	"receipts_upload_failed": "Die Ausgabe ist gespeichert, aber nicht alle Belege. Speichere noch einmal für einen neuen Versuch.",
 	"error_not_a_receipt": "Das ist kein Foto (JPEG, PNG, HEIC) und kein PDF.",
 	"error_receipt_too_large": "Die Datei ist zu groß für den Server.",
 	"error_too_many_receipts": "Mehr Belege gehen für diese Ausgabe nicht.",
+	"error_too_many_uploads": "Du hast in der letzten Stunde schon so viele Belege hochgeladen, wie der Server erlaubt. Versuch es später noch einmal.",
 	"error_group_full": "Die Gruppe ist voll. Mehr Mitglieder lässt dieser Server nicht zu.",
 	"error_too_many_groups": "Du bist schon in so vielen Gruppen, wie dieser Server erlaubt. Verlass eine Gruppe, bevor du eine neue anlegst oder einer beitrittst.",
 	"error_too_many_invites": "Die Gruppe hat schon 50 offene Einladungslinks. Widerrufe zuerst einen.",

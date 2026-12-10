@@ -11,18 +11,20 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 
+	import PdfViewer from './PdfViewer.svelte';
 	import {
-		RECEIPTS_PER_EXPENSE,
+		DEFAULT_LIMITS,
 		RECEIPT_ACCEPT,
-		RECEIPT_MAX_BYTES,
 		deleteReceipt,
 		fileKind,
 		formatSize,
 		isShownInline,
 		listReceipts,
 		prepareFile,
+		receiptLimits,
 		receiptUrl,
 		refusedForGood,
+		thumbnailUrl,
 		uploadReceipt,
 		uuidv7,
 		type Receipt
@@ -71,6 +73,15 @@
 	let picker: HTMLInputElement | undefined = $state();
 	let deleting: Item | null = $state(null);
 	let confirmOpen = $state(false);
+	/** What the server takes; its defaults until it has said. */
+	let limits = $state(DEFAULT_LIMITS);
+	/**
+	 * Pictures that did not load: `thumbnail` if the server has no
+	 * thumbnail, so the file is shown; `file` if that did not load either.
+	 */
+	let broken: Record<string, 'thumbnail' | 'file'> = $state({});
+	let viewing: Item | null = $state(null);
+	let viewerOpen = $state(false);
 
 	// Bookkeeping only: nothing is drawn from these, so they need not be
 	// reactive.
@@ -87,10 +98,11 @@
 	let queue: Promise<void> = Promise.resolve();
 
 	const room = $derived(
-		RECEIPTS_PER_EXPENSE - items.filter((item) => item.status !== 'refused').length
+		limits.maxPerExpense - items.filter((item) => item.status !== 'refused').length
 	);
 
 	onMount(() => {
+		void receiptLimits().then((asked) => (limits = asked));
 		if (expenseId) void load(expenseId);
 	});
 
@@ -159,14 +171,14 @@
 	async function prepare(id: string, file: File) {
 		// Removed while it waited for its turn.
 		if (!find(id)) return;
-		const prepared = await prepareFile(file);
+		const prepared = await prepareFile(file, limits.maxBytes);
 		const item = find(id);
 		if (!item) return;
 		if (!prepared.ok) {
 			item.status = 'refused';
 			item.error =
 				prepared.problem === 'receipt_too_large'
-					? m.receipt_too_large({ size: formatSize(RECEIPT_MAX_BYTES, locale) })
+					? m.receipt_too_large({ size: formatSize(limits.maxBytes, locale) })
 					: m.error_not_a_receipt();
 			return;
 		}
@@ -275,9 +287,31 @@
 		return expenseId && item.receipt ? receiptUrl(groupId, expenseId, item.receipt.id) : null;
 	}
 
+	/**
+	 * What the tile shows: the local photo, else the server's thumbnail,
+	 * else the file itself if the browser may draw it (HEIC only some
+	 * can), else nothing and an icon.
+	 */
 	function thumbnail(item: Item): string | null {
 		if (item.preview) return item.preview;
-		return item.receipt && isShownInline(item.receipt) ? href(item) : null;
+		if (!expenseId || !item.receipt || item.pdf) return null;
+		switch (broken[item.id]) {
+			case undefined:
+				return thumbnailUrl(groupId, expenseId, item.receipt.id);
+			case 'thumbnail':
+				return href(item);
+			default:
+				return null;
+		}
+	}
+
+	function pictureFailed(item: Item) {
+		broken[item.id] = broken[item.id] === undefined ? 'thumbnail' : 'file';
+	}
+
+	function view(item: Item) {
+		viewing = item;
+		viewerOpen = true;
 	}
 </script>
 
@@ -307,7 +341,7 @@
 
 		{#if editable}
 			<p class="text-sm text-muted">
-				{m.receipts_hint({ size: formatSize(RECEIPT_MAX_BYTES, locale) })}
+				{m.receipts_hint({ size: formatSize(limits.maxBytes, locale) })}
 			</p>
 		{/if}
 
@@ -324,7 +358,7 @@
 
 		{#if limitHit}
 			<p role="status" class="text-sm text-danger">
-				{m.receipts_limit({ count: RECEIPTS_PER_EXPENSE })}
+				{m.receipts_limit({ count: limits.maxPerExpense })}
 			</p>
 		{/if}
 
@@ -344,7 +378,12 @@
 							class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-sunken text-muted"
 						>
 							{#if image}
-								<img src={image} alt="" class="size-full object-cover" loading="lazy" />
+								<img
+									src={image}
+									alt=""
+									class="size-full object-cover"
+									onerror={() => item.preview || pictureFailed(item)}
+								/>
 							{:else if item.pdf}
 								<FileText class="size-6" aria-hidden="true" />
 							{:else}
@@ -352,7 +391,15 @@
 							{/if}
 						</div>
 						<div class="flex min-w-0 flex-1 flex-col">
-							{#if link}
+							{#if link && item.pdf}
+								<button
+									type="button"
+									class="truncate text-left font-medium underline-offset-2 hover:underline"
+									onclick={() => view(item)}
+								>
+									{label(item)}
+								</button>
+							{:else if link}
 								<!-- The server sends the file; the app's router stays out. -->
 								<!-- eslint-disable svelte/no-navigation-without-resolve -->
 								<a
@@ -415,3 +462,13 @@
 	confirmLabel={m.delete()}
 	onconfirm={confirmDelete}
 />
+
+{#if viewing && expenseId && viewing.receipt}
+	{#key viewing.id}
+		<PdfViewer
+			bind:open={viewerOpen}
+			url={receiptUrl(groupId, expenseId, viewing.receipt.id)}
+			title={label(viewing)}
+		/>
+	{/key}
+{/if}

@@ -342,10 +342,25 @@
 	"receipt_delete": "Delete {name}",
 	"receipt_delete_confirm": "Nobody in the group will see the receipt any more.",
 	"receipt_too_large": "The file is larger than {size}.",
+	"receipt_download": "Download",
+	"receipt_pdf_failed": "This PDF cannot be shown here. Download it to open it.",
+	"receipt_pdf_page": "Page {number} of {count}",
+	"receipt_pdf_more": "Only the first {count} pages are shown here. Download the PDF to see all of them.",
+	"receipt_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "1 receipt",
+				"countPlural=other": "{count} receipts"
+			}
+		}
+	],
 	"receipts_upload_failed": "The expense is saved, but not every receipt. Save again to retry.",
 	"error_not_a_receipt": "This is neither a photo (JPEG, PNG, HEIC) nor a PDF.",
 	"error_receipt_too_large": "The file is too large for the server.",
 	"error_too_many_receipts": "This expense cannot take more receipts.",
+	"error_too_many_uploads": "You uploaded as many receipts in the last hour as the server allows. Try again later.",
 	"error_group_full": "The group is full. This server allows no more members.",
 	"error_too_many_groups": "You are already in as many groups as this server allows. Leave a group before you create or join another.",
 	"error_too_many_invites": "The group already has 50 open invite links. Revoke one first.",

@@ -4,11 +4,40 @@ import { ApiError, api, unwrap } from '#lib/api/client.js';
 import type { components } from '#lib/api/schema.js';
 
 export type Receipt = components['schemas']['ReceiptResponse'];
+export type ReceiptLimits = components['schemas']['ReceiptLimitsResponse'];
 
 /** The server's default limit (`RECEIPT_MAX_BYTES`); it checks again. */
 export const RECEIPT_MAX_BYTES = 10 * 1024 * 1024;
 /** Receipts per expense, as the server allows. */
 export const RECEIPTS_PER_EXPENSE = 10;
+
+/** What a server takes by default, until it has said. */
+export const DEFAULT_LIMITS: ReceiptLimits = {
+	maxBytes: RECEIPT_MAX_BYTES,
+	maxPerExpense: RECEIPTS_PER_EXPENSE
+};
+
+let limits: Promise<ReceiptLimits> | null = null;
+
+/**
+ * What receipts the server takes, asked once per page load. If it cannot
+ * be asked, the defaults; the server checks again anyway.
+ */
+export function receiptLimits(): Promise<ReceiptLimits> {
+	limits ??= api()
+		.GET('/api/v1/receipt-limits')
+		.then(unwrap)
+		.catch(() => {
+			limits = null;
+			return DEFAULT_LIMITS;
+		});
+	return limits;
+}
+
+/** Forgets the limits asked for, so tests start afresh. */
+export function forgetReceiptLimits(): void {
+	limits = null;
+}
 /** Longest edge of a photo after it is made smaller. */
 export const PHOTO_MAX_EDGE = 2560;
 const PHOTO_QUALITY = 0.85;
@@ -73,7 +102,10 @@ export function scaledSize(
  * was taken). PDFs, and HEIC photos the browser cannot read, go as they
  * are.
  */
-export async function prepareFile(file: File): Promise<PreparedFile> {
+export async function prepareFile(
+	file: File,
+	maxBytes: number = RECEIPT_MAX_BYTES
+): Promise<PreparedFile> {
 	const kind = fileKind(file);
 	if (kind === null) return { ok: false, problem: 'not_a_receipt' };
 	let prepared: Blob = file;
@@ -85,7 +117,7 @@ export async function prepareFile(file: File): Promise<PreparedFile> {
 			return { ok: false, problem: 'not_a_receipt' };
 		}
 	}
-	return prepared.size > RECEIPT_MAX_BYTES
+	return prepared.size > maxBytes
 		? { ok: false, problem: 'receipt_too_large' }
 		: { ok: true, file: prepared };
 }
@@ -129,6 +161,14 @@ export function formatSize(bytes: number, locale: string): string {
 /** Where the browser loads the file from; the session cookie comes along. */
 export function receiptUrl(groupId: string, expenseId: string, receiptId: string): string {
 	return `/api/v1/groups/${encodeURIComponent(groupId)}/expenses/${encodeURIComponent(expenseId)}/receipts/${encodeURIComponent(receiptId)}`;
+}
+
+/**
+ * A small JPEG of a photo receipt; the server answers 404 for receipts
+ * without one (HEIC, PDF, older photos), so show the file then.
+ */
+export function thumbnailUrl(groupId: string, expenseId: string, receiptId: string): string {
+	return `${receiptUrl(groupId, expenseId, receiptId)}/thumbnail`;
 }
 
 /** Whether the browser can show the file; PDFs and HEIC are downloaded. */
