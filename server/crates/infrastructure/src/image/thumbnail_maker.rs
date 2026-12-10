@@ -17,8 +17,22 @@ const MAX_ALLOC: u64 = 256 * 1024 * 1024;
 /// JPEG quality of thumbnails.
 const QUALITY: u8 = 80;
 
-#[derive(Debug, Default)]
-pub struct ImageThumbnailMaker;
+/// Pictures decoded at once. Uploads at the same moment all pass the
+/// hourly limit, and each decode may take [`MAX_ALLOC`]; the others wait.
+const AT_ONCE: usize = 2;
+
+#[derive(Debug)]
+pub struct ImageThumbnailMaker {
+    decoding: tokio::sync::Semaphore,
+}
+
+impl Default for ImageThumbnailMaker {
+    fn default() -> Self {
+        Self {
+            decoding: tokio::sync::Semaphore::new(AT_ONCE),
+        }
+    }
+}
 
 #[async_trait]
 impl ThumbnailMaker for ImageThumbnailMaker {
@@ -28,6 +42,8 @@ impl ThumbnailMaker for ImageThumbnailMaker {
             ReceiptType::Png => image::ImageFormat::Png,
             ReceiptType::Heic | ReceiptType::Pdf => return None,
         };
+        // The semaphore is never closed.
+        let _turn = self.decoding.acquire().await.ok()?;
         match tokio::task::spawn_blocking(move || draw(format, &content)).await {
             Ok(Ok(thumbnail)) => Some(thumbnail),
             Ok(Err(error)) => {

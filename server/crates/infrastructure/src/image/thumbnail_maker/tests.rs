@@ -18,7 +18,10 @@ fn encoded(width: u32, height: u32, format: ImageFormat) -> Bytes {
 }
 
 async fn size_of_thumbnail(kind: ReceiptType, content: Bytes) -> (u32, u32) {
-    let thumbnail = ImageThumbnailMaker.make(kind, content).await.unwrap();
+    let thumbnail = ImageThumbnailMaker::default()
+        .make(kind, content)
+        .await
+        .unwrap();
     let decoded = image::load_from_memory_with_format(&thumbnail, ImageFormat::Jpeg).unwrap();
     decoded.dimensions()
 }
@@ -45,7 +48,7 @@ async fn small_pictures_stay_small() {
 
 #[tokio::test]
 async fn draws_nothing_for_other_kinds_or_broken_files() {
-    let maker = ImageThumbnailMaker;
+    let maker = ImageThumbnailMaker::default();
     let png = encoded(10, 10, ImageFormat::Png);
     assert_eq!(maker.make(ReceiptType::Heic, png.clone()).await, None);
     assert_eq!(maker.make(ReceiptType::Pdf, png).await, None);
@@ -61,7 +64,7 @@ async fn refuses_a_header_that_claims_a_huge_picture() {
     header[16..20].copy_from_slice(&30_000_u32.to_be_bytes());
     header[20..24].copy_from_slice(&30_000_u32.to_be_bytes());
     assert_eq!(
-        ImageThumbnailMaker
+        ImageThumbnailMaker::default()
             .make(ReceiptType::Png, Bytes::from(header))
             .await,
         None
