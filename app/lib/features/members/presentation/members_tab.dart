@@ -8,7 +8,6 @@ import 'package:schplitt/core/sync/sync_store.dart';
 import 'package:schplitt/core/theme/schplitt_colors.dart';
 import 'package:schplitt/core/widgets/name_dialog.dart';
 import 'package:schplitt/features/entries/presentation/form_parts.dart';
-import 'package:schplitt/features/groups/data/local_groups.dart';
 import 'package:schplitt/features/invites/data/invites_repository.dart';
 import 'package:schplitt/features/invites/presentation/create_invite_form.dart';
 import 'package:schplitt/features/invites/presentation/open_invites.dart';
@@ -30,8 +29,6 @@ Future<bool> runOnline(
     return true;
   } on UnsentChangesException {
     messenger.showSnackBar(SnackBar(content: Text(l10n.errorUnsentChanges)));
-  } on MemberHasEntriesException {
-    messenger.showSnackBar(SnackBar(content: Text(l10n.memberHasEntries)));
   } on Exception catch (error) {
     messenger.showSnackBar(
       SnackBar(content: Text(apiFailureMessage(l10n, error))),

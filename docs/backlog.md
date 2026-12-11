@@ -82,9 +82,6 @@ Limits accepted for good belong in the ADRs, not here.
   would add a few megabytes to the app. The font is variable and the
   `pdf` package draws its default instance only, so the report has no
   bold type either; a static font in two weights would fix both.
-- **Removing a placeholder with entries from a local group.** The sync
-  protocol cannot upload a removed member, so local groups refuse it
-  (ADR 0007). A `removeMember` mutation would lift that.
 
 ## Payment details
 

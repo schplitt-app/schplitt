@@ -131,6 +131,7 @@
     }
   },
   "syncIssueReceipt": "Beleg",
+  "syncIssueMemberRemoval": "Entfernen einer Person",
   "groupSelect": "Wähle links eine Gruppe aus.",
   "entriesEmpty": "Noch keine Ausgaben oder Zahlungen.",
   "entriesNoneMatch": "Nichts gefunden. Passe die Filter an.",
@@ -1591,7 +1592,6 @@
   "errorRemindedRecently": "Du hast diese Person in den letzten 24 Stunden schon erinnert.",
   "errorNothingOwed": "Laut Abrechnung schuldet niemand etwas.",
   "errorNotRemindable": "Diese Person kann nicht erinnert werden.",
-  "memberHasEntries": "Wer in Ausgaben oder Zahlungen vorkommt, lässt sich aus einer Gruppe auf diesem Gerät nicht entfernen.",
   "guestNameTitle": "Dein Name auf diesem Gerät",
   "guestNameDescription": "Dein Name in Gruppen auf diesem Gerät. Lädst du eine hoch, gilt dort der Name deines Kontos.",
   "guestNameDefault": "Ich",

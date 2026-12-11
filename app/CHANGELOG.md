@@ -21,6 +21,10 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
   that is too large before copying it
 - When the server's hourly limit for receipt uploads is reached, the
   waiting receipts stay on the device and go with a later sync
+- A person without an account can be removed from a group on this
+  device also if expenses or payments name them; their entries and
+  balance stay, and uploading the group removes them on the server too
+  (server 0.1.0-rc.10 or later)
 - One "Add" button in a group records an expense, with a switch at the
   top of the form to record a payment instead
 - The buttons of a group's tabs come and go with the swipe between tabs,

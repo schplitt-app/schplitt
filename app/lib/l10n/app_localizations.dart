@@ -629,6 +629,12 @@ abstract class AppLocalizations {
   /// **'Beleg'**
   String get syncIssueReceipt;
 
+  /// No description provided for @syncIssueMemberRemoval.
+  ///
+  /// In de, this message translates to:
+  /// **'Entfernen einer Person'**
+  String get syncIssueMemberRemoval;
+
   /// No description provided for @groupSelect.
   ///
   /// In de, this message translates to:
@@ -3376,12 +3382,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Diese Person kann nicht erinnert werden.'**
   String get errorNotRemindable;
-
-  /// No description provided for @memberHasEntries.
-  ///
-  /// In de, this message translates to:
-  /// **'Wer in Ausgaben oder Zahlungen vorkommt, lässt sich aus einer Gruppe auf diesem Gerät nicht entfernen.'**
-  String get memberHasEntries;
 
   /// No description provided for @guestNameTitle.
   ///

@@ -81,6 +81,9 @@ recording is the app's job.
   `memberId`, so IDs stay; the rest is queued as mutations with the
   stored rates. A lost answer is detected by `409 id_taken` plus
   membership.
+- A placeholder removed from a local group stays in its entries, marked
+  removed, as on the server; the upload adds it and removes it again
+  with `removeMember` after the entries.
 - Invites, activity log and reminders are not offered for local groups.
 
 ## Consequences

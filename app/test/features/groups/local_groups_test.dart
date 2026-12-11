@@ -154,25 +154,25 @@ void main() {
       expect(names[(await groupRow(second)).me], 'Thomas');
     });
 
-    test('keeps placeholders with entries, removes others', () async {
+    test('marks placeholders with entries removed, deletes others', () async {
       final hut = await hutWithEntries();
       final row = await groupRow(hut.id);
       final members = await db.select(db.members).get();
       final bruno = members.firstWhere((m) => m.id == hut.bruno);
       final carla = await admin().addPlaceholder(row, 'Carla');
 
-      await expectLater(
-        admin().remove(row, bruno),
-        throwsA(isA<MemberHasEntriesException>()),
-      );
+      await admin().remove(row, bruno);
       await admin().remove(
         row,
         (await db.select(db.members).get()).firstWhere((m) => m.id == carla),
       );
 
       expect(
-        {for (final m in await db.select(db.members).get()) m.displayName},
-        {'Ich', 'Bruno'},
+        {
+          for (final m in await db.select(db.members).get())
+            m.displayName: m.removed,
+        },
+        {'Ich': false, 'Bruno': true},
       );
     });
 
@@ -214,7 +214,7 @@ void main() {
 
       expect(
         [for (final r in http.requests) r.path],
-        ['/api/v1/currencies', '/api/v1/groups'],
+        ['/api/v1/currencies', '/api/v1/receipt-limits', '/api/v1/groups'],
       );
       expect((await groupRow(hut.id)).local, isTrue);
       expect(await db.select(db.expenses).get(), hasLength(1));
@@ -286,6 +286,55 @@ void main() {
       expect(expense['exchangeRate'], '1.06');
       expect(expense['categoryId'], hut.category);
       expect(expense['shares'], hasLength(2));
+    });
+
+    test('removes placeholders removed here after their entries', () async {
+      final hut = await hutWithEntries();
+      final bruno = (await db.select(db.members).get()).firstWhere(
+        (m) => m.id == hut.bruno,
+      );
+      await admin().remove(await groupRow(hut.id), bruno);
+      final http = FakeHttp(
+        (request) => switch ((request.method, request.path)) {
+          ('POST', '/api/v1/groups') => jsonResponse(
+            groupJson(id: hut.id),
+            status: 201,
+          ),
+          _ => throw DioException.connectionError(
+            requestOptions: request,
+            reason: 'offline',
+          ),
+        },
+      );
+      final api = fakeApi(http);
+
+      await GroupUploader(
+        db,
+        store,
+        api,
+        SyncService(store, api),
+      ).upload(hut.id);
+
+      final outbox = await (db.select(
+        db.outbox,
+      )..orderBy([(o) => OrderingTerm.asc(o.seq)])).get();
+      expect(
+        [for (final o in outbox) o.type],
+        [
+          'addPlaceholder',
+          'addCategory',
+          'createExpense',
+          'createPayment',
+          'removeMember',
+        ],
+      );
+      expect(jsonDecode(outbox.last.body), {
+        'type': 'removeMember',
+        'id': isA<String>(),
+        'groupId': hut.id,
+        'memberId': hut.bruno,
+        'version': 1,
+      });
     });
 
     test('sends estimated rates as they are stored', () async {

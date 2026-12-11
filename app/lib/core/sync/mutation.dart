@@ -26,7 +26,8 @@ enum MutationType {
   renameCategory('categoryId', 'category', _VersionAt.request),
   deleteCategory('categoryId', null, _VersionAt.top),
   addPlaceholder('memberId', 'member', _VersionAt.none),
-  deleteReceipt('receiptId', null, _VersionAt.top);
+  deleteReceipt('receiptId', null, _VersionAt.top),
+  removeMember('memberId', null, _VersionAt.top);
 
   MutationType(this._entityKey, this._requestKey, this._versionAt);
 
@@ -214,6 +215,19 @@ class Mutation {
     entityId: receiptId,
     version: version,
     extra: {'expenseId': expenseId},
+  );
+
+  /// Removes a member; the app sends it only when it uploads a local
+  /// group from which a placeholder with entries was removed (ADR 0007).
+  factory Mutation.removeMember({
+    required String groupId,
+    required String memberId,
+    required int version,
+  }) => Mutation._make(
+    MutationType.removeMember,
+    groupId: groupId,
+    entityId: memberId,
+    version: version,
   );
 
   final MutationType type;

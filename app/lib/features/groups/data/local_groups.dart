@@ -6,13 +6,6 @@ import 'package:schplitt/core/sync/mutation.dart';
 import 'package:schplitt/core/sync/sync_store.dart';
 import 'package:schplitt_api/schplitt_api.dart';
 
-/// An expense or payment names the member, so a local group cannot lose
-/// them: the sync protocol has no way to upload a removed member
-/// (ADR 0007).
-class MemberHasEntriesException implements Exception {
-  const MemberHasEntriesException();
-}
-
 /// Groups that live only on this device (ADR 0007): what the server does
 /// for its groups, done here.
 class LocalGroups {
@@ -122,8 +115,9 @@ class LocalGroups {
         MembersCompanion(displayName: Value(name)),
       );
 
-  /// Throws [MemberHasEntriesException] if an expense or payment names
-  /// [member].
+  /// Deletes [member], or, if an expense or payment names them, marks
+  /// them removed: their entries and balance stay, as on the server, and
+  /// the upload removes them there too (ADR 0007).
   Future<void> removePlaceholder(GroupRow group, MemberRow member) =>
       _db.transaction(() async {
         final id = member.id;
@@ -155,8 +149,10 @@ class LocalGroups {
                   )
                   ..limit(1))
                 .get();
+        final members = _db.members.update()..where((m) => m.id.equals(id));
         if (payer.isNotEmpty || share.isNotEmpty || payment.isNotEmpty) {
-          throw const MemberHasEntriesException();
+          await members.write(const MembersCompanion(removed: Value(true)));
+          return;
         }
         await (_db.delete(_db.members)..where((m) => m.id.equals(id))).go();
       });
