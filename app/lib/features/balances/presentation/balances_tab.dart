@@ -12,6 +12,7 @@ import 'package:schplitt/features/balances/domain/balances.dart';
 import 'package:schplitt/features/entries/presentation/form_parts.dart';
 import 'package:schplitt/features/entries/presentation/labels.dart';
 import 'package:schplitt/features/entries/presentation/payment_form.dart';
+import 'package:schplitt/features/payee/presentation/payee_options.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
 import 'package:schplitt_api/schplitt_api.dart';
 
@@ -115,6 +116,17 @@ class _BalancesTabState extends ConsumerState<BalancesTab> {
     final known = {for (final m in data.members) m.id};
     final byId = {for (final m in data.members) m.id: m};
     bool canRemind(String member) => remindable(byId[member], group.me);
+    // Payment details come from the server, for its current members with
+    // an account (ADR 0011).
+    bool paysAccount(Transfer transfer) {
+      final to = byId[transfer.to];
+      return transfer.from == group.me &&
+          !group.local &&
+          to != null &&
+          !to.placeholder &&
+          !to.removed;
+    }
+
     // Local groups have only placeholders, and no server to ask.
     final reminders = group.local
         ? const AsyncData(<ReminderResponse>[])
@@ -172,6 +184,19 @@ class _BalancesTabState extends ConsumerState<BalancesTab> {
                         onRemind: canSend
                             ? () => _remind(memberId: transfer.from)
                             : null,
+                      )
+                    : null,
+                payee: paysAccount(transfer)
+                    ? PayeeOptions(
+                        groupId: group.id,
+                        memberId: transfer.to,
+                        name: names.who(transfer.to),
+                        amount: amountInput(
+                          transfer.amount,
+                          decimalsOf(data.minorUnits, group.baseCurrency),
+                          locale,
+                        ),
+                        amountText: money(transfer.amount),
                       )
                     : null,
               ),
@@ -286,6 +311,7 @@ class _TransferCard extends StatelessWidget {
     required this.amount,
     required this.onRecord,
     this.reminder,
+    this.payee,
   });
 
   final String from;
@@ -297,6 +323,9 @@ class _TransferCard extends StatelessWidget {
 
   /// `null` if the user cannot remind the payer.
   final _Reminder? reminder;
+
+  /// Where the recipient wants to be paid, for a transfer the user makes.
+  final Widget? payee;
 
   @override
   Widget build(BuildContext context) {
@@ -380,6 +409,7 @@ class _TransferCard extends StatelessWidget {
                   ),
               ],
             ),
+            ?payee,
           ],
         ),
       ),

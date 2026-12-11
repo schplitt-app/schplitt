@@ -15,6 +15,7 @@ import 'package:schplitt/features/account/presentation/profile_form.dart';
 import 'package:schplitt/features/auth/presentation/guest_mode.dart';
 import 'package:schplitt/features/legal/presentation/legal_links_view.dart';
 import 'package:schplitt/features/notifications/presentation/notification_settings_card.dart';
+import 'package:schplitt/features/payee/presentation/payment_details_form.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
 import 'package:schplitt_api/schplitt_api.dart';
 
@@ -73,6 +74,25 @@ class AccountPage extends ConsumerWidget {
     }
   }
 
+  Future<void> _editPayee(BuildContext context, MeResponse me) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final message = AppLocalizations.of(context).payeeSaved;
+    if (await showPaymentDetailsForm(context, me.paymentDetails) ?? false) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  /// What is saved, by kind, e.g. "PayPal.Me · IBAN".
+  static String _payeeSummary(AppLocalizations l10n, MeResponse me) {
+    final details = me.paymentDetails;
+    final saved = [
+      if (details?.paypalMe != null) 'PayPal.Me',
+      if (details?.iban != null) l10n.payeeIban,
+      if (details?.wero != null) l10n.payeeWero,
+    ];
+    return saved.isEmpty ? l10n.payeeNone : saved.join(' · ');
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -124,6 +144,16 @@ class AccountPage extends ConsumerWidget {
                         title: Text(l10n.profileCurrency),
                         subtitle: Text(value.defaultCurrency),
                         onTap: () => _editProfile(context, value),
+                      ),
+                    // Servers before 0.1.0-rc.10 send none and could not
+                    // save them.
+                    if (value?.paymentDetails != null)
+                      ListTile(
+                        leading: const Icon(Icons.account_balance_outlined),
+                        title: Text(l10n.payeeTitle),
+                        subtitle: Text(_payeeSummary(l10n, value!)),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _editPayee(context, value),
                       ),
                     const Divider(indent: 16, endIndent: 16),
                     ListTile(

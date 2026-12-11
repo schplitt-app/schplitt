@@ -1654,5 +1654,45 @@
   "accountPendingTitle": "Dein Konto wartet auf Freigabe",
   "accountPendingText": "Die Person, die diesen Server betreibt, weiß Bescheid und sieht sich dein Konto bald an. Du bekommst eine Mail, sobald es losgehen kann.",
   "accountPendingCheck": "Erneut prüfen",
-  "errorAccountPending": "Dein Konto wartet noch auf Freigabe."
+  "errorAccountPending": "Dein Konto wartet noch auf Freigabe.",
+  "payeeTitle": "Zahlungsinfos",
+  "payeeHint": "Wer dir in einer Gruppe Geld schuldet, sieht diese Angaben neben der vorgeschlagenen Zahlung. Alles ist freiwillig; Schplitt überweist selbst kein Geld.",
+  "payeeNone": "Noch nichts hinterlegt",
+  "payeePaypal": "PayPal.Me-Name",
+  "payeePaypalHint": "Dein Name oder dein eigener paypal.me-Link.",
+  "payeePaypalInvalid": "Gib deinen PayPal.Me-Namen aus Buchstaben und Ziffern oder deinen paypal.me-Link ein.",
+  "payeePaypalCheck": "Link einmal prüfen",
+  "payeeIban": "IBAN",
+  "payeeIbanInvalid": "Diese IBAN stimmt nicht. Prüfe Länge und Ziffern.",
+  "payeeHolder": "Kontoinhaber (optional)",
+  "payeeHolderHint": "Nur nötig, wenn das Konto nicht auf deinen Namen läuft.",
+  "payeeHolderInvalid": "Der Kontoinhaber braucht 1 bis 70 Zeichen.",
+  "payeeHolderWithoutIban": "Ein Kontoinhaber braucht eine IBAN.",
+  "payeeWero": "Wero",
+  "payeeWeroHint": "Handynummer mit Ländervorwahl (+49 …) oder E-Mail-Adresse, mit der du Wero nutzt.",
+  "payeeWeroInvalid": "Gib eine Handynummer mit Ländervorwahl (+49 …) oder eine E-Mail-Adresse ein.",
+  "payeeSaved": "Zahlungsinfos gespeichert",
+  "payeePayPaypal": "Mit PayPal zahlen",
+  "payeeCopyIban": "IBAN kopieren",
+  "payeeCopyWero": "Wero-Kontakt kopieren",
+  "payeeCopyAmount": "Betrag kopieren",
+  "payeeCopied": "Kopiert",
+  "payeeHolderLine": "Kontoinhaber: {name}",
+  "payeeOffline": "Zahlungsinfos lassen sich nur mit Verbindung laden.",
+  "payeeOf": "So möchte {name} das Geld bekommen",
+  "payeeOpenFailed": "PayPal ließ sich nicht öffnen.",
+  "@payeeHolderLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@payeeOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

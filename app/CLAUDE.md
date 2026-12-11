@@ -6,8 +6,9 @@
   code in `lib/core/` (`db`, `sync`, `api`).
 - Drift (SQLite) is the single source of truth for the UI; the sync service
   pushes the outbox and pulls changes (ADR 0007). Exceptions read the
-  server directly and need a connection: open invites (ADR 0004) and the
-  activity log (ADR 0006).
+  server directly and need a connection: open invites (ADR 0004), the
+  activity log (ADR 0006) and payment details (ADR 0011), which are never
+  stored on the device.
 - Flavors: `play` (FCM) and `foss` (no Google services), see ADR 0008.
 - Analysis, tests, running the app and hot reload: skill `flutter-tools`
   (CLI). It also says how to turn on the `dart` MCP server for a session

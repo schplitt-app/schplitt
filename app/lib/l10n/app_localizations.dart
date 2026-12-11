@@ -3610,6 +3610,162 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Dein Konto wartet noch auf Freigabe.'**
   String get errorAccountPending;
+
+  /// No description provided for @payeeTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Zahlungsinfos'**
+  String get payeeTitle;
+
+  /// No description provided for @payeeHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Wer dir in einer Gruppe Geld schuldet, sieht diese Angaben neben der vorgeschlagenen Zahlung. Alles ist freiwillig; Schplitt überweist selbst kein Geld.'**
+  String get payeeHint;
+
+  /// No description provided for @payeeNone.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch nichts hinterlegt'**
+  String get payeeNone;
+
+  /// No description provided for @payeePaypal.
+  ///
+  /// In de, this message translates to:
+  /// **'PayPal.Me-Name'**
+  String get payeePaypal;
+
+  /// No description provided for @payeePaypalHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Dein Name oder dein eigener paypal.me-Link.'**
+  String get payeePaypalHint;
+
+  /// No description provided for @payeePaypalInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Gib deinen PayPal.Me-Namen aus Buchstaben und Ziffern oder deinen paypal.me-Link ein.'**
+  String get payeePaypalInvalid;
+
+  /// No description provided for @payeePaypalCheck.
+  ///
+  /// In de, this message translates to:
+  /// **'Link einmal prüfen'**
+  String get payeePaypalCheck;
+
+  /// No description provided for @payeeIban.
+  ///
+  /// In de, this message translates to:
+  /// **'IBAN'**
+  String get payeeIban;
+
+  /// No description provided for @payeeIbanInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese IBAN stimmt nicht. Prüfe Länge und Ziffern.'**
+  String get payeeIbanInvalid;
+
+  /// No description provided for @payeeHolder.
+  ///
+  /// In de, this message translates to:
+  /// **'Kontoinhaber (optional)'**
+  String get payeeHolder;
+
+  /// No description provided for @payeeHolderHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur nötig, wenn das Konto nicht auf deinen Namen läuft.'**
+  String get payeeHolderHint;
+
+  /// No description provided for @payeeHolderInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Kontoinhaber braucht 1 bis 70 Zeichen.'**
+  String get payeeHolderInvalid;
+
+  /// No description provided for @payeeHolderWithoutIban.
+  ///
+  /// In de, this message translates to:
+  /// **'Ein Kontoinhaber braucht eine IBAN.'**
+  String get payeeHolderWithoutIban;
+
+  /// No description provided for @payeeWero.
+  ///
+  /// In de, this message translates to:
+  /// **'Wero'**
+  String get payeeWero;
+
+  /// No description provided for @payeeWeroHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Handynummer mit Ländervorwahl (+49 …) oder E-Mail-Adresse, mit der du Wero nutzt.'**
+  String get payeeWeroHint;
+
+  /// No description provided for @payeeWeroInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Gib eine Handynummer mit Ländervorwahl (+49 …) oder eine E-Mail-Adresse ein.'**
+  String get payeeWeroInvalid;
+
+  /// No description provided for @payeeSaved.
+  ///
+  /// In de, this message translates to:
+  /// **'Zahlungsinfos gespeichert'**
+  String get payeeSaved;
+
+  /// No description provided for @payeePayPaypal.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit PayPal zahlen'**
+  String get payeePayPaypal;
+
+  /// No description provided for @payeeCopyIban.
+  ///
+  /// In de, this message translates to:
+  /// **'IBAN kopieren'**
+  String get payeeCopyIban;
+
+  /// No description provided for @payeeCopyWero.
+  ///
+  /// In de, this message translates to:
+  /// **'Wero-Kontakt kopieren'**
+  String get payeeCopyWero;
+
+  /// No description provided for @payeeCopyAmount.
+  ///
+  /// In de, this message translates to:
+  /// **'Betrag kopieren'**
+  String get payeeCopyAmount;
+
+  /// No description provided for @payeeCopied.
+  ///
+  /// In de, this message translates to:
+  /// **'Kopiert'**
+  String get payeeCopied;
+
+  /// No description provided for @payeeHolderLine.
+  ///
+  /// In de, this message translates to:
+  /// **'Kontoinhaber: {name}'**
+  String payeeHolderLine(String name);
+
+  /// No description provided for @payeeOffline.
+  ///
+  /// In de, this message translates to:
+  /// **'Zahlungsinfos lassen sich nur mit Verbindung laden.'**
+  String get payeeOffline;
+
+  /// No description provided for @payeeOf.
+  ///
+  /// In de, this message translates to:
+  /// **'So möchte {name} das Geld bekommen'**
+  String payeeOf(String name);
+
+  /// No description provided for @payeeOpenFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'PayPal ließ sich nicht öffnen.'**
+  String get payeeOpenFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -2194,4 +2194,93 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get errorAccountPending => 'Dein Konto wartet noch auf Freigabe.';
+
+  @override
+  String get payeeTitle => 'Zahlungsinfos';
+
+  @override
+  String get payeeHint =>
+      'Wer dir in einer Gruppe Geld schuldet, sieht diese Angaben neben der vorgeschlagenen Zahlung. Alles ist freiwillig; Schplitt überweist selbst kein Geld.';
+
+  @override
+  String get payeeNone => 'Noch nichts hinterlegt';
+
+  @override
+  String get payeePaypal => 'PayPal.Me-Name';
+
+  @override
+  String get payeePaypalHint => 'Dein Name oder dein eigener paypal.me-Link.';
+
+  @override
+  String get payeePaypalInvalid =>
+      'Gib deinen PayPal.Me-Namen aus Buchstaben und Ziffern oder deinen paypal.me-Link ein.';
+
+  @override
+  String get payeePaypalCheck => 'Link einmal prüfen';
+
+  @override
+  String get payeeIban => 'IBAN';
+
+  @override
+  String get payeeIbanInvalid =>
+      'Diese IBAN stimmt nicht. Prüfe Länge und Ziffern.';
+
+  @override
+  String get payeeHolder => 'Kontoinhaber (optional)';
+
+  @override
+  String get payeeHolderHint =>
+      'Nur nötig, wenn das Konto nicht auf deinen Namen läuft.';
+
+  @override
+  String get payeeHolderInvalid => 'Der Kontoinhaber braucht 1 bis 70 Zeichen.';
+
+  @override
+  String get payeeHolderWithoutIban => 'Ein Kontoinhaber braucht eine IBAN.';
+
+  @override
+  String get payeeWero => 'Wero';
+
+  @override
+  String get payeeWeroHint =>
+      'Handynummer mit Ländervorwahl (+49 …) oder E-Mail-Adresse, mit der du Wero nutzt.';
+
+  @override
+  String get payeeWeroInvalid =>
+      'Gib eine Handynummer mit Ländervorwahl (+49 …) oder eine E-Mail-Adresse ein.';
+
+  @override
+  String get payeeSaved => 'Zahlungsinfos gespeichert';
+
+  @override
+  String get payeePayPaypal => 'Mit PayPal zahlen';
+
+  @override
+  String get payeeCopyIban => 'IBAN kopieren';
+
+  @override
+  String get payeeCopyWero => 'Wero-Kontakt kopieren';
+
+  @override
+  String get payeeCopyAmount => 'Betrag kopieren';
+
+  @override
+  String get payeeCopied => 'Kopiert';
+
+  @override
+  String payeeHolderLine(String name) {
+    return 'Kontoinhaber: $name';
+  }
+
+  @override
+  String get payeeOffline =>
+      'Zahlungsinfos lassen sich nur mit Verbindung laden.';
+
+  @override
+  String payeeOf(String name) {
+    return 'So möchte $name das Geld bekommen';
+  }
+
+  @override
+  String get payeeOpenFailed => 'PayPal ließ sich nicht öffnen.';
 }
