@@ -201,6 +201,75 @@ void main() {
     },
   );
 
+  group('thumbnails', () {
+    Future<ReceiptItem> storedPhoto() async {
+      await store.applyPull(
+        pullOf(
+          pullJson(
+            expenses: [expenseJson(pizza)],
+            receipts: [
+              receiptJson(
+                uuid(30),
+                pizza,
+                sha256: sha256.convert(jpeg).toString(),
+              ),
+            ],
+          ),
+        ),
+      );
+      return (await repositoryWith(noServer).watch(pizza).first).single;
+    }
+
+    final thumbnailPath =
+        '/api/v1/groups/$groupId/expenses/$pizza/receipts/${uuid(30)}'
+        '/thumbnail';
+
+    test("loads the server's thumbnail once, not the file", () async {
+      final item = await storedPhoto();
+      final http = FakeHttp((_) => ResponseBody.fromBytes([1, 2, 3], 200));
+      final repository = repositoryWith(http);
+
+      final first = await repository.thumbnail(await rom(), item);
+      final second = await repository.thumbnail(await rom(), item);
+
+      expect(await first.readAsBytes(), [1, 2, 3]);
+      expect(second.path, first.path);
+      expect([for (final r in http.requests) r.path], [thumbnailPath]);
+    });
+
+    test('uses the file when it is on the device already', () async {
+      final item = await storedPhoto();
+      final repository = repositoryWith(
+        FakeHttp((_) => ResponseBody.fromBytes(jpeg, 200)),
+      );
+      final file = await repository.file(await rom(), item);
+
+      final thumbnail = await repositoryWith(noServer)
+          .thumbnail(await rom(), item);
+
+      expect(thumbnail.path, file.path);
+    });
+
+    test('falls back to the file without a thumbnail', () async {
+      final item = await storedPhoto();
+      final http = FakeHttp(
+        (request) => request.path == thumbnailPath
+            ? jsonResponse({
+                'type': 'about:blank',
+                'title': 'Not Found',
+                'status': 404,
+                'code': 'no_thumbnail',
+              }, status: 404)
+            : ResponseBody.fromBytes(jpeg, 200),
+      );
+
+      final file = await repositoryWith(http).thumbnail(await rom(), item);
+
+      expect(await file.readAsBytes(), jpeg);
+      expect(http.requests, hasLength(2));
+    });
+  });
+
   test('a download that does not match its hash is not kept', () async {
     await store.applyPull(
       pullOf(

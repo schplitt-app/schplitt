@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -291,12 +292,47 @@ class ReceiptsRepository {
         if (sha256.convert(bytes).toString() != row.sha256) {
           throw const ReceiptDownloadException();
         }
-        // Written aside first, under a name of its own for each download,
-        // so the cache never holds a file still being written.
-        final partial = File('${cached.path}.${newId()}.part');
-        await partial.writeAsBytes(bytes, flush: true);
-        return await partial.rename(cached.path);
+        return await _keep(cached, bytes);
     }
+  }
+
+  /// A small picture of the photo [item] for its tile: the file if it is
+  /// on the device already, else the server's thumbnail, kept in the
+  /// cache. Receipts without one (HEIC, or a server before 0.1.0-rc.10)
+  /// fall back to the whole [file].
+  Future<File> thumbnail(GroupRow group, ReceiptItem item) async {
+    if (item is! StoredReceipt) return await file(group, item);
+    final row = item.row;
+    final File cached;
+    final File thumbnail;
+    try {
+      cached = await _files.cached(row.sha256);
+      thumbnail = await _files.cachedThumbnail(row.sha256);
+    } on FormatException {
+      throw const ReceiptDownloadException();
+    }
+    if (cached.existsSync()) return cached;
+    if (thumbnail.existsSync()) return thumbnail;
+    final Response<Uint8List> response;
+    try {
+      response = await _api().getReceiptsApi().getReceiptThumbnail(
+        groupId: group.id,
+        expenseId: row.expenseId,
+        receiptId: row.id,
+      );
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404) return await file(group, item);
+      rethrow;
+    }
+    return await _keep(thumbnail, response.requireData);
+  }
+
+  /// Writes [bytes] aside first, under a name of its own for each
+  /// download, so the cache never holds a file still being written.
+  Future<File> _keep(File target, List<int> bytes) async {
+    final partial = File('${target.path}.${newId()}.part');
+    await partial.writeAsBytes(bytes, flush: true);
+    return await partial.rename(target.path);
   }
 }
 

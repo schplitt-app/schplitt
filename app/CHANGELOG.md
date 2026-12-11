@@ -14,6 +14,8 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 - A group the app loads for the first time comes in pages of 500
   entries from server 0.1.0-rc.10 on, so large groups do not need one
   huge answer
+- Receipt tiles load the server's small thumbnail instead of the whole
+  photo, from server 0.1.0-rc.10 on
 - One "Add" button in a group records an expense, with a switch at the
   top of the form to record a payment instead
 - The buttons of a group's tabs come and go with the swipe between tabs,

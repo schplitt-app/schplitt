@@ -210,15 +210,16 @@ class _ReceiptSectionState extends ConsumerState<ReceiptSection> {
     }
   }
 
-  /// Opens [item]: the file on the device if [local] has it, else from
-  /// the cache or the server.
+  /// Opens [item]: a waiting one from [local] if the tile has it, else
+  /// from the cache or the server. A stored one's tile may show only its
+  /// thumbnail, so that never counts.
   Future<void> _open(ReceiptItem item, File? local) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final File file;
     try {
       // A picked file is gone once uploaded; then the stored one counts.
-      file = local != null && local.existsSync()
+      file = item is! StoredReceipt && local != null && local.existsSync()
           ? local
           : await _repository.file(widget.group, item);
     } on Exception {
@@ -443,7 +444,7 @@ class _ReceiptTileState extends ConsumerState<_ReceiptTile> {
       }
       return await ref
           .read(receiptsRepositoryProvider)
-          .file(widget.group, widget.item!);
+          .thumbnail(widget.group, widget.item!);
     } on Exception {
       return null;
     }
