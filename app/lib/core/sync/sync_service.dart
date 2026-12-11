@@ -157,26 +157,69 @@ class SyncService {
   Future<void> _pull(SyncStore store, String groupId) async {
     if (await store.isLocal(groupId)) return;
     final since = await store.cursorOf(groupId);
-    final Response<PullResponse> response;
+    final PullResponse pull;
     try {
-      response = await _api.getSyncApi().pullChanges(
-        group: groupId,
-        since: since,
-      );
+      pull = since == null
+          ? await _completePull(groupId)
+          : (await _api.getSyncApi().pullChanges(
+              group: groupId,
+              since: since,
+            )).requireData;
     } on DioException catch (error) {
       switch ((error.response?.statusCode, problemCodeOf(error))) {
         case (404, _):
           await store.dropGroup(groupId);
           return;
         case (422, 'invalid_cursor') when since != null:
-          final complete = await _api.getSyncApi().pullChanges(group: groupId);
-          await store.applyPull(complete.requireData);
+          await store.applyPull(await _completePull(groupId));
           return;
         default:
           rethrow;
       }
     }
-    await store.applyPull(response.requireData);
+    await store.applyPull(pull);
+  }
+
+  /// Pages of a complete pull (ADR 0007), at most this many expenses,
+  /// payments and receipts each.
+  static const pageSize = 500;
+
+  /// Every expense and payment of [groupId], fetched in pages and put
+  /// together, so the store replaces what it has only once all arrived.
+  /// Each page brings the group and its categories; the last page's are
+  /// kept, with the cursor that is the same on every page. Servers before
+  /// 0.1.0-rc.10 answer 400 to `limit`: then it comes whole.
+  Future<PullResponse> _completePull(String groupId) async {
+    final api = _api.getSyncApi();
+    PullResponse page;
+    try {
+      page = (await api.pullChanges(
+        group: groupId,
+        limit: pageSize,
+      )).requireData;
+    } on DioException catch (error) {
+      if (error.response?.statusCode != 400) rethrow;
+      return (await api.pullChanges(group: groupId)).requireData;
+    }
+    final expenses = page.expenses.toBuilder();
+    final payments = page.payments.toBuilder();
+    final receipts = page.receipts.toBuilder();
+    for (var next = page.nextPage; next != null; next = page.nextPage) {
+      page = (await api.pullChanges(
+        group: groupId,
+        limit: pageSize,
+        page: next,
+      )).requireData;
+      expenses.addAll(page.expenses);
+      payments.addAll(page.payments);
+      receipts.addAll(page.receipts);
+    }
+    return page.rebuild(
+      (b) => b
+        ..expenses = expenses
+        ..payments = payments
+        ..receipts = receipts,
+    );
   }
 }
 
