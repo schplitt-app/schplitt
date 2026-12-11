@@ -18,16 +18,47 @@ const _line = PdfColor.fromInt(0xffdde1dc);
 const _gets = PdfColor.fromInt(0xff1f6f5c);
 const _owes = PdfColor.fromInt(0xffb4436c);
 
+/// The report's TrueType fonts (`tool/make_report_fonts.sh`): the app's
+/// own in two weights, and Noto Sans for what it has no glyphs for, such
+/// as Greek and Cyrillic names. Static, as the `pdf` package draws only a
+/// variable font's default instance.
+class ReportFonts {
+  const ReportFonts({
+    required this.regular,
+    required this.bold,
+    required this.fallbackRegular,
+    required this.fallbackBold,
+  });
+
+  /// Where the app keeps them.
+  static const ({
+    String regular,
+    String bold,
+    String fallbackRegular,
+    String fallbackBold,
+  })
+  assets = (
+    regular: 'assets/fonts/report/BricolageGrotesque-Regular.ttf',
+    bold: 'assets/fonts/report/BricolageGrotesque-Bold.ttf',
+    fallbackRegular: 'assets/fonts/report/NotoSans-Regular.ttf',
+    fallbackBold: 'assets/fonts/report/NotoSans-Bold.ttf',
+  );
+
+  final ByteData regular;
+  final ByteData bold;
+  final ByteData fallbackRegular;
+  final ByteData fallbackBold;
+}
+
 /// The group's report as a PDF (ADR 0006): the base currency, the period
 /// and the total spent, the suggested transfers, the balances, and every
-/// entry oldest first with its shares. [font] is the app's own TrueType
-/// font; [day] the ISO day it is made on.
+/// entry oldest first with its shares. [day] is the ISO day it is made on.
 Future<Uint8List> reportPdf({
   required ExportSource source,
   required Balances balances,
   required AppLocalizations l10n,
   required String locale,
-  required ByteData font,
+  required ReportFonts fonts,
   required String day,
 }) {
   final group = source.group;
@@ -43,14 +74,27 @@ Future<Uint8List> reportPdf({
   );
   String date(String iso) => DateFormat.yMd(locale).format(parseDay(iso));
 
-  // One font object: each one is embedded on its own.
-  final ttf = pw.Font.ttf(font);
-  final base = pw.TextStyle(font: ttf, fontSize: 10, color: _ink);
+  // One object per font: each one is embedded on its own.
+  final regular = pw.Font.ttf(fonts.regular);
+  final bold = pw.Font.ttf(fonts.bold);
+  final fallbackRegular = pw.Font.ttf(fonts.fallbackRegular);
+  final fallbackBold = pw.Font.ttf(fonts.fallbackBold);
+  final base = pw.TextStyle(
+    font: regular,
+    fontBold: bold,
+    fontFallback: [fallbackRegular],
+    fontSize: 10,
+    color: _ink,
+  );
+  pw.TextStyle strong(pw.TextStyle style) => style.copyWith(
+    fontWeight: pw.FontWeight.bold,
+    fontFallback: [fallbackBold],
+  );
   final muted = base.copyWith(color: _muted);
   final small = muted.copyWith(fontSize: 8.5);
   pw.Widget heading(String text) => pw.Padding(
     padding: const pw.EdgeInsets.only(top: 18, bottom: 6),
-    child: pw.Text(text, style: base.copyWith(fontSize: 14)),
+    child: pw.Text(text, style: strong(base.copyWith(fontSize: 14))),
   );
   const cell = pw.EdgeInsets.symmetric(vertical: 4);
   const ruled = pw.BoxDecoration(
@@ -136,7 +180,11 @@ Future<Uint8List> reportPdf({
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(15 * PdfPageFormat.mm),
-        theme: pw.ThemeData.withFont(base: ttf),
+        theme: pw.ThemeData.withFont(
+          base: regular,
+          bold: bold,
+          fontFallback: [fallbackRegular],
+        ),
         // Long groups need many pages; the package stops at 20 otherwise.
         maxPages: 1000,
         footer: (context) => pw.Align(
@@ -153,7 +201,7 @@ Future<Uint8List> reportPdf({
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
                 pw.Text(l10n.reportTitle.toUpperCase(), style: small),
-                pw.Text(group.name, style: base.copyWith(fontSize: 22)),
+                pw.Text(group.name, style: strong(base.copyWith(fontSize: 22))),
                 pw.SizedBox(height: 6),
                 pw.Text(l10n.groupSettlesIn(group.baseCurrency), style: muted),
                 if (span != null)

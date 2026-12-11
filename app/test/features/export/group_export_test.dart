@@ -1,3 +1,4 @@
+import 'dart:convert';
 // The CSV lines are long; adjacent strings split them without spaces.
 // ignore_for_file: missing_whitespace_between_adjacent_strings
 // ignore_for_file: no_adjacent_strings_in_list
@@ -214,12 +215,48 @@ void main() {
     expect(totalSpent(entries), 11100);
   });
 
+  test('reportPdf embeds the fallback only for other scripts', () async {
+    await initializeDateFormatting('de');
+    ByteData font(String path) =>
+        ByteData.sublistView(File(path).readAsBytesSync());
+    const assets = ReportFonts.assets;
+    final fonts = ReportFonts(
+      regular: font(assets.regular),
+      bold: font(assets.bold),
+      fallbackRegular: font(assets.fallbackRegular),
+      fallbackBold: font(assets.fallbackBold),
+    );
+    Future<String> pdfOf(ExportSource source) async => latin1.decode(
+      await reportPdf(
+        source: source,
+        balances: Balances.of(source.entries),
+        l10n: de,
+        locale: 'de',
+        fonts: fonts,
+        day: '2026-11-21',
+      ),
+    );
+    final latin = source(entries);
+    final cyrillic = ExportSource(
+      group: group.copyWith(name: 'Поездка в Рим'),
+      members: latin.members,
+      categories: latin.categories,
+      minorUnits: latin.minorUnits,
+      entries: latin.entries,
+    );
+
+    expect(await pdfOf(latin), isNot(contains('NotoSans')));
+    expect(await pdfOf(latin), contains('BricolageGrotesque-12ptBold'));
+    expect(await pdfOf(cyrillic), contains('NotoSans-Bold'));
+  });
+
   test(
-    'reportPdf draws a PDF with the app font, also over many pages',
+    'reportPdf draws a PDF with the report fonts, also over many pages',
     () async {
       await initializeDateFormatting('de');
-      final font = File('assets/fonts/BricolageGrotesque.ttf')
-          .readAsBytesSync();
+      ByteData font(String path) =>
+          ByteData.sublistView(File(path).readAsBytesSync());
+      const assets = ReportFonts.assets;
       final many = [
         for (var i = 0; i < 400; i++)
           ExpenseEntry(
@@ -234,7 +271,12 @@ void main() {
         balances: Balances.of([...entries, ...many]),
         l10n: de,
         locale: 'de',
-        font: ByteData.sublistView(font),
+        fonts: ReportFonts(
+          regular: font(assets.regular),
+          bold: font(assets.bold),
+          fallbackRegular: font(assets.fallbackRegular),
+          fallbackBold: font(assets.fallbackBold),
+        ),
         day: '2026-11-21',
       );
       expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
