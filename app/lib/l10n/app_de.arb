@@ -1031,6 +1031,16 @@
   },
   "receiptUnreadable": "Die Datei lässt sich nicht lesen.",
   "pushChannelName": "Gruppenaktivität",
+  "pushSummaryOne": "1 Neuigkeit",
+  "pushSummaryOther": "{count} Neuigkeiten",
+  "@pushSummaryOther": {
+    "description": "A group's bundled notifications; Android fills in {count}.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "pushSomeone": "Jemand",
   "pushExpenseCreatedBy": "{name} hat „{title}“ eingetragen: {amount}",
   "@pushExpenseCreatedBy": {
