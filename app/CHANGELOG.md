@@ -28,6 +28,9 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 - An entry estimated offline that the server refuses because it has no
   ECB rate for its day can be sent again with a rate you type, instead
   of only being discarded
+- A group's bundled notifications say how many there are and list the
+  latest, also where Android shows only the summary (collapsed, on a
+  watch)
 - One "Add" button in a group records an expense, with a switch at the
   top of the form to record a payment instead
 - The buttons of a group's tabs come and go with the swipe between tabs,

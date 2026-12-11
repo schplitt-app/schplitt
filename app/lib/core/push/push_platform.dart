@@ -162,6 +162,8 @@ class PushNotification {
     required this.title,
     required this.body,
     required this.channelName,
+    required this.summaryOne,
+    required this.summaryOther,
   });
 
   /// The entry's ID: a later notification for it replaces this one.
@@ -170,6 +172,12 @@ class PushNotification {
   final String title;
   final String body;
   final String channelName;
+
+  /// The text of a group's summary with one notification, and with more,
+  /// `%d` standing for how many (ADR 0008); only the platform knows how
+  /// many are shown.
+  final String summaryOne;
+  final String summaryOther;
 }
 
 /// What the platform calls in Dart.
@@ -306,6 +314,8 @@ class ChannelPushPlatform implements PushPlatform {
         'title': notification.title,
         'body': notification.body,
         'channelName': notification.channelName,
+        'summaryOne': notification.summaryOne,
+        'summaryOther': notification.summaryOther,
       });
 
   @override

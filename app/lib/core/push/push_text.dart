@@ -194,6 +194,8 @@ PushNotification notificationFor(
       _ => _unknown(subject, l10n),
     },
     channelName: l10n.pushChannelName,
+    summaryOne: l10n.pushSummaryOne,
+    summaryOther: l10n.pushSummaryOther('%d'),
   );
 }
 
@@ -287,5 +289,7 @@ PushNotification memberNotificationFor(
       MemberEvent.reminder => l10n.pushReminderOwes(name, payments),
     },
     channelName: l10n.pushChannelName,
+    summaryOne: l10n.pushSummaryOne,
+    summaryOther: l10n.pushSummaryOther('%d'),
   );
 }

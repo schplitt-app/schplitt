@@ -6,11 +6,6 @@ Limits accepted for good belong in the ADRs, not here.
 
 ## Push notifications (ADR 0008)
 
-- **A summary that counts.** A group's summary keeps the text of the
-  entry that started the bundle; where Android shows only the summary
-  (collapsed, on a watch) it reads like one entry. An `InboxStyle` or a
-  count needs a translated text from Dart.
-
 - **Retry only what may succeed.** Every `failed` outcome is tried again,
   also those that cannot change: a Web Push endpoint that answers 400 or
   403, or one at a private address. Such a message costs three more

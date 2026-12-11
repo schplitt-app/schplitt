@@ -408,6 +408,8 @@
   "statsMonthAmount": "{month}: {amount}",
   "receiptUnreadable": "The file cannot be read.",
   "pushChannelName": "Group activity",
+  "pushSummaryOne": "1 update",
+  "pushSummaryOther": "{count} updates",
   "pushSomeone": "Someone",
   "pushExpenseCreatedBy": "{name} added “{title}”: {amount}",
   "pushExpenseCreated": "New expense “{title}”: {amount}",

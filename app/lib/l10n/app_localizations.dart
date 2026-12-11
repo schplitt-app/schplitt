@@ -2507,6 +2507,18 @@ abstract class AppLocalizations {
   /// **'Gruppenaktivität'**
   String get pushChannelName;
 
+  /// No description provided for @pushSummaryOne.
+  ///
+  /// In de, this message translates to:
+  /// **'1 Neuigkeit'**
+  String get pushSummaryOne;
+
+  /// A group's bundled notifications; Android fills in {count}.
+  ///
+  /// In de, this message translates to:
+  /// **'{count} Neuigkeiten'**
+  String pushSummaryOther(String count);
+
   /// No description provided for @pushSomeone.
   ///
   /// In de, this message translates to:

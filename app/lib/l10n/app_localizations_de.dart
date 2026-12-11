@@ -1494,6 +1494,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pushChannelName => 'Gruppenaktivität';
 
   @override
+  String get pushSummaryOne => '1 Neuigkeit';
+
+  @override
+  String pushSummaryOther(String count) {
+    return '$count Neuigkeiten';
+  }
+
+  @override
   String get pushSomeone => 'Jemand';
 
   @override

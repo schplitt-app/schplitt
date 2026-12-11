@@ -91,7 +91,10 @@ settlement. One reminder per sender, person and group in 24 hours (429
   starts the app. On a message the app syncs for at most six seconds, then
   shows one notification per entry on the channel "Group activity".
   On Android they are bundled per group under a silent summary that
-  opens the group; a group rings at most once a minute, and opening it
+  opens the group and counts them, with the latest as lines; it changes
+  at most once a second, as Android drops faster updates. Swiping single
+  notifications away leaves the count as it was until the next one
+  arrives. A group rings at most once a minute, and opening it
   from a notification clears its notifications.
 - `foss` uses the distributor chosen before or the system default, else
   asks once. The account page lists the distributor apps and the Google

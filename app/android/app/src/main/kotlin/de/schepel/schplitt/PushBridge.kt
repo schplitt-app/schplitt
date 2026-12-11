@@ -2,6 +2,7 @@ package de.schepel.schplitt
 
 import android.Manifest
 import android.app.Activity
+import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ActivityNotFoundException
@@ -41,6 +42,15 @@ object PushBridge {
     private const val RANG = "rang:"
     /** Notifications of one group closer together than this ring once. */
     private const val ROUND_MILLIS = 60_000L
+    /**
+     * A group's summary changes at most this often; Android drops updates
+     * that come faster than a few a second.
+     */
+    private const val SUMMARY_MILLIS = 1_000L
+    /** Lines of the latest notifications in a summary. */
+    private const val SUMMARY_LINES = 5
+    /** How long Android may take to list a notification just posted. */
+    private const val FRESH_MILLIS = 5_000L
     private const val PERMISSION_REQUEST = 4711
     private const val PREFERENCES = "push"
     private const val ASKED = "permissionAsked"
@@ -49,6 +59,15 @@ object PushBridge {
     private const val DISTRIBUTORS_URL = "https://unifiedpush.org/users/distributors/"
 
     private val main = Handler(Looper.getMainLooper())
+
+    /** When each group's summary last changed. */
+    private val summarizedAt = mutableMapOf<String, Long>()
+
+    /** Groups whose summary waits to change, as [SUMMARY_MILLIS] says. */
+    private val summaryDue = mutableSetOf<String>()
+
+    /** When each notification was posted, for [FRESH_MILLIS]. */
+    private val shownAt = mutableMapOf<String, Long>()
     private var channel: MethodChannel? = null
     private var ready = false
     private val waiting = mutableListOf<(MethodChannel) -> Unit>()
@@ -289,9 +308,11 @@ object PushBridge {
      *
      * The notifications of a group are bundled under a silent summary of
      * our own, which opens that group; Android's automatic bundle would
-     * open only the app. A notification rings only if its group did not
-     * ring within [ROUND_MILLIS], so a member who comes back online with
-     * twenty entries rings once, not twenty times.
+     * open only the app. It says how many there are, in Dart's words, and
+     * lists the latest, for where Android shows only the summary (collapsed,
+     * on a watch). A notification rings only if its group did not ring
+     * within [ROUND_MILLIS], so a member who comes back online with twenty
+     * entries rings once, not twenty times.
      */
     private fun show(context: Context, call: MethodCall) {
         val tag = call.argument<String>("tag") ?: return
@@ -299,6 +320,8 @@ object PushBridge {
         val title = call.argument<String>("title") ?: return
         val body = call.argument<String>("body") ?: return
         val channelName = call.argument<String>("channelName") ?: return
+        val summaryOne = call.argument<String>("summaryOne") ?: return
+        val summaryOther = call.argument<String>("summaryOther") ?: return
 
         val manager = NotificationManagerCompat.from(context)
         // Creating it again only renames it, e.g. after a language change.
@@ -340,15 +363,68 @@ object PushBridge {
             .setSilent(!mayRing(context, group))
             .build()
         manager.notify(tag, 1, notification)
-        // Posted once and left alone: Android drops updates that come
-        // faster than a few a second, and the bundle shows the entries.
-        if (!isShown(context, summaryTag)) {
-            val summary = builder(summaryTag.hashCode())
+
+        /**
+         * The summary of what is shown of the group now, newest first, [tag]
+         * with [body] counted even if Android does not list it yet; `null`
+         * if nothing of the group is shown any more.
+         */
+        fun summary(): Notification? {
+            val system = context.getSystemService(NotificationManager::class.java)
+                ?: return null
+            val shown = system.activeNotifications
+                .filter {
+                    it.notification.group == bundle &&
+                        it.tag?.startsWith(SUMMARY_TAG) != true
+                }
+                .sortedByDescending { it.postTime }
+            val lines = shown.mapNotNull {
+                it.notification.extras
+                    .getCharSequence(Notification.EXTRA_TEXT)
+            }.toMutableList()
+            if (shown.none { it.tag == tag } && isFresh(tag)) lines.add(0, body)
+            val count = lines.size
+            if (count == 0) return null
+            val text = if (count == 1) {
+                summaryOne
+            } else {
+                summaryOther.replace("%d", count.toString())
+            }
+            val style = NotificationCompat.InboxStyle().setSummaryText(text)
+            lines.take(SUMMARY_LINES).forEach { style.addLine(it) }
+            return builder(summaryTag.hashCode())
+                .setContentText(text)
+                .setStyle(style)
+                .setNumber(count)
                 .setGroupSummary(true)
                 .setSilent(true)
                 .build()
-            manager.notify(summaryTag, 1, summary)
         }
+
+        fun postSummary() {
+            summaryDue.remove(group)
+            summarizedAt[group] = System.currentTimeMillis()
+            summary()?.let { manager.notify(summaryTag, 1, it) }
+        }
+
+        shownAt[tag] = System.currentTimeMillis()
+        val since = System.currentTimeMillis() - (summarizedAt[group] ?: 0L)
+        when {
+            since !in 0 until SUMMARY_MILLIS -> postSummary()
+            // Too soon after the last: one update a moment later counts
+            // this notification and any that follow until then.
+            summaryDue.add(group) -> main.postDelayed(
+                { if (group in summaryDue) postSummary() },
+                SUMMARY_MILLIS - since,
+            )
+        }
+    }
+
+    /** Whether [tag] was posted so recently that Android may not list it. */
+    private fun isFresh(tag: String): Boolean {
+        val now = System.currentTimeMillis()
+        shownAt.entries.removeAll { now - it.value !in 0 until FRESH_MILLIS }
+        return tag in shownAt
     }
 
     /**
@@ -367,13 +443,11 @@ object PushBridge {
         return true
     }
 
-    private fun isShown(context: Context, tag: String): Boolean {
-        val manager = context.getSystemService(NotificationManager::class.java) ?: return false
-        return manager.activeNotifications.any { it.tag == tag }
-    }
-
     /** Cancels the notifications of [group], its summary included. */
     private fun clearGroup(context: Context, group: String) {
+        // A summary waiting to change would come back on its own.
+        summaryDue.remove(group)
+        summarizedAt.remove(group)
         val system = context.getSystemService(NotificationManager::class.java) ?: return
         val bundle = "group:$group"
         system.activeNotifications
