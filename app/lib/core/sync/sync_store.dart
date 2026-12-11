@@ -187,14 +187,8 @@ class SyncStore {
   /// IDs of what the outbox still changes in [groupId]. A pull leaves
   /// them as they are here, so a change made during a sync does not flash
   /// back to the server's state.
-  Future<Set<String>> _pendingIds(String groupId) async {
-    final query = _db.selectOnly(_db.outbox, distinct: true)
-      ..addColumns([_db.outbox.entityId])
-      ..where(_db.outbox.groupId.equals(groupId));
-    return {
-      for (final row in await query.get()) row.read(_db.outbox.entityId)!,
-    };
-  }
+  Future<Set<String>> _pendingIds(String groupId) async =>
+      (await pendingIdsIn(_db, groupId).get()).toSet();
 
   /// Stores what [pull] brought for its group.
   Future<void> applyPull(PullResponse pull) => _write(() async {
@@ -595,14 +589,8 @@ class SyncStore {
   }
 
   /// IDs of what the outbox still changes in [groupId].
-  Stream<Set<String>> watchPendingIds(String groupId) {
-    final query = _db.selectOnly(_db.outbox, distinct: true)
-      ..addColumns([_db.outbox.entityId])
-      ..where(_db.outbox.groupId.equals(groupId));
-    return query.watch().map(
-      (rows) => {for (final row in rows) row.read(_db.outbox.entityId)!},
-    );
-  }
+  Stream<Set<String>> watchPendingIds(String groupId) =>
+      pendingIdsIn(_db, groupId).watch().map((ids) => ids.toSet());
 
   /// Changes the server refused in [groupId], oldest first.
   Stream<List<SyncIssueRow>> watchIssues(String groupId) =>
@@ -668,6 +656,16 @@ class SyncStore {
       MutationType.addPlaceholder => Future.value(),
     };
   }
+}
+
+/// What counts as pending, in one place: the IDs of what changes not
+/// sent yet create, change or delete in [groupId], as the entry list, the
+/// members and the categories mark them and a pull keeps them.
+Selectable<String> pendingIdsIn(AppDatabase db, String groupId) {
+  final query = db.selectOnly(db.outbox, distinct: true)
+    ..addColumns([db.outbox.entityId])
+    ..where(db.outbox.groupId.equals(groupId));
+  return query.map((row) => row.read(db.outbox.entityId)!);
 }
 
 final syncStoreProvider = Provider<SyncStore>(
