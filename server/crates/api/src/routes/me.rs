@@ -9,7 +9,7 @@ use axum::extract::State;
 use axum::http::HeaderMap;
 use axum::response::{IntoResponse, Response};
 use axum_extra::extract::CookieJar;
-use domain::{Group, User};
+use domain::{Group, PayeeDetails, User};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -17,6 +17,7 @@ use uuid::Uuid;
 use crate::extractors::{CurrentUser, JsonBody, SignedInUser};
 use crate::problem_details::{Problem, ProblemBody};
 use crate::routes::group::{currency, name};
+use crate::routes::payment_details::{PaymentDetailsRequest, PaymentDetailsResponse};
 use crate::state::AppState;
 
 /// The signed-in user. The e-mail comes from the identity provider; the
@@ -41,6 +42,9 @@ pub struct MeResponse {
     /// Whether the user is an admin of this server, who approves new
     /// accounts.
     pub admin: bool,
+    /// Where the user wants to be paid back (ADR 0011). Servers before
+    /// 0.1.0-rc.10 do not send it.
+    pub payment_details: Option<PaymentDetailsResponse>,
 }
 
 /// Changes to the signed-in user's profile; fields left out stay as they
@@ -55,6 +59,9 @@ pub struct UpdateMeRequest {
     #[serde(default)]
     #[schema(example = "EUR")]
     pub default_currency: Option<String>,
+    /// Where the user wants to be paid back; replaces what was saved.
+    #[serde(default)]
+    pub payment_details: Option<PaymentDetailsRequest>,
 }
 
 /// The signed-in user's profile.
@@ -71,11 +78,23 @@ pub struct UpdateMeRequest {
 pub(crate) async fn get_me(
     State(state): State<AppState>,
     SignedInUser(user): SignedInUser,
-) -> Json<MeResponse> {
-    Json(MeResponse::new(user, &state.account_approval))
+) -> Result<Json<MeResponse>, Problem> {
+    let details = state
+        .get_payee_details
+        .own(user.id)
+        .await
+        .map_err(|error| {
+            tracing::error!(error = ?error, "cannot read the payment details");
+            Problem::internal()
+        })?;
+    Ok(Json(MeResponse::new(
+        user,
+        &state.account_approval,
+        &details,
+    )))
 }
 
-/// Changes the signed-in user's name or default currency.
+/// Changes the signed-in user's name, default currency or payment details.
 #[utoipa::path(
     patch,
     path = "/me",
@@ -86,7 +105,7 @@ pub(crate) async fn get_me(
         (status = OK, description = "The changed profile", body = MeResponse),
         (status = UNAUTHORIZED, description = "Not signed in", body = ProblemBody, content_type = "application/problem+json"),
         (status = FORBIDDEN, description = "`account_pending`: the account waits for approval", body = ProblemBody, content_type = "application/problem+json"),
-        (status = UNPROCESSABLE_ENTITY, description = "`invalid_name` or `unknown_currency`", body = ProblemBody, content_type = "application/problem+json"),
+        (status = UNPROCESSABLE_ENTITY, description = "`invalid_name`, `unknown_currency`, `invalid_paypal_me`, `invalid_iban`, `invalid_account_holder`, `invalid_wero` or `holder_without_iban`", body = ProblemBody, content_type = "application/problem+json"),
     ),
 )]
 pub(crate) async fn update_me(
@@ -102,6 +121,21 @@ pub(crate) async fn update_me(
             .map(currency)
             .transpose()?,
     };
+    let payee = request
+        .payment_details
+        .as_ref()
+        .map(PaymentDetailsRequest::parse)
+        .transpose()?;
+    // The payment details first: a failure there leaves the profile as it
+    // was, and the request can simply be sent again.
+    let details = match payee {
+        Some(details) => state.update_payee_details.execute(user.id, details).await,
+        None => state.get_payee_details.own(user.id).await,
+    }
+    .map_err(|error| {
+        tracing::error!(error = ?error, "cannot save the payment details");
+        Problem::internal()
+    })?;
     let user = state
         .update_profile
         .execute(user, update)
@@ -110,7 +144,11 @@ pub(crate) async fn update_me(
             tracing::error!(error = ?error, "cannot change the profile");
             Problem::internal()
         })?;
-    Ok(Json(MeResponse::new(user, &state.account_approval)))
+    Ok(Json(MeResponse::new(
+        user,
+        &state.account_approval,
+        &details,
+    )))
 }
 
 /// A group that deleting the account affects.
@@ -239,8 +277,9 @@ impl From<AccountDeletion> for AccountDeletionResponse {
 }
 
 impl MeResponse {
-    fn new(user: User, approval: &AccountApproval) -> Self {
+    fn new(user: User, approval: &AccountApproval, details: &PayeeDetails) -> Self {
         Self {
+            payment_details: Some(details.into()),
             approved: approval.may_use(&user),
             admin: approval.is_admin(&user),
             id: user.id.as_uuid(),

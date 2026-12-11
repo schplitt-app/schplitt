@@ -14,12 +14,12 @@ use application::use_cases::{
     ApproveAccount, AuthenticateSession, CreateGroup, CreateInvite, DeleteAccount, DeleteCategory,
     DeleteDevice, DeleteExpense, DeleteGroup, DeletePayment, DeleteReceipt, EndProviderSession,
     FinishLogin, GetBalances, GetDevice, GetExchangeRate, GetExpense, GetGroup,
-    GetGroupNotifications, GetPayment, GetReceipt, GetStatistics, IdentifyUser, Limits,
-    ListActivities, ListCategories, ListEntries, ListExpenses, ListGroups, ListInvites,
+    GetGroupNotifications, GetPayeeDetails, GetPayment, GetReceipt, GetStatistics, IdentifyUser,
+    Limits, ListActivities, ListCategories, ListEntries, ListExpenses, ListGroups, ListInvites,
     ListPayments, ListPendingAccounts, ListReceipts, ListReminders, Logout, PreviewInvite,
     PullChanges, RegisterDevice, RejectAccount, RemindToPay, RemoveMember, RenameCategory,
     RevokeInvite, StartLogin, UpdateDeviceNotifications, UpdateExpense, UpdateGroup,
-    UpdateGroupNotifications, UpdateMember, UpdatePayment, UpdateProfile,
+    UpdateGroupNotifications, UpdateMember, UpdatePayeeDetails, UpdatePayment, UpdateProfile,
 };
 
 use crate::rate_limiter::RateLimiter;
@@ -43,6 +43,9 @@ pub struct AppState {
     pub legal_links: LegalLinks,
     pub identify_user: Arc<IdentifyUser>,
     pub update_profile: Arc<UpdateProfile>,
+    /// Where users want to be paid back (ADR 0011).
+    pub get_payee_details: Arc<GetPayeeDetails>,
+    pub update_payee_details: Arc<UpdatePayeeDetails>,
     pub delete_account: Arc<DeleteAccount>,
     /// Whether new accounts wait for approval, and who the admins are
     /// (ADR 0004).

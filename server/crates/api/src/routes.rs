@@ -18,6 +18,7 @@ pub mod legal_links;
 pub mod me;
 pub mod member;
 pub mod payment;
+pub mod payment_details;
 pub mod push_config;
 pub mod receipt;
 pub mod receipt_limits;
@@ -58,6 +59,7 @@ fn api() -> OpenApiRouter<AppState> {
         ))
         .routes(routes!(member::add_placeholder))
         .routes(routes!(member::update_member, member::remove_member))
+        .routes(routes!(payment_details::get_member_payment_details))
         .routes(routes!(category::list_categories, category::add_category))
         .routes(routes!(
             category::rename_category,

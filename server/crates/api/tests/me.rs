@@ -39,6 +39,13 @@ async fn changes_name_and_default_currency() {
             "defaultCurrency": "USD",
             "approved": true,
             "admin": false,
+            "paymentDetails": {
+                "paypalMe": null,
+                "paypalMeLink": null,
+                "iban": null,
+                "accountHolder": null,
+                "wero": null,
+            },
         })
     );
     let stored = fakes.profiles.get(alice()).unwrap();

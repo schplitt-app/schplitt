@@ -29,15 +29,15 @@ use application::policies::AccountApproval;
 use application::ports::{
     AccountMailer, BalanceRepository, CategoryRepository, DeviceRepository, EntryRepository,
     ExpenseRepository, FetchRange, GroupRepository, InviteRepository, MutedGroupRepository,
-    PaymentRepository, ProviderAccounts, ReceiptRepository, ReceiptStorage,
+    PayeeRepository, PaymentRepository, ProviderAccounts, ReceiptRepository, ReceiptStorage,
     ReferenceRateRepository, ReminderRepository, SessionLifetime, StatisticsRepository,
 };
 use application::use_cases::{
     ApproveAccount, AuthenticateSession, DEFAULT_MAX_RECEIPT_BYTES,
     DEFAULT_RECEIPT_UPLOADS_PER_HOUR, DeleteAccount, EndProviderSession, FinishLogin, GetBalances,
-    GetExchangeRate, GetStatistics, IdentifyUser, Limits, ListActivities, ListEntries,
-    ListPendingAccounts, Logout, PurgeReceipts, RefreshReferenceRates, RejectAccount,
-    SendNotifications, StartLogin, SweepReceiptFiles, UpdateProfile,
+    GetExchangeRate, GetPayeeDetails, GetStatistics, IdentifyUser, Limits, ListActivities,
+    ListEntries, ListPendingAccounts, Logout, PurgeReceipts, RefreshReferenceRates, RejectAccount,
+    SendNotifications, StartLogin, SweepReceiptFiles, UpdatePayeeDetails, UpdateProfile,
 };
 use axum::http::{HeaderValue, header};
 use infrastructure::ecb::EcbReferenceRateSource;
@@ -47,9 +47,10 @@ use infrastructure::oidc::{JwksTokenVerifier, OidcConfig, OidcIdentityProvider, 
 use infrastructure::postgres::{
     PgAccountRepository, PgActivityRepository, PgBalanceRepository, PgCategoryRepository,
     PgChangeFeed, PgDeviceRepository, PgEntryRepository, PgExpenseRepository, PgGroupRepository,
-    PgInviteRepository, PgMutedGroupRepository, PgPaymentRepository, PgProcessedMutationRepository,
-    PgReceiptRepository, PgReferenceRateRepository, PgReminderRepository, PgSessionRepository,
-    PgStatisticsRepository, PgSyncRepository, PgUserRepository, PgVapidKeyRepository,
+    PgInviteRepository, PgMutedGroupRepository, PgPayeeRepository, PgPaymentRepository,
+    PgProcessedMutationRepository, PgReceiptRepository, PgReferenceRateRepository,
+    PgReminderRepository, PgSessionRepository, PgStatisticsRepository, PgSyncRepository,
+    PgUserRepository, PgVapidKeyRepository,
 };
 use infrastructure::push::{
     GatewayClient, PublicResolver, PushDispatcher, VapidKey, WebPushClient,
@@ -480,6 +481,7 @@ async fn run() -> anyhow::Result<()> {
         Arc::new(PgAccountRepository::new(database.clone())),
         provider_accounts(config.keycloak_accounts)?,
     ));
+    let payees: Arc<dyn PayeeRepository> = Arc::new(PgPayeeRepository::new(database.clone()));
     let users = Arc::new(PgUserRepository::new(database));
     let mailer = account_mailer(config.smtp)?;
     let approval = config.account_approval;
@@ -518,6 +520,8 @@ async fn run() -> anyhow::Result<()> {
         ),
         identify_user: identify_user.clone(),
         update_profile: Arc::new(UpdateProfile::new(users)),
+        get_payee_details: Arc::new(GetPayeeDetails::new(groups.clone(), payees.clone())),
+        update_payee_details: Arc::new(UpdatePayeeDetails::new(payees)),
         delete_account,
         account_approval: approval,
         account_review,

@@ -40,6 +40,13 @@ async fn me_returns_the_signed_in_user() {
             "defaultCurrency": "EUR",
             "approved": true,
             "admin": false,
+            "paymentDetails": {
+                "paypalMe": null,
+                "paypalMeLink": null,
+                "iban": null,
+                "accountHolder": null,
+                "wero": null,
+            },
         })
     );
 }

@@ -27,13 +27,15 @@ use application::ports::{
 };
 use application::testing::{
     FixedThumbnailMaker, InMemoryActivities, InMemoryDeviceRepository, InMemoryGroupRepository,
-    InMemoryPendingAccounts, InMemoryProcessedMutations, InMemoryProfiles, InMemoryReceiptStorage,
-    InMemoryReferenceRates, RecordingAccountMailer, RecordingProviderAccounts,
+    InMemoryPayees, InMemoryPendingAccounts, InMemoryProcessedMutations, InMemoryProfiles,
+    InMemoryReceiptStorage, InMemoryReferenceRates, RecordingAccountMailer,
+    RecordingProviderAccounts,
 };
 use application::use_cases::{
     ApproveAccount, AuthenticateSession, DeleteAccount, EndProviderSession, FinishLogin,
-    GetBalances, GetExchangeRate, GetStatistics, IdentifyUser, Limits, ListActivities, ListEntries,
-    ListPendingAccounts, Logout, RejectAccount, StartLogin, UpdateProfile,
+    GetBalances, GetExchangeRate, GetPayeeDetails, GetStatistics, IdentifyUser, Limits,
+    ListActivities, ListEntries, ListPendingAccounts, Logout, RejectAccount, StartLogin,
+    UpdatePayeeDetails, UpdateProfile,
 };
 use async_trait::async_trait;
 use axum::Router;
@@ -486,6 +488,7 @@ impl Fakes {
             groups.clone(),
             Some(provider_accounts.clone()),
         ));
+        let payees = Arc::new(InMemoryPayees::default());
         let state = AppState {
             web: WebConfig::new(PUBLIC_URL).unwrap(),
             verifier: Arc::new(FakeVerifier),
@@ -494,6 +497,8 @@ impl Fakes {
             legal_links: LegalLinks::new(Some(PRIVACY_POLICY_URL), None).unwrap(),
             identify_user: identify_user.clone(),
             update_profile: Arc::new(UpdateProfile::new(profiles.clone())),
+            get_payee_details: Arc::new(GetPayeeDetails::new(group_port.clone(), payees.clone())),
+            update_payee_details: Arc::new(UpdatePayeeDetails::new(payees)),
             delete_account: delete_account.clone(),
             account_review: account_review(&pending_accounts, delete_account, &approval, &mailer),
             account_approval: approval,

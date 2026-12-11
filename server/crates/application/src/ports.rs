@@ -15,6 +15,7 @@ pub mod identity_provider;
 pub mod invite_repository;
 pub mod muted_group_repository;
 pub mod page;
+pub mod payee_repository;
 pub mod payment_repository;
 pub mod pending_account_repository;
 pub mod processed_mutation_repository;
@@ -51,6 +52,7 @@ pub use identity_provider::{
 pub use invite_repository::{CreatedInvite, InviteRepository, InviteToken, JoinError, Membership};
 pub use muted_group_repository::MutedGroupRepository;
 pub use page::{Page, PageCursor, PageSize};
+pub use payee_repository::PayeeRepository;
 pub use payment_repository::{PaymentPage, PaymentRepository};
 pub use pending_account_repository::{PendingAccount, PendingAccountRepository};
 pub use processed_mutation_repository::{MutationClaim, MutationId, ProcessedMutationRepository};
