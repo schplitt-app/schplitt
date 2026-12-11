@@ -60,11 +60,6 @@ Limits accepted for good belong in the ADRs, not here.
   after its latest ECB rate) can only be discarded. Reapplying it with a
   typed rate from the sync issue would keep what was entered. Rare while
   the server fetches rates, so it waited.
-- **One notion of "pending".** The entry list and the members tab each
-  ask the outbox which IDs of a group wait to be sent. The entry list
-  reads it in the same transaction as the entries, so they agree; the
-  members tab watches a stream of its own. Sharing one query keeps the
-  meaning in one place.
 - **Shared form parts.** The expense and payment forms each wire up the
   rate controller, the note field, the "recorded by" line and the error
   text. A shared widget would keep them in step.

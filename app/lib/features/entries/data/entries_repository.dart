@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:schplitt/core/db/app_database.dart';
+import 'package:schplitt/core/sync/sync_store.dart';
 
 /// An expense or a payment, as the group's list shows it.
 @immutable
@@ -125,12 +126,7 @@ class EntriesRepository {
     final payments = await (_db.select(
       _db.payments,
     )..where((p) => p.groupId.equals(groupId))).get();
-    final pending = {
-      for (final row in await (_db.select(
-        _db.outbox,
-      )..where((o) => o.groupId.equals(groupId))).get())
-        row.entityId,
-    };
+    final pending = (await pendingIdsIn(_db, groupId).get()).toSet();
 
     final payersOf = <String, List<PayerRow>>{};
     for (final payer in payers) {
