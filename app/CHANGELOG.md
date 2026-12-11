@@ -7,6 +7,15 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Changed
+
+- One "Add" button in a group records an expense, with a switch at the
+  top of the form to record a payment instead
+- The buttons of a group's tabs come and go with the swipe between tabs,
+  instead of fading slowly once it ends
+- On phones, a group uses the whole screen: the bar with *Groups* and
+  *Account* shows only on the list of groups
+
 ## [0.1.0-rc.8] - 2026-12-10
 
 ### Changed

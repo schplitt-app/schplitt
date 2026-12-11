@@ -12,7 +12,10 @@ void main() {
     initialLocation: '/groups',
     routes: [
       StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) => AdaptiveShell(shell: shell),
+        builder: (context, state, shell) => AdaptiveShell(
+          shell: shell,
+          inPage: AdaptiveShell.isPage(state.uri),
+        ),
         branches: [
           StatefulShellBranch(
             routes: [
@@ -73,6 +76,19 @@ void main() {
     expect(find.text('Account page'), findsOneWidget);
     expect(await back(tester), isTrue);
     expect(find.text('Groups page'), findsOneWidget);
+  });
+
+  testWidgets('a page within a tab hides the bar on phones', (tester) async {
+    final app = router();
+    await tester.pumpRouterApp(app);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    unawaited(app.push('/account/detail'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Detail page'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(await back(tester), isTrue);
+    expect(find.byType(NavigationBar), findsOneWidget);
   });
 
   testWidgets('back from the groups leaves the app', (tester) async {

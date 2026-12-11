@@ -539,10 +539,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get syncIssueChange => 'Änderung';
 
   @override
-  String get expenseAdd => 'Ausgabe';
+  String get entryAdd => 'Eintragen';
 
   @override
-  String get paymentAdd => 'Zahlung erfassen';
+  String get entryAddLabel => 'Ausgabe oder Zahlung eintragen';
+
+  @override
+  String get entryKind => 'Ausgabe oder Zahlung';
+
+  @override
+  String get entryKindExpense => 'Ausgabe';
+
+  @override
+  String get entryKindPayment => 'Zahlung';
 
   @override
   String get expenseCreateTitle => 'Ausgabe erfassen';

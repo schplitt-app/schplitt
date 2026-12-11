@@ -115,6 +115,51 @@ void main() {
     expect(find.text('Einladen'), findsOne);
   });
 
+  testWidgets('one button adds an expense or, switched, a payment', (
+    tester,
+  ) async {
+    await seed();
+    await pumpGroup(tester);
+
+    await tester.tap(find.text('Eintragen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ausgabe erfassen'), findsOne);
+    await tester.tap(find.text('Zahlung'));
+    await tester.pumpAndSettle();
+    expect(find.text('Zahlung erfassen'), findsOne);
+    expect(find.textContaining('Geld, das eine Person'), findsOne);
+    await tester.tap(find.text('Ausgabe'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ausgabe erfassen'), findsOne);
+  });
+
+  testWidgets('the buttons follow the swipe between tabs', (tester) async {
+    await seed();
+    await pumpGroup(tester);
+    Finder add() => find.text('Eintragen', skipOffstage: false);
+    double opacity() => tester
+        .widget<Opacity>(
+          find.ancestor(of: add(), matching: find.byType(Opacity)),
+        )
+        .opacity;
+
+    final drag = await tester.startGesture(const Offset(300, 600));
+    await drag.moveBy(const Offset(-40, 0));
+    await drag.moveBy(const Offset(-40, 0));
+    await tester.pump();
+    expect(opacity(), inExclusiveRange(0, 1));
+    await drag.moveBy(const Offset(-120, 0));
+    await tester.pump();
+    expect(add(), findsNothing);
+    // Back again: the button returns before the swipe ends.
+    await drag.moveBy(const Offset(200, 0));
+    await tester.pump();
+    expect(opacity(), 1);
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(find.text('Eintragen'), findsOne);
+  });
+
   testWidgets("shows the user's balance above the entries", (tester) async {
     await seed();
     await pumpGroup(tester);

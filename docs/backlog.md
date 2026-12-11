@@ -100,19 +100,6 @@ Limits accepted for good belong in the ADRs, not here.
 
 ## Feedback from testers
 
-- **One button for expenses and payments.** The small payment button has
-  only an icon, and nobody knows what it does. A single "+" opens the
-  expense form, with a switch *Expense | Payment* at the top and a
-  sentence on what a payment is. An expense stays one tap away. In the
-  app and the web app.
-- **Quicker buttons when swiping.** In a group, swiping between
-  *Expenses* and *Balances* fades the buttons for a new expense and
-  payment in and out slowly. They should come and go quickly and follow
-  the swipe back and forth. Do it with the single "+" above.
-- **No bottom bar inside a group.** *Groups* and *Account* stay on the
-  list of groups; inside a group the bar only takes space. On tablets the
-  navigation is at the side: show the owner the tablet design before
-  building it.
 - **Own balance in the list of groups.** Each group shows "You get …",
   "You owe …" or that you are settled up, instead of "Settles in EUR".
   Groups only on this device keep a mark. The app has the data; for the

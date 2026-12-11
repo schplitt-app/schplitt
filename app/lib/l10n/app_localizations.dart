@@ -977,17 +977,35 @@ abstract class AppLocalizations {
   /// **'Änderung'**
   String get syncIssueChange;
 
-  /// No description provided for @expenseAdd.
+  /// No description provided for @entryAdd.
+  ///
+  /// In de, this message translates to:
+  /// **'Eintragen'**
+  String get entryAdd;
+
+  /// No description provided for @entryAddLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausgabe oder Zahlung eintragen'**
+  String get entryAddLabel;
+
+  /// No description provided for @entryKind.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausgabe oder Zahlung'**
+  String get entryKind;
+
+  /// No description provided for @entryKindExpense.
   ///
   /// In de, this message translates to:
   /// **'Ausgabe'**
-  String get expenseAdd;
+  String get entryKindExpense;
 
-  /// No description provided for @paymentAdd.
+  /// No description provided for @entryKindPayment.
   ///
   /// In de, this message translates to:
-  /// **'Zahlung erfassen'**
-  String get paymentAdd;
+  /// **'Zahlung'**
+  String get entryKindPayment;
 
   /// No description provided for @expenseCreateTitle.
   ///
