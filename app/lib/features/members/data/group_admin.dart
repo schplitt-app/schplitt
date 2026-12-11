@@ -73,8 +73,7 @@ class GroupAdmin {
     await _refresh(group.id);
   }
 
-  /// Removes someone else; their entries and balance stay. In a local
-  /// group, throws [MemberHasEntriesException] if they have entries.
+  /// Removes someone else; their entries and balance stay.
   Future<void> remove(GroupRow group, MemberRow member) async {
     if (group.local) {
       await _local.removePlaceholder(group, member);

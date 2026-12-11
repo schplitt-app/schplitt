@@ -661,6 +661,7 @@ class SyncStore {
         _db.receipts,
         (row) => row.version,
       ),
+      MutationType.removeMember => versionIn(_db.members, (row) => row.version),
       MutationType.createExpense ||
       MutationType.createPayment ||
       MutationType.addCategory ||

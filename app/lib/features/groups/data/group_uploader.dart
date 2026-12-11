@@ -84,10 +84,11 @@ class GroupUploader {
 
   /// Turns the group into the server's and queues a creation for each
   /// placeholder, own category, expense and payment, in that order, so
-  /// each finds what it names. Rates go along as stored, so the group
-  /// keeps the amounts the device showed: the server may have no ECB rate
-  /// for an old day, and refusing an entry would delete it here with the
-  /// next pull. Receipts follow through their queue.
+  /// each finds what it names, and last the removal of placeholders
+  /// removed here, who stay in their entries. Rates go along as stored,
+  /// so the group keeps the amounts the device showed: the server may
+  /// have no ECB rate for an old day, and refusing an entry would delete
+  /// it here with the next pull. Receipts follow through their queue.
   Future<void> _queue(GroupRow group) => _db.transaction(() async {
     final id = group.id;
     await (_db.update(_db.groups)..where((g) => g.id.equals(id))).write(
@@ -190,6 +191,12 @@ class GroupUploader {
               ..note = payment.note,
           ),
         ),
+      );
+    }
+    for (final member in members.where((m) => m.removed)) {
+      await _store.enqueue(
+        // A new placeholder has version 1 on the server.
+        Mutation.removeMember(groupId: id, memberId: member.id, version: 1),
       );
     }
   });

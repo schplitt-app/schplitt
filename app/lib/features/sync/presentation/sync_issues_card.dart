@@ -139,6 +139,7 @@ String _subject(AppLocalizations l10n, Mutation? mutation) {
       field('displayName'),
     ),
     MutationType.deleteReceipt => l10n.syncIssueReceipt,
+    MutationType.removeMember => l10n.syncIssueMemberRemoval,
     null => l10n.syncIssueChange,
   };
 }

@@ -313,6 +313,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get syncIssueReceipt => 'Beleg';
 
   @override
+  String get syncIssueMemberRemoval => 'Entfernen einer Person';
+
+  @override
   String get groupSelect => 'Wähle links eine Gruppe aus.';
 
   @override
@@ -2052,10 +2055,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get errorNotRemindable => 'Diese Person kann nicht erinnert werden.';
-
-  @override
-  String get memberHasEntries =>
-      'Wer in Ausgaben oder Zahlungen vorkommt, lässt sich aus einer Gruppe auf diesem Gerät nicht entfernen.';
 
   @override
   String get guestNameTitle => 'Dein Name auf diesem Gerät';
