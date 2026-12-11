@@ -98,15 +98,6 @@ Limits accepted for good belong in the ADRs, not here.
   protocol cannot upload a removed member, so local groups refuse it
   (ADR 0007). A `removeMember` mutation would lift that.
 
-## Feedback from testers
-
-- **Own balance in the list of groups.** Each group shows "You get …",
-  "You owe …" or that you are settled up, instead of "Settles in EUR".
-  Groups only on this device keep a mark. The app has the data; for the
-  web app, the server has to add the balance to the list. No total across
-  groups: currencies differ, and debts to different people do not cancel
-  out.
-
 ## Payment details
 
 - **Say how you want to be paid.** Signed-in users can save, in their

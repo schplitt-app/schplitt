@@ -124,6 +124,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get groupSettled => 'You are settled up';
+
+  @override
   String get roleOwner => 'Admin';
 
   @override

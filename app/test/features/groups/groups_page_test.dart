@@ -18,19 +18,27 @@ void main() {
   setUp(() => db = memoryDatabase());
   tearDown(() => db.close());
 
-  Future<void> storeGroup(String id, String name, {String role = 'member'}) =>
-      SyncStore(db).applyPull(
-        pullOf(
-          pullJson(
-            group: groupJson(
-              id: id,
-              name: name,
-              members: [memberJson(alice, 'Alice', role: role)],
-            ),
-            complete: true,
-          ),
+  Future<void> storeGroup(
+    String id,
+    String name, {
+    String role = 'member',
+    List<Map<String, Object?>> expenses = const [],
+  }) => SyncStore(db).applyPull(
+    pullOf(
+      pullJson(
+        group: groupJson(
+          id: id,
+          name: name,
+          members: [
+            memberJson(alice, 'Alice', role: role),
+            memberJson(bruno, 'Bruno'),
+          ],
         ),
-      );
+        expenses: expenses,
+        complete: true,
+      ),
+    ),
+  );
 
   testWidgets('lists the stored groups and marks those the user runs', (
     tester,
@@ -55,8 +63,46 @@ void main() {
       tester.getTopLeft(find.text('Rom 2027')).dy,
       lessThan(tester.getTopLeft(find.text('WG Lindenstraße')).dy),
     );
-    expect(find.text('Abrechnung in EUR'), findsNWidgets(2));
+    expect(find.text('Du bist quitt'), findsNWidgets(2));
     expect(find.text('Admin'), findsOneWidget);
+  });
+
+  testWidgets("shows the user's own balance in each group", (tester) async {
+    // Alice paid 30 € for both, Bruno 50 € for both.
+    await storeGroup(
+      uuid(101),
+      'WG Lindenstraße',
+      expenses: [
+        expenseJson(uuid(10), amount: 3000, shares: {alice: 1500, bruno: 1500}),
+      ],
+    );
+    await storeGroup(
+      uuid(102),
+      'Rom 2027',
+      expenses: [
+        expenseJson(
+          uuid(11),
+          amount: 5000,
+          payer: bruno,
+          shares: {alice: 2500, bruno: 2500},
+        ),
+      ],
+    );
+
+    await tester.pumpApp(
+      const GroupsPage(),
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        signedIn,
+        syncControllerProvider.overrideWith(
+          () => FakeSyncController(() async {}),
+        ),
+      ],
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Du bekommst 15,00\u00a0€'), findsOneWidget);
+    expect(find.text('Du schuldest 25,00\u00a0€'), findsOneWidget);
   });
 
   testWidgets('explains what to do without groups', (tester) async {

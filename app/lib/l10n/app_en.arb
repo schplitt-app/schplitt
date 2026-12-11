@@ -40,6 +40,7 @@
   "groupsTitle": "Your groups",
   "groupsEmpty": "No groups yet. Create one or get invited.",
   "groupSettlesIn": "Settles in {currency}",
+  "groupSettled": "You are settled up",
   "roleOwner": "Admin",
   "groupCreate": "New group",
   "groupCreateTitle": "Create group",

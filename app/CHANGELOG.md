@@ -9,6 +9,8 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ### Changed
 
+- The list of groups shows your own balance in each group, "You get …",
+  "You owe …" or that you are settled up, instead of its currency
 - One "Add" button in a group records an expense, with a switch at the
   top of the form to record a payment instead
 - The buttons of a group's tabs come and go with the swipe between tabs,

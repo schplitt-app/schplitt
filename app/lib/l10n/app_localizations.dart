@@ -299,6 +299,12 @@ abstract class AppLocalizations {
   /// **'Abrechnung in {currency}'**
   String groupSettlesIn(String currency);
 
+  /// No description provided for @groupSettled.
+  ///
+  /// In de, this message translates to:
+  /// **'Du bist quitt'**
+  String get groupSettled;
+
   /// No description provided for @roleOwner.
   ///
   /// In de, this message translates to:
