@@ -15,3 +15,4 @@ same pull request.
 | [0008](0008-push-notifications.md) | Devices, sending, gateway, UnifiedPush |
 | [0009](0009-operations.md) | Compose, hardening, CSP, migrations |
 | [0010](0010-ci-and-releases.md) | Checks, images, Android builds, releases, Renovate |
+| [0011](0011-payment-details.md) | PayPal.Me, IBAN and Wero to get paid back |
