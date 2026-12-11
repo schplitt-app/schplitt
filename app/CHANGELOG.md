@@ -7,6 +7,8 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.9] - 2026-12-11
+
 ### Added
 
 - Under *Account* → *Payment details* you can save a PayPal.Me name, an
