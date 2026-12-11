@@ -36,6 +36,11 @@ class ReceiptFiles {
     return File('${(await _ensure(_cache)).path}/$sha256');
   }
 
+  /// The server's thumbnail of the receipt with the content hash
+  /// [sha256], which may not exist yet; as [cached].
+  Future<File> cachedThumbnail(String sha256) async =>
+      File('${(await cached(sha256)).path}.thumbnail.jpg');
+
   static final _sha256 = RegExp(r'^[0-9a-f]{64}$');
 
   /// How long a file may wait without an upload: a new expense's form

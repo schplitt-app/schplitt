@@ -55,10 +55,6 @@ Limits accepted for good belong in the ADRs, not here.
 
 ## App
 
-- **Small thumbnails.** The receipt tiles load the whole file, up to
-  2560 pixels and a few megabytes each, on every device that opens the
-  expense. The server now has thumbnails (`…/thumbnail`); the web app
-  uses them already.
 - **Entry list reloads.** A group's list reloads all its entries after
   every write to expenses, payments or the outbox, in any group. Cheap
   for groups of a few hundred entries; for large groups, watch per group
