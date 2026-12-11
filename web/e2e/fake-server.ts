@@ -220,6 +220,11 @@ export async function serveGroup(
 	await page.route('/api/v1/receipt-limits', (route) =>
 		route.fulfill({ json: { maxBytes: 10 * 1024 * 1024, maxPerExpense: 10, uploadsPerHour: 50 } })
 	);
+	// Members saved no payment details unless a test serves some.
+	await page.route(
+		(url) => /\/members\/[^/]+\/payment-details$/.test(url.pathname),
+		(route) => problem(route, 404)
+	);
 	// Receipts have no thumbnail unless a test serves one.
 	await page.route(
 		(url) => /\/receipts\/[^/]+\/thumbnail$/.test(url.pathname),

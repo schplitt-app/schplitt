@@ -3,6 +3,8 @@
 
 	import DeviceSettings from '#lib/features/appearance/DeviceSettings.svelte';
 	import LegalLinks from '#lib/features/legal/LegalLinks.svelte';
+	import PaymentDetailsForm from '#lib/features/payee/PaymentDetailsForm.svelte';
+	import { NO_PAYMENT_DETAILS } from '#lib/features/payee/payee.js';
 	import DeleteAccount from '#lib/features/profile/DeleteAccount.svelte';
 	import ProfileForm from '#lib/features/profile/ProfileForm.svelte';
 	import { m } from '#lib/paraglide/messages.js';
@@ -25,6 +27,19 @@
 			<ProfileForm
 				user={data.user}
 				currencies={data.currencies}
+				onsaved={() => invalidate('app:session')}
+			/>
+		</div>
+	</section>
+{/if}
+
+{#if data.user}
+	<section class="mt-12 border-t border-line pt-8" aria-labelledby="payee-title">
+		<h2 id="payee-title" class="text-xl font-bold">{m.payee_title()}</h2>
+		<p class="mt-1 max-w-prose text-muted">{m.payee_hint()}</p>
+		<div class="mt-6">
+			<PaymentDetailsForm
+				details={data.user.paymentDetails ?? NO_PAYMENT_DETAILS}
 				onsaved={() => invalidate('app:session')}
 			/>
 		</div>
