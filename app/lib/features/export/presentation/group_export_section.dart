@@ -15,9 +15,6 @@ import 'package:schplitt/features/groups/data/groups_repository.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// The app's own font, embedded in the PDF report.
-const _fontAsset = 'assets/fonts/BricolageGrotesque.ttf';
-
 /// Exports the group's entries as CSV or as a PDF report and passes the
 /// file on through the share sheet (ADR 0006). Works offline: everything
 /// comes from the store.
@@ -109,7 +106,14 @@ class _GroupExportSectionState extends ConsumerState<GroupExportSection> {
         balances: Balances.of(source.entries),
         l10n: l10n,
         locale: locale,
-        font: await rootBundle.load(_fontAsset),
+        fonts: ReportFonts(
+          regular: await rootBundle.load(ReportFonts.assets.regular),
+          bold: await rootBundle.load(ReportFonts.assets.bold),
+          fallbackRegular: await rootBundle.load(
+            ReportFonts.assets.fallbackRegular,
+          ),
+          fallbackBold: await rootBundle.load(ReportFonts.assets.fallbackBold),
+        ),
         day: today(),
       );
     });

@@ -30,3 +30,18 @@ path = "app/assets/fonts/BricolageGrotesque.ttf"
 precedence = "override"
 SPDX-FileCopyrightText = "2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)"
 SPDX-License-Identifier = "OFL-1.1"
+
+# Static instances of it for the PDF report (app/tool/make_report_fonts.sh)
+[[annotations]]
+path = "app/assets/fonts/report/BricolageGrotesque-*.ttf"
+precedence = "override"
+SPDX-FileCopyrightText = "2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)"
+SPDX-License-Identifier = "OFL-1.1"
+
+# Noto Sans, the PDF report's fallback for Greek and Cyrillic (google/fonts,
+# commit 8b0a1d0, static instances made by app/tool/make_report_fonts.sh)
+[[annotations]]
+path = "app/assets/fonts/report/NotoSans-*.ttf"
+precedence = "override"
+SPDX-FileCopyrightText = "2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)"
+SPDX-License-Identifier = "OFL-1.1"

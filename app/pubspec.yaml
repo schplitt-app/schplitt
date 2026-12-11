@@ -70,6 +70,9 @@ flutter:
   uses-material-design: true
   generate: true
   default-flavor: play
+  assets:
+    # The PDF report's fonts (tool/make_report_fonts.sh).
+    - assets/fonts/report/
   fonts:
     - family: Bricolage Grotesque
       fonts:

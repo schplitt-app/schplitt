@@ -31,6 +31,9 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 - A group's bundled notifications say how many there are and list the
   latest, also where Android shows only the summary (collapsed, on a
   watch)
+- The PDF report shows Greek and Cyrillic names, which came out empty,
+  and sets the group's name and the headings in bold. The app grows by
+  about 1.5 MB for these fonts
 - One "Add" button in a group records an expense, with a switch at the
   top of the form to record a payment instead
 - The buttons of a group's tabs come and go with the swipe between tabs,

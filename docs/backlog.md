@@ -54,12 +54,12 @@ Limits accepted for good belong in the ADRs, not here.
   texts in `Info.plist` are English only; German needs an
   `InfoPlist.strings` in `de.lproj`, added to the Xcode project, which
   wants a Mac to check.
-- **Fonts for other scripts in the PDF report.** The app embeds its own
-  font, which covers Latin scripts but not, for example, Cyrillic or CJK:
-  such names come out empty. A fallback font (`fontFallback`, e.g. Noto)
-  would add a few megabytes to the app. The font is variable and the
-  `pdf` package draws its default instance only, so the report has no
-  bold type either; a static font in two weights would fix both.
+- **Chinese, Japanese and Korean in the PDF report.** Noto Sans covers
+  Latin, Greek and Cyrillic; CJK names still come out empty. Noto Sans
+  CJK would add 20 to 30 MB to the app. Waits until someone needs it.
+- **Licence texts in the app.** The fonts are under the OFL, which wants
+  its text to go along with them; the app has no page listing licences
+  of its fonts and packages (`showLicensePage` plus `LicenseRegistry`).
 
 ## Payment details
 
