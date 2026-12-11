@@ -81,9 +81,12 @@ class EntriesRepository {
   /// UUIDv7, which sort by time).
   Stream<List<Entry>> watch(String groupId) => _db
       // Emits now and after every write to these tables, with no gap in
-      // between in which a write could go unnoticed.
+      // between in which a write could go unnoticed; the group's revision
+      // (`AppDatabase`) tells whether the write was to this group.
       .customSelect(
-        'SELECT 1',
+        'SELECT COALESCE((SELECT revision FROM temp.group_revisions '
+        'WHERE group_id = ?), 0) AS revision',
+        variables: [Variable(groupId)],
         readsFrom: {
           _db.expenses,
           _db.expensePayers,
@@ -93,6 +96,8 @@ class EntriesRepository {
         },
       )
       .watch()
+      .map((rows) => rows.single.read<int>('revision'))
+      .distinct()
       .asyncMap((_) => load(groupId));
 
   /// The group's entries now, in the order of [watch].

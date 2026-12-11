@@ -55,10 +55,6 @@ Limits accepted for good belong in the ADRs, not here.
 
 ## App
 
-- **Entry list reloads.** A group's list reloads all its entries after
-  every write to expenses, payments or the outbox, in any group. Cheap
-  for groups of a few hundred entries; for large groups, watch per group
-  or page the list.
 - **A refused estimate is lost.** An entry estimated offline that the
   server refuses with `exchange_rate_required` (dated more than six days
   after its latest ECB rate) can only be discarded. Reapplying it with a

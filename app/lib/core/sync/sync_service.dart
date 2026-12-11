@@ -56,8 +56,9 @@ class SyncService {
       await store.replaceReceiptLimits(limits.requireData);
     } on DioException catch (error) {
       // Servers before 0.1.0-rc.10 have no limits to ask; the app keeps
-      // their defaults.
-      if (error.response?.statusCode != 404) rethrow;
+      // the defaults, and the stored ones if anything else goes wrong.
+      final kind = apiFailureOf(error);
+      if (kind == ApiFailure.offline || kind == ApiFailure.signedOut) rethrow;
     }
     final groups = await _api.getGroupsApi().listGroups();
     final ids = {for (final group in groups.requireData) group.id};
