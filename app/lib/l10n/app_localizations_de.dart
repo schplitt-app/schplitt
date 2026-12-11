@@ -128,6 +128,9 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get groupSettled => 'Du bist quitt';
+
+  @override
   String get roleOwner => 'Admin';
 
   @override

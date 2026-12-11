@@ -5,11 +5,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schplitt/core/auth/auth_controller.dart';
 import 'package:schplitt/core/db/app_database.dart';
+import 'package:schplitt/core/format/money.dart';
 import 'package:schplitt/core/layout/adaptive_shell.dart';
 import 'package:schplitt/core/push/device_registration.dart';
 import 'package:schplitt/core/router.dart';
 import 'package:schplitt/core/settings/server_url.dart';
 import 'package:schplitt/core/sync/sync_controller.dart';
+import 'package:schplitt/core/theme/schplitt_colors.dart';
 import 'package:schplitt/core/widgets/error_view.dart';
 import 'package:schplitt/features/groups/data/groups_repository.dart';
 import 'package:schplitt/features/groups/presentation/create_group_form.dart';
@@ -187,16 +189,18 @@ class _GroupsBody extends ConsumerWidget {
   }
 }
 
-class _GroupList extends StatelessWidget {
+class _GroupList extends ConsumerWidget {
   const _GroupList({required this.groups, required this.selectedGroupId});
 
   final List<GroupRow> groups;
   final String? selectedGroupId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final balances = ref.watch(myBalancesProvider).value;
+    final minorUnits = ref.watch(minorUnitsProvider).value;
     return ReadableWidth(
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -222,11 +226,14 @@ class _GroupList extends StatelessWidget {
                 child: Text(group.name.characters.first.toUpperCase()),
               ),
               title: Text(group.name, style: theme.textTheme.titleMedium),
-              subtitle: Text(
-                group.local
-                    ? '${l10n.groupSettlesIn(group.baseCurrency)} · '
-                          '${l10n.localGroupTitle}'
-                    : l10n.groupSettlesIn(group.baseCurrency),
+              subtitle: Text.rich(
+                TextSpan(
+                  children: [
+                    _balance(context, group, balances?[group.id], minorUnits),
+                    if (group.local)
+                      TextSpan(text: ' · ${l10n.localGroupTitle}'),
+                  ],
+                ),
               ),
               trailing: group.myRole == MemberRole.owner.name
                   ? Chip(
@@ -240,6 +247,39 @@ class _GroupList extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The user's own balance in [group] (tester feedback), or its base
+/// currency while the balance loads. No total across groups: currencies
+/// differ, and debts to different people do not cancel out.
+InlineSpan _balance(
+  BuildContext context,
+  GroupRow group,
+  MyBalance? balance,
+  Map<String, int>? minorUnits,
+) {
+  final l10n = AppLocalizations.of(context);
+  if (balance == null || minorUnits == null) {
+    return TextSpan(text: l10n.groupSettlesIn(group.baseCurrency));
+  }
+  final colors = Theme.of(context).extension<SchplittColors>()!;
+  final locale = Localizations.localeOf(context).toLanguageTag();
+  var amount = formatMoney(
+    balance.amount.abs(),
+    group.baseCurrency,
+    decimalsOf(minorUnits, group.baseCurrency),
+    locale,
+  );
+  if (balance.estimated) amount = l10n.entryEstimated(amount);
+  final (text, color) = switch (balance.amount.sign) {
+    1 => (l10n.myBalanceGets(amount), colors.gets),
+    -1 => (l10n.myBalanceOwes(amount), colors.owes),
+    _ => (l10n.groupSettled, colors.muted),
+  };
+  return TextSpan(
+    text: text,
+    style: TextStyle(color: color),
+  );
 }
 
 /// Scrollable, so pull-to-refresh works on an empty list too.

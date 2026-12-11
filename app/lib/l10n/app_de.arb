@@ -41,6 +41,7 @@
   "groupsTitle": "Deine Gruppen",
   "groupsEmpty": "Noch keine Gruppe. Leg eine an oder lass dich einladen.",
   "groupSettlesIn": "Abrechnung in {currency}",
+  "groupSettled": "Du bist quitt",
   "@groupSettlesIn": {
     "placeholders": {
       "currency": {

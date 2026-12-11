@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:schplitt/core/api/api_client.dart';
@@ -40,11 +41,73 @@ class GroupsRepository {
     _db.categories,
   )..where((c) => c.groupId.equals(groupId))).watch();
 
+  /// The user's own balance in each group, in minor units of its base
+  /// currency (positive: they get money), worked out in the store as
+  /// `Balances.of` does, without loading the entries.
+  Stream<Map<String, MyBalance>> watchMyBalances() => _db
+      .customSelect(
+        '''
+SELECT g.id AS id,
+  COALESCE((SELECT SUM(p.base_amount) FROM expense_payers p
+    JOIN expenses e ON e.id = p.expense_id
+    WHERE e.group_id = g.id AND p.member_id = g.me), 0)
+  - COALESCE((SELECT SUM(s.base_amount) FROM expense_shares s
+    JOIN expenses e ON e.id = s.expense_id
+    WHERE e.group_id = g.id AND s.member_id = g.me), 0)
+  + COALESCE((SELECT SUM(base_amount) FROM payments
+    WHERE group_id = g.id AND from_member_id = g.me), 0)
+  - COALESCE((SELECT SUM(base_amount) FROM payments
+    WHERE group_id = g.id AND to_member_id = g.me), 0) AS balance,
+  EXISTS (SELECT 1 FROM expenses WHERE group_id = g.id
+      AND rate_source = 'estimate')
+    OR EXISTS (SELECT 1 FROM payments WHERE group_id = g.id
+      AND rate_source = 'estimate') AS estimated
+FROM "groups" g''',
+        readsFrom: {
+          _db.groups,
+          _db.expenses,
+          _db.expensePayers,
+          _db.expenseShares,
+          _db.payments,
+        },
+      )
+      .watch()
+      .map(
+        (rows) => {
+          for (final row in rows)
+            row.read<String>('id'): MyBalance(
+              row.read<int>('balance'),
+              estimated: row.read<bool>('estimated'),
+            ),
+        },
+      );
+
   /// Decimals per currency code.
   Stream<Map<String, int>> watchMinorUnits() => _db
       .select(_db.currencies)
       .watch()
       .map((rows) => {for (final row in rows) row.code: row.minorUnits});
+}
+
+/// The user's own balance in a group ([GroupsRepository.watchMyBalances]).
+@immutable
+class MyBalance {
+  const MyBalance(this.amount, {required this.estimated});
+
+  /// Minor units of the base currency: positive gets money, negative owes.
+  final int amount;
+
+  /// Whether amounts estimated offline count in (ADR 0005).
+  final bool estimated;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MyBalance &&
+      other.amount == amount &&
+      other.estimated == estimated;
+
+  @override
+  int get hashCode => Object.hash(amount, estimated);
 }
 
 final groupsRepositoryProvider = Provider<GroupsRepository>(
@@ -113,4 +176,9 @@ class GroupCreator {
 
 final groupCreatorProvider = Provider<GroupCreator>(
   (ref) => GroupCreator(ref.watch(apiProvider), ref.watch(syncServiceProvider)),
+);
+
+/// The user's own balance per group ID.
+final myBalancesProvider = StreamProvider<Map<String, MyBalance>>(
+  (ref) => ref.watch(groupsRepositoryProvider).watchMyBalances(),
 );
