@@ -101,6 +101,8 @@ Serializers _$serializers =
           ..add(MutationResultResponse.serializer)
           ..add(PayerRequest.serializer)
           ..add(PayerResponse.serializer)
+          ..add(PaymentDetailsRequest.serializer)
+          ..add(PaymentDetailsResponse.serializer)
           ..add(PaymentPageResponse.serializer)
           ..add(PendingAccountResponse.serializer)
           ..add(Permissions.serializer)

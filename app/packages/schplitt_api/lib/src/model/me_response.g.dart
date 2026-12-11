@@ -21,6 +21,8 @@ class _$MeResponse extends MeResponse {
   final bool approved;
   @override
   final bool admin;
+  @override
+  final PaymentDetailsResponse? paymentDetails;
 
   factory _$MeResponse([void Function(MeResponseBuilder)? updates]) =>
       (MeResponseBuilder()..update(updates))._build();
@@ -33,6 +35,7 @@ class _$MeResponse extends MeResponse {
     required this.defaultCurrency,
     required this.approved,
     required this.admin,
+    this.paymentDetails,
   }) : super._();
   @override
   MeResponse rebuild(void Function(MeResponseBuilder) updates) =>
@@ -51,7 +54,8 @@ class _$MeResponse extends MeResponse {
         locale == other.locale &&
         defaultCurrency == other.defaultCurrency &&
         approved == other.approved &&
-        admin == other.admin;
+        admin == other.admin &&
+        paymentDetails == other.paymentDetails;
   }
 
   @override
@@ -64,6 +68,7 @@ class _$MeResponse extends MeResponse {
     _$hash = $jc(_$hash, defaultCurrency.hashCode);
     _$hash = $jc(_$hash, approved.hashCode);
     _$hash = $jc(_$hash, admin.hashCode);
+    _$hash = $jc(_$hash, paymentDetails.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -77,7 +82,8 @@ class _$MeResponse extends MeResponse {
           ..add('locale', locale)
           ..add('defaultCurrency', defaultCurrency)
           ..add('approved', approved)
-          ..add('admin', admin))
+          ..add('admin', admin)
+          ..add('paymentDetails', paymentDetails))
         .toString();
   }
 }
@@ -114,6 +120,12 @@ class MeResponseBuilder implements Builder<MeResponse, MeResponseBuilder> {
   bool? get admin => _$this._admin;
   set admin(bool? admin) => _$this._admin = admin;
 
+  PaymentDetailsResponseBuilder? _paymentDetails;
+  PaymentDetailsResponseBuilder get paymentDetails =>
+      _$this._paymentDetails ??= PaymentDetailsResponseBuilder();
+  set paymentDetails(PaymentDetailsResponseBuilder? paymentDetails) =>
+      _$this._paymentDetails = paymentDetails;
+
   MeResponseBuilder() {
     MeResponse._defaults(this);
   }
@@ -128,6 +140,7 @@ class MeResponseBuilder implements Builder<MeResponse, MeResponseBuilder> {
       _defaultCurrency = $v.defaultCurrency;
       _approved = $v.approved;
       _admin = $v.admin;
+      _paymentDetails = $v.paymentDetails?.toBuilder();
       _$v = null;
     }
     return this;
@@ -147,37 +160,54 @@ class MeResponseBuilder implements Builder<MeResponse, MeResponseBuilder> {
   MeResponse build() => _build();
 
   _$MeResponse _build() {
-    final _$result =
-        _$v ??
-        _$MeResponse._(
-          id: BuiltValueNullFieldError.checkNotNull(id, r'MeResponse', 'id'),
-          displayName: BuiltValueNullFieldError.checkNotNull(
-            displayName,
-            r'MeResponse',
-            'displayName',
-          ),
-          email: email,
-          locale: BuiltValueNullFieldError.checkNotNull(
-            locale,
-            r'MeResponse',
-            'locale',
-          ),
-          defaultCurrency: BuiltValueNullFieldError.checkNotNull(
-            defaultCurrency,
-            r'MeResponse',
-            'defaultCurrency',
-          ),
-          approved: BuiltValueNullFieldError.checkNotNull(
-            approved,
-            r'MeResponse',
-            'approved',
-          ),
-          admin: BuiltValueNullFieldError.checkNotNull(
-            admin,
-            r'MeResponse',
-            'admin',
-          ),
+    _$MeResponse _$result;
+    try {
+      _$result =
+          _$v ??
+          _$MeResponse._(
+            id: BuiltValueNullFieldError.checkNotNull(id, r'MeResponse', 'id'),
+            displayName: BuiltValueNullFieldError.checkNotNull(
+              displayName,
+              r'MeResponse',
+              'displayName',
+            ),
+            email: email,
+            locale: BuiltValueNullFieldError.checkNotNull(
+              locale,
+              r'MeResponse',
+              'locale',
+            ),
+            defaultCurrency: BuiltValueNullFieldError.checkNotNull(
+              defaultCurrency,
+              r'MeResponse',
+              'defaultCurrency',
+            ),
+            approved: BuiltValueNullFieldError.checkNotNull(
+              approved,
+              r'MeResponse',
+              'approved',
+            ),
+            admin: BuiltValueNullFieldError.checkNotNull(
+              admin,
+              r'MeResponse',
+              'admin',
+            ),
+            paymentDetails: _paymentDetails?.build(),
+          );
+    } catch (_) {
+      late String _$failedField;
+      try {
+        _$failedField = 'paymentDetails';
+        _paymentDetails?.build();
+      } catch (e) {
+        throw BuiltValueNestedFieldError(
+          r'MeResponse',
+          _$failedField,
+          e.toString(),
         );
+      }
+      rethrow;
+    }
     replace(_$result);
     return _$result;
   }

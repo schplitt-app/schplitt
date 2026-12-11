@@ -53,7 +53,7 @@ export interface paths {
 		delete: operations['deleteMe'];
 		options?: never;
 		head?: never;
-		/** Changes the signed-in user's name or default currency. */
+		/** Changes the signed-in user's name, default currency or payment details. */
 		patch: operations['updateMe'];
 		trace?: never;
 	};
@@ -202,6 +202,26 @@ export interface paths {
 		head?: never;
 		/** Renames a placeholder or changes a member's role. */
 		patch: operations['updateMember'];
+		trace?: never;
+	};
+	'/api/v1/groups/{groupId}/members/{memberId}/payment-details': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Where a co-member wants to be paid back, to show next to a transfer.
+		 * @description Only for current members of the group, about a current member with an account who saved some. Clients keep the answer in memory only (ADR 0011).
+		 */
+		get: operations['getMemberPaymentDetails'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
 		trace?: never;
 	};
 	'/api/v1/groups/{groupId}/categories': {
@@ -1485,6 +1505,7 @@ export interface components {
 			 *     accounts.
 			 */
 			admin: boolean;
+			paymentDetails?: components['schemas']['PaymentDetailsResponse'] | null;
 		};
 		MemberResponse: {
 			/** Format: uuid */
@@ -1646,6 +1667,52 @@ export interface components {
 			 * @description In minor units of the group's base currency.
 			 */
 			baseAmount: number;
+		};
+		/**
+		 * @description Where the user wants to be paid back. Replaces what was saved: a part
+		 *     left out, `null` or blank is cleared.
+		 */
+		PaymentDetailsRequest: {
+			/**
+			 * @description A PayPal.Me name, or the user's own `paypal.me/<name>` link, of
+			 *     which only the name is kept.
+			 */
+			paypalMe?: string | null;
+			/** @description Spaces and lower case allowed. */
+			iban?: string | null;
+			/** @description Only with an IBAN, 1 to 70 characters. */
+			accountHolder?: string | null;
+			/** @description A phone number starting with `+` or `00`, or an e-mail address. */
+			wero?: string | null;
+		};
+		/**
+		 * @description Where a user wants to be paid back; each part `null` if not saved.
+		 *     Schplitt moves no money.
+		 */
+		PaymentDetailsResponse: {
+			/**
+			 * @description A PayPal.Me name, letters and digits only.
+			 * @example AliceA1
+			 */
+			paypalMe: string | null;
+			/**
+			 * @description `https://paypal.me/<name>`, never with an amount; the only link to
+			 *     open.
+			 * @example https://paypal.me/AliceA1
+			 */
+			paypalMeLink: string | null;
+			/**
+			 * @description In its electronic form, without spaces.
+			 * @example DE89370400440532013000
+			 */
+			iban: string | null;
+			/** @description Whose account the IBAN is, if not the user's own name. */
+			accountHolder: string | null;
+			/**
+			 * @description An international phone number (`+49…`) or an e-mail address.
+			 * @example +491701234567
+			 */
+			wero: string | null;
 		};
 		/** @description A page of a group's payments. */
 		PaymentPageResponse: {
@@ -2149,6 +2216,7 @@ export interface components {
 			 * @example EUR
 			 */
 			defaultCurrency?: string | null;
+			paymentDetails?: components['schemas']['PaymentDetailsRequest'] | null;
 		};
 		/** @description Fields left out stay as they are. */
 		UpdateMemberRequest: {
@@ -2361,7 +2429,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description `invalid_name` or `unknown_currency` */
+			/** @description `invalid_name`, `unknown_currency`, `invalid_paypal_me`, `invalid_iban`, `invalid_account_holder`, `invalid_wero` or `holder_without_iban` */
 			422: {
 				headers: {
 					[name: string]: unknown;
@@ -3007,6 +3075,58 @@ export interface operations {
 			};
 			/** @description `invalid_name`, `not_a_placeholder` or `placeholder_cannot_own` */
 			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	getMemberPaymentDetails: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The group's ID */
+				groupId: string;
+				/** @description The member's ID */
+				memberId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The member's payment details */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PaymentDetailsResponse'];
+				};
+			};
+			/** @description Not signed in */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description `account_pending`: the account waits for approval */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description No such group or member, the user or the member is not a current member, the member has no account or saved nothing */
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};

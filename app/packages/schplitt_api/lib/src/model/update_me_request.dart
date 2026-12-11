@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:schplitt_api/src/model/payment_details_request.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -13,6 +14,7 @@ part 'update_me_request.g.dart';
 /// Properties:
 /// * [displayName] - The name other members see.
 /// * [defaultCurrency] - Suggested as the base currency of new groups.
+/// * [paymentDetails] - Where the user wants to be paid back; replaces what was saved.
 @BuiltValue()
 abstract class UpdateMeRequest
     implements Built<UpdateMeRequest, UpdateMeRequestBuilder> {
@@ -23,6 +25,10 @@ abstract class UpdateMeRequest
   /// Suggested as the base currency of new groups.
   @BuiltValueField(wireName: r'defaultCurrency')
   String? get defaultCurrency;
+
+  /// Where the user wants to be paid back; replaces what was saved.
+  @BuiltValueField(wireName: r'paymentDetails')
+  PaymentDetailsRequest? get paymentDetails;
 
   UpdateMeRequest._();
 
@@ -62,6 +68,13 @@ class _$UpdateMeRequestSerializer
       yield serializers.serialize(
         object.defaultCurrency,
         specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.paymentDetails != null) {
+      yield r'paymentDetails';
+      yield serializers.serialize(
+        object.paymentDetails,
+        specifiedType: const FullType.nullable(PaymentDetailsRequest),
       );
     }
   }
@@ -106,6 +119,14 @@ class _$UpdateMeRequestSerializer
           ) as String?;
           if (valueDes == null) continue;
           result.defaultCurrency = valueDes;
+          break;
+        case r'paymentDetails':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(PaymentDetailsRequest),
+          ) as PaymentDetailsRequest?;
+          if (valueDes == null) continue;
+          result.paymentDetails.replace(valueDes);
           break;
         default:
           unhandled.add(key);

@@ -11,11 +11,17 @@ class _$UpdateMeRequest extends UpdateMeRequest {
   final String? displayName;
   @override
   final String? defaultCurrency;
+  @override
+  final PaymentDetailsRequest? paymentDetails;
 
   factory _$UpdateMeRequest([void Function(UpdateMeRequestBuilder)? updates]) =>
       (UpdateMeRequestBuilder()..update(updates))._build();
 
-  _$UpdateMeRequest._({this.displayName, this.defaultCurrency}) : super._();
+  _$UpdateMeRequest._({
+    this.displayName,
+    this.defaultCurrency,
+    this.paymentDetails,
+  }) : super._();
   @override
   UpdateMeRequest rebuild(void Function(UpdateMeRequestBuilder) updates) =>
       (toBuilder()..update(updates)).build();
@@ -28,7 +34,8 @@ class _$UpdateMeRequest extends UpdateMeRequest {
     if (identical(other, this)) return true;
     return other is UpdateMeRequest &&
         displayName == other.displayName &&
-        defaultCurrency == other.defaultCurrency;
+        defaultCurrency == other.defaultCurrency &&
+        paymentDetails == other.paymentDetails;
   }
 
   @override
@@ -36,6 +43,7 @@ class _$UpdateMeRequest extends UpdateMeRequest {
     var _$hash = 0;
     _$hash = $jc(_$hash, displayName.hashCode);
     _$hash = $jc(_$hash, defaultCurrency.hashCode);
+    _$hash = $jc(_$hash, paymentDetails.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -44,7 +52,8 @@ class _$UpdateMeRequest extends UpdateMeRequest {
   String toString() {
     return (newBuiltValueToStringHelper(r'UpdateMeRequest')
           ..add('displayName', displayName)
-          ..add('defaultCurrency', defaultCurrency))
+          ..add('defaultCurrency', defaultCurrency)
+          ..add('paymentDetails', paymentDetails))
         .toString();
   }
 }
@@ -62,6 +71,12 @@ class UpdateMeRequestBuilder
   set defaultCurrency(String? defaultCurrency) =>
       _$this._defaultCurrency = defaultCurrency;
 
+  PaymentDetailsRequestBuilder? _paymentDetails;
+  PaymentDetailsRequestBuilder get paymentDetails =>
+      _$this._paymentDetails ??= PaymentDetailsRequestBuilder();
+  set paymentDetails(PaymentDetailsRequestBuilder? paymentDetails) =>
+      _$this._paymentDetails = paymentDetails;
+
   UpdateMeRequestBuilder() {
     UpdateMeRequest._defaults(this);
   }
@@ -71,6 +86,7 @@ class UpdateMeRequestBuilder
     if ($v != null) {
       _displayName = $v.displayName;
       _defaultCurrency = $v.defaultCurrency;
+      _paymentDetails = $v.paymentDetails?.toBuilder();
       _$v = null;
     }
     return this;
@@ -90,12 +106,29 @@ class UpdateMeRequestBuilder
   UpdateMeRequest build() => _build();
 
   _$UpdateMeRequest _build() {
-    final _$result =
-        _$v ??
-        _$UpdateMeRequest._(
-          displayName: displayName,
-          defaultCurrency: defaultCurrency,
+    _$UpdateMeRequest _$result;
+    try {
+      _$result =
+          _$v ??
+          _$UpdateMeRequest._(
+            displayName: displayName,
+            defaultCurrency: defaultCurrency,
+            paymentDetails: _paymentDetails?.build(),
+          );
+    } catch (_) {
+      late String _$failedField;
+      try {
+        _$failedField = 'paymentDetails';
+        _paymentDetails?.build();
+      } catch (e) {
+        throw BuiltValueNestedFieldError(
+          r'UpdateMeRequest',
+          _$failedField,
+          e.toString(),
         );
+      }
+      rethrow;
+    }
     replace(_$result);
     return _$result;
   }

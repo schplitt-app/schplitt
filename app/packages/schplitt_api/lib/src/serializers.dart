@@ -87,6 +87,8 @@ import 'package:schplitt_api/src/model/mutation_request_one_of9.dart';
 import 'package:schplitt_api/src/model/mutation_result_response.dart';
 import 'package:schplitt_api/src/model/payer_request.dart';
 import 'package:schplitt_api/src/model/payer_response.dart';
+import 'package:schplitt_api/src/model/payment_details_request.dart';
+import 'package:schplitt_api/src/model/payment_details_response.dart';
 import 'package:schplitt_api/src/model/payment_page_response.dart';
 import 'package:schplitt_api/src/model/payment_response.dart';
 import 'package:schplitt_api/src/model/payment_snapshot_response.dart';
@@ -220,6 +222,8 @@ part 'serializers.g.dart';
   MutationResultResponse,
   PayerRequest,
   PayerResponse,
+  PaymentDetailsRequest,
+  PaymentDetailsResponse,
   PaymentPageResponse,
   PaymentResponse,
   $PaymentResponse,
