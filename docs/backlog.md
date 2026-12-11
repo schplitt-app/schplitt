@@ -50,10 +50,10 @@ Limits accepted for good belong in the ADRs, not here.
 
 ## App
 
-- **German permission texts on iOS.** The camera and photo library
-  texts in `Info.plist` are English only; German needs an
-  `InfoPlist.strings` in `de.lproj`, added to the Xcode project, which
-  wants a Mac to check.
+- **Check the German permission texts on iOS.** `de.lproj/InfoPlist.strings`
+  holds the camera and photo library texts and is in the Xcode project,
+  edited by hand on Linux. Build once on a Mac and check that iOS shows
+  them in German.
 - **Chinese, Japanese and Korean in the PDF report.** Noto Sans covers
   Latin, Greek and Cyrillic; CJK names still come out empty. Noto Sans
   CJK would add 20 to 30 MB to the app. Waits until someone needs it.

@@ -34,6 +34,8 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 - The PDF report shows Greek and Cyrillic names, which came out empty,
   and sets the group's name and the headings in bold. The app grows by
   about 1.5 MB for these fonts
+- iOS asks for the camera and the photo library in German on German
+  devices (not yet checked on a device)
 - One "Add" button in a group records an expense, with a switch at the
   top of the form to record a payment instead
 - The buttons of a group's tabs come and go with the swipe between tabs,
