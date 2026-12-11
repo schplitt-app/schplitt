@@ -43,12 +43,10 @@ class _PaymentFormState extends ConsumerState<PaymentForm>
     with EntryFormWriting<PaymentForm> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _amount;
-  late final TextEditingController _note;
   late String _currency;
   late String _date;
   late String _fromId;
   String? _toId;
-  late final RateController _rate;
   late final List<MemberRow> _members;
   late final bool _editable;
   late final String _locale;
@@ -85,7 +83,6 @@ class _PaymentFormState extends ConsumerState<PaymentForm>
               _locale,
             ),
     );
-    _note = TextEditingController(text: payment?.note ?? '');
     _date = payment?.paidOn ?? today();
     final suggestion = payment == null ? widget.suggestion : null;
     _fromId = payment?.fromMemberId ?? suggestion?.from ?? _group.me;
@@ -93,11 +90,11 @@ class _PaymentFormState extends ConsumerState<PaymentForm>
         payment?.toMemberId ??
         suggestion?.to ??
         _members.where((m) => m.id != _group.me).firstOrNull?.id;
-    _rate = RateController(
-      to: _group.baseCurrency,
-      lookup: ref.read(ecbRatesProvider).lookup,
-      estimateOf: ref.read(entryWriterProvider).estimate,
+    startEntry(
+      group: _group,
       locale: _locale,
+      currency: _currency,
+      day: _date,
       stored: payment == null
           ? null
           : storedRate(
@@ -106,19 +103,13 @@ class _PaymentFormState extends ConsumerState<PaymentForm>
               payment.exchangeRate,
               payment.rateSource,
             ),
-    )..addListener(_changed);
-    _rate.update(_currency, _date);
+      noteText: payment?.note,
+    );
   }
-
-  void _changed() => setState(() {});
 
   @override
   void dispose() {
     _amount.dispose();
-    _note.dispose();
-    _rate
-      ..removeListener(_changed)
-      ..dispose();
     super.dispose();
   }
 
@@ -132,26 +123,25 @@ class _PaymentFormState extends ConsumerState<PaymentForm>
     });
     final valid = _formKey.currentState!.validate();
     final amount = _parsedAmount;
-    final rate = _rate.choice;
+    final choice = rate.choice;
     final toId = _toId;
-    if (rate is RateMissing) showRateMissing(_rate);
+    if (choice is RateMissing) showRateMissing();
     if (!valid ||
         amount == null ||
         toId == null ||
         toId == _fromId ||
-        rate is! RateReady ||
+        choice is! RateReady ||
         saving) {
       return;
     }
-    final note = _note.text.trim();
     final draft = PaymentDraft(
       fromMemberId: _fromId,
       toMemberId: toId,
       amount: amount,
       currency: _currency,
-      rate: rate,
+      rate: choice,
       paidOn: _date,
-      note: note.isEmpty ? null : note,
+      note: noteValue,
     );
     await write(
       () => ref
@@ -260,14 +250,14 @@ class _PaymentFormState extends ConsumerState<PaymentForm>
             onAmountChanged: () => setState(() {}),
             onCurrencyChanged: (code) {
               _currency = code;
-              _rate.update(_currency, _date);
+              rate.update(_currency, _date);
               setState(() {});
             },
             validator: (_) => _parsedAmount == null ? l10n.amountInvalid : null,
           ),
           const SizedBox(height: 12),
           RateSection(
-            controller: _rate,
+            controller: rate,
             amount: _parsedAmount,
             minorUnits: data.minorUnits,
             enabled: enabled,
@@ -279,35 +269,20 @@ class _PaymentFormState extends ConsumerState<PaymentForm>
             enabled: enabled,
             onChanged: (day) {
               _date = day;
-              _rate.update(_currency, _date);
+              rate.update(_currency, _date);
               setState(() {});
             },
           ),
           const SizedBox(height: 16),
-          TextFormField(
-            controller: _note,
+          EntryFormFooter(
+            note: note,
             enabled: enabled,
-            minLines: 2,
-            maxLines: 6,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: l10n.note),
-            validator: (value) => (value ?? '').trim().runes.length > noteMax
-                ? l10n.noteTooLong
-                : null,
+            createdBy: switch (payment?.createdBy) {
+              final id? => names.name(id),
+              null => null,
+            },
+            error: error,
           ),
-          if (payment?.createdBy case final createdBy?) ...[
-            const SizedBox(height: 16),
-            Text(
-              l10n.entryCreatedBy(names.name(createdBy)),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-          if (error case final error?) ...[
-            const SizedBox(height: 16),
-            Text(error, style: TextStyle(color: theme.colorScheme.error)),
-          ],
         ],
       ),
     );
