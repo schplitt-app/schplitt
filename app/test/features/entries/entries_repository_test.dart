@@ -33,9 +33,7 @@ void main() {
     await pull(groupId, [expenseJson(uuid(10))]);
     await pull(other, []);
     final lists = <List<Entry>>[];
-    final subscription = EntriesRepository(
-      db,
-    ).watch(groupId).listen(lists.add);
+    final subscription = EntriesRepository(db).watch(groupId).listen(lists.add);
     addTearDown(subscription.cancel);
     await pumpEventQueue();
     expect(lists, hasLength(1));

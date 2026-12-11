@@ -289,6 +289,20 @@ class AppLocalizationsDe extends AppLocalizations {
   String get syncIssueDismiss => 'Verwerfen';
 
   @override
+  String get syncIssueEnterRate => 'Kurs eingeben';
+
+  @override
+  String get syncIssueRateTitle => 'Kurs eingeben';
+
+  @override
+  String get syncIssueRateHint =>
+      'Für diesen Tag hat der Server keinen EZB-Kurs. Mit deinem Kurs wird der Eintrag erneut gesendet.';
+
+  @override
+  String get errorExchangeRateRequired =>
+      'Für diesen Tag hat der Server keinen EZB-Kurs.';
+
+  @override
   String get syncIssueGone => 'Nicht möglich: Das gibt es nicht mehr.';
 
   @override

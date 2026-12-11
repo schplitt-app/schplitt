@@ -284,6 +284,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncIssueDismiss => 'Discard';
 
   @override
+  String get syncIssueEnterRate => 'Enter rate';
+
+  @override
+  String get syncIssueRateTitle => 'Enter rate';
+
+  @override
+  String get syncIssueRateHint =>
+      'The server has no ECB rate for this day. With your rate the entry is sent again.';
+
+  @override
+  String get errorExchangeRateRequired =>
+      'The server has no ECB rate for this day.';
+
+  @override
   String get syncIssueGone => 'Not possible: it no longer exists.';
 
   @override

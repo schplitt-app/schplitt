@@ -294,13 +294,54 @@ void main() {
   });
 
   group('issues', () {
-    Future<Mutation> refuse(Mutation mutation) async {
+    Future<Mutation> refuse(
+      Mutation mutation, {
+      Refused outcome = const Refused(status: 409, code: 'version_conflict'),
+    }) async {
       await store.enqueue(mutation);
-      await store.settle(await store.nextBatch(100), {
-        mutation.id: const Refused(status: 409, code: 'version_conflict'),
-      });
+      await store.settle(await store.nextBatch(100), {mutation.id: outcome});
       return mutation;
     }
+
+    test(
+      'an estimate the server refuses goes again with a typed rate',
+      () async {
+        final refused = await refuse(
+          Mutation.createPayment(
+            groupId: groupId,
+            paymentId: uuid(21),
+            payment: CreatePaymentRequest(
+              (b) => b
+                ..fromMemberId = alice
+                ..toMemberId = bruno
+                ..amount = 1000
+                ..currency = 'CHF'
+                ..paidOn = Date(2026, 11, 14),
+            ),
+          ),
+          outcome: const Refused(status: 422, code: 'exchange_rate_required'),
+        );
+
+        expect(await store.reapplyIssueWithRate(refused.id, '1.06'), isTrue);
+
+        final queued = Mutation.fromJson(
+          (await store.nextBatch(100)).single.body,
+        );
+        expect(queued.type, MutationType.createPayment);
+        expect(queued.entityId, uuid(21));
+        expect(queued.id, isNot(refused.id));
+        expect(queued.request?['exchangeRate'], '1.06');
+        expect(queued.request?['amount'], 1000);
+        expect(await db.select(db.syncIssues).get(), isEmpty);
+      },
+    );
+
+    test('a deletion takes no rate', () async {
+      final refused = await refuse(deletion(uuid(10)));
+
+      expect(await store.reapplyIssueWithRate(refused.id, '1.06'), isFalse);
+      expect(await db.select(db.syncIssues).get(), hasLength(1));
+    });
 
     test('reapplying queues the change on the current version', () async {
       final refused = await refuse(deletion(uuid(10)));
