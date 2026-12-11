@@ -74,6 +74,11 @@ String? problemCodeText(AppLocalizations l10n, String? code) => switch (code) {
   'too_many_invites' => l10n.errorTooManyInvites,
   'account_pending' => l10n.errorAccountPending,
   'exchange_rate_required' => l10n.errorExchangeRateRequired,
+  'invalid_paypal_me' => l10n.payeePaypalInvalid,
+  'invalid_iban' => l10n.payeeIbanInvalid,
+  'invalid_account_holder' => l10n.payeeHolderInvalid,
+  'holder_without_iban' => l10n.payeeHolderWithoutIban,
+  'invalid_wero' => l10n.payeeWeroInvalid,
   _ => null,
 };
 

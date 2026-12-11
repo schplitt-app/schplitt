@@ -298,4 +298,74 @@ void main() {
     expect(tokens.session, isNotNull);
     expect(authenticator.signOuts, 0);
   });
+
+  testWidgets('saves payment details, checked before they go', (tester) async {
+    me = {
+      ...me,
+      'paymentDetails': {
+        'paypalMe': null,
+        'paypalMeLink': null,
+        'iban': null,
+        'accountHolder': null,
+        'wero': null,
+      },
+    };
+    Object? sent;
+    patchAnswer = (options) {
+      sent = options.data;
+      me = {
+        ...me,
+        'paymentDetails': {
+          'paypalMe': 'AliceA1',
+          'paypalMeLink': 'https://paypal.me/AliceA1',
+          'iban': 'DE89370400440532013000',
+          'accountHolder': null,
+          'wero': null,
+        },
+      };
+      return jsonResponse(me);
+    };
+    await pumpPage(tester);
+    expect(find.text('Noch nichts hinterlegt'), findsOneWidget);
+
+    await tester.tap(find.text('Zahlungsinfos'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'PayPal.Me-Name'),
+      'https://paypal.me/AliceA1/5EUR',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'IBAN'),
+      'DE88 3704 0044 0532 0130 00',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Link einmal prüfen: paypal.me/AliceA1'), findsOneWidget);
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Diese IBAN stimmt nicht. Prüfe Länge und Ziffern.'),
+      findsOne,
+    );
+    expect(sent, isNull);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'IBAN'),
+      'DE89 3704 0044 0532 0130 00',
+    );
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    expect(sent, {
+      'paymentDetails': {
+        'paypalMe': 'https://paypal.me/AliceA1/5EUR',
+        'iban': 'DE89 3704 0044 0532 0130 00',
+      },
+    });
+    expect(find.text('Zahlungsinfos gespeichert'), findsOneWidget);
+    expect(find.text('PayPal.Me · IBAN'), findsOneWidget);
+  });
+
+  testWidgets('offers no payment details on an older server', (tester) async {
+    await pumpPage(tester);
+    expect(find.text('Zahlungsinfos'), findsNothing);
+  });
 }

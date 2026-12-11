@@ -2182,4 +2182,93 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorAccountPending =>
       'Your account is still waiting for approval.';
+
+  @override
+  String get payeeTitle => 'Payment details';
+
+  @override
+  String get payeeHint =>
+      'Whoever owes you money in a group sees these next to the suggested payment. All of it is optional; Schplitt does not move money itself.';
+
+  @override
+  String get payeeNone => 'Nothing saved yet';
+
+  @override
+  String get payeePaypal => 'PayPal.Me name';
+
+  @override
+  String get payeePaypalHint => 'Your name or your own paypal.me link.';
+
+  @override
+  String get payeePaypalInvalid =>
+      'Enter your PayPal.Me name of letters and digits, or your paypal.me link.';
+
+  @override
+  String get payeePaypalCheck => 'Check the link once';
+
+  @override
+  String get payeeIban => 'IBAN';
+
+  @override
+  String get payeeIbanInvalid =>
+      'This IBAN is not right. Check its length and digits.';
+
+  @override
+  String get payeeHolder => 'Account holder (optional)';
+
+  @override
+  String get payeeHolderHint =>
+      'Only needed if the account is not in your name.';
+
+  @override
+  String get payeeHolderInvalid =>
+      'The account holder needs 1 to 70 characters.';
+
+  @override
+  String get payeeHolderWithoutIban => 'An account holder needs an IBAN.';
+
+  @override
+  String get payeeWero => 'Wero';
+
+  @override
+  String get payeeWeroHint =>
+      'Mobile number with country code (+44 …) or the e-mail address you use Wero with.';
+
+  @override
+  String get payeeWeroInvalid =>
+      'Enter a mobile number with country code (+44 …) or an e-mail address.';
+
+  @override
+  String get payeeSaved => 'Payment details saved';
+
+  @override
+  String get payeePayPaypal => 'Pay with PayPal';
+
+  @override
+  String get payeeCopyIban => 'Copy IBAN';
+
+  @override
+  String get payeeCopyWero => 'Copy Wero contact';
+
+  @override
+  String get payeeCopyAmount => 'Copy amount';
+
+  @override
+  String get payeeCopied => 'Copied';
+
+  @override
+  String payeeHolderLine(String name) {
+    return 'Account holder: $name';
+  }
+
+  @override
+  String get payeeOffline => 'Payment details need a connection.';
+
+  @override
+  String payeeOf(String name) {
+    return 'How $name wants to get the money';
+  }
+
+  @override
+  String get payeeOpenFailed => 'PayPal could not be opened.';
 }

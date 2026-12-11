@@ -7,6 +7,14 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Added
+
+- Under *Account* → *Payment details* you can save a PayPal.Me name, an
+  IBAN and a Wero contact. Whoever owes you money in a group sees them
+  next to the suggested payment, with buttons to open PayPal and to copy
+  the IBAN, the Wero contact and the amount. They are loaded when shown
+  and never stored on the device (server 0.1.0-rc.10 or later)
+
 ### Changed
 
 - The list of groups shows your own balance in each group, "You get …",
