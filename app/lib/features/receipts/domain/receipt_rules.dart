@@ -1,10 +1,38 @@
 // What makes a file a receipt (ADR 0006); the server checks again.
 
+import 'package:flutter/foundation.dart';
+
 /// The server's default limit (`RECEIPT_MAX_BYTES`).
 const int receiptMaxBytes = 10 * 1024 * 1024;
 
-/// Receipts per expense, as the server allows.
+/// Receipts per expense, as the server allows by default.
 const receiptsPerExpense = 10;
+
+/// The server's limits for receipts, as the last sync brought them
+/// (`/receipt-limits`); its defaults until then, or from servers before
+/// 0.1.0-rc.10.
+@immutable
+class ReceiptLimits {
+  const ReceiptLimits({
+    this.maxBytes = receiptMaxBytes,
+    this.perExpense = receiptsPerExpense,
+  });
+
+  /// The largest file the server takes.
+  final int maxBytes;
+
+  /// Most receipts of one expense.
+  final int perExpense;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReceiptLimits &&
+      other.maxBytes == maxBytes &&
+      other.perExpense == perExpense;
+
+  @override
+  int get hashCode => Object.hash(maxBytes, perExpense);
+}
 
 /// Photos are made smaller until their shorter edge has at most this many
 /// pixels: a 4:3 photo becomes 2560 × 1920, as in the web app.

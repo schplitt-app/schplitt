@@ -51,6 +51,14 @@ class SyncService {
     await _uploader?.uploadAll(store);
     final currencies = await _api.getCurrenciesApi().listCurrencies();
     await store.replaceCurrencies(currencies.requireData);
+    try {
+      final limits = await _api.getReceiptsApi().getReceiptLimits();
+      await store.replaceReceiptLimits(limits.requireData);
+    } on DioException catch (error) {
+      // Servers before 0.1.0-rc.10 have no limits to ask; the app keeps
+      // their defaults.
+      if (error.response?.statusCode != 404) rethrow;
+    }
     final groups = await _api.getGroupsApi().listGroups();
     final ids = {for (final group in groups.requireData) group.id};
     await store.keepOnly(ids);

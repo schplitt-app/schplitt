@@ -12,6 +12,7 @@ import 'package:schplitt/core/sync/receipt_uploader.dart';
 import 'package:schplitt/core/sync/sync_store.dart';
 import 'package:schplitt/features/receipts/data/receipts_repository.dart';
 import 'package:schplitt/features/receipts/domain/receipt_rules.dart';
+import 'package:schplitt_api/schplitt_api.dart' show ReceiptLimitsResponse;
 
 import '../../helpers/fake_http.dart';
 import '../../helpers/sync_fixtures.dart';
@@ -117,6 +118,40 @@ void main() {
       );
       expect(Directory('${root.path}/uploads').listSync(), isEmpty);
     });
+
+    test("refuses a PDF over the server's limit before copying it", () async {
+      await expectLater(
+        repositoryWith(
+          noServer,
+        ).prepare(await picked(pdf, 'Rechnung.PDF'), maxBytes: pdf.length - 1),
+        throwsA(
+          isA<ReceiptProblemException>().having(
+            (e) => e.problem,
+            'problem',
+            ReceiptProblem.tooLarge,
+          ),
+        ),
+      );
+      expect(Directory('${root.path}/uploads').existsSync(), isFalse);
+    });
+  });
+
+  test('limits come from the last sync, else the defaults', () async {
+    final repository = repositoryWith(noServer);
+    expect(await repository.watchLimits().first, const ReceiptLimits());
+
+    await store.replaceReceiptLimits(
+      ReceiptLimitsResponse(
+        (b) => b
+          ..maxBytes = 5000000
+          ..maxPerExpense = 4,
+      ),
+    );
+
+    expect(
+      await repository.watchLimits().first,
+      const ReceiptLimits(maxBytes: 5000000, perExpense: 4),
+    );
   });
 
   test('queued receipts show with the stored ones', () async {
@@ -389,6 +424,26 @@ void main() {
       // Refused ones are not sent again, and their file stays.
       expect(http.requests, hasLength(1));
       expect((await files.upload(prepared.id)).existsSync(), isTrue);
+    });
+
+    test('too many uploads end the round and keep them all', () async {
+      await queue();
+      await queue();
+      final http = FakeHttp(
+        (request) => jsonResponse({
+          'type': 'about:blank',
+          'title': 'Too Many Requests',
+          'status': 429,
+          'code': 'too_many_uploads',
+        }, status: 429),
+      );
+
+      await ReceiptUploader(fakeApi(http), files).uploadAll(store);
+
+      expect(http.requests, hasLength(1));
+      final rows = await db.select(db.receiptUploads).get();
+      expect(rows, hasLength(2));
+      expect(rows.map((r) => r.refusedStatus), everyElement(isNull));
     });
 
     test('a lost connection ends the round and keeps the upload', () async {

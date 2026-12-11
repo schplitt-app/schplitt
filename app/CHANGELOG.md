@@ -16,6 +16,11 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
   huge answer
 - Receipt tiles load the server's small thumbnail instead of the whole
   photo, from server 0.1.0-rc.10 on
+- The app takes the receipt limits from the server (largest file,
+  receipts per expense) from server 0.1.0-rc.10 on, and refuses a PDF
+  that is too large before copying it
+- When the server's hourly limit for receipt uploads is reached, the
+  waiting receipts stay on the device and go with a later sync
 - One "Add" button in a group records an expense, with a switch at the
   top of the form to record a payment instead
 - The buttons of a group's tabs come and go with the swipe between tabs,

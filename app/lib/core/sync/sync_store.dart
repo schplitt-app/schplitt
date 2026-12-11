@@ -565,6 +565,27 @@ class SyncStore {
         });
       });
 
+  /// Keys of the server's receipt limits in `meta`.
+  static const receiptMaxBytesKey = 'receipt_max_bytes';
+  static const receiptsPerExpenseKey = 'receipts_per_expense';
+
+  /// Keeps the server's receipt limits for offline use.
+  Future<void> replaceReceiptLimits(ReceiptLimitsResponse limits) =>
+      _write(() async {
+        await _db.batch((batch) {
+          batch.insertAllOnConflictUpdate(_db.meta, [
+            MetaCompanion.insert(
+              key: receiptMaxBytesKey,
+              value: '${limits.maxBytes}',
+            ),
+            MetaCompanion.insert(
+              key: receiptsPerExpenseKey,
+              value: '${limits.maxPerExpense}',
+            ),
+          ]);
+        });
+      });
+
   /// How many changes wait to be pushed.
   Stream<int> watchPendingCount() {
     final count = _db.outbox.seq.count();

@@ -76,9 +76,6 @@ Limits accepted for good belong in the ADRs, not here.
   texts in `Info.plist` are English only; German needs an
   `InfoPlist.strings` in `de.lproj`, added to the Xcode project, which
   wants a Mac to check.
-- **Check a PDF's size before copying it.** Preparing a receipt copies
-  the picked file first and refuses it as too large afterwards; a large
-  PDF is copied for nothing. The picker often knows the size up front.
 - **Fonts for other scripts in the PDF report.** The app embeds its own
   font, which covers Latin scripts but not, for example, Cyrillic or CJK:
   such names come out empty. A fallback font (`fontFallback`, e.g. Noto)
