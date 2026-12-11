@@ -7,6 +7,8 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.10] - 2026-12-11
+
 ### Added
 
 - Users can save where they want to be paid back, a PayPal.Me name, an
