@@ -20,7 +20,7 @@ test('changes name and default currency', async ({ page }) => {
 
 	await page.getByLabel('Name', { exact: true }).fill('  Ali ');
 	await page.getByLabel('Standardwährung').selectOption('CHF');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 
 	await expect(page.getByText('Gespeichert')).toBeVisible();
 	expect(sent).toEqual({ displayName: 'Ali', defaultCurrency: 'CHF' });
@@ -42,7 +42,7 @@ test('sends only what changed', async ({ page }) => {
 	await page.goto('/settings');
 
 	await page.getByLabel('Standardwährung').selectOption('JPY');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByText('Gespeichert')).toBeVisible();
 	expect(sent).toEqual({ defaultCurrency: 'JPY' });
 });
@@ -57,7 +57,7 @@ test('refuses an empty name without asking the server', async ({ page }) => {
 	await page.goto('/settings');
 
 	await page.getByLabel('Name', { exact: true }).fill('   ');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByText('Der Name braucht 1 bis 100 Zeichen.')).toBeVisible();
 	expect(patched).toBe(false);
 });
@@ -70,7 +70,7 @@ test('shows why saving failed', async ({ page }) => {
 	await page.goto('/settings');
 
 	await page.getByLabel('Name', { exact: true }).fill('Ali');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByRole('alert')).toContainText('Fehler');
 });
 

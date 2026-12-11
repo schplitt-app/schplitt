@@ -46,6 +46,16 @@ export function errorMessage(error: unknown): string {
 				return m.error_account_pending();
 			case 'account_in_groups':
 				return m.error_account_in_groups();
+			case 'invalid_paypal_me':
+				return m.payee_paypal_invalid();
+			case 'invalid_iban':
+				return m.payee_iban_invalid();
+			case 'invalid_account_holder':
+				return m.payee_holder_invalid();
+			case 'holder_without_iban':
+				return m.payee_holder_without_iban();
+			case 'invalid_wero':
+				return m.payee_wero_invalid();
 		}
 		switch (error.status) {
 			case 401:

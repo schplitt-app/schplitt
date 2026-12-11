@@ -30,7 +30,7 @@ test('lets owners rename the group and change what members may do', async ({ pag
 
 	await page.getByLabel('Name').fill('Rom 2028 ');
 	await page.getByLabel('Leute einladen').uncheck();
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 
 	await expect(page.getByText('Gespeichert')).toBeVisible();
 	expect(sent).toEqual({
@@ -55,7 +55,7 @@ test('explains why the currency cannot change any more', async ({ page }) => {
 	await page.goto(settingsPath);
 
 	await page.getByLabel('Währung der Gruppe').selectOption('CHF');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByRole('alert')).toContainText('schon Ausgaben oder Zahlungen');
 });
 
@@ -66,7 +66,7 @@ test('shows members the settings without letting them change them', async ({ pag
 
 	await expect(page.getByText('Nur Admins ändern diese Einstellungen.')).toBeVisible();
 	await expect(page.getByLabel('Name')).toBeDisabled();
-	await expect(page.getByRole('button', { name: 'Speichern' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Speichern', exact: true })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Gruppe löschen' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Gruppe verlassen' })).toBeVisible();
 });
@@ -156,7 +156,7 @@ test('renames and deletes a category after asking', async ({ page }) => {
 	await page.getByRole('menuitem', { name: 'Umbenennen' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Kategorie umbenennen' });
 	await dialog.getByLabel('Name').fill('Liftpass');
-	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(dialog).toBeHidden();
 
 	await page.getByRole('button', { name: 'Aktionen für Skipass' }).click();

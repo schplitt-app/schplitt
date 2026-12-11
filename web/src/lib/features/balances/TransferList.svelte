@@ -4,7 +4,8 @@
 
 	import { decimalsOf, type Currency } from '#lib/features/currencies/currencies.js';
 	import { memberLabel, memberName, type Group } from '#lib/features/groups/groups.js';
-	import { formatMoney } from '#lib/features/money/money.js';
+	import { amountInput, formatMoney } from '#lib/features/money/money.js';
+	import PayeeOptions from '#lib/features/payee/PayeeOptions.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 
@@ -42,6 +43,12 @@
 	const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'always' });
 	const transfers = $derived(sortTransfers(balances.transfers, group.me));
 	const decimals = $derived(decimalsOf(currencies, balances.currency));
+
+	/** Whether the user pays `transfer` to a current member with an account (ADR 0011). */
+	function paysAccount(transfer: Transfer): boolean {
+		const to = group.members.find((member) => member.id === transfer.toMemberId);
+		return transfer.fromMemberId === group.me && !!to && !to.placeholder && !to.removed;
+	}
 
 	function reminded(sentAt: Date): string {
 		const { value, unit } = agoOf(sentAt, now);
@@ -100,6 +107,15 @@
 					{m.transfer_record()}
 				</button>
 			</div>
+			{#if paysAccount(transfer)}
+				<PayeeOptions
+					groupId={group.id}
+					memberId={transfer.toMemberId}
+					name={memberName(group, transfer.toMemberId)}
+					amount={amountInput(transfer.amount, decimals, locale)}
+					amountText={amount}
+				/>
+			{/if}
 		</li>
 	{/each}
 </ul>

@@ -9,6 +9,10 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
 
 ### Added
 
+- Under _Settings_ → _Payment details_ you can save a PayPal.Me name,
+  an IBAN and a Wero contact. Whoever owes you money in a group sees them
+  next to the suggested payment, with buttons to open PayPal and to copy
+  the IBAN, the Wero contact and the amount
 - PDF receipts open in the page instead of being downloaded
 - The list of expenses and payments shows how many receipts an expense
   has
