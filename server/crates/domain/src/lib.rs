@@ -15,6 +15,7 @@ pub mod member;
 pub mod money;
 pub mod name;
 pub mod notification;
+pub mod payee;
 pub mod payment;
 pub mod receipt;
 pub mod reference_rate;
@@ -49,6 +50,7 @@ pub use name::{Name, NameError};
 pub use notification::{
     ChangeKind, DEVICE_RETENTION_DAYS, Notification, NotificationEvent, Subject,
 };
+pub use payee::{Iban, PayPalMe, PayeeDetails, PayeeError, WeroContact};
 pub use payment::{Payment, PaymentDetails, PaymentId};
 pub use receipt::{ContentHash, Receipt, ReceiptId, ReceiptType};
 pub use reference_rate::ReferenceRates;

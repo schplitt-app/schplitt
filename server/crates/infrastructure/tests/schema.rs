@@ -1698,3 +1698,67 @@ async fn payment_reminders_go_to_another_member_of_the_same_group(pool: PgPool) 
         .await;
     assert_eq!(kind(from_stranger), ErrorKind::ForeignKeyViolation);
 }
+
+#[sqlx::test(migrator = "MIGRATOR")]
+async fn payment_details_hold_valid_values_and_go_with_the_user(pool: PgPool) {
+    let alice = user(&pool, "alice").await;
+    let insert = |paypal: Option<&'static str>,
+                  iban: Option<&'static str>,
+                  holder: Option<&'static str>,
+                  wero: Option<&'static str>| {
+        let pool = pool.clone();
+        async move {
+            sqlx::query(
+                "INSERT INTO payment_details (user_id, paypal_me, iban, account_holder, wero)
+                 VALUES ($1, $2, $3, $4, $5)
+                 ON CONFLICT (user_id) DO UPDATE SET paypal_me = $2, iban = $3,
+                     account_holder = $4, wero = $5",
+            )
+            .bind(alice)
+            .bind(paypal)
+            .bind(iban)
+            .bind(holder)
+            .bind(wero)
+            .execute(&pool)
+            .await
+        }
+    };
+
+    for invalid in [
+        insert(Some("pay.me/x"), None, None, None).await,
+        insert(Some("abcdefghijklmnopqrstu"), None, None, None).await,
+        insert(None, Some("de89 3704 0044 0532 0130 00"), None, None).await,
+        insert(None, Some("DE89"), None, None).await,
+        insert(None, None, None, Some("0170 1234567")).await,
+        insert(None, None, None, Some("not an address")).await,
+        insert(None, None, Some(""), Some("+491701234567")).await,
+        // A holder needs an IBAN, and a row at least one way to pay.
+        insert(Some("alice"), None, Some("Alice A."), None).await,
+        insert(None, None, None, None).await,
+    ] {
+        assert_eq!(kind(invalid), ErrorKind::CheckViolation);
+    }
+
+    insert(
+        Some("AliceA1"),
+        Some("DE89370400440532013000"),
+        Some("Alice Example"),
+        Some("+491701234567"),
+    )
+    .await
+    .unwrap();
+    insert(None, None, None, Some("alice@example.org"))
+        .await
+        .unwrap();
+
+    sqlx::query("DELETE FROM users WHERE id = $1")
+        .bind(alice)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let left: i64 = sqlx::query_scalar("SELECT count(*) FROM payment_details")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(left, 0);
+}

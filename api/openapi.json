@@ -141,7 +141,7 @@
         "tags": [
           "users"
         ],
-        "summary": "Changes the signed-in user's name or default currency.",
+        "summary": "Changes the signed-in user's name, default currency or payment details.",
         "operationId": "updateMe",
         "requestBody": {
           "content": {
@@ -185,7 +185,7 @@
             }
           },
           "422": {
-            "description": "`invalid_name` or `unknown_currency`",
+            "description": "`invalid_name`, `unknown_currency`, `invalid_paypal_me`, `invalid_iban`, `invalid_account_holder`, `invalid_wero` or `holder_without_iban`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -993,6 +993,80 @@
           },
           "422": {
             "description": "`invalid_name`, `not_a_placeholder` or `placeholder_cannot_own`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/groups/{groupId}/members/{memberId}/payment-details": {
+      "get": {
+        "tags": [
+          "members"
+        ],
+        "summary": "Where a co-member wants to be paid back, to show next to a transfer.",
+        "description": "Only for current members of the group, about a current member with an account who saved some. Clients keep the answer in memory only (ADR 0011).",
+        "operationId": "getMemberPaymentDetails",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "description": "The group's ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "The member's ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The member's payment details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentDetailsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending`: the account waits for approval",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such group or member, the user or the member is not a current member, the member has no account or saved nothing",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5796,6 +5870,17 @@
           "admin": {
             "type": "boolean",
             "description": "Whether the user is an admin of this server, who approves new\naccounts."
+          },
+          "paymentDetails": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PaymentDetailsResponse",
+                "description": "Where the user wants to be paid back (ADR 0011). Servers before\n0.1.0-rc.10 do not send it."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -6246,6 +6331,93 @@
             "type": "integer",
             "format": "int64",
             "description": "In minor units of the group's base currency."
+          }
+        }
+      },
+      "PaymentDetailsRequest": {
+        "type": "object",
+        "description": "Where the user wants to be paid back. Replaces what was saved: a part\nleft out, `null` or blank is cleared.",
+        "properties": {
+          "paypalMe": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A PayPal.Me name, or the user's own `paypal.me/<name>` link, of\nwhich only the name is kept."
+          },
+          "iban": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Spaces and lower case allowed."
+          },
+          "accountHolder": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only with an IBAN, 1 to 70 characters."
+          },
+          "wero": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A phone number starting with `+` or `00`, or an e-mail address."
+          }
+        },
+        "additionalProperties": false
+      },
+      "PaymentDetailsResponse": {
+        "type": "object",
+        "description": "Where a user wants to be paid back; each part `null` if not saved.\nSchplitt moves no money.",
+        "required": [
+          "paypalMe",
+          "paypalMeLink",
+          "iban",
+          "accountHolder",
+          "wero"
+        ],
+        "properties": {
+          "paypalMe": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A PayPal.Me name, letters and digits only.",
+            "example": "AliceA1"
+          },
+          "paypalMeLink": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`https://paypal.me/<name>`, never with an amount; the only link to\nopen.",
+            "example": "https://paypal.me/AliceA1"
+          },
+          "iban": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "In its electronic form, without spaces.",
+            "example": "DE89370400440532013000"
+          },
+          "accountHolder": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Whose account the IBAN is, if not the user's own name."
+          },
+          "wero": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "An international phone number (`+49…`) or an e-mail address.",
+            "example": "+491701234567"
           }
         }
       },
@@ -7364,6 +7536,17 @@
             ],
             "description": "Suggested as the base currency of new groups.",
             "example": "EUR"
+          },
+          "paymentDetails": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PaymentDetailsRequest",
+                "description": "Where the user wants to be paid back; replaces what was saved."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false

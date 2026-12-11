@@ -9,6 +9,11 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ### Added
 
+- Users can save where they want to be paid back, a PayPal.Me name, an
+  IBAN with an optional account holder and a Wero contact
+  (`PATCH /api/v1/me`, `paymentDetails`). Current co-members read them
+  only on request (`GET …/members/{memberId}/payment-details`), never in
+  group data or pulls; they are deleted with the account (ADR 0011)
 - A user adds at most 50 receipts an hour (`RECEIPT_UPLOADS_PER_HOUR`,
   0 for no limit); more get 429 `too_many_uploads`.
   `GET /api/v1/receipt-limits` tells the apps the limits for receipts
