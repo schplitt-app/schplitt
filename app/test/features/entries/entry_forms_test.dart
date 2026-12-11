@@ -93,7 +93,7 @@ void main() {
     await seed();
     await pumpGroup(tester);
 
-    await tester.tap(find.text('Ausgabe'));
+    await tester.tap(find.text('Eintragen'));
     await tester.pumpAndSettle();
     expect(find.text('Ausgabe erfassen'), findsOneWidget);
 
@@ -120,7 +120,7 @@ void main() {
   testWidgets('records an expense that several members paid', (tester) async {
     await seed();
     await pumpGroup(tester);
-    await tester.tap(find.text('Ausgabe'));
+    await tester.tap(find.text('Eintragen'));
     await tester.pumpAndSettle();
 
     await tester.enterText(field('Wofür?'), 'Abendessen');
@@ -161,7 +161,7 @@ void main() {
   testWidgets('does not save while the split does not add up', (tester) async {
     await seed();
     await pumpGroup(tester);
-    await tester.tap(find.text('Ausgabe'));
+    await tester.tap(find.text('Eintragen'));
     await tester.pumpAndSettle();
 
     await tester.enterText(field('Wofür?'), 'Taxi');
@@ -203,7 +203,7 @@ void main() {
   testWidgets('says what is missing', (tester) async {
     await seed();
     await pumpGroup(tester);
-    await tester.tap(find.text('Ausgabe'));
+    await tester.tap(find.text('Eintragen'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Speichern'));
@@ -295,7 +295,9 @@ void main() {
     await seed();
     await pumpGroup(tester);
 
-    await tester.tap(find.byTooltip('Zahlung erfassen'));
+    await tester.tap(find.text('Eintragen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Zahlung'));
     await tester.pumpAndSettle();
     expect(find.text('Zahlung erfassen'), findsWidgets);
 

@@ -77,8 +77,51 @@ class AppDatabase extends _$AppDatabase {
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
+      await _countGroupRevisions();
     },
   );
+
+  static String _triggerName(String table, String event) =>
+      '${table}_${event.toLowerCase()}_revision';
+
+  /// Counts changes to each group's entries in `temp.group_revisions`,
+  /// so a group's list reloads only when its own entries change, not with
+  /// every write to any group. Temporary, made anew with each connection:
+  /// no schema version, and no table rebuilt by a migration loses them.
+  Future<void> _countGroupRevisions() async {
+    await customStatement(
+      'CREATE TEMP TABLE IF NOT EXISTS group_revisions '
+      '(group_id TEXT PRIMARY KEY, revision INTEGER NOT NULL)',
+    );
+    const bump = 'ON CONFLICT (group_id) DO UPDATE SET revision = revision + 1';
+    for (final table in ['expenses', 'payments', 'outbox']) {
+      for (final (event, row) in [
+        ('INSERT', 'NEW'),
+        ('UPDATE', 'NEW'),
+        ('DELETE', 'OLD'),
+      ]) {
+        await customStatement(
+          'CREATE TEMP TRIGGER IF NOT EXISTS ${_triggerName(table, event)} '
+          'AFTER $event ON main.$table BEGIN '
+          'INSERT INTO group_revisions VALUES ($row.group_id, 1) $bump; END',
+        );
+      }
+    }
+    for (final table in ['expense_payers', 'expense_shares']) {
+      for (final (event, row) in [
+        ('INSERT', 'NEW'),
+        ('UPDATE', 'NEW'),
+        ('DELETE', 'OLD'),
+      ]) {
+        await customStatement(
+          'CREATE TEMP TRIGGER IF NOT EXISTS ${_triggerName(table, event)} '
+          'AFTER $event ON main.$table BEGIN '
+          'INSERT INTO group_revisions SELECT group_id, 1 FROM main.expenses '
+          'WHERE id = $row.expense_id $bump; END',
+        );
+      }
+    }
+  }
 
   /// Whose data the store holds: server, issuer and subject.
   Future<String?> owner() async {
