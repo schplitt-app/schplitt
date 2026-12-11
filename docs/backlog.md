@@ -4,11 +4,6 @@ Known improvements left for later, mostly review findings. Each entry
 says why it waited. Remove an entry in the pull request that resolves it.
 Limits accepted for good belong in the ADRs, not here.
 
-## Sync (ADR 0007)
-
-- **Paged pulls.** A first pull returns the whole group; for a large group
-  that is a few megabytes. Waits until groups get that large.
-
 ## Push notifications (ADR 0008)
 
 - **A summary that counts.** A group's summary keeps the text of the

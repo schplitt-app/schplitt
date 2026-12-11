@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:schplitt/core/db/app_database.dart';
 import 'package:schplitt/core/sync/mutation.dart';
@@ -222,6 +223,75 @@ void main() {
 
       expect(http.requests, hasLength(2));
       expect(await store.cursorOf(groupId), '7');
+    });
+
+    test('pulls a new group in pages and stores them together', () async {
+      await store.applyPull(
+        pullOf(
+          pullJson(
+            expenses: [expenseJson(uuid(9))],
+            cursor: '1',
+            complete: true,
+          ),
+        ),
+      );
+      await db
+          .update(db.groups)
+          .write(const GroupsCompanion(cursor: Value(null)));
+      final http = FakeHttp(
+        (request) => switch (request.queryParameters['page']) {
+          null => jsonResponse({
+            ...pullJson(expenses: [expenseJson(uuid(10))], complete: true),
+            'cursor': '5',
+            'nextPage': 'p2',
+          }),
+          'p2' => jsonResponse({
+            ...pullJson(
+              expenses: [expenseJson(uuid(11))],
+              payments: [paymentJson(uuid(20), from: alice, to: bruno)],
+              complete: true,
+            ),
+            'cursor': '5',
+          }),
+          _ => jsonResponse(null, status: 404),
+        },
+      );
+
+      await SyncService(store, fakeApi(http)).pullGroup(groupId);
+
+      expect(
+        [for (final r in http.requests) r.queryParameters],
+        [
+          {'group': groupId, 'limit': SyncService.pageSize},
+          {'group': groupId, 'limit': SyncService.pageSize, 'page': 'p2'},
+        ],
+      );
+      // The expense missing from every page is gone only after the last.
+      expect(
+        [for (final e in await db.select(db.expenses).get()) e.id]..sort(),
+        [uuid(10), uuid(11)],
+      );
+      expect(await db.select(db.payments).get(), hasLength(1));
+      expect(await store.cursorOf(groupId), '5');
+    });
+
+    test('pulls whole from servers without pages', () async {
+      final http = FakeHttp(
+        (request) => request.queryParameters.containsKey('limit')
+            ? jsonResponse({
+                'type': 'about:blank',
+                'title': 'Bad Request',
+                'status': 400,
+              }, status: 400)
+            : jsonResponse(
+                pullJson(expenses: [expenseJson(uuid(10))], complete: true),
+              ),
+      );
+
+      await SyncService(store, fakeApi(http)).pullGroup(groupId);
+
+      expect(http.requests, hasLength(2));
+      expect(await db.select(db.expenses).get(), hasLength(1));
     });
   });
 
