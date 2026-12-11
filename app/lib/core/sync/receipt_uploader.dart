@@ -56,6 +56,9 @@ class ReceiptUploader {
         // An account waiting for approval (ADR 0004) may upload later.
         if (problemCodeOf(error) == 'account_pending') rethrow;
         final status = error.response?.statusCode;
+        // Too many uploads this hour: all wait for a later sync, none is
+        // lost, and the rest are not sent only to be refused as well.
+        if (status == 429) break;
         if (status != null && refusedForGood.contains(status)) {
           await store.refuseUpload(
             upload.id,

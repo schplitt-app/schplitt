@@ -163,11 +163,51 @@ class ReceiptsRepository {
     ];
   }
 
+  /// The server's limits as the last sync stored them.
+  Stream<ReceiptLimits> watchLimits() => _db.select(_db.meta).watch().map((
+    rows,
+  ) {
+    final values = {for (final row in rows) row.key: int.tryParse(row.value)};
+    return ReceiptLimits(
+      maxBytes: values[SyncStore.receiptMaxBytesKey] ?? receiptMaxBytes,
+      perExpense: values[SyncStore.receiptsPerExpenseKey] ?? receiptsPerExpense,
+    );
+  });
+
   /// Makes [source] ready to upload under a new ID: photos become a
   /// smaller JPEG without metadata, PDFs are copied. Throws
   /// [ReceiptProblemException] for anything else and for files that stay
-  /// too large.
-  Future<PreparedReceipt> prepare(XFile source) async {
+  /// larger than [maxBytes]; a PDF the picker says is too large is refused
+  /// before it is copied.
+  Future<PreparedReceipt> prepare(
+    XFile source, {
+    int maxBytes = receiptMaxBytes,
+  }) async {
+    // Only the name or type, not the content: some pickers hand over a
+    // stream that can be read once, for the copy below.
+    final pdf =
+        source.mimeType == 'application/pdf' ||
+        source.name.toLowerCase().endsWith('.pdf');
+    if (pdf && (await _lengthOf(source) ?? 0) > maxBytes) {
+      throw const ReceiptProblemException(ReceiptProblem.tooLarge);
+    }
+    return await _prepare(source, maxBytes);
+  }
+
+  /// The size of [source] if the picker knows it; `null` for a stream,
+  /// which the copy then measures.
+  static Future<int?> _lengthOf(XFile source) async {
+    try {
+      return await source.length();
+    } on Exception {
+      return null;
+    }
+  }
+
+  static Future<List<int>> _head(Stream<List<int>> bytes) =>
+      bytes.fold<List<int>>([], (head, chunk) => head..addAll(chunk));
+
+  Future<PreparedReceipt> _prepare(XFile source, int maxBytes) async {
     final id = newId();
     final target = await _files.upload(id);
     // Copied first: pickers may hand over content the app can only read
@@ -180,10 +220,7 @@ class ReceiptsRepository {
       } finally {
         await sink.close();
       }
-      final head = await original
-          .openRead(0, 12)
-          .fold<List<int>>([], (bytes, chunk) => bytes..addAll(chunk));
-      final kind = receiptKindOf(head);
+      final kind = receiptKindOf(await _head(original.openRead(0, 12)));
       switch (kind) {
         case null:
           throw const ReceiptProblemException(ReceiptProblem.notAReceipt);
@@ -195,7 +232,7 @@ class ReceiptsRepository {
           }
       }
       final size = await target.length();
-      if (size > receiptMaxBytes) {
+      if (size > maxBytes) {
         throw const ReceiptProblemException(ReceiptProblem.tooLarge);
       }
       return PreparedReceipt(
@@ -351,3 +388,8 @@ final StreamProviderFamily<List<ReceiptItem>, String> receiptsProvider =
       (ref, expenseId) =>
           ref.watch(receiptsRepositoryProvider).watch(expenseId),
     );
+
+/// The server's limits for receipts, as the last sync stored them.
+final receiptLimitsProvider = StreamProvider<ReceiptLimits>(
+  (ref) => ref.watch(receiptsRepositoryProvider).watchLimits(),
+);

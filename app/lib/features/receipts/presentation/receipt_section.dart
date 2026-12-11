@@ -89,15 +89,19 @@ class _ReceiptSectionState extends ConsumerState<ReceiptSection> {
 
   ReceiptsRepository get _repository => ref.read(receiptsRepositoryProvider);
 
+  ReceiptLimits get _limits =>
+      ref.read(receiptLimitsProvider).value ?? const ReceiptLimits();
+
   Future<void> _pick(List<ReceiptItem> items) async {
     final l10n = AppLocalizations.of(context);
+    final perExpense = _limits.perExpense;
     final taken =
         items.where((i) => !(i is WaitingReceipt && i.refused)).length +
         widget.draft.picked.length +
         _preparing;
-    final room = receiptsPerExpense - taken;
+    final room = perExpense - taken;
     if (room <= 0) {
-      setState(() => _problem = l10n.receiptsLimit(receiptsPerExpense));
+      setState(() => _problem = l10n.receiptsLimit(perExpense));
       return;
     }
     final source = await showModalBottomSheet<_Source>(
@@ -166,9 +170,7 @@ class _ReceiptSectionState extends ConsumerState<ReceiptSection> {
     }
     if (!mounted || files.isEmpty) return;
     setState(() {
-      _problem = files.length > room
-          ? l10n.receiptsLimit(receiptsPerExpense)
-          : null;
+      _problem = files.length > room ? l10n.receiptsLimit(perExpense) : null;
       _preparing += files.take(room).length;
     });
     for (final file in files.take(room)) {
@@ -181,8 +183,9 @@ class _ReceiptSectionState extends ConsumerState<ReceiptSection> {
   Future<void> _prepare(XFile file) async {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
+    final maxBytes = _limits.maxBytes;
     try {
-      final prepared = await _repository.prepare(file);
+      final prepared = await _repository.prepare(file, maxBytes: maxBytes);
       if (!mounted) return;
       if (widget.expenseId case final expenseId?) {
         await _repository.add(widget.group, expenseId, [prepared]);
@@ -196,7 +199,7 @@ class _ReceiptSectionState extends ConsumerState<ReceiptSection> {
         () => _problem = switch (error.problem) {
           ReceiptProblem.notAReceipt => l10n.receiptNotAReceipt,
           ReceiptProblem.tooLarge => l10n.receiptTooLarge(
-            formatSize(receiptMaxBytes, locale),
+            formatSize(maxBytes, locale),
           ),
         },
       );
@@ -314,7 +317,14 @@ class _ReceiptSectionState extends ConsumerState<ReceiptSection> {
         ),
         if (editable)
           Text(
-            l10n.receiptsHint(formatSize(receiptMaxBytes, locale)),
+            l10n.receiptsHint(
+              formatSize(
+                (ref.watch(receiptLimitsProvider).value ??
+                        const ReceiptLimits())
+                    .maxBytes,
+                locale,
+              ),
+            ),
             style: muted,
           ),
         for (final item in items)
