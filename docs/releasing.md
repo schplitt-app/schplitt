@@ -75,6 +75,12 @@ no rights for it.
    Keep it to one such pull request per component at a time: another one
    would have to rebase and take the next version. If it is merged on a
    later day, update the date in the changelog heading first.
+
+   Releasing the server and the web app together, put the web app's
+   release commit first. The server's images build the web app from the
+   server's tag, and their release notes name the version in
+   `web/package.json` there; after the server's commit, they would name
+   the web app's previous version.
 4. Tag the merged commit on `main` and push the tag:
 
    ```sh
