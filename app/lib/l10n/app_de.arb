@@ -104,6 +104,10 @@
   "syncIssueConflict": "Jemand hat das inzwischen geändert. Deine Änderung wurde nicht übernommen.",
   "syncIssueReapply": "Erneut anwenden",
   "syncIssueDismiss": "Verwerfen",
+  "syncIssueEnterRate": "Kurs eingeben",
+  "syncIssueRateTitle": "Kurs eingeben",
+  "syncIssueRateHint": "Für diesen Tag hat der Server keinen EZB-Kurs. Mit deinem Kurs wird der Eintrag erneut gesendet.",
+  "errorExchangeRateRequired": "Für diesen Tag hat der Server keinen EZB-Kurs.",
   "syncIssueGone": "Nicht möglich: Das gibt es nicht mehr.",
   "syncIssueExpense": "Ausgabe „{title}“",
   "@syncIssueExpense": {

@@ -620,6 +620,30 @@ class SyncStore {
     return true;
   });
 
+  /// Queues the refused expense or payment again with [rate], which the
+  /// user typed because the server has no ECB rate for its day; a change
+  /// is based on the version stored now. Returns `false`, and keeps the
+  /// issue, if that is impossible.
+  Future<bool> reapplyIssueWithRate(String mutationId, String rate) =>
+      _db.transaction(() async {
+        final issue = await (_db.select(
+          _db.syncIssues,
+        )..where((i) => i.mutationId.equals(mutationId))).getSingleOrNull();
+        if (issue == null) return false;
+        var mutation = Mutation.fromJson(issue.body);
+        if (!mutation.type.creates) {
+          final version = await _versionOf(mutation.type, mutation.entityId);
+          final based = version == null ? null : mutation.withVersion(version);
+          if (based == null) return false;
+          mutation = based;
+        }
+        final again = mutation.withRate(rate);
+        if (again == null) return false;
+        await enqueue(again);
+        await dismissIssue(mutationId);
+        return true;
+      });
+
   Future<int?> _versionOf(MutationType type, String id) {
     Future<int?> versionIn<T extends Table, R>(
       TableInfo<T, R> table,

@@ -593,6 +593,30 @@ abstract class AppLocalizations {
   /// **'Verwerfen'**
   String get syncIssueDismiss;
 
+  /// No description provided for @syncIssueEnterRate.
+  ///
+  /// In de, this message translates to:
+  /// **'Kurs eingeben'**
+  String get syncIssueEnterRate;
+
+  /// No description provided for @syncIssueRateTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Kurs eingeben'**
+  String get syncIssueRateTitle;
+
+  /// No description provided for @syncIssueRateHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Für diesen Tag hat der Server keinen EZB-Kurs. Mit deinem Kurs wird der Eintrag erneut gesendet.'**
+  String get syncIssueRateHint;
+
+  /// No description provided for @errorExchangeRateRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Für diesen Tag hat der Server keinen EZB-Kurs.'**
+  String get errorExchangeRateRequired;
+
   /// No description provided for @syncIssueGone.
   ///
   /// In de, this message translates to:

@@ -55,11 +55,6 @@ Limits accepted for good belong in the ADRs, not here.
 
 ## App
 
-- **A refused estimate is lost.** An entry estimated offline that the
-  server refuses with `exchange_rate_required` (dated more than six days
-  after its latest ECB rate) can only be discarded. Reapplying it with a
-  typed rate from the sync issue would keep what was entered. Rare while
-  the server fetches rates, so it waited.
 - **German permission texts on iOS.** The camera and photo library
   texts in `Info.plist` are English only; German needs an
   `InfoPlist.strings` in `de.lproj`, added to the Xcode project, which

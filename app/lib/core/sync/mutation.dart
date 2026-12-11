@@ -285,6 +285,29 @@ class Mutation {
     null => null,
   };
 
+  /// The same expense or payment with [rate] typed by the user instead
+  /// of an estimate, under a new ID, to send again after the server found
+  /// no rate of its own (`exchange_rate_required`). `null` for other
+  /// changes.
+  Mutation? withRate(String rate) {
+    const rated = {
+      MutationType.createExpense,
+      MutationType.updateExpense,
+      MutationType.createPayment,
+      MutationType.updatePayment,
+    };
+    final key = type._requestKey;
+    if (!rated.contains(type) || key == null) return null;
+    return Mutation._(
+      type,
+      Map.unmodifiable({
+        ...body,
+        'id': newId(),
+        key: {...?request, 'exchangeRate': rate},
+      }),
+    );
+  }
+
   String toJson() => jsonEncode(body);
 
   @override
