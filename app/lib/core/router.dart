@@ -89,8 +89,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const InvitePage(),
       ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) =>
-            AccountApprovalGate(child: AdaptiveShell(shell: shell)),
+        builder: (context, state, shell) => AccountApprovalGate(
+          child: AdaptiveShell(
+            shell: shell,
+            inPage: AdaptiveShell.isPage(state.uri),
+          ),
+        ),
         branches: [
           StatefulShellBranch(
             routes: [

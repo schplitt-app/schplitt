@@ -16,6 +16,7 @@ import 'package:schplitt/features/entries/presentation/entry_list.dart';
 import 'package:schplitt/features/entries/presentation/expense_form.dart';
 import 'package:schplitt/features/entries/presentation/form_parts.dart';
 import 'package:schplitt/features/entries/presentation/labels.dart';
+import 'package:schplitt/features/entries/presentation/new_entry_form.dart';
 import 'package:schplitt/features/entries/presentation/payment_form.dart';
 import 'package:schplitt/features/groups/data/groups_repository.dart';
 import 'package:schplitt/features/groups/presentation/group_settings_page.dart';
@@ -45,21 +46,13 @@ class GroupPage extends ConsumerStatefulWidget {
 
 class _GroupPageState extends ConsumerState<GroupPage>
     with SingleTickerProviderStateMixin {
-  late final _tabs = TabController(length: 4, vsync: this)
-    ..addListener(_tabChanged);
-  int _tab = 0;
+  late final _tabs = TabController(length: 4, vsync: this);
 
   String get groupId => widget.groupId;
 
-  void _tabChanged() {
-    if (_tabs.index != _tab) setState(() => _tab = _tabs.index);
-  }
-
   @override
   void dispose() {
-    _tabs
-      ..removeListener(_tabChanged)
-      ..dispose();
+    _tabs.dispose();
     super.dispose();
   }
 
@@ -218,17 +211,22 @@ class _GroupPageState extends ConsumerState<GroupPage>
           ],
         ),
       ),
-      floatingActionButton: switch ((formData, _tab)) {
-        (final form?, 0) => _AddButtons(data: form),
-        (final form?, 3)
-            when access != null &&
-                (access.canInvite || access.canManageMembers) =>
-          _MemberButtons(
-            access: access,
-            onInvite: () => showCreateInvite(context, ref, form.group),
-            onAddPlaceholder: () => _addPlaceholder(form),
-          ),
-        _ => null,
+      // The buttons follow the swipe between tabs themselves.
+      floatingActionButtonAnimator: FloatingActionButtonAnimator.noAnimation,
+      floatingActionButton: switch (formData) {
+        final form? => _TabButtons(
+          tabs: _tabs,
+          buttons: {
+            0: _AddButton(data: form),
+            if (access != null && (access.canInvite || access.canManageMembers))
+              3: _MemberButtons(
+                access: access,
+                onInvite: () => showCreateInvite(context, ref, form.group),
+                onAddPlaceholder: () => _addPlaceholder(form),
+              ),
+          },
+        ),
+        null => null,
       },
       body: body,
     );
@@ -287,38 +285,61 @@ class _MemberButtons extends StatelessWidget {
   }
 }
 
-/// Records a payment (small) or an expense (large).
-class _AddButtons extends StatelessWidget {
-  const _AddButtons({required this.data});
+/// Opens a new expense, with a switch to a payment (tester feedback).
+class _AddButton extends StatelessWidget {
+  const _AddButton({required this.data});
 
   final EntryFormData data;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        FloatingActionButton.small(
-          heroTag: 'add-payment',
-          tooltip: l10n.paymentAdd,
-          backgroundColor: theme.colorScheme.surfaceContainerHigh,
-          foregroundColor: theme.colorScheme.onSurface,
-          onPressed: () => showEntryForm(context, PaymentForm(data: data)),
-          child: const Icon(Icons.payments_outlined),
-        ),
-        const SizedBox(height: 12),
-        FloatingActionButton.extended(
-          heroTag: 'add-expense',
-          onPressed: () => showEntryForm(context, ExpenseForm(data: data)),
-          icon: const Icon(Icons.add),
-          label: Text(l10n.expenseAdd),
-        ),
-      ],
+    return FloatingActionButton.extended(
+      heroTag: 'add-entry',
+      tooltip: l10n.entryAddLabel,
+      onPressed: () => showEntryForm(context, NewEntryForm(data: data)),
+      icon: const Icon(Icons.add),
+      label: Text(l10n.entryAdd),
     );
   }
+}
+
+/// The buttons of the tab the user is on, which come and go with the
+/// swipe: a tab's buttons are fully there only on it and gone a third of
+/// the way to the next (tester feedback).
+class _TabButtons extends StatelessWidget {
+  const _TabButtons({required this.tabs, required this.buttons});
+
+  final TabController tabs;
+
+  /// The buttons by tab index.
+  final Map<int, Widget> buttons;
+
+  /// How far, in tabs, the buttons fade out.
+  static const double _fade = 1 / 3;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: tabs.animation!,
+    builder: (context, _) {
+      final position = tabs.animation!.value;
+      final index = position.round();
+      final buttons = this.buttons[index];
+      final shown = (1 - (position - index).abs() / _fade).clamp(0.0, 1.0);
+      if (buttons == null || shown == 0) return const SizedBox.shrink();
+      return IgnorePointer(
+        ignoring: shown < 1,
+        child: Opacity(
+          opacity: shown,
+          child: Transform.scale(
+            scale: 0.8 + 0.2 * shown,
+            alignment: Alignment.bottomRight,
+            child: buttons,
+          ),
+        ),
+      );
+    },
+  );
 }
 
 class _Message extends StatelessWidget {

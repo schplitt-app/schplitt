@@ -10,11 +10,18 @@ bool isWide(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= wideLayoutBreakpoint;
 
 /// The signed-in app's frame: a bottom navigation bar on phones, a
-/// navigation rail on tablets and in landscape.
+/// navigation rail on tablets and in landscape. On phones a page within a
+/// tab, such as a group, takes the bar's space (tester feedback).
 class AdaptiveShell extends StatelessWidget {
-  const AdaptiveShell({required this.shell, super.key});
+  const AdaptiveShell({required this.shell, this.inPage = false, super.key});
 
   final StatefulNavigationShell shell;
+
+  /// Whether a page within a tab is open, e.g. `/groups/<id>`.
+  final bool inPage;
+
+  /// Whether [location] is a page within a tab rather than a tab itself.
+  static bool isPage(Uri location) => location.pathSegments.length > 1;
 
   void _select(int index) =>
       shell.goBranch(index, initialLocation: index == shell.currentIndex);
@@ -66,17 +73,30 @@ class AdaptiveShell extends StatelessWidget {
     }
     return Scaffold(
       body: shell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: shell.currentIndex,
-        onDestinationSelected: _select,
-        destinations: [
-          for (final (icon, selected, label) in destinations)
-            NavigationDestination(
-              icon: Icon(icon),
-              selectedIcon: Icon(selected),
-              label: label,
-            ),
-        ],
+      // Slides away with the page coming in, rather than jumping.
+      bottomNavigationBar: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 200),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) => SizeTransition(
+          sizeFactor: animation,
+          alignment: Alignment.topCenter,
+          child: child,
+        ),
+        child: inPage
+            ? const SizedBox.shrink()
+            : NavigationBar(
+                selectedIndex: shell.currentIndex,
+                onDestinationSelected: _select,
+                destinations: [
+                  for (final (icon, selected, label) in destinations)
+                    NavigationDestination(
+                      icon: Icon(icon),
+                      selectedIcon: Icon(selected),
+                      label: label,
+                    ),
+                ],
+              ),
       ),
     );
   }

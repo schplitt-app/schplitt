@@ -43,6 +43,7 @@ class EntryFormScaffold extends StatelessWidget {
   const EntryFormScaffold({
     required this.title,
     required this.children,
+    this.header,
     this.onSave,
     this.onDelete,
     super.key,
@@ -50,6 +51,9 @@ class EntryFormScaffold extends StatelessWidget {
 
   final String title;
   final List<Widget> children;
+
+  /// Above the fields, e.g. the switch between an expense and a payment.
+  final Widget? header;
 
   /// `null` hides the button: the user may not change the entry.
   final VoidCallback? onSave;
@@ -81,7 +85,13 @@ class EntryFormScaffold extends StatelessWidget {
         child: ReadableWidth(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-            children: children,
+            children: [
+              if (header case final header?) ...[
+                header,
+                const SizedBox(height: 16),
+              ],
+              ...children,
+            ],
           ),
         ),
       ),

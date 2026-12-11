@@ -21,6 +21,7 @@ class PaymentForm extends ConsumerStatefulWidget {
     required this.data,
     this.payment,
     this.suggestion,
+    this.header,
     super.key,
   });
 
@@ -30,6 +31,9 @@ class PaymentForm extends ConsumerStatefulWidget {
   /// For a new payment: a suggested transfer to fill in, in the base
   /// currency.
   final Transfer? suggestion;
+
+  /// Above the fields ([EntryFormScaffold.header]).
+  final Widget? header;
 
   @override
   ConsumerState<PaymentForm> createState() => _PaymentFormState();
@@ -208,6 +212,7 @@ class _PaymentFormState extends ConsumerState<PaymentForm>
           ? AutovalidateMode.onUserInteraction
           : AutovalidateMode.disabled,
       child: EntryFormScaffold(
+        header: widget.header,
         title: payment == null
             ? l10n.paymentCreateTitle
             : _editable

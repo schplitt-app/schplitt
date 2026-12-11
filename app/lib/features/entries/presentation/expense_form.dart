@@ -21,10 +21,13 @@ import 'package:schplitt/l10n/app_localizations.dart';
 /// Records a new expense, or shows [entry] to change or delete it. Saving
 /// works offline (ADR 0005).
 class ExpenseForm extends ConsumerStatefulWidget {
-  const ExpenseForm({required this.data, this.entry, super.key});
+  const ExpenseForm({required this.data, this.entry, this.header, super.key});
 
   final EntryFormData data;
   final ExpenseEntry? entry;
+
+  /// Above the fields ([EntryFormScaffold.header]).
+  final Widget? header;
 
   @override
   ConsumerState<ExpenseForm> createState() => _ExpenseFormState();
@@ -321,6 +324,7 @@ class _ExpenseFormState extends ConsumerState<ExpenseForm>
           ? AutovalidateMode.onUserInteraction
           : AutovalidateMode.disabled,
       child: EntryFormScaffold(
+        header: widget.header,
         title: expense == null
             ? l10n.expenseCreateTitle
             : _editable
