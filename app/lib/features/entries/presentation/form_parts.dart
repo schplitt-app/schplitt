@@ -10,6 +10,7 @@ import 'package:schplitt/core/sync/sync_controller.dart';
 import 'package:schplitt/core/theme/schplitt_colors.dart';
 import 'package:schplitt/core/widgets/currency_menu.dart';
 import 'package:schplitt/features/entries/data/entry_writer.dart';
+import 'package:schplitt/features/entries/domain/rates.dart';
 import 'package:schplitt/features/entries/presentation/rate_section.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
 
@@ -291,11 +292,55 @@ class EntryFormData {
   ];
 }
 
-/// Saving or deleting from a form: stores the change, closes the form and
-/// lets the sync send it; a failure stays in the form as [error].
+/// What the expense and payment forms share: the rate and the note, and
+/// saving or deleting, which stores the change, closes the form and lets
+/// the sync send it; a failure stays in the form as [error].
 mixin EntryFormWriting<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   bool saving = false;
   String? error;
+
+  /// The rate to the group's base currency; call [startEntry] first.
+  late final RateController rate;
+
+  late final TextEditingController note;
+
+  /// Sets up [rate] for an entry of [group] in [currency] on [day], with
+  /// the rate the entry has [stored], and [note] with [noteText].
+  void startEntry({
+    required GroupRow group,
+    required String locale,
+    required String currency,
+    required String day,
+    required StoredRate? stored,
+    required String? noteText,
+  }) {
+    note = TextEditingController(text: noteText ?? '');
+    rate = RateController(
+      to: group.baseCurrency,
+      lookup: ref.read(ecbRatesProvider).lookup,
+      estimateOf: ref.read(entryWriterProvider).estimate,
+      locale: locale,
+      stored: stored,
+    )..addListener(_rateChanged);
+    rate.update(currency, day);
+  }
+
+  void _rateChanged() => setState(() {});
+
+  /// The note as saved: trimmed, `null` if empty.
+  String? get noteValue {
+    final text = note.text.trim();
+    return text.isEmpty ? null : text;
+  }
+
+  @override
+  void dispose() {
+    note.dispose();
+    rate
+      ..removeListener(_rateChanged)
+      ..dispose();
+    super.dispose();
+  }
 
   Future<void> write(Future<Object?> Function() change) async {
     setState(() {
@@ -324,9 +369,63 @@ mixin EntryFormWriting<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 
   /// Says why saving waits for the rate, unless the rate field says so.
-  void showRateMissing(RateController rate) {
+  void showRateMissing() {
     if (!rate.typed) {
       setState(() => error = AppLocalizations.of(context).rateMissing);
     }
+  }
+}
+
+/// The end of an entry form: the note, who recorded the entry, and what
+/// went wrong saving it.
+class EntryFormFooter extends StatelessWidget {
+  const EntryFormFooter({
+    required this.note,
+    required this.enabled,
+    this.createdBy,
+    this.error,
+    super.key,
+  });
+
+  final TextEditingController note;
+  final bool enabled;
+
+  /// The name of who recorded the entry; `null` for a new one.
+  final String? createdBy;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextFormField(
+          controller: note,
+          enabled: enabled,
+          minLines: 2,
+          maxLines: 6,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(labelText: l10n.note),
+          validator: (value) => (value ?? '').trim().runes.length > noteMax
+              ? l10n.noteTooLong
+              : null,
+        ),
+        if (createdBy case final createdBy?) ...[
+          const SizedBox(height: 16),
+          Text(
+            l10n.entryCreatedBy(createdBy),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+        if (error case final error?) ...[
+          const SizedBox(height: 16),
+          Text(error, style: TextStyle(color: theme.colorScheme.error)),
+        ],
+      ],
+    );
   }
 }

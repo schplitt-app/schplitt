@@ -41,7 +41,6 @@ class _ExpenseFormState extends ConsumerState<ExpenseForm>
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _title;
   late final TextEditingController _amount;
-  late final TextEditingController _note;
   late String _currency;
   late String _date;
   String? _categoryId;
@@ -52,7 +51,6 @@ class _ExpenseFormState extends ConsumerState<ExpenseForm>
   late bool _several;
   late final SplitInput _payers;
   late final SplitInput _split;
-  late final RateController _rate;
   late final List<MemberRow> _members;
   late final bool _editable;
   late final String _locale;
@@ -106,7 +104,6 @@ class _ExpenseFormState extends ConsumerState<ExpenseForm>
           ? ''
           : amountInput(expense.amount, decimals, _locale),
     );
-    _note = TextEditingController(text: expense?.note ?? '');
     _date = expense?.spentOn ?? today();
     _categoryId = expense?.categoryId;
     _several = paid.length > 1;
@@ -138,11 +135,11 @@ class _ExpenseFormState extends ConsumerState<ExpenseForm>
                 key: valueInput(method, value.value, decimals, _locale),
             },
     );
-    _rate = RateController(
-      to: _group.baseCurrency,
-      lookup: ref.read(ecbRatesProvider).lookup,
-      estimateOf: ref.read(entryWriterProvider).estimate,
+    startEntry(
+      group: _group,
       locale: _locale,
+      currency: _currency,
+      day: _date,
       stored: expense == null
           ? null
           : storedRate(
@@ -151,11 +148,9 @@ class _ExpenseFormState extends ConsumerState<ExpenseForm>
               expense.exchangeRate,
               expense.rateSource,
             ),
-    )..addListener(_changed);
-    _rate.update(_currency, _date);
+      noteText: expense?.note,
+    );
   }
-
-  void _changed() => setState(() {});
 
   @override
   void dispose() {
@@ -166,12 +161,8 @@ class _ExpenseFormState extends ConsumerState<ExpenseForm>
     _receipts.dispose();
     _title.dispose();
     _amount.dispose();
-    _note.dispose();
     _payers.dispose();
     _split.dispose();
-    _rate
-      ..removeListener(_changed)
-      ..dispose();
     super.dispose();
   }
 
@@ -249,30 +240,29 @@ class _ExpenseFormState extends ConsumerState<ExpenseForm>
     final amount = _parsedAmount;
     final preview = _preview;
     final payerPreview = _payerPreview;
-    final rate = _rate.choice;
-    if (rate is RateMissing) showRateMissing(_rate);
+    final choice = rate.choice;
+    if (choice is RateMissing) showRateMissing();
     if (!valid ||
         amount == null ||
         preview is! SplitOk ||
         (_several && payerPreview is! SplitOk) ||
-        rate is! RateReady ||
+        choice is! RateReady ||
         saving) {
       return;
     }
-    final note = _note.text.trim();
     final draft = ExpenseDraft(
       title: _title.text.trim(),
       categoryId: _category,
       spentOn: _date,
       amount: amount,
       currency: _currency,
-      rate: rate,
+      rate: choice,
       payers: payerPreview is SplitOk
           ? payerPreview.shares
           : {_payerId: amount},
       method: _split.method,
       split: preview,
-      note: note.isEmpty ? null : note,
+      note: noteValue,
     );
     await write(() async {
       // Together or not at all: saving again after a failure must not
@@ -362,14 +352,14 @@ class _ExpenseFormState extends ConsumerState<ExpenseForm>
             onAmountChanged: _update,
             onCurrencyChanged: (code) {
               _currency = code;
-              _rate.update(_currency, _date);
+              rate.update(_currency, _date);
               _update();
             },
             validator: (_) => _parsedAmount == null ? l10n.amountInvalid : null,
           ),
           const SizedBox(height: 12),
           RateSection(
-            controller: _rate,
+            controller: rate,
             amount: _parsedAmount,
             minorUnits: data.minorUnits,
             enabled: enabled,
@@ -381,7 +371,7 @@ class _ExpenseFormState extends ConsumerState<ExpenseForm>
             enabled: enabled,
             onChanged: (day) {
               _date = day;
-              _rate.update(_currency, _date);
+              rate.update(_currency, _date);
               setState(() {});
             },
           ),
@@ -467,30 +457,15 @@ class _ExpenseFormState extends ConsumerState<ExpenseForm>
             draft: _receipts,
           ),
           const SizedBox(height: 16),
-          TextFormField(
-            controller: _note,
+          EntryFormFooter(
+            note: note,
             enabled: enabled,
-            minLines: 2,
-            maxLines: 6,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: l10n.note),
-            validator: (value) => (value ?? '').trim().runes.length > noteMax
-                ? l10n.noteTooLong
-                : null,
+            createdBy: switch (expense?.createdBy) {
+              final id? => names.name(id),
+              null => null,
+            },
+            error: error,
           ),
-          if (expense?.createdBy case final createdBy?) ...[
-            const SizedBox(height: 16),
-            Text(
-              l10n.entryCreatedBy(names.name(createdBy)),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-          if (error case final error?) ...[
-            const SizedBox(height: 16),
-            Text(error, style: TextStyle(color: theme.colorScheme.error)),
-          ],
         ],
       ),
     );
