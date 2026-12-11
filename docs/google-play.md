@@ -68,10 +68,11 @@ what members of a group see because a user added it there.
 | Data type | Collected | Required | Purpose |
 |---|---|---|---|
 | Name | Yes | Yes | App functionality, account management |
-| Email address | Yes | Yes | App functionality, account management |
+| Email address | Yes | Yes | App functionality, account management (also, optionally, as a Wero contact in the payment details) |
+| Phone number (Wero contact in the payment details) | Yes | No | App functionality |
 | User IDs (account ID, the identity provider's subject) | Yes | Yes | App functionality, account management |
 | Purchase history (expenses: what, when, how much) | Yes | Yes | App functionality |
-| Other financial info (balances, payments) | Yes | Yes | App functionality |
+| Other financial info (balances, payments; optionally a PayPal.Me name and an IBAN in the payment details, ADR 0011) | Yes | Yes | App functionality |
 | Photos (receipts) | Yes | No | App functionality |
 | Files and docs (receipts as PDF) | Yes | No | App functionality |
 | Other user-generated content (descriptions, group names) | Yes | Yes | App functionality |
@@ -82,7 +83,8 @@ what members of a group see because a user added it there.
 - Account creation: username and password, and OAuth (Google through
   Keycloak).
 - Users can request deletion: yes (see *Account deletion*); deleting
-  data without deleting the account: no.
+  data without deleting the account: no, except the payment details,
+  which users clear themselves under *Account*.
 - Location, contacts, app interactions, crash logs, diagnostics: not
   collected. Receipt photos lose their metadata, such as the location,
   before upload.

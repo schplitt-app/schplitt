@@ -60,19 +60,3 @@ Limits accepted for good belong in the ADRs, not here.
 - **Licence texts in the app.** The fonts are under the OFL, which wants
   its text to go along with them; the app has no page listing licences
   of its fonts and packages (`showLicensePage` plus `LicenseRegistry`).
-
-## Payment details
-
-- **Say how you want to be paid.** Signed-in users can save, in their
-  account, a PayPal.Me name, an IBAN and a phone number or e-mail address
-  for Wero, all optional. Whoever owes them money sees these next to the
-  suggested transfer, with the open amount and its currency to copy: a
-  PayPal.Me link without an amount (a currency fits into the link only
-  with an amount), the IBAN and the Wero contact to copy. The user enters
-  their PayPal.Me name, or pastes their own PayPal.Me link and the app
-  keeps the name; other addresses are refused, as free links could lead
-  to fake pages. A preview of the link lets them check it once, as
-  Schplitt cannot tell whether the name exists. Visible only to members
-  of shared groups, deleted with the account. Needs a decision on storage
-  and offline use (ADR) and a change to the privacy policy. Schplitt does
-  not move money itself.
