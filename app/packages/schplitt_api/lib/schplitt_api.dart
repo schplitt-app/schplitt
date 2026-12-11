@@ -103,6 +103,8 @@ export 'package:schplitt_api/src/model/mutation_request_one_of9.dart';
 export 'package:schplitt_api/src/model/mutation_result_response.dart';
 export 'package:schplitt_api/src/model/payer_request.dart';
 export 'package:schplitt_api/src/model/payer_response.dart';
+export 'package:schplitt_api/src/model/payment_details_request.dart';
+export 'package:schplitt_api/src/model/payment_details_response.dart';
 export 'package:schplitt_api/src/model/payment_page_response.dart';
 export 'package:schplitt_api/src/model/payment_response.dart';
 export 'package:schplitt_api/src/model/payment_snapshot_response.dart';

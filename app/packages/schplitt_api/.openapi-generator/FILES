@@ -100,6 +100,8 @@ lib/src/model/mutation_request_one_of9.dart
 lib/src/model/mutation_result_response.dart
 lib/src/model/payer_request.dart
 lib/src/model/payer_response.dart
+lib/src/model/payment_details_request.dart
+lib/src/model/payment_details_response.dart
 lib/src/model/payment_page_response.dart
 lib/src/model/payment_response.dart
 lib/src/model/payment_snapshot_response.dart

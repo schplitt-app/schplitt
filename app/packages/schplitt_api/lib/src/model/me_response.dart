@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:schplitt_api/src/model/payment_details_response.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -18,6 +19,7 @@ part 'me_response.g.dart';
 /// * [defaultCurrency]
 /// * [approved] - `false` while the account waits for an admin's approval (ADR 0004): until then, every other request answers 403 `account_pending`, except signing out and deleting the account.
 /// * [admin] - Whether the user is an admin of this server, who approves new accounts.
+/// * [paymentDetails] - Where the user wants to be paid back (ADR 0011). Servers before 0.1.0-rc.10 do not send it.
 @BuiltValue()
 abstract class MeResponse implements Built<MeResponse, MeResponseBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -44,6 +46,10 @@ abstract class MeResponse implements Built<MeResponse, MeResponseBuilder> {
   /// Whether the user is an admin of this server, who approves new accounts.
   @BuiltValueField(wireName: r'admin')
   bool get admin;
+
+  /// Where the user wants to be paid back (ADR 0011). Servers before 0.1.0-rc.10 do not send it.
+  @BuiltValueField(wireName: r'paymentDetails')
+  PaymentDetailsResponse? get paymentDetails;
 
   MeResponse._();
 
@@ -105,6 +111,13 @@ class _$MeResponseSerializer implements PrimitiveSerializer<MeResponse> {
       object.admin,
       specifiedType: const FullType(bool),
     );
+    if (object.paymentDetails != null) {
+      yield r'paymentDetails';
+      yield serializers.serialize(
+        object.paymentDetails,
+        specifiedType: const FullType.nullable(PaymentDetailsResponse),
+      );
+    }
   }
 
   @override
@@ -181,6 +194,14 @@ class _$MeResponseSerializer implements PrimitiveSerializer<MeResponse> {
             specifiedType: const FullType(bool),
           ) as bool;
           result.admin = valueDes;
+          break;
+        case r'paymentDetails':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(PaymentDetailsResponse),
+          ) as PaymentDetailsResponse?;
+          if (valueDes == null) continue;
+          result.paymentDetails.replace(valueDes);
           break;
         default:
           unhandled.add(key);

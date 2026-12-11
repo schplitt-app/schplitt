@@ -261,7 +261,7 @@ class UsersApi {
     );
   }
 
-  /// Changes the signed-in user&#39;s name or default currency.
+  /// Changes the signed-in user&#39;s name, default currency or payment details.
   ///
   ///
   /// Parameters:
