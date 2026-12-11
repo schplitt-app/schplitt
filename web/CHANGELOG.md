@@ -7,6 +7,8 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.5] - 2026-12-11
+
 ### Added
 
 - Under _Settings_ → _Payment details_ you can save a PayPal.Me name,
