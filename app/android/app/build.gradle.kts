@@ -2,13 +2,15 @@ import groovy.json.JsonSlurper
 
 plugins {
     id("com.android.application")
+    id("com.google.devtools.ksp")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
 android {
     namespace = "de.schepel.schplitt"
-    compileSdk = flutter.compileSdkVersion
+    // AppFunctions (ADR 0012) need 37; Flutter's default is lower.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -95,6 +97,10 @@ android {
 
 dependencies {
     implementation("androidx.core:core:1.18.0")
+    // App actions for system assistants such as Gemini (ADR 0012); part
+    // of Android, not of Google's services, so in both flavors.
+    implementation("androidx.appfunctions:appfunctions:1.0.0")
+    ksp("androidx.appfunctions:appfunctions-compiler:1.0.0")
     // Only the play flavor contains Firebase (ADR 0008).
     "playImplementation"(platform("com.google.firebase:firebase-bom:35.2.0"))
     "playImplementation"("com.google.firebase:firebase-messaging")

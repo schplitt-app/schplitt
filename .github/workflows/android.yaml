@@ -69,12 +69,13 @@ jobs:
       FLUTTER_SHA256: 7a625ddf6a3370342e36e9a8b81092150f02455457ba81a17286e1ad0fd71462
       ANDROID_TOOLS_BUILD: "16111833"
       ANDROID_TOOLS_SHA256: 0877a1d048fe4a24efe2eff536ca4223f7adeb58648bb81909d33c446918cfa8
-      # compileSdk and NDK of Flutter 3.50.1, the older platforms some
-      # plugins compile against (Gradle would download them in the build),
-      # build-tools for apksigner.
+      # The app's compileSdk (37 for AppFunctions, ADR 0012), compileSdk
+      # and NDK of Flutter 3.50.1, the older platforms some plugins compile
+      # against (Gradle would download them in the build), build-tools for
+      # apksigner.
       ANDROID_BUILD_TOOLS: 36.0.0
       ANDROID_PACKAGES: >-
-        platforms;android-36 platforms;android-35 platforms;android-34
+        platforms;android-37.0 platforms;android-36 platforms;android-35 platforms;android-34
         platform-tools ndk;28.2.13676358
       ANDROID_HOME: /ci/android-sdk
       GRADLE_USER_HOME: /ci/gradle

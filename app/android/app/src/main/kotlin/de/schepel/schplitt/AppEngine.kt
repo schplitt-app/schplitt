@@ -7,7 +7,8 @@ import io.flutter.embedding.engine.dart.DartExecutor
 /**
  * The app's only Flutter engine (ADR 0008). The activity attaches to it and
  * leaves it running; a push message for an app without a window starts it
- * on its own. So one Dart isolate owns the session and the database.
+ * on its own, and so does an app action of a system assistant (ADR 0012).
+ * So one Dart isolate owns the session and the database.
  */
 object AppEngine {
     private var engine: FlutterEngine? = null
@@ -22,6 +23,7 @@ object AppEngine {
         val app = context.applicationContext
         val started = FlutterEngine(app, shellArgs)
         PushBridge.attach(app, started)
+        AppActionsBridge.attach(started)
         started.dartExecutor.executeDartEntrypoint(
             DartExecutor.DartEntrypoint.createDefault(),
         )
