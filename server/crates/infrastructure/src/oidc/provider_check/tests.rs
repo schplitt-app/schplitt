@@ -18,12 +18,13 @@ async fn the_fake_provider_has_what_schplitt_needs() {
     let provider = Provider::start(vec![KEYS[0].jwk()]).await;
     let findings = check_provider(&provider.issuer).await.unwrap();
     assert!(missing(&findings).is_empty(), "{findings:#?}");
-    // It announces neither PKCE, revocation nor back-channel logout.
+    // It announces neither PKCE, revocation nor back-channel logout, nor
+    // anything for AI apps.
     let optional = findings
         .iter()
         .filter(|finding| finding.verdict == Verdict::Optional)
         .count();
-    assert_eq!(optional, 3, "{findings:#?}");
+    assert_eq!(optional, 6, "{findings:#?}");
 }
 
 #[tokio::test]
@@ -64,4 +65,33 @@ fn reads_what_the_discovery_document_offers() {
     let findings = discovery_findings("https://auth.example/", &wrong);
     // Issuer, two endpoints, the code flow and the algorithm.
     assert_eq!(missing(&findings).len(), 5, "{findings:#?}");
+}
+
+#[test]
+fn reads_what_ai_apps_need() {
+    let ready = json!({
+        "scopes_supported": ["openid", "schplitt:agent"],
+        "client_id_metadata_document_supported": true,
+        "registration_endpoint": "https://auth.example/register",
+    });
+    let findings = agent_findings(&ready);
+    assert_eq!(findings.len(), 3);
+    assert!(
+        findings
+            .iter()
+            .all(|finding| finding.verdict == Verdict::Fine),
+        "{findings:#?}"
+    );
+
+    let plain = json!({ "scopes_supported": ["openid"], "registration_endpoint": "" });
+    let findings = agent_findings(&plain);
+    assert!(
+        findings
+            .iter()
+            .all(|finding| finding.verdict == Verdict::Optional),
+        "{findings:#?}"
+    );
+    assert!(findings[0].text.contains("schplitt:agent"));
+    assert!(findings[1].text.contains("metadata documents"));
+    assert!(findings[2].text.contains("registration"));
 }
