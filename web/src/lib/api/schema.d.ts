@@ -1048,6 +1048,15 @@ export interface components {
 			apps: components['schemas']['AgentAppResponse'][];
 			/** @description The keys that still work, newest first. */
 			keys: components['schemas']['AgentKeyResponse'][];
+			/**
+			 * Format: int32
+			 * @description Most approved apps and working keys the user may have together
+			 *     (`MAX_AI_CLIENTS_PER_USER`, default 3); pending and refused apps do
+			 *     not count. Beyond it, approving and creating get 409
+			 *     `too_many_ai_clients`.
+			 * @example 3
+			 */
+			maxClients: number;
 		};
 		AuthConfigResponse: {
 			/**
@@ -2777,6 +2786,15 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
+			/** @description `too_many_ai_clients`: the user has as many approved apps and keys as the server allows (`maxClients`) */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
 		};
 	};
 	rejectAgentApp: {
@@ -2890,7 +2908,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description `too_many_agent_keys` */
+			/** @description `too_many_ai_clients`: the user has as many approved apps and keys as the server allows (`maxClients`) */
 			409: {
 				headers: {
 					[name: string]: unknown;

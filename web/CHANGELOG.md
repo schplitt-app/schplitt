@@ -13,7 +13,9 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
   Chat or another AI app, with a copy button and the steps; only on
   servers that offer it (ADR 0012). There you allow or refuse AI apps
   that signed in, remove them, choose how far your AI apps may go, and
-  create keys for apps that cannot sign in themselves.
+  create keys for apps that cannot sign in themselves. It tells how many
+  of the apps and keys the server allows you have (3 unless it says
+  otherwise).
 - Group settings: owners choose how far AI apps may go in the group; the
   activity log shows when it changes. Both levels are sliders from
   nothing to changing others' entries and start at reading and

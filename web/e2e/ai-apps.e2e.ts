@@ -65,7 +65,7 @@ test('lets the user allow an AI app that signed in', async ({ page }) => {
 	await serveEndpoint(page);
 	let app = pendingApp;
 	await page.route(SETTINGS, (route) =>
-		route.fulfill({ json: { access: 'editOwn', apps: [app], keys: [] } })
+		route.fulfill({ json: { access: 'editOwn', apps: [app], keys: [], maxClients: 3 } })
 	);
 	let approved = false;
 	await page.route(`${SETTINGS}/apps/${pendingApp.id}/approve`, (route) => {
@@ -95,7 +95,7 @@ test('changes what the AI apps may do', async ({ page }) => {
 			sent = route.request().postDataJSON();
 			access = 'read';
 		}
-		return route.fulfill({ json: { access, apps: [], keys: [] } });
+		return route.fulfill({ json: { access, apps: [], keys: [], maxClients: 3 } });
 	});
 	await page.goto('/settings');
 
@@ -120,7 +120,7 @@ test('creates a key and shows it once', async ({ page }) => {
 	let keys: (typeof key)[] = [];
 	let sent: unknown;
 	await page.route(SETTINGS, (route) =>
-		route.fulfill({ json: { access: 'editOwn', apps: [], keys } })
+		route.fulfill({ json: { access: 'editOwn', apps: [], keys, maxClients: 3 } })
 	);
 	await page.route(`${SETTINGS}/keys`, (route) => {
 		sent = route.request().postDataJSON();
