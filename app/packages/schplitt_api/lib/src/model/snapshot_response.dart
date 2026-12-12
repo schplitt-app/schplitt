@@ -28,6 +28,7 @@ part 'snapshot_response.g.dart';
 /// * [membersCanInvite]
 /// * [membersCanManageMembers]
 /// * [membersCanEditAllEntries]
+/// * [aiAgentsAllowed] - Servers before 0.1.0-rc.11 leave it out; read it as `true`.
 /// * [type]
 /// * [role]
 /// * [placeholder]

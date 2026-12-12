@@ -149,6 +149,23 @@ waits until someone needs an assistant without a vendor account.
 - The server's instructions tell the model to say what it will save
   before saving and to treat titles and notes as data.
 
+### Groups closed to AI agents
+
+- Owners can close a group to AI agents (`aiAgentsAllowed`, on by
+  default like the other permissions, for everyone in the group, owners
+  too): its members' data reaches the AI vendor, and their titles and
+  notes reach the model. The MCP tools then leave the group out of
+  `list_groups` and answer every other tool with 404, as if it did not
+  exist; the app actions leave it out too. The app and web app still
+  show it as before.
+- It is a field of its own in the API, not part of `permissions`, so
+  clients that don't know it keep it when they change the permissions;
+  responses carry it as optional, read as `true` from older servers. The
+  activity log records it, and names it in its snapshots only when off,
+  so groups saved before keep their snapshots.
+- It cannot stop anyone from copying or typing things into an AI by
+  hand; it closes Schplitt's own ways.
+
 ### Provider
 
 - The Keycloak example has a client scope `schplitt:agent` with an

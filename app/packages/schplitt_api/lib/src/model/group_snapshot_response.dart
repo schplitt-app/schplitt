@@ -16,6 +16,7 @@ part 'group_snapshot_response.g.dart';
 /// * [membersCanInvite]
 /// * [membersCanManageMembers]
 /// * [membersCanEditAllEntries]
+/// * [aiAgentsAllowed] - Servers before 0.1.0-rc.11 leave it out; read it as `true`.
 @BuiltValue(instantiable: false)
 abstract class GroupSnapshotResponse {
   @BuiltValueField(wireName: r'name')
@@ -32,6 +33,10 @@ abstract class GroupSnapshotResponse {
 
   @BuiltValueField(wireName: r'membersCanEditAllEntries')
   bool get membersCanEditAllEntries;
+
+  /// Servers before 0.1.0-rc.11 leave it out; read it as `true`.
+  @BuiltValueField(wireName: r'aiAgentsAllowed')
+  bool? get aiAgentsAllowed;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<GroupSnapshotResponse> get serializer =>
@@ -76,6 +81,13 @@ class _$GroupSnapshotResponseSerializer
       object.membersCanEditAllEntries,
       specifiedType: const FullType(bool),
     );
+    if (object.aiAgentsAllowed != null) {
+      yield r'aiAgentsAllowed';
+      yield serializers.serialize(
+        object.aiAgentsAllowed,
+        specifiedType: const FullType.nullable(bool),
+      );
+    }
   }
 
   @override
@@ -193,6 +205,14 @@ class _$$GroupSnapshotResponseSerializer
             specifiedType: const FullType(bool),
           ) as bool;
           result.membersCanEditAllEntries = valueDes;
+          break;
+        case r'aiAgentsAllowed':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(bool),
+          ) as bool?;
+          if (valueDes == null) continue;
+          result.aiAgentsAllowed = valueDes;
           break;
         default:
           unhandled.add(key);

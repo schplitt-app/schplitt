@@ -17,6 +17,7 @@ part 'create_group_request.g.dart';
 /// * [name] - 1 to 100 characters.
 /// * [baseCurrency] - ISO 4217 code; it cannot change once the group has expenses or payments.
 /// * [permissions] - Defaults to everything allowed.
+/// * [aiAgentsAllowed] - Defaults to `true`.
 @BuiltValue()
 abstract class CreateGroupRequest
     implements Built<CreateGroupRequest, CreateGroupRequestBuilder> {
@@ -39,6 +40,10 @@ abstract class CreateGroupRequest
   /// Defaults to everything allowed.
   @BuiltValueField(wireName: r'permissions')
   Permissions? get permissions;
+
+  /// Defaults to `true`.
+  @BuiltValueField(wireName: r'aiAgentsAllowed')
+  bool? get aiAgentsAllowed;
 
   CreateGroupRequest._();
 
@@ -95,6 +100,13 @@ class _$CreateGroupRequestSerializer
       yield serializers.serialize(
         object.permissions,
         specifiedType: const FullType.nullable(Permissions),
+      );
+    }
+    if (object.aiAgentsAllowed != null) {
+      yield r'aiAgentsAllowed';
+      yield serializers.serialize(
+        object.aiAgentsAllowed,
+        specifiedType: const FullType.nullable(bool),
       );
     }
   }
@@ -161,6 +173,14 @@ class _$CreateGroupRequestSerializer
           ) as Permissions?;
           if (valueDes == null) continue;
           result.permissions.replace(valueDes);
+          break;
+        case r'aiAgentsAllowed':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(bool),
+          ) as bool?;
+          if (valueDes == null) continue;
+          result.aiAgentsAllowed = valueDes;
           break;
         default:
           unhandled.add(key);

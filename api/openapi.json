@@ -4376,6 +4376,7 @@
           "membersCanInvite",
           "membersCanManageMembers",
           "membersCanEditAllEntries",
+          "aiAgentsAllowed",
           "role",
           "title",
           "category",
@@ -4920,6 +4921,13 @@
                 "type": "null"
               }
             ]
+          },
+          "aiAgentsAllowed": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Defaults to `true`."
           }
         },
         "additionalProperties": false
@@ -5613,6 +5621,14 @@
           "permissions": {
             "$ref": "#/components/schemas/Permissions"
           },
+          "aiAgentsAllowed": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether AI agents may see the group: the MCP endpoint and system\nassistants' app actions (ADR 0012). For everyone, owners too.\nServers before 0.1.0-rc.11 leave it out; read it as `true`.",
+            "example": true
+          },
           "version": {
             "type": "integer",
             "format": "int64",
@@ -5658,6 +5674,13 @@
           },
           "membersCanEditAllEntries": {
             "type": "boolean"
+          },
+          "aiAgentsAllowed": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Servers before 0.1.0-rc.11 leave it out; read it as `true`."
           }
         }
       },
@@ -7514,6 +7537,13 @@
                 "type": "null"
               }
             ]
+          },
+          "aiAgentsAllowed": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Owners only, like the permissions."
           }
         },
         "additionalProperties": false

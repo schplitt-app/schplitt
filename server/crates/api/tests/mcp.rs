@@ -243,3 +243,70 @@ async fn reports_amounts_it_cannot_read() {
     assert!(failed);
     assert_eq!(problem["code"], "invalid_amount");
 }
+
+#[tokio::test]
+async fn leaves_out_groups_closed_to_ai_agents() {
+    let fakes = Fakes::new();
+    let create = |name: &str, allowed: bool| {
+        Request::post("/api/v1/groups")
+            .header(header::AUTHORIZATION, "Bearer good")
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(
+                json!({ "name": name, "baseCurrency": "EUR", "aiAgentsAllowed": allowed })
+                    .to_string(),
+            ))
+            .unwrap()
+    };
+    let open = json_body(fakes.send(create("Trip", true)).await).await;
+    let closed = json_body(fakes.send(create("Family", false)).await).await;
+    assert_eq!(open["aiAgentsAllowed"], true);
+    assert_eq!(closed["aiAgentsAllowed"], false);
+
+    let (_, groups) = tool(&fakes, "list_groups", json!({})).await;
+    let names: Vec<&str> = groups
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|group| group["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["Trip"]);
+
+    for name in [
+        "get_group",
+        "get_balances",
+        "list_entries",
+        "list_categories",
+    ] {
+        let (failed, problem) = tool(&fakes, name, json!({ "groupId": closed["id"] })).await;
+        assert!(failed, "{name}");
+        assert_eq!(problem["status"], 404, "{name}");
+    }
+    let (failed, problem) = tool(
+        &fakes,
+        "create_expense",
+        json!({
+            "groupId": closed["id"],
+            "title": "Pizza",
+            "spentOn": "2026-12-12",
+            "amount": "10",
+            "currency": "EUR",
+            "payers": [{ "memberId": closed["me"], "amount": "10" }],
+            "split": "equal",
+            "shares": [{ "memberId": closed["me"] }],
+        }),
+    )
+    .await;
+    assert!(failed);
+    assert_eq!(problem["status"], 404);
+
+    // The app still sees it.
+    let response = fakes
+        .send(
+            Request::get(format!("/api/v1/groups/{}", closed["id"].as_str().unwrap()))
+                .header(header::AUTHORIZATION, "Bearer good")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+    assert_eq!(response.status(), StatusCode::OK);
+}

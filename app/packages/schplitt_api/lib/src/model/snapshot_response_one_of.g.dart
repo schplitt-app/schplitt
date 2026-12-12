@@ -73,6 +73,8 @@ class _$SnapshotResponseOneOf extends SnapshotResponseOneOf {
   final bool membersCanManageMembers;
   @override
   final bool membersCanEditAllEntries;
+  @override
+  final bool? aiAgentsAllowed;
 
   factory _$SnapshotResponseOneOf([
     void Function(SnapshotResponseOneOfBuilder)? updates,
@@ -85,6 +87,7 @@ class _$SnapshotResponseOneOf extends SnapshotResponseOneOf {
     required this.membersCanInvite,
     required this.membersCanManageMembers,
     required this.membersCanEditAllEntries,
+    this.aiAgentsAllowed,
   }) : super._();
   @override
   SnapshotResponseOneOf rebuild(
@@ -104,7 +107,8 @@ class _$SnapshotResponseOneOf extends SnapshotResponseOneOf {
         baseCurrency == other.baseCurrency &&
         membersCanInvite == other.membersCanInvite &&
         membersCanManageMembers == other.membersCanManageMembers &&
-        membersCanEditAllEntries == other.membersCanEditAllEntries;
+        membersCanEditAllEntries == other.membersCanEditAllEntries &&
+        aiAgentsAllowed == other.aiAgentsAllowed;
   }
 
   @override
@@ -116,6 +120,7 @@ class _$SnapshotResponseOneOf extends SnapshotResponseOneOf {
     _$hash = $jc(_$hash, membersCanInvite.hashCode);
     _$hash = $jc(_$hash, membersCanManageMembers.hashCode);
     _$hash = $jc(_$hash, membersCanEditAllEntries.hashCode);
+    _$hash = $jc(_$hash, aiAgentsAllowed.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -128,7 +133,8 @@ class _$SnapshotResponseOneOf extends SnapshotResponseOneOf {
           ..add('baseCurrency', baseCurrency)
           ..add('membersCanInvite', membersCanInvite)
           ..add('membersCanManageMembers', membersCanManageMembers)
-          ..add('membersCanEditAllEntries', membersCanEditAllEntries))
+          ..add('membersCanEditAllEntries', membersCanEditAllEntries)
+          ..add('aiAgentsAllowed', aiAgentsAllowed))
         .toString();
   }
 }
@@ -168,6 +174,11 @@ class SnapshotResponseOneOfBuilder
   set membersCanEditAllEntries(covariant bool? membersCanEditAllEntries) =>
       _$this._membersCanEditAllEntries = membersCanEditAllEntries;
 
+  bool? _aiAgentsAllowed;
+  bool? get aiAgentsAllowed => _$this._aiAgentsAllowed;
+  set aiAgentsAllowed(covariant bool? aiAgentsAllowed) =>
+      _$this._aiAgentsAllowed = aiAgentsAllowed;
+
   SnapshotResponseOneOfBuilder() {
     SnapshotResponseOneOf._defaults(this);
   }
@@ -181,6 +192,7 @@ class SnapshotResponseOneOfBuilder
       _membersCanInvite = $v.membersCanInvite;
       _membersCanManageMembers = $v.membersCanManageMembers;
       _membersCanEditAllEntries = $v.membersCanEditAllEntries;
+      _aiAgentsAllowed = $v.aiAgentsAllowed;
       _$v = null;
     }
     return this;
@@ -233,6 +245,7 @@ class SnapshotResponseOneOfBuilder
             r'SnapshotResponseOneOf',
             'membersCanEditAllEntries',
           ),
+          aiAgentsAllowed: aiAgentsAllowed,
         );
     replace(_$result);
     return _$result;

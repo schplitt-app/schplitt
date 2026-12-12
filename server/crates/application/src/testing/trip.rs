@@ -75,6 +75,7 @@ impl Trip {
             members_can_invite: false,
             members_can_manage_members: false,
             members_can_edit_all_entries: false,
+            ai_agents_allowed: true,
         })
     }
 

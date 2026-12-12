@@ -80,6 +80,8 @@ struct NamedMemberRow {
 
 // The snapshots as the migration's *_snapshot functions write them.
 
+// One flag per permission column; see `domain::GroupPermissions`.
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Deserialize)]
 struct GroupJson {
     name: String,
@@ -87,6 +89,13 @@ struct GroupJson {
     members_can_invite: bool,
     members_can_manage_members: bool,
     members_can_edit_all_entries: bool,
+    /// Only written when off (migration `ai_agents_allowed`).
+    #[serde(default = "allowed")]
+    ai_agents_allowed: bool,
+}
+
+const fn allowed() -> bool {
+    true
 }
 
 #[derive(Deserialize)]
@@ -179,6 +188,7 @@ fn snapshot(entity: &str, value: serde_json::Value) -> Result<Snapshot, Reposito
                 members_can_invite: g.members_can_invite,
                 members_can_manage_members: g.members_can_manage_members,
                 members_can_edit_all_entries: g.members_can_edit_all_entries,
+                ai_agents_allowed: g.ai_agents_allowed,
             })
         }
         "member" => {

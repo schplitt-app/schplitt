@@ -4,15 +4,19 @@
 //! members wrote reaches the model and may try to steer it.
 //!
 //! Each tool calls the REST handler for the same thing, so permissions,
-//! checks and error codes are those of the API. Results are the API's JSON;
+//! checks and error codes are those of the API. Groups whose owners closed
+//! them to AI agents are left out, as if they did not exist. Results are the API's JSON;
 //! errors its problem details, marked as tool errors for the model.
 
+use axum::Json;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
+use domain::GroupId;
 use rmcp::handler::server::common::Extension;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
 use rmcp::{ErrorData, ServerHandler, tool, tool_handler, tool_router};
+use uuid::Uuid;
 
 use super::AgentUser;
 use super::tool_input::{
@@ -20,6 +24,7 @@ use super::tool_input::{
     PaymentUpdate,
 };
 use crate::extractors::{CurrentUser, JsonBody, PathParams, QueryParams};
+use crate::problem_details::Problem;
 use crate::routes::{balance, category, entry, expense, group, payment};
 use crate::state::AppState;
 
@@ -63,6 +68,29 @@ async fn outcome(response: impl IntoResponse) -> Result<CallToolResult, ErrorDat
     })
 }
 
+impl AgentTools {
+    /// The API's 404 for a group whose owners closed it to AI agents
+    /// (ADR 0012), as if it did not exist; `None` lets the handler answer,
+    /// also with its own errors.
+    async fn closed(&self, parts: &Parts, group_id: Uuid) -> Result<Option<Problem>, ErrorData> {
+        let CurrentUser(user) = user(parts)?;
+        Ok(
+            match self
+                .state
+                .groups
+                .get
+                .execute(user.id, GroupId::from_uuid(group_id))
+                .await
+            {
+                Ok(details) if !details.group.permissions.ai_agents_allowed => {
+                    Some(Problem::not_found())
+                }
+                _ => None,
+            },
+        )
+    }
+}
+
 #[tool_router]
 impl AgentTools {
     pub(crate) fn new(state: AppState) -> Self {
@@ -77,7 +105,17 @@ impl AgentTools {
         &self,
         Extension(parts): Extension<Parts>,
     ) -> Result<CallToolResult, ErrorData> {
-        outcome(group::list_groups(State(self.state.clone()), user(&parts)?).await).await
+        let CurrentUser(user) = user(&parts)?;
+        let groups = match self.state.groups.list.execute(user.id).await {
+            Ok(groups) => groups,
+            Err(error) => return outcome(group::problem(error)).await,
+        };
+        let open: Vec<_> = groups
+            .into_iter()
+            .filter(|summary| summary.group.permissions.ai_agents_allowed)
+            .map(group::summary)
+            .collect();
+        outcome(Json(open)).await
     }
 
     #[tool(
@@ -90,6 +128,9 @@ impl AgentTools {
         Extension(parts): Extension<Parts>,
         Parameters(input): Parameters<GroupInput>,
     ) -> Result<CallToolResult, ErrorData> {
+        if let Some(closed) = self.closed(&parts, input.group_id).await? {
+            return outcome(closed).await;
+        }
         outcome(
             group::get_group(
                 State(self.state.clone()),
@@ -110,6 +151,9 @@ impl AgentTools {
         Extension(parts): Extension<Parts>,
         Parameters(input): Parameters<GroupInput>,
     ) -> Result<CallToolResult, ErrorData> {
+        if let Some(closed) = self.closed(&parts, input.group_id).await? {
+            return outcome(closed).await;
+        }
         outcome(
             category::list_categories(
                 State(self.state.clone()),
@@ -132,6 +176,9 @@ impl AgentTools {
         Extension(parts): Extension<Parts>,
         Parameters(input): Parameters<EntriesInput>,
     ) -> Result<CallToolResult, ErrorData> {
+        if let Some(closed) = self.closed(&parts, input.group_id).await? {
+            return outcome(closed).await;
+        }
         let group_id = input.group_id;
         outcome(
             entry::list_entries(
@@ -156,6 +203,9 @@ impl AgentTools {
         Extension(parts): Extension<Parts>,
         Parameters(input): Parameters<GroupInput>,
     ) -> Result<CallToolResult, ErrorData> {
+        if let Some(closed) = self.closed(&parts, input.group_id).await? {
+            return outcome(closed).await;
+        }
         outcome(
             balance::get_balances(
                 State(self.state.clone()),
@@ -176,6 +226,9 @@ impl AgentTools {
         Extension(parts): Extension<Parts>,
         Parameters(input): Parameters<ExpenseRef>,
     ) -> Result<CallToolResult, ErrorData> {
+        if let Some(closed) = self.closed(&parts, input.group_id).await? {
+            return outcome(closed).await;
+        }
         outcome(
             expense::get_expense(
                 State(self.state.clone()),
@@ -203,6 +256,9 @@ impl AgentTools {
         Extension(parts): Extension<Parts>,
         Parameters(input): Parameters<ExpenseInput>,
     ) -> Result<CallToolResult, ErrorData> {
+        if let Some(closed) = self.closed(&parts, input.group_id).await? {
+            return outcome(closed).await;
+        }
         let group_id = input.group_id;
         let request = match input.into_request() {
             Ok(request) => request,
@@ -235,6 +291,9 @@ impl AgentTools {
         Extension(parts): Extension<Parts>,
         Parameters(input): Parameters<ExpenseUpdate>,
     ) -> Result<CallToolResult, ErrorData> {
+        if let Some(closed) = self.closed(&parts, input.expense.group_id).await? {
+            return outcome(closed).await;
+        }
         let group_id = input.expense.group_id;
         let (expense_id, request) = match input.into_request() {
             Ok(request) => request,
@@ -261,6 +320,9 @@ impl AgentTools {
         Extension(parts): Extension<Parts>,
         Parameters(input): Parameters<PaymentRef>,
     ) -> Result<CallToolResult, ErrorData> {
+        if let Some(closed) = self.closed(&parts, input.group_id).await? {
+            return outcome(closed).await;
+        }
         outcome(
             payment::get_payment(
                 State(self.state.clone()),
@@ -287,6 +349,9 @@ impl AgentTools {
         Extension(parts): Extension<Parts>,
         Parameters(input): Parameters<PaymentInput>,
     ) -> Result<CallToolResult, ErrorData> {
+        if let Some(closed) = self.closed(&parts, input.group_id).await? {
+            return outcome(closed).await;
+        }
         let group_id = input.group_id;
         let request = match input.into_request() {
             Ok(request) => request,
@@ -319,6 +384,9 @@ impl AgentTools {
         Extension(parts): Extension<Parts>,
         Parameters(input): Parameters<PaymentUpdate>,
     ) -> Result<CallToolResult, ErrorData> {
+        if let Some(closed) = self.closed(&parts, input.payment.group_id).await? {
+            return outcome(closed).await;
+        }
         let group_id = input.payment.group_id;
         let (payment_id, request) = match input.into_request() {
             Ok(request) => request,

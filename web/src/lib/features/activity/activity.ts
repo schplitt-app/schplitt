@@ -158,6 +158,7 @@ const LABELS: Record<Field, () => string> = {
 	membersCanInvite: m.permission_invite,
 	membersCanManageMembers: m.permission_manage_members,
 	membersCanEditAllEntries: m.permission_edit_all,
+	aiAgentsAllowed: m.settings_ai_agents_allowed,
 	role: m.activity_field_role,
 	title: m.activity_field_title,
 	category: m.activity_field_category,
@@ -185,6 +186,8 @@ function value(names: Names, snapshot: Snapshot, field: Field): string {
 					return yesNo(snapshot.membersCanManageMembers);
 				case 'membersCanEditAllEntries':
 					return yesNo(snapshot.membersCanEditAllEntries);
+				case 'aiAgentsAllowed':
+					return yesNo(snapshot.aiAgentsAllowed ?? true);
 			}
 			break;
 		case 'member':

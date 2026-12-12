@@ -148,15 +148,21 @@ fn groups_members_categories_and_payments_compare_their_fields() {
         members_can_invite: true,
         members_can_manage_members: true,
         members_can_edit_all_entries: true,
+        ai_agents_allowed: true,
     };
     let strict = GroupSnapshot {
         name: "Rome".into(),
         members_can_edit_all_entries: false,
+        ai_agents_allowed: false,
         ..group.clone()
     };
     assert_eq!(
         Snapshot::Group(strict).changes_from(&Snapshot::Group(group)),
-        [ActivityField::Name, ActivityField::MembersCanEditAllEntries]
+        [
+            ActivityField::Name,
+            ActivityField::MembersCanEditAllEntries,
+            ActivityField::AiAgentsAllowed
+        ]
     );
 
     let anna = MemberSnapshot {
