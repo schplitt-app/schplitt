@@ -1,20 +1,14 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-import { signIn } from './fake-server.js';
+import { problem, signIn } from './fake-server.js';
 
 // German is the base locale.
 test.use({ locale: 'de-DE' });
 
 const METADATA = '/.well-known/oauth-protected-resource/mcp';
+const SETTINGS = '/api/v1/me/ai';
 
-test('shows the address for AI apps when the server offers it', async ({ page }) => {
-	// Browsers in tests differ in clipboard permissions; record instead.
-	await page.addInitScript(() => {
-		Object.defineProperty(navigator, 'clipboard', {
-			value: { writeText: async (text: string) => void (document.body.dataset.copied = text) }
-		});
-	});
-	await signIn(page);
+async function serveEndpoint(page: Page) {
 	await page.route(METADATA, (route) =>
 		route.fulfill({
 			json: {
@@ -24,9 +18,31 @@ test('shows the address for AI apps when the server offers it', async ({ page })
 			}
 		})
 	);
+}
+
+const pendingApp = {
+	id: '0193a6e0-0000-7000-8000-00000000a001',
+	name: 'Claude',
+	origin: 'claude.ai',
+	status: 'pending',
+	createdAt: '2026-12-12T10:00:00Z',
+	lastUsedAt: null
+};
+
+test('shows the address for AI apps when the server offers it', async ({ page }) => {
+	// Browsers in tests differ in clipboard permissions; record instead.
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, 'clipboard', {
+			value: { writeText: async (text: string) => void (document.body.dataset.copied = text) }
+		});
+	});
+	await signIn(page);
+	await serveEndpoint(page);
+	// A server before the AI settings.
+	await page.route(SETTINGS, (route) => problem(route, 404));
 	await page.goto('/settings');
 
-	await expect(page.getByRole('heading', { name: 'KI-App verbinden' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'KI-Apps', exact: true })).toBeVisible();
 	await expect(page.getByLabel('Adresse für die KI-App')).toHaveValue(
 		'https://schplitt.example/mcp'
 	);
@@ -41,5 +57,82 @@ test('leaves the section out when the server offers no MCP endpoint', async ({ p
 	await page.goto('/settings');
 
 	await expect(page.getByRole('heading', { name: 'Zahlungsinfos' })).toBeVisible();
-	await expect(page.getByRole('heading', { name: 'KI-App verbinden' })).toBeHidden();
+	await expect(page.getByRole('heading', { name: 'KI-Apps', exact: true })).toBeHidden();
+});
+
+test('lets the user allow an AI app that signed in', async ({ page }) => {
+	await signIn(page);
+	await serveEndpoint(page);
+	let app = pendingApp;
+	await page.route(SETTINGS, (route) =>
+		route.fulfill({ json: { access: 'editOwn', apps: [app], keys: [] } })
+	);
+	let approved = false;
+	await page.route(`${SETTINGS}/apps/${pendingApp.id}/approve`, (route) => {
+		approved = true;
+		app = { ...pendingApp, status: 'approved' };
+		return route.fulfill({ json: app });
+	});
+	await page.goto('/settings');
+
+	await expect(page.getByRole('heading', { name: 'Wartet auf dich' })).toBeVisible();
+	await expect(page.getByText('Gehört zu claude.ai')).toBeVisible();
+	await page.getByRole('button', { name: 'Claude (claude.ai) zulassen' }).click();
+
+	await expect(page.getByRole('heading', { name: 'Deine KI-Apps' })).toBeVisible();
+	await expect(page.getByText('Zugelassen', { exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Wartet auf dich' })).toBeHidden();
+	expect(approved).toBe(true);
+});
+
+test('changes what the AI apps may do', async ({ page }) => {
+	await signIn(page);
+	await serveEndpoint(page);
+	let access = 'editOwn';
+	let sent: unknown;
+	await page.route(SETTINGS, (route) => {
+		if (route.request().method() === 'PATCH') {
+			sent = route.request().postDataJSON();
+			access = 'read';
+		}
+		return route.fulfill({ json: { access, apps: [], keys: [] } });
+	});
+	await page.goto('/settings');
+
+	const select = page.getByLabel('Was deine KI-Apps dürfen');
+	await expect(select).toHaveValue('editOwn');
+	await select.selectOption({ label: 'Nur lesen' });
+	await expect.poll(() => sent).toEqual({ access: 'read' });
+	await expect(select).toHaveValue('read');
+});
+
+test('creates a key and shows it once', async ({ page }) => {
+	await signIn(page);
+	await serveEndpoint(page);
+	const key = {
+		id: '0193a6e0-0000-7000-8000-00000000b001',
+		name: 'Ollama',
+		createdAt: '2026-12-12T10:00:00Z',
+		expiresAt: '2027-01-11T10:00:00Z',
+		lastUsedAt: null
+	};
+	let keys: (typeof key)[] = [];
+	let sent: unknown;
+	await page.route(SETTINGS, (route) =>
+		route.fulfill({ json: { access: 'editOwn', apps: [], keys } })
+	);
+	await page.route(`${SETTINGS}/keys`, (route) => {
+		sent = route.request().postDataJSON();
+		keys = [key];
+		return route.fulfill({ status: 201, json: { key, token: 'schplitt_agent_secret' } });
+	});
+	await page.goto('/settings');
+
+	await page.getByLabel('Name des Schlüssels').fill('Ollama');
+	await page.getByLabel('Gültig (Tage)').fill('30');
+	await page.getByRole('button', { name: 'Schlüssel erstellen' }).click();
+
+	await expect(page.getByLabel('Schlüssel „Ollama“')).toHaveValue('schplitt_agent_secret');
+	expect(sent).toEqual({ name: 'Ollama', days: 30 });
+	await expect(page.getByRole('button', { name: 'Ollama widerrufen' })).toBeVisible();
 });

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { invalidate } from '$app/navigation';
 
+	import AgentSettingsForm from '#lib/features/ai-apps/AgentSettingsForm.svelte';
 	import ConnectAiApp from '#lib/features/ai-apps/ConnectAiApp.svelte';
 	import DeviceSettings from '#lib/features/appearance/DeviceSettings.svelte';
 	import LegalLinks from '#lib/features/legal/LegalLinks.svelte';
@@ -54,6 +55,11 @@
 		<div class="mt-6">
 			<ConnectAiApp endpoint={data.agentEndpoint} />
 		</div>
+		{#if data.agentSettings}
+			<div class="mt-8">
+				<AgentSettingsForm settings={data.agentSettings} />
+			</div>
+		{/if}
 	</section>
 {/if}
 

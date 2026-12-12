@@ -9,11 +9,13 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
 
 ### Added
 
-- Settings → "Connect an AI app" shows the address to add in Claude,
-  Gemini or Le Chat, with a copy button and the steps; only on servers
-  that offer it (ADR 0012).
-- Group settings → "KI-Apps": owners decide whether AI apps may see the
-  group; the activity log shows when it changes.
+- Settings → "AI apps" shows the address to add in Claude, Gemini, Le
+  Chat or another AI app, with a copy button and the steps; only on
+  servers that offer it (ADR 0012). There you allow or refuse AI apps
+  that signed in, remove them, choose how far your AI apps may go, and
+  create keys for apps that cannot sign in themselves.
+- Group settings: owners choose how far AI apps may go in the group; the
+  activity log shows when it changes.
 
 ## [0.1.0-rc.5] - 2026-12-11
 

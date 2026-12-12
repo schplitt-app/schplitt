@@ -3,6 +3,7 @@
 
 import { api, unwrap } from '#lib/api/client.js';
 import type { components } from '#lib/api/schema.js';
+import { accessLabel } from '#lib/features/ai-apps/ai-access.js';
 import { categoryName, type Category } from '#lib/features/categories/categories.js';
 import { decimalsOf, type Currency } from '#lib/features/currencies/currencies.js';
 import { shortDate } from '#lib/features/entries/dates.js';
@@ -158,7 +159,7 @@ const LABELS: Record<Field, () => string> = {
 	membersCanInvite: m.permission_invite,
 	membersCanManageMembers: m.permission_manage_members,
 	membersCanEditAllEntries: m.permission_edit_all,
-	aiAgentsAllowed: m.settings_ai_agents_allowed,
+	aiAccess: m.settings_ai_access,
 	role: m.activity_field_role,
 	title: m.activity_field_title,
 	category: m.activity_field_category,
@@ -186,8 +187,8 @@ function value(names: Names, snapshot: Snapshot, field: Field): string {
 					return yesNo(snapshot.membersCanManageMembers);
 				case 'membersCanEditAllEntries':
 					return yesNo(snapshot.membersCanEditAllEntries);
-				case 'aiAgentsAllowed':
-					return yesNo(snapshot.aiAgentsAllowed ?? true);
+				case 'aiAccess':
+					return accessLabel(snapshot.aiAccess ?? 'editAll');
 			}
 			break;
 		case 'member':
