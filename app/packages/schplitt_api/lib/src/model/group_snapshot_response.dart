@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:schplitt_api/src/model/agent_access_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -16,7 +17,7 @@ part 'group_snapshot_response.g.dart';
 /// * [membersCanInvite]
 /// * [membersCanManageMembers]
 /// * [membersCanEditAllEntries]
-/// * [aiAgentsAllowed] - Servers before 0.1.0-rc.11 leave it out; read it as `true`.
+/// * [aiAccess] - Servers before 0.1.0-rc.11 leave it out; read it as `editAll`.
 @BuiltValue(instantiable: false)
 abstract class GroupSnapshotResponse {
   @BuiltValueField(wireName: r'name')
@@ -34,9 +35,10 @@ abstract class GroupSnapshotResponse {
   @BuiltValueField(wireName: r'membersCanEditAllEntries')
   bool get membersCanEditAllEntries;
 
-  /// Servers before 0.1.0-rc.11 leave it out; read it as `true`.
-  @BuiltValueField(wireName: r'aiAgentsAllowed')
-  bool? get aiAgentsAllowed;
+  /// Servers before 0.1.0-rc.11 leave it out; read it as `editAll`.
+  @BuiltValueField(wireName: r'aiAccess')
+  AgentAccessDto? get aiAccess;
+  // enum aiAccessEnum {  none,  read,  add,  editOwn,  editAll,  };
 
   @BuiltValueSerializer(custom: true)
   static Serializer<GroupSnapshotResponse> get serializer =>
@@ -81,11 +83,11 @@ class _$GroupSnapshotResponseSerializer
       object.membersCanEditAllEntries,
       specifiedType: const FullType(bool),
     );
-    if (object.aiAgentsAllowed != null) {
-      yield r'aiAgentsAllowed';
+    if (object.aiAccess != null) {
+      yield r'aiAccess';
       yield serializers.serialize(
-        object.aiAgentsAllowed,
-        specifiedType: const FullType.nullable(bool),
+        object.aiAccess,
+        specifiedType: const FullType.nullable(AgentAccessDto),
       );
     }
   }
@@ -206,13 +208,13 @@ class _$$GroupSnapshotResponseSerializer
           ) as bool;
           result.membersCanEditAllEntries = valueDes;
           break;
-        case r'aiAgentsAllowed':
+        case r'aiAccess':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(bool),
-          ) as bool?;
+            specifiedType: const FullType.nullable(AgentAccessDto),
+          ) as AgentAccessDto?;
           if (valueDes == null) continue;
-          result.aiAgentsAllowed = valueDes;
+          result.aiAccess = valueDes;
           break;
         default:
           unhandled.add(key);

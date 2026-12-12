@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:schplitt_api/src/model/agent_access_dto.dart';
 import 'package:schplitt_api/src/model/permissions.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -17,7 +18,7 @@ part 'create_group_request.g.dart';
 /// * [name] - 1 to 100 characters.
 /// * [baseCurrency] - ISO 4217 code; it cannot change once the group has expenses or payments.
 /// * [permissions] - Defaults to everything allowed.
-/// * [aiAgentsAllowed] - Defaults to `true`.
+/// * [aiAccess] - Defaults to `editAll`.
 @BuiltValue()
 abstract class CreateGroupRequest
     implements Built<CreateGroupRequest, CreateGroupRequestBuilder> {
@@ -41,9 +42,10 @@ abstract class CreateGroupRequest
   @BuiltValueField(wireName: r'permissions')
   Permissions? get permissions;
 
-  /// Defaults to `true`.
-  @BuiltValueField(wireName: r'aiAgentsAllowed')
-  bool? get aiAgentsAllowed;
+  /// Defaults to `editAll`.
+  @BuiltValueField(wireName: r'aiAccess')
+  AgentAccessDto? get aiAccess;
+  // enum aiAccessEnum {  none,  read,  add,  editOwn,  editAll,  };
 
   CreateGroupRequest._();
 
@@ -102,11 +104,11 @@ class _$CreateGroupRequestSerializer
         specifiedType: const FullType.nullable(Permissions),
       );
     }
-    if (object.aiAgentsAllowed != null) {
-      yield r'aiAgentsAllowed';
+    if (object.aiAccess != null) {
+      yield r'aiAccess';
       yield serializers.serialize(
-        object.aiAgentsAllowed,
-        specifiedType: const FullType.nullable(bool),
+        object.aiAccess,
+        specifiedType: const FullType.nullable(AgentAccessDto),
       );
     }
   }
@@ -174,13 +176,13 @@ class _$CreateGroupRequestSerializer
           if (valueDes == null) continue;
           result.permissions.replace(valueDes);
           break;
-        case r'aiAgentsAllowed':
+        case r'aiAccess':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(bool),
-          ) as bool?;
+            specifiedType: const FullType.nullable(AgentAccessDto),
+          ) as AgentAccessDto?;
           if (valueDes == null) continue;
-          result.aiAgentsAllowed = valueDes;
+          result.aiAccess = valueDes;
           break;
         default:
           unhandled.add(key);

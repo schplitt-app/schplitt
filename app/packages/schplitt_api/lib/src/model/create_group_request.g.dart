@@ -18,7 +18,7 @@ class _$CreateGroupRequest extends CreateGroupRequest {
   @override
   final Permissions? permissions;
   @override
-  final bool? aiAgentsAllowed;
+  final AgentAccessDto? aiAccess;
 
   factory _$CreateGroupRequest([
     void Function(CreateGroupRequestBuilder)? updates,
@@ -30,7 +30,7 @@ class _$CreateGroupRequest extends CreateGroupRequest {
     required this.name,
     required this.baseCurrency,
     this.permissions,
-    this.aiAgentsAllowed,
+    this.aiAccess,
   }) : super._();
   @override
   CreateGroupRequest rebuild(
@@ -50,7 +50,7 @@ class _$CreateGroupRequest extends CreateGroupRequest {
         name == other.name &&
         baseCurrency == other.baseCurrency &&
         permissions == other.permissions &&
-        aiAgentsAllowed == other.aiAgentsAllowed;
+        aiAccess == other.aiAccess;
   }
 
   @override
@@ -61,7 +61,7 @@ class _$CreateGroupRequest extends CreateGroupRequest {
     _$hash = $jc(_$hash, name.hashCode);
     _$hash = $jc(_$hash, baseCurrency.hashCode);
     _$hash = $jc(_$hash, permissions.hashCode);
-    _$hash = $jc(_$hash, aiAgentsAllowed.hashCode);
+    _$hash = $jc(_$hash, aiAccess.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -74,7 +74,7 @@ class _$CreateGroupRequest extends CreateGroupRequest {
           ..add('name', name)
           ..add('baseCurrency', baseCurrency)
           ..add('permissions', permissions)
-          ..add('aiAgentsAllowed', aiAgentsAllowed))
+          ..add('aiAccess', aiAccess))
         .toString();
   }
 }
@@ -105,10 +105,9 @@ class CreateGroupRequestBuilder
   set permissions(PermissionsBuilder? permissions) =>
       _$this._permissions = permissions;
 
-  bool? _aiAgentsAllowed;
-  bool? get aiAgentsAllowed => _$this._aiAgentsAllowed;
-  set aiAgentsAllowed(bool? aiAgentsAllowed) =>
-      _$this._aiAgentsAllowed = aiAgentsAllowed;
+  AgentAccessDto? _aiAccess;
+  AgentAccessDto? get aiAccess => _$this._aiAccess;
+  set aiAccess(AgentAccessDto? aiAccess) => _$this._aiAccess = aiAccess;
 
   CreateGroupRequestBuilder() {
     CreateGroupRequest._defaults(this);
@@ -122,7 +121,7 @@ class CreateGroupRequestBuilder
       _name = $v.name;
       _baseCurrency = $v.baseCurrency;
       _permissions = $v.permissions?.toBuilder();
-      _aiAgentsAllowed = $v.aiAgentsAllowed;
+      _aiAccess = $v.aiAccess;
       _$v = null;
     }
     return this;
@@ -160,7 +159,7 @@ class CreateGroupRequestBuilder
               'baseCurrency',
             ),
             permissions: _permissions?.build(),
-            aiAgentsAllowed: aiAgentsAllowed,
+            aiAccess: aiAccess,
           );
     } catch (_) {
       late String _$failedField;

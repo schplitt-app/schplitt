@@ -11,6 +11,7 @@ import 'package:schplitt_api/src/auth/bearer_auth.dart';
 import 'package:schplitt_api/src/auth/oauth.dart';
 import 'package:schplitt_api/src/api/activities_api.dart';
 import 'package:schplitt_api/src/api/admin_api.dart';
+import 'package:schplitt_api/src/api/ai_api.dart';
 import 'package:schplitt_api/src/api/auth_api.dart';
 import 'package:schplitt_api/src/api/balances_api.dart';
 import 'package:schplitt_api/src/api/categories_api.dart';
@@ -155,6 +156,12 @@ class SchplittApi {
   /// by doing that all interceptors will not be executed
   AdminApi getAdminApi() {
     return AdminApi(dio, serializers);
+  }
+
+  /// Get AiApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AiApi getAiApi() {
+    return AiApi(dio, serializers);
   }
 
   /// Get AuthApi instance, base route and serializer can be overridden by a given but be careful,

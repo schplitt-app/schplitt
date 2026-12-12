@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:schplitt_api/src/model/agent_access_dto.dart';
 import 'package:schplitt_api/src/model/permissions.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -16,7 +17,7 @@ part 'update_group_request.g.dart';
 /// * [name]
 /// * [baseCurrency]
 /// * [permissions]
-/// * [aiAgentsAllowed] - Owners only, like the permissions.
+/// * [aiAccess] - Owners only, like the permissions.
 @BuiltValue()
 abstract class UpdateGroupRequest
     implements Built<UpdateGroupRequest, UpdateGroupRequestBuilder> {
@@ -34,8 +35,9 @@ abstract class UpdateGroupRequest
   Permissions? get permissions;
 
   /// Owners only, like the permissions.
-  @BuiltValueField(wireName: r'aiAgentsAllowed')
-  bool? get aiAgentsAllowed;
+  @BuiltValueField(wireName: r'aiAccess')
+  AgentAccessDto? get aiAccess;
+  // enum aiAccessEnum {  none,  read,  add,  editOwn,  editAll,  };
 
   UpdateGroupRequest._();
 
@@ -89,11 +91,11 @@ class _$UpdateGroupRequestSerializer
         specifiedType: const FullType.nullable(Permissions),
       );
     }
-    if (object.aiAgentsAllowed != null) {
-      yield r'aiAgentsAllowed';
+    if (object.aiAccess != null) {
+      yield r'aiAccess';
       yield serializers.serialize(
-        object.aiAgentsAllowed,
-        specifiedType: const FullType.nullable(bool),
+        object.aiAccess,
+        specifiedType: const FullType.nullable(AgentAccessDto),
       );
     }
   }
@@ -154,13 +156,13 @@ class _$UpdateGroupRequestSerializer
           if (valueDes == null) continue;
           result.permissions.replace(valueDes);
           break;
-        case r'aiAgentsAllowed':
+        case r'aiAccess':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(bool),
-          ) as bool?;
+            specifiedType: const FullType.nullable(AgentAccessDto),
+          ) as AgentAccessDto?;
           if (valueDes == null) continue;
-          result.aiAgentsAllowed = valueDes;
+          result.aiAccess = valueDes;
           break;
         default:
           unhandled.add(key);

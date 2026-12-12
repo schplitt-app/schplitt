@@ -26,18 +26,25 @@ import 'package:schplitt_api/src/model/add_category_request.dart';
 import 'package:schplitt_api/src/model/add_placeholder_mutation.dart';
 import 'package:schplitt_api/src/model/add_placeholder_request.dart';
 import 'package:schplitt_api/src/model/affected_group_response.dart';
+import 'package:schplitt_api/src/model/agent_access_dto.dart';
+import 'package:schplitt_api/src/model/agent_app_response.dart';
+import 'package:schplitt_api/src/model/agent_app_status_dto.dart';
+import 'package:schplitt_api/src/model/agent_key_response.dart';
+import 'package:schplitt_api/src/model/agent_settings_response.dart';
 import 'package:schplitt_api/src/model/auth_config_response.dart';
 import 'package:schplitt_api/src/model/balance_response.dart';
 import 'package:schplitt_api/src/model/balances_response.dart';
 import 'package:schplitt_api/src/model/category_response.dart';
 import 'package:schplitt_api/src/model/category_snapshot_response.dart';
 import 'package:schplitt_api/src/model/category_sum_response.dart';
+import 'package:schplitt_api/src/model/create_agent_key_request.dart';
 import 'package:schplitt_api/src/model/create_expense_mutation.dart';
 import 'package:schplitt_api/src/model/create_expense_request.dart';
 import 'package:schplitt_api/src/model/create_group_request.dart';
 import 'package:schplitt_api/src/model/create_invite_request.dart';
 import 'package:schplitt_api/src/model/create_payment_mutation.dart';
 import 'package:schplitt_api/src/model/create_payment_request.dart';
+import 'package:schplitt_api/src/model/created_agent_key_response.dart';
 import 'package:schplitt_api/src/model/created_invite_response.dart';
 import 'package:schplitt_api/src/model/currency_response.dart';
 import 'package:schplitt_api/src/model/delete_category_mutation.dart';
@@ -122,6 +129,7 @@ import 'package:schplitt_api/src/model/split_method.dart';
 import 'package:schplitt_api/src/model/statistics_response.dart';
 import 'package:schplitt_api/src/model/transfer_response.dart';
 import 'package:schplitt_api/src/model/transport_dto.dart';
+import 'package:schplitt_api/src/model/update_agent_settings_request.dart';
 import 'package:schplitt_api/src/model/update_device_notifications_request.dart';
 import 'package:schplitt_api/src/model/update_expense_mutation.dart';
 import 'package:schplitt_api/src/model/update_expense_request.dart';
@@ -150,6 +158,11 @@ part 'serializers.g.dart';
   $AddPlaceholderMutation,
   AddPlaceholderRequest,
   AffectedGroupResponse,
+  AgentAccessDto,
+  AgentAppResponse,
+  AgentAppStatusDto,
+  AgentKeyResponse,
+  AgentSettingsResponse,
   AuthConfigResponse,
   BalanceResponse,
   BalancesResponse,
@@ -157,6 +170,7 @@ part 'serializers.g.dart';
   CategorySnapshotResponse,
   $CategorySnapshotResponse,
   CategorySumResponse,
+  CreateAgentKeyRequest,
   CreateExpenseMutation,
   $CreateExpenseMutation,
   CreateExpenseRequest,
@@ -165,6 +179,7 @@ part 'serializers.g.dart';
   CreatePaymentMutation,
   $CreatePaymentMutation,
   CreatePaymentRequest,
+  CreatedAgentKeyResponse,
   CreatedInviteResponse,
   CurrencyResponse,
   DeleteCategoryMutation,
@@ -261,6 +276,7 @@ part 'serializers.g.dart';
   StatisticsResponse,
   TransferResponse,
   TransportDto,
+  UpdateAgentSettingsRequest,
   UpdateDeviceNotificationsRequest,
   UpdateExpenseMutation,
   $UpdateExpenseMutation,
@@ -295,6 +311,10 @@ Serializers serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(ActivityFieldDto)]),
             () => ListBuilder<ActivityFieldDto>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, [FullType(AgentKeyResponse)]),
+            () => ListBuilder<AgentKeyResponse>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(CategorySumResponse)]),
@@ -391,6 +411,10 @@ Serializers serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(PayerResponse)]),
             () => ListBuilder<PayerResponse>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, [FullType(AgentAppResponse)]),
+            () => ListBuilder<AgentAppResponse>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(String)]),

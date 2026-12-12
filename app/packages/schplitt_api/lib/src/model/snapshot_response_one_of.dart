@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
+import 'package:schplitt_api/src/model/agent_access_dto.dart';
 import 'package:schplitt_api/src/model/group_snapshot_response.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -18,7 +19,7 @@ part 'snapshot_response_one_of.g.dart';
 /// * [membersCanInvite]
 /// * [membersCanManageMembers]
 /// * [membersCanEditAllEntries]
-/// * [aiAgentsAllowed] - Servers before 0.1.0-rc.11 leave it out; read it as `true`.
+/// * [aiAccess] - Servers before 0.1.0-rc.11 leave it out; read it as `editAll`.
 /// * [type]
 @BuiltValue()
 abstract class SnapshotResponseOneOf
@@ -59,11 +60,11 @@ class _$SnapshotResponseOneOfSerializer
     SnapshotResponseOneOf object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.aiAgentsAllowed != null) {
-      yield r'aiAgentsAllowed';
+    if (object.aiAccess != null) {
+      yield r'aiAccess';
       yield serializers.serialize(
-        object.aiAgentsAllowed,
-        specifiedType: const FullType.nullable(bool),
+        object.aiAccess,
+        specifiedType: const FullType.nullable(AgentAccessDto),
       );
     }
     yield r'membersCanManageMembers';
@@ -123,13 +124,13 @@ class _$SnapshotResponseOneOfSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'aiAgentsAllowed':
+        case r'aiAccess':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(bool),
-          ) as bool?;
+            specifiedType: const FullType.nullable(AgentAccessDto),
+          ) as AgentAccessDto?;
           if (valueDes == null) continue;
-          result.aiAgentsAllowed = valueDes;
+          result.aiAccess = valueDes;
           break;
         case r'membersCanManageMembers':
           final valueDes = serializers.deserialize(
