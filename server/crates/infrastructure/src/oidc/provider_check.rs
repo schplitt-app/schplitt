@@ -6,6 +6,7 @@
 use jsonwebtoken::jwk::Jwk;
 use serde_json::Value;
 
+use super::AGENT_SCOPE;
 use super::discovery::{get_json, http_client};
 use super::signing_key_cache::signing_key;
 
@@ -51,6 +52,7 @@ pub async fn check_provider(issuer: &str) -> Result<Vec<Finding>, String> {
         .await
         .map_err(|error| format!("cannot read {url}: {error}"))?;
     let mut findings = discovery_findings(issuer, &document);
+    findings.extend(agent_findings(&document));
     findings.push(match document["jwks_uri"].as_str() {
         Some(jwks_uri) => match get_json::<Value>(&http, jwks_uri).await {
             Ok(key_set) => key_finding(&key_set),
@@ -160,6 +162,49 @@ fn discovery_findings(issuer: &str, document: &Value) -> Vec<Finding> {
         },
     );
     findings
+}
+
+/// What AI apps need to sign in for the MCP endpoint (ADR 0012). It is
+/// optional, so nothing here fails the check.
+fn agent_findings(document: &Value) -> Vec<Finding> {
+    let scopes = document["scopes_supported"]
+        .as_array()
+        .map_or_default(|scopes| scopes.iter().filter_map(Value::as_str).collect::<Vec<_>>());
+    let metadata_documents = document["client_id_metadata_document_supported"] == Value::Bool(true);
+    let registration = document["registration_endpoint"]
+        .as_str()
+        .is_some_and(|value| !value.is_empty());
+    vec![
+        if scopes.contains(&AGENT_SCOPE) {
+            finding(Verdict::Fine, format!("AI apps: scope {AGENT_SCOPE}"))
+        } else {
+            finding(
+                Verdict::Optional,
+                format!(
+                    "AI apps: the scope {AGENT_SCOPE} is not announced; with MCP on, AI apps cannot ask for it"
+                ),
+            )
+        },
+        if metadata_documents {
+            finding(
+                Verdict::Fine,
+                "AI apps: client ID metadata documents (such as Claude's)",
+            )
+        } else {
+            finding(
+                Verdict::Optional,
+                "AI apps: no client ID metadata documents; apps that sign in with one, such as Claude, cannot",
+            )
+        },
+        if registration {
+            finding(Verdict::Fine, "AI apps: dynamic client registration")
+        } else {
+            finding(
+                Verdict::Optional,
+                "AI apps: no dynamic client registration; apps without a metadata document cannot sign in",
+            )
+        },
+    ]
 }
 
 /// Whether the key set has a key Schplitt can verify tokens with.
