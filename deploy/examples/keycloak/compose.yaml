@@ -124,7 +124,8 @@ services:
       SMTP_AUTH: ${SMTP_AUTH:-true}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_FROM: ${SMTP_FROM:-}
+      # Keycloak refuses an empty sender even with e-mail off.
+      SMTP_FROM: ${SMTP_FROM:-schplitt@example.invalid}
       SELF_REGISTRATION: ${SELF_REGISTRATION:-true}
       # The first sign-in with Google, by SELF_REGISTRATION: Keycloak's
       # own flow creates accounts, the realm's "link existing account" does not.
