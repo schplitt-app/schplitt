@@ -1051,6 +1051,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The group already has 50 open invite links. Revoke one first.';
 
   @override
+  String get errorTooManyAiClients =>
+      'You already have as many AI apps and keys as this server allows. Remove an app or revoke a key first.';
+
+  @override
   String get errorUnsentChanges =>
       'Your changes in this group have not been sent yet. Wait for them or discard them.';
 
@@ -2415,6 +2419,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiKeyRevoke => 'Revoke';
+
+  @override
+  String aiClientsLimit(int used, int max) {
+    return 'Allowed: $used of $max AI apps and keys. Waiting and refused apps do not count.';
+  }
 
   @override
   String get aiAppsNotOffered => 'This server offers no access for AI apps.';

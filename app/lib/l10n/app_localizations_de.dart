@@ -1060,6 +1060,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Gruppe hat schon 50 offene Einladungslinks. Widerrufe zuerst einen.';
 
   @override
+  String get errorTooManyAiClients =>
+      'Du hast schon so viele KI-Apps und Schlüssel, wie dieser Server erlaubt. Entferne zuerst eine App oder widerrufe einen Schlüssel.';
+
+  @override
   String get errorUnsentChanges =>
       'Deine Änderungen in dieser Gruppe sind noch nicht übertragen. Warte darauf oder verwirf sie.';
 
@@ -2428,6 +2432,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aiKeyRevoke => 'Widerrufen';
+
+  @override
+  String aiClientsLimit(int used, int max) {
+    return 'Zugelassen: $used von $max KI-Apps und Schlüsseln. Wartende und abgelehnte Apps zählen nicht mit.';
+  }
 
   @override
   String get aiAppsNotOffered =>

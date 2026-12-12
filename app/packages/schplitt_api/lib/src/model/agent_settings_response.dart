@@ -18,6 +18,7 @@ part 'agent_settings_response.g.dart';
 /// * [access] - The user's own limit for all their agents; groups may set a lower one.
 /// * [apps] - Newest first; pending ones wait for the user.
 /// * [keys] - The keys that still work, newest first.
+/// * [maxClients] - Most approved apps and working keys the user may have together (`MAX_AI_CLIENTS_PER_USER`, default 3); pending and refused apps do not count. Beyond it, approving and creating get 409 `too_many_ai_clients`.
 @BuiltValue()
 abstract class AgentSettingsResponse
     implements Built<AgentSettingsResponse, AgentSettingsResponseBuilder> {
@@ -33,6 +34,10 @@ abstract class AgentSettingsResponse
   /// The keys that still work, newest first.
   @BuiltValueField(wireName: r'keys')
   BuiltList<AgentKeyResponse> get keys;
+
+  /// Most approved apps and working keys the user may have together (`MAX_AI_CLIENTS_PER_USER`, default 3); pending and refused apps do not count. Beyond it, approving and creating get 409 `too_many_ai_clients`.
+  @BuiltValueField(wireName: r'maxClients')
+  int get maxClients;
 
   AgentSettingsResponse._();
 
@@ -78,6 +83,11 @@ class _$AgentSettingsResponseSerializer
     yield serializers.serialize(
       object.keys,
       specifiedType: const FullType(BuiltList, [FullType(AgentKeyResponse)]),
+    );
+    yield r'maxClients';
+    yield serializers.serialize(
+      object.maxClients,
+      specifiedType: const FullType(int),
     );
   }
 
@@ -130,6 +140,13 @@ class _$AgentSettingsResponseSerializer
             ]),
           ) as BuiltList<AgentKeyResponse>;
           result.keys.replace(valueDes);
+          break;
+        case r'maxClients':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.maxClients = valueDes;
           break;
         default:
           unhandled.add(key);

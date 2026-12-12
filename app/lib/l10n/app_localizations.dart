@@ -1835,6 +1835,12 @@ abstract class AppLocalizations {
   /// **'Die Gruppe hat schon 50 offene Einladungslinks. Widerrufe zuerst einen.'**
   String get errorTooManyInvites;
 
+  /// No description provided for @errorTooManyAiClients.
+  ///
+  /// In de, this message translates to:
+  /// **'Du hast schon so viele KI-Apps und Schlüssel, wie dieser Server erlaubt. Entferne zuerst eine App oder widerrufe einen Schlüssel.'**
+  String get errorTooManyAiClients;
+
   /// No description provided for @errorUnsentChanges.
   ///
   /// In de, this message translates to:
@@ -4018,6 +4024,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Widerrufen'**
   String get aiKeyRevoke;
+
+  /// No description provided for @aiClientsLimit.
+  ///
+  /// In de, this message translates to:
+  /// **'Zugelassen: {used} von {max} KI-Apps und Schlüsseln. Wartende und abgelehnte Apps zählen nicht mit.'**
+  String aiClientsLimit(int used, int max);
 
   /// No description provided for @aiAppsNotOffered.
   ///

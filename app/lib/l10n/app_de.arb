@@ -687,6 +687,7 @@
   "errorGroupFull": "Die Gruppe ist voll. Mehr Mitglieder lässt dieser Server nicht zu.",
   "errorTooManyGroups": "Du bist schon in so vielen Gruppen, wie dieser Server erlaubt. Verlass eine Gruppe, bevor du eine neue anlegst oder einer beitrittst.",
   "errorTooManyInvites": "Die Gruppe hat schon 50 offene Einladungslinks. Widerrufe zuerst einen.",
+  "errorTooManyAiClients": "Du hast schon so viele KI-Apps und Schlüssel, wie dieser Server erlaubt. Entferne zuerst eine App oder widerrufe einen Schlüssel.",
   "errorUnsentChanges": "Deine Änderungen in dieser Gruppe sind noch nicht übertragen. Warte darauf oder verwirf sie.",
   "inviteCreate": "Einladen",
   "inviteTitle": "Leute einladen",
@@ -1776,5 +1777,16 @@
     }
   },
   "aiKeyRevoke": "Widerrufen",
+  "aiClientsLimit": "Zugelassen: {used} von {max} KI-Apps und Schlüsseln. Wartende und abgelehnte Apps zählen nicht mit.",
+  "@aiClientsLimit": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "aiAppsNotOffered": "Dieser Server bietet keinen Zugang für KI-Apps."
 }
