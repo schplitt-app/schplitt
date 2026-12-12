@@ -95,7 +95,7 @@ pub struct GroupSnapshotResponse {
     pub members_can_invite: bool,
     pub members_can_manage_members: bool,
     pub members_can_edit_all_entries: bool,
-    /// Servers before 0.1.0-rc.11 leave it out; read it as `editAll`.
+    /// Servers before 0.1.0-rc.11 leave it out; read it as `add`.
     pub ai_access: Option<AgentAccessDto>,
 }
 

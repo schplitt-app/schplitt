@@ -18,7 +18,7 @@ part 'create_group_request.g.dart';
 /// * [name] - 1 to 100 characters.
 /// * [baseCurrency] - ISO 4217 code; it cannot change once the group has expenses or payments.
 /// * [permissions] - Defaults to everything allowed.
-/// * [aiAccess] - Defaults to `editAll`.
+/// * [aiAccess] - Defaults to `add`: agents read and record, but change nothing.
 @BuiltValue()
 abstract class CreateGroupRequest
     implements Built<CreateGroupRequest, CreateGroupRequestBuilder> {
@@ -42,7 +42,7 @@ abstract class CreateGroupRequest
   @BuiltValueField(wireName: r'permissions')
   Permissions? get permissions;
 
-  /// Defaults to `editAll`.
+  /// Defaults to `add`: agents read and record, but change nothing.
   @BuiltValueField(wireName: r'aiAccess')
   AgentAccessDto? get aiAccess;
   // enum aiAccessEnum {  none,  read,  add,  editOwn,  editAll,  };

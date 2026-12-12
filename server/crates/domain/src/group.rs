@@ -64,7 +64,7 @@ impl Default for GroupPermissions {
             members_can_invite: true,
             members_can_manage_members: true,
             members_can_edit_all_entries: true,
-            ai_access: AgentAccess::EditAll,
+            ai_access: AgentAccess::DEFAULT,
         }
     }
 }

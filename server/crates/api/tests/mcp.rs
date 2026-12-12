@@ -215,18 +215,20 @@ async fn offers_only_reading_and_recording_tools() {
 #[tokio::test]
 async fn records_and_changes_an_expense_for_the_user() {
     let fakes = Fakes::new();
+    // Both start at `add`; changing needs more from the user and the group.
+    let trip = create_group(
+        &fakes,
+        json!({ "name": "Trip", "baseCurrency": "EUR", "aiAccess": "editAll" }),
+    )
+    .await;
     let response = fakes
-        .send(
-            Request::post("/api/v1/groups")
-                .header(header::AUTHORIZATION, "Bearer good")
-                .header(header::CONTENT_TYPE, "application/json")
-                .body(Body::from(
-                    json!({ "name": "Trip", "baseCurrency": "EUR" }).to_string(),
-                ))
-                .unwrap(),
-        )
+        .send(settings(
+            Method::PATCH,
+            "",
+            Some(json!({ "access": "editOwn" })),
+        ))
         .await;
-    let trip = json_body(response).await;
+    assert_eq!(response.status(), StatusCode::OK);
     let group_id = trip["id"].clone();
     let alice = trip["me"].clone();
 
@@ -303,7 +305,7 @@ async fn leaves_out_groups_closed_to_ai_agents() {
         json!({ "name": "Family", "baseCurrency": "EUR", "aiAccess": "none" }),
     )
     .await;
-    assert_eq!(open["aiAccess"], "editAll");
+    assert_eq!(open["aiAccess"], "add");
     assert_eq!(closed["aiAccess"], "none");
 
     let (_, groups) = tool(&fakes, "list_groups", json!({})).await;
@@ -375,7 +377,7 @@ async fn an_ai_app_waits_until_the_user_approves_it() {
     let response = fakes.send(settings(Method::GET, "", None)).await;
     assert_eq!(response.status(), StatusCode::OK);
     let ai = json_body(response).await;
-    assert_eq!(ai["access"], "editOwn");
+    assert_eq!(ai["access"], "add");
     let app = ai["apps"]
         .as_array()
         .unwrap()
@@ -436,7 +438,16 @@ async fn keeps_agents_within_the_users_and_the_groups_level() {
     )
     .await;
 
-    // The group's owners let agents add, not change.
+    // The user lets agents change everything; the group's owners let
+    // them add, not change.
+    let response = fakes
+        .send(settings(
+            Method::PATCH,
+            "",
+            Some(json!({ "access": "editAll" })),
+        ))
+        .await;
+    assert_eq!(response.status(), StatusCode::OK);
     let (failed, added) = tool(&fakes, "create_expense", expense(&flat, "10")).await;
     assert!(!failed, "{added}");
     let mut change = expense(&flat, "12");

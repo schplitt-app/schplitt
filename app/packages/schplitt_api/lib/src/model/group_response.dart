@@ -19,7 +19,7 @@ part 'group_response.g.dart';
 /// * [name]
 /// * [baseCurrency]
 /// * [permissions]
-/// * [aiAccess] - How far the members' AI agents may go in the group (ADR 0012): the MCP endpoint and system assistants' app actions. Each member's own limit may lower it further. Servers before 0.1.0-rc.11 leave it out; read it as `editAll`.
+/// * [aiAccess] - How far the members' AI agents may go in the group (ADR 0012): the MCP endpoint and system assistants' app actions. Each member's own limit may lower it further. Servers before 0.1.0-rc.11 leave it out; read it as `add`.
 /// * [version] - Send it back when changing or deleting the group.
 /// * [me] - The signed-in user's own member.
 /// * [members] - Current members, and removed members who still pay or share in an expense or payment (`removed: true`), ordered by ID.
@@ -38,7 +38,7 @@ abstract class GroupResponse
   @BuiltValueField(wireName: r'permissions')
   Permissions get permissions;
 
-  /// How far the members' AI agents may go in the group (ADR 0012): the MCP endpoint and system assistants' app actions. Each member's own limit may lower it further. Servers before 0.1.0-rc.11 leave it out; read it as `editAll`.
+  /// How far the members' AI agents may go in the group (ADR 0012): the MCP endpoint and system assistants' app actions. Each member's own limit may lower it further. Servers before 0.1.0-rc.11 leave it out; read it as `add`.
   @BuiltValueField(wireName: r'aiAccess')
   AgentAccessDto? get aiAccess;
   // enum aiAccessEnum {  none,  read,  add,  editOwn,  editAll,  };

@@ -5406,7 +5406,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/AgentAccessDto",
-                "description": "Defaults to `editAll`."
+                "description": "Defaults to `add`: agents read and record, but change nothing."
               },
               {
                 "type": "null"
@@ -6127,7 +6127,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/AgentAccessDto",
-                "description": "How far the members' AI agents may go in the group (ADR 0012): the\nMCP endpoint and system assistants' app actions. Each member's own\nlimit may lower it further. Servers before 0.1.0-rc.11 leave it\nout; read it as `editAll`."
+                "description": "How far the members' AI agents may go in the group (ADR 0012): the\nMCP endpoint and system assistants' app actions. Each member's own\nlimit may lower it further. Servers before 0.1.0-rc.11 leave it\nout; read it as `add`."
               },
               {
                 "type": "null"
@@ -6184,7 +6184,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/AgentAccessDto",
-                "description": "Servers before 0.1.0-rc.11 leave it out; read it as `editAll`."
+                "description": "Servers before 0.1.0-rc.11 leave it out; read it as `add`."
               },
               {
                 "type": "null"

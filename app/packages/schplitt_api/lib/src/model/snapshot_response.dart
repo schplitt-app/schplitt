@@ -29,7 +29,7 @@ part 'snapshot_response.g.dart';
 /// * [membersCanInvite]
 /// * [membersCanManageMembers]
 /// * [membersCanEditAllEntries]
-/// * [aiAccess] - Servers before 0.1.0-rc.11 leave it out; read it as `editAll`.
+/// * [aiAccess] - Servers before 0.1.0-rc.11 leave it out; read it as `add`.
 /// * [type]
 /// * [role]
 /// * [placeholder]

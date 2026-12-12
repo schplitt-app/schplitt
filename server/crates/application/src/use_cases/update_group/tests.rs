@@ -21,7 +21,8 @@ async fn owners_change_name_currency_and_permissions() {
         members_can_invite: false,
         members_can_manage_members: false,
         members_can_edit_all_entries: false,
-        ai_access: AgentAccess::EditAll,
+        // Only `GroupUpdate::ai_access` changes it.
+        ai_access: AgentAccess::DEFAULT,
     };
     let update = GroupUpdate {
         version: 1,

@@ -19,9 +19,9 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
   approves it under `/api/v1/me/ai`, which shows its name and where its
   tokens go. Users create agent keys there for clients without OAuth
   (`schplitt_agent_…`, 1 to 365 days, revocable), and set how far their
-  agents may go: `none`, `read`, `add`, `editOwn` (default) or `editAll`.
+  agents may go: `none`, `read`, `add` (default), `editOwn` or `editAll`.
 - Owners set a limit for the group (`aiAccess` in
-  `POST/PATCH /api/v1/groups`, default `editAll`); the lower one counts,
+  `POST/PATCH /api/v1/groups`, default `add`); the lower one counts,
   and agents never do more than the member may. The activity log records
   the change (`aiAccess` field). Agents' writes are limited to 30 at
   once, then one every 2 minutes per user.
