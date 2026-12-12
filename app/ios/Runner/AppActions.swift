@@ -30,6 +30,7 @@ enum AppActionsBridge {
   }
 
   /// Runs [method] in Dart and returns its answer; throws Dart's refusal.
+  @available(iOS 16.0, *)
   @MainActor static func call(_ method: String, _ arguments: [String: Any?]) async throws -> Any? {
     let channel: FlutterMethodChannel
     if ready, let current = self.channel {
@@ -52,6 +53,7 @@ enum AppActionsBridge {
 }
 
 /// Dart refused the action; the message is for the user.
+@available(iOS 16.0, *)
 struct AppActionError: Error, CustomLocalizedStringResourceConvertible {
   let message: String
 
