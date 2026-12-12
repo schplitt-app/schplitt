@@ -317,6 +317,7 @@ void main() {
           'access': 'read',
           'apps': <Object>[],
           'keys': <Object>[],
+          'maxClients': 3,
         }),
         '/api/v1/groups' => jsonResponse([
           {

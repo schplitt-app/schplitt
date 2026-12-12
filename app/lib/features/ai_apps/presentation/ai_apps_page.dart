@@ -121,6 +121,12 @@ class _AiAppsPageState extends ConsumerState<AiAppsPage> {
       for (final app in settings.apps)
         if (app.status != AgentAppStatusDto.pending) app,
     ];
+    // Approved apps and working keys count against the server's limit.
+    final used =
+        settings.apps
+            .where((app) => app.status == AgentAppStatusDto.approved)
+            .length +
+        settings.keys.length;
     final dates = DateFormat.yMMMd(Localizations.localeOf(context).toString());
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.only(top: 24, bottom: 8),
@@ -170,6 +176,8 @@ class _AiAppsPageState extends ConsumerState<AiAppsPage> {
             }
           },
         ),
+        const SizedBox(height: 16),
+        hint(l10n.aiClientsLimit(used, settings.maxClients)),
         if (pending.isNotEmpty) ...[
           heading(l10n.aiAppsPending),
           hint(l10n.aiAppsPendingHint),

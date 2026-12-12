@@ -35,6 +35,7 @@ void main() {
       'access': 'add',
       'apps': [app],
       'keys': <Object>[],
+      'maxClients': 3,
     };
     http = FakeHttp((options) {
       final path = options.path;
@@ -83,6 +84,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Wartet auf dich'), findsOneWidget);
     expect(find.text('Gehört zu claude.ai'), findsOneWidget);
+    expect(find.textContaining('0 von 3'), findsOneWidget);
     // The own level is kept for the app actions.
     expect(await SyncStore(db).agentAccess(), 'add');
 
@@ -95,6 +97,7 @@ void main() {
     expect(find.text('Wartet auf dich'), findsNothing);
     expect(find.text('Claude (claude.ai)'), findsOneWidget);
     expect(find.text('Zugelassen'), findsOneWidget);
+    expect(find.textContaining('1 von 3'), findsOneWidget);
   });
 
   testWidgets('creates a key and shows it once', (tester) async {

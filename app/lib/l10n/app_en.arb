@@ -296,6 +296,7 @@
   "errorGroupFull": "The group is full. This server allows no more members.",
   "errorTooManyGroups": "You are already in as many groups as this server allows. Leave a group before you create or join another.",
   "errorTooManyInvites": "The group already has 50 open invite links. Revoke one first.",
+  "errorTooManyAiClients": "You already have as many AI apps and keys as this server allows. Remove an app or revoke a key first.",
   "errorUnsentChanges": "Your changes in this group have not been sent yet. Wait for them or discard them.",
   "inviteCreate": "Invite",
   "inviteTitle": "Invite people",
@@ -660,5 +661,6 @@
   "aiKeyCopied": "Key copied",
   "aiKeyExpires": "Valid until {date}",
   "aiKeyRevoke": "Revoke",
+  "aiClientsLimit": "Allowed: {used} of {max} AI apps and keys. Waiting and refused apps do not count.",
   "aiAppsNotOffered": "This server offers no access for AI apps."
 }

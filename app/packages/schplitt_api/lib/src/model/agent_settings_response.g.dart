@@ -13,6 +13,8 @@ class _$AgentSettingsResponse extends AgentSettingsResponse {
   final BuiltList<AgentAppResponse> apps;
   @override
   final BuiltList<AgentKeyResponse> keys;
+  @override
+  final int maxClients;
 
   factory _$AgentSettingsResponse([
     void Function(AgentSettingsResponseBuilder)? updates,
@@ -22,6 +24,7 @@ class _$AgentSettingsResponse extends AgentSettingsResponse {
     required this.access,
     required this.apps,
     required this.keys,
+    required this.maxClients,
   }) : super._();
   @override
   AgentSettingsResponse rebuild(
@@ -38,7 +41,8 @@ class _$AgentSettingsResponse extends AgentSettingsResponse {
     return other is AgentSettingsResponse &&
         access == other.access &&
         apps == other.apps &&
-        keys == other.keys;
+        keys == other.keys &&
+        maxClients == other.maxClients;
   }
 
   @override
@@ -47,6 +51,7 @@ class _$AgentSettingsResponse extends AgentSettingsResponse {
     _$hash = $jc(_$hash, access.hashCode);
     _$hash = $jc(_$hash, apps.hashCode);
     _$hash = $jc(_$hash, keys.hashCode);
+    _$hash = $jc(_$hash, maxClients.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -56,7 +61,8 @@ class _$AgentSettingsResponse extends AgentSettingsResponse {
     return (newBuiltValueToStringHelper(r'AgentSettingsResponse')
           ..add('access', access)
           ..add('apps', apps)
-          ..add('keys', keys))
+          ..add('keys', keys)
+          ..add('maxClients', maxClients))
         .toString();
   }
 }
@@ -79,6 +85,10 @@ class AgentSettingsResponseBuilder
       _$this._keys ??= ListBuilder<AgentKeyResponse>();
   set keys(ListBuilder<AgentKeyResponse>? keys) => _$this._keys = keys;
 
+  int? _maxClients;
+  int? get maxClients => _$this._maxClients;
+  set maxClients(int? maxClients) => _$this._maxClients = maxClients;
+
   AgentSettingsResponseBuilder() {
     AgentSettingsResponse._defaults(this);
   }
@@ -89,6 +99,7 @@ class AgentSettingsResponseBuilder
       _access = $v.access;
       _apps = $v.apps.toBuilder();
       _keys = $v.keys.toBuilder();
+      _maxClients = $v.maxClients;
       _$v = null;
     }
     return this;
@@ -120,6 +131,11 @@ class AgentSettingsResponseBuilder
             ),
             apps: apps.build(),
             keys: keys.build(),
+            maxClients: BuiltValueNullFieldError.checkNotNull(
+              maxClients,
+              r'AgentSettingsResponse',
+              'maxClients',
+            ),
           );
     } catch (_) {
       late String _$failedField;
