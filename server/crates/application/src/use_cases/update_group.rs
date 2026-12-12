@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use domain::{Currency, Group, GroupId, GroupPermissions, Name, UserId};
+use domain::{AgentAccess, Currency, Group, GroupId, GroupPermissions, Name, UserId};
 
 use crate::policies::GroupAccess;
 use crate::ports::{GroupRepository, GroupWithMembers};
@@ -17,13 +17,12 @@ pub struct GroupUpdate {
     pub version: i64,
     pub name: Option<Name>,
     pub base_currency: Option<Currency>,
-    /// What members may do; its `ai_agents_allowed` is ignored, see
-    /// `ai_agents_allowed`.
+    /// What members may do; its `ai_access` is ignored, see `ai_access`.
     pub permissions: Option<GroupPermissions>,
-    /// Whether AI agents may see the group (ADR 0012). On its own, so
+    /// How far AI agents may go in the group (ADR 0012). On its own, so
     /// clients that don't know it yet keep it when they change the
     /// permissions.
-    pub ai_agents_allowed: Option<bool>,
+    pub ai_access: Option<AgentAccess>,
 }
 
 pub struct UpdateGroup {
@@ -58,9 +57,9 @@ impl UpdateGroup {
             name: update.name.unwrap_or_else(|| current.group.name.clone()),
             base_currency: update.base_currency.unwrap_or(current.group.base_currency),
             permissions: GroupPermissions {
-                ai_agents_allowed: update
-                    .ai_agents_allowed
-                    .unwrap_or(current.group.permissions.ai_agents_allowed),
+                ai_access: update
+                    .ai_access
+                    .unwrap_or(current.group.permissions.ai_access),
                 ..update.permissions.unwrap_or(current.group.permissions)
             },
             version: update.version,

@@ -2,6 +2,7 @@ use chrono::{NaiveDate, TimeZone, Utc};
 use uuid::Uuid;
 
 use super::*;
+use crate::agent::AgentAccess;
 
 const NONE: [ActivityField; 0] = [];
 
@@ -148,12 +149,12 @@ fn groups_members_categories_and_payments_compare_their_fields() {
         members_can_invite: true,
         members_can_manage_members: true,
         members_can_edit_all_entries: true,
-        ai_agents_allowed: true,
+        ai_access: AgentAccess::EditAll,
     };
     let strict = GroupSnapshot {
         name: "Rome".into(),
         members_can_edit_all_entries: false,
-        ai_agents_allowed: false,
+        ai_access: AgentAccess::Read,
         ..group.clone()
     };
     assert_eq!(
@@ -161,7 +162,7 @@ fn groups_members_categories_and_payments_compare_their_fields() {
         [
             ActivityField::Name,
             ActivityField::MembersCanEditAllEntries,
-            ActivityField::AiAgentsAllowed
+            ActivityField::AiAccess
         ]
     );
 

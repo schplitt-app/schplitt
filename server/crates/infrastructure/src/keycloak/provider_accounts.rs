@@ -39,9 +39,11 @@ pub struct KeycloakAccounts {
     token_url: Url,
     /// `…/admin/realms/<realm>/users`.
     users_url: Url,
+    /// `…/admin/realms/<realm>/clients`, for AI apps (ADR 0012).
+    pub(super) clients_url: Url,
     client_id: String,
     client_secret: String,
-    http: reqwest::Client,
+    pub(super) http: reqwest::Client,
 }
 
 #[derive(Deserialize)]
@@ -79,10 +81,17 @@ impl KeycloakAccounts {
             .clear()
             .extend(prefix)
             .extend(["admin", "realms", realm, "users"]);
+        let mut clients_url = users_url.clone();
+        clients_url
+            .path_segments_mut()
+            .map_err(|()| invalid())?
+            .pop()
+            .push("clients");
         Ok(Self {
             issuer: config.issuer,
             token_url,
             users_url,
+            clients_url,
             client_id: config.client_id,
             client_secret: config.client_secret,
             // A redirect could send the secret or the token elsewhere.
@@ -93,7 +102,7 @@ impl KeycloakAccounts {
     }
 
     /// An access token of the service account (client credentials grant).
-    async fn token(&self) -> Result<String, ProviderAccountError> {
+    pub(super) async fn token(&self) -> Result<String, ProviderAccountError> {
         let body = url::form_urlencoded::Serializer::new(String::new())
             .append_pair("grant_type", "client_credentials")
             .append_pair("client_id", &self.client_id)

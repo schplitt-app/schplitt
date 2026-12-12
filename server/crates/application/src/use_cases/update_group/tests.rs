@@ -10,7 +10,7 @@ fn rename(version: i64) -> GroupUpdate {
         name: Some(Name::parse("Rome").unwrap()),
         base_currency: None,
         permissions: None,
-        ai_agents_allowed: None,
+        ai_access: None,
     }
 }
 
@@ -21,14 +21,14 @@ async fn owners_change_name_currency_and_permissions() {
         members_can_invite: false,
         members_can_manage_members: false,
         members_can_edit_all_entries: false,
-        ai_agents_allowed: true,
+        ai_access: AgentAccess::EditAll,
     };
     let update = GroupUpdate {
         version: 1,
         name: Some(Name::parse("Rome").unwrap()),
         base_currency: Some(Currency::from_code("CHF").unwrap()),
         permissions: Some(strict),
-        ai_agents_allowed: None,
+        ai_access: None,
     };
     let details = UpdateGroup::new(trip.groups.clone())
         .execute(trip.alice.id, trip.id, update)
@@ -88,7 +88,7 @@ async fn the_base_currency_is_fixed_once_there_are_entries() {
         name: None,
         base_currency: Some(Currency::from_code("CHF").unwrap()),
         permissions: None,
-        ai_agents_allowed: None,
+        ai_access: None,
     };
     let result = update.execute(trip.alice.id, trip.id, to_chf).await;
     assert!(matches!(result, Err(GroupError::HasEntries)));
@@ -109,7 +109,7 @@ async fn an_empty_change_writes_nothing() {
         name: Some(Name::parse("Trip").unwrap()),
         base_currency: None,
         permissions: None,
-        ai_agents_allowed: None,
+        ai_access: None,
     };
     let details = UpdateGroup::new(trip.groups)
         .execute(trip.alice.id, trip.id, unchanged)
@@ -119,7 +119,7 @@ async fn an_empty_change_writes_nothing() {
 }
 
 #[tokio::test]
-async fn owners_close_the_group_to_ai_agents_and_permissions_keep_it() {
+async fn owners_limit_ai_agents_and_permissions_keep_it() {
     let trip = Trip::trusting();
     let update = UpdateGroup::new(trip.groups.clone());
     let closed = update
@@ -127,13 +127,13 @@ async fn owners_close_the_group_to_ai_agents_and_permissions_keep_it() {
             trip.alice.id,
             trip.id,
             GroupUpdate {
-                ai_agents_allowed: Some(false),
+                ai_access: Some(AgentAccess::None),
                 ..rename(1)
             },
         )
         .await
         .unwrap();
-    assert!(!closed.group.permissions.ai_agents_allowed);
+    assert_eq!(closed.group.permissions.ai_access, AgentAccess::None);
 
     // A client that doesn't know the setting sends the permissions
     // without it; the group stays closed.
@@ -149,13 +149,13 @@ async fn owners_close_the_group_to_ai_agents_and_permissions_keep_it() {
                     members_can_invite: false,
                     ..GroupPermissions::default()
                 }),
-                ai_agents_allowed: None,
+                ai_access: None,
             },
         )
         .await
         .unwrap();
     assert!(!stricter.group.permissions.members_can_invite);
-    assert!(!stricter.group.permissions.ai_agents_allowed);
+    assert_eq!(stricter.group.permissions.ai_access, AgentAccess::None);
 
     let result = update
         .execute(
@@ -166,7 +166,7 @@ async fn owners_close_the_group_to_ai_agents_and_permissions_keep_it() {
                 name: None,
                 base_currency: None,
                 permissions: None,
-                ai_agents_allowed: Some(true),
+                ai_access: Some(AgentAccess::EditAll),
             },
         )
         .await;

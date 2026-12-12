@@ -8,9 +8,14 @@ pub mod add_expense;
 pub mod add_payment;
 pub mod add_placeholder;
 pub mod add_receipt;
+pub mod agent_access;
+pub mod agent_apps;
+pub mod agent_error;
+pub mod agent_keys;
 pub mod apply_mutation;
 pub mod approve_account;
 pub mod authenticate_session;
+pub mod check_agent_access;
 pub mod create_group;
 pub mod create_invite;
 pub mod delete_account;
@@ -79,9 +84,16 @@ pub use add_placeholder::AddPlaceholder;
 pub use add_receipt::{
     AddReceipt, AddedReceipt, DEFAULT_MAX_RECEIPT_BYTES, DEFAULT_RECEIPT_UPLOADS_PER_HOUR,
 };
+pub use agent_access::{GetAgentAccess, SetAgentAccess};
+pub use agent_apps::{AuthorizeAgentApp, DecideAgentApp, ListAgentApps, RemoveAgentApp};
+pub use agent_error::AgentError;
+pub use agent_keys::{
+    CreateAgentKey, IdentifyAgentKey, ListAgentKeys, MAX_AGENT_KEYS, MAX_KEY_DAYS, RevokeAgentKey,
+};
 pub use apply_mutation::{ApplyMutation, Change, Mutation};
 pub use approve_account::ApproveAccount;
 pub use authenticate_session::AuthenticateSession;
+pub use check_agent_access::{AgentNeed, AgentVerdict, CheckAgentAccess};
 pub use create_group::CreateGroup;
 pub use create_invite::CreateInvite;
 pub use delete_account::{AccountDeleted, AccountDeletion, DeleteAccount, DeleteAccountError};

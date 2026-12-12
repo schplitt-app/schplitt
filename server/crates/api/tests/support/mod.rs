@@ -7,30 +7,31 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-use api::routes::mcp::AgentAccess;
+use api::routes::mcp::AgentEndpoint;
 use api::state::{
-    AccountReviewUseCases, CategoryUseCases, DeviceUseCases, ExpenseUseCases,
+    AccountReviewUseCases, AgentUseCases, CategoryUseCases, DeviceUseCases, ExpenseUseCases,
     GroupNotificationUseCases, GroupUseCases, InviteUseCases, PaymentUseCases, ReceiptUseCases,
     ReminderUseCases, SyncPorts, SyncUseCases,
 };
 use api::{
     AndroidApp, AppSignInConfig, AppState, ClientAddress, LegalLinks, PushConfig, RateLimiter,
-    TrustedProxies, WebConfig, router,
+    TrustedProxies, UserRateLimiter, WebConfig, router,
 };
 use application::policies::AccountApproval;
 use application::ports::{
-    AuthError, AuthorizationRequest, BalanceRepository, CategoryRepository, DeviceRepository,
-    EntryRepository, ExpenseRepository, GroupRepository, IdentityProvider, InviteRepository,
-    LoginError, MutedGroupRepository, NewUser, PaymentRepository, PendingLogin, ProviderLogin,
-    ProviderLogout, ReceiptRepository, ReceiptStorage, ReferenceRateRepository, ReminderRepository,
+    AgentClientDirectory, AgentIdentity, AgentRepository, AgentTokenVerifier, AuthError,
+    AuthorizationRequest, BalanceRepository, CategoryRepository, DeviceRepository, EntryRepository,
+    ExpenseRepository, GroupRepository, IdentityProvider, InviteRepository, LoginError,
+    MutedGroupRepository, NewUser, PaymentRepository, PendingLogin, ProviderLogin, ProviderLogout,
+    ReceiptRepository, ReceiptStorage, ReferenceRateRepository, ReminderRepository,
     RepositoryError, SessionLifetime, SessionRepository, SessionToken, StatisticsRepository,
     TokenVerifier, UpsertedUser, UserRepository, VerifiedIdentity,
 };
 use application::testing::{
-    FixedThumbnailMaker, InMemoryActivities, InMemoryDeviceRepository, InMemoryGroupRepository,
-    InMemoryPayees, InMemoryPendingAccounts, InMemoryProcessedMutations, InMemoryProfiles,
-    InMemoryReceiptStorage, InMemoryReferenceRates, RecordingAccountMailer,
-    RecordingProviderAccounts,
+    FixedAgentDirectory, FixedThumbnailMaker, InMemoryActivities, InMemoryAgents,
+    InMemoryDeviceRepository, InMemoryGroupRepository, InMemoryPayees, InMemoryPendingAccounts,
+    InMemoryProcessedMutations, InMemoryProfiles, InMemoryReceiptStorage, InMemoryReferenceRates,
+    RecordingAccountMailer, RecordingProviderAccounts,
 };
 use application::use_cases::{
     ApproveAccount, AuthenticateSession, DeleteAccount, EndProviderSession, FinishLogin,
@@ -148,28 +149,64 @@ impl TokenVerifier for FakeVerifier {
     }
 }
 
-/// AI agents' tokens (ADR 0012): "agent" is Alice's, "bob-agent" Bob's;
-/// the app's tokens do not count here.
+/// The client ID of the AI app Alice and Bob let in.
+pub const AGENT_CLIENT: &str = "https://claude.ai/oauth/mcp-oauth-client-metadata";
+/// The client ID of an app that signed in for Alice, which she has not
+/// decided about.
+pub const NEW_AGENT_CLIENT: &str = "4f0c-new-app";
+
+/// AI agents' tokens (ADR 0012): "agent" is Alice's and "bob-agent"
+/// Bob's, both from [`AGENT_CLIENT`]; "new-agent" Alice's from
+/// [`NEW_AGENT_CLIENT`]. The app's tokens do not count here.
 pub struct FakeAgentVerifier;
 
 #[async_trait]
-impl TokenVerifier for FakeAgentVerifier {
-    async fn verify(&self, token: &str) -> Result<VerifiedIdentity, AuthError> {
-        match token {
-            "agent" => Ok(alice()),
-            "bob-agent" => Ok(bob()),
-            "down" => Err(AuthError::ProviderUnavailable("test".to_owned())),
-            _ => Err(AuthError::InvalidToken("test".to_owned())),
-        }
+impl AgentTokenVerifier for FakeAgentVerifier {
+    async fn verify(&self, token: &str) -> Result<AgentIdentity, AuthError> {
+        let (user, client_id) = match token {
+            "agent" => (alice(), AGENT_CLIENT),
+            "bob-agent" => (bob(), AGENT_CLIENT),
+            "new-agent" => (alice(), NEW_AGENT_CLIENT),
+            "down" => return Err(AuthError::ProviderUnavailable("test".to_owned())),
+            _ => return Err(AuthError::InvalidToken("test".to_owned())),
+        };
+        Ok(AgentIdentity {
+            user,
+            client_id: client_id.to_owned(),
+        })
     }
 }
 
-fn agent_access() -> AgentAccess {
-    AgentAccess {
+fn agent_endpoint() -> AgentEndpoint {
+    AgentEndpoint {
         verifier: Arc::new(FakeAgentVerifier),
         issuer: ISSUER.to_owned(),
         resource: MCP_URL.to_owned(),
     }
+}
+
+/// Alice's and Bob's agents from [`AGENT_CLIENT`] are let in; the
+/// provider knows [`NEW_AGENT_CLIENT`].
+fn agent_use_cases(
+    agents: &Arc<InMemoryAgents>,
+    groups: &Arc<InMemoryGroupRepository>,
+) -> AgentUseCases {
+    agents.approved(user_id("alice"), AGENT_CLIENT, "Claude");
+    agents.approved(user_id("bob"), AGENT_CLIENT, "Claude");
+    let directory = FixedAgentDirectory::default();
+    directory.add(NEW_AGENT_CLIENT, "Helpful Assistant", "assistant.example");
+    let agent_port: Arc<dyn AgentRepository> = agents.clone();
+    let directory: Arc<dyn AgentClientDirectory> = Arc::new(directory);
+    let group_port: Arc<dyn GroupRepository> = groups.clone();
+    let expense_port: Arc<dyn ExpenseRepository> = groups.clone();
+    let payment_port: Arc<dyn PaymentRepository> = groups.clone();
+    AgentUseCases::new(
+        &agent_port,
+        &directory,
+        &group_port,
+        &expense_port,
+        &payment_port,
+    )
 }
 
 /// Echoes the profile back as a user whose ID follows the subject. Alice
@@ -379,6 +416,8 @@ pub struct Fakes {
     /// Accounts waiting for approval, for the admins' use cases.
     pub pending_accounts: Arc<InMemoryPendingAccounts>,
     pub mailer: Arc<RecordingAccountMailer>,
+    /// What users let their AI agents do.
+    pub agents: Arc<InMemoryAgents>,
 }
 
 /// The largest receipt the HTTP tests' server takes.
@@ -501,7 +540,6 @@ impl Fakes {
         let muted_port: Arc<dyn MutedGroupRepository> = groups.clone();
         let reminder_port: Arc<dyn ReminderRepository> = groups.clone();
         let devices = Arc::new(InMemoryDeviceRepository::default());
-        let device_port: Arc<dyn DeviceRepository> = devices.clone();
         let rates = Arc::new(InMemoryReferenceRates::default());
         let rate_port: Arc<dyn ReferenceRateRepository> = rates.clone();
         let processed = Arc::new(InMemoryProcessedMutations::default());
@@ -516,6 +554,7 @@ impl Fakes {
             Some(provider_accounts.clone()),
         ));
         let payees = Arc::new(InMemoryPayees::default());
+        let agents = Arc::new(InMemoryAgents::default());
         let state = AppState {
             web: WebConfig::new(PUBLIC_URL).unwrap(),
             verifier: Arc::new(FakeVerifier),
@@ -554,7 +593,7 @@ impl Fakes {
             exchange_rate: Arc::new(GetExchangeRate::new(rate_port)),
             receipts: receipt_use_cases(&group_port, &expense_port, &receipt_port, &storage_port),
             sync: SyncUseCases::new(sync),
-            devices: DeviceUseCases::new(&device_port),
+            devices: DeviceUseCases::new(&(devices.clone() as Arc<dyn DeviceRepository>)),
             group_notifications: GroupNotificationUseCases::new(&group_port, &muted_port),
             reminders: ReminderUseCases::new(&group_port, &balance_port, &reminder_port),
             push: PushConfig {
@@ -562,7 +601,9 @@ impl Fakes {
                 vapid_public_key: VAPID_PUBLIC_KEY.to_owned(),
             },
             invite_rate_limiter: Arc::new(RateLimiter::for_invites(FORWARDED_FOR)),
-            agents: Some(agent_access()),
+            agent_endpoint: Some(agent_endpoint()),
+            agents: agent_use_cases(&agents, &groups),
+            agent_write_limiter: Arc::new(UserRateLimiter::for_agent_writes()),
         };
         Self {
             state,
@@ -578,6 +619,7 @@ impl Fakes {
             provider_accounts,
             pending_accounts,
             mailer,
+            agents,
         }
     }
 

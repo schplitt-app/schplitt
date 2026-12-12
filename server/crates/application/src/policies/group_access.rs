@@ -1,7 +1,7 @@
 //! What a member may do in their group (ADR 0004). Owners may do
 //! everything; the group's permissions decide what other members may do.
 
-use domain::{Category, Expense, Invite, Member, Payment, UserId};
+use domain::{AgentAccess, Category, Expense, Invite, Member, Payment, UserId};
 
 use crate::ports::GroupWithMembers;
 
@@ -109,6 +109,44 @@ impl<'a> GroupAccess<'a> {
             || payment.created_by == Some(self.me.id)
             || payment.details.from == self.me.id
             || payment.details.to == self.me.id
+    }
+
+    /// Whether the expense is one of the member's own: recorded or paid
+    /// by them. AI agents limited to own entries change only these
+    /// (ADR 0012).
+    #[must_use]
+    pub fn owns_expense(&self, expense: &Expense) -> bool {
+        expense.created_by == Some(self.me.id) || expense.details.payers.contains(self.me.id)
+    }
+
+    /// Whether the payment is one of the member's own: recorded, sent or
+    /// received by them.
+    #[must_use]
+    pub fn owns_payment(&self, payment: &Payment) -> bool {
+        payment.created_by == Some(self.me.id)
+            || payment.details.from == self.me.id
+            || payment.details.to == self.me.id
+    }
+
+    /// How far the user's AI agents may go in this group: the lower of the
+    /// user's and the group's limit (ADR 0012).
+    #[must_use]
+    pub fn agent_access(&self, user_limit: AgentAccess) -> AgentAccess {
+        user_limit.within(self.group.group.permissions.ai_access)
+    }
+
+    /// Whether an agent with `access` may change the expense: only what
+    /// the member may change themselves, and others' entries only with
+    /// [`AgentAccess::EditAll`].
+    #[must_use]
+    pub fn agent_may_change_expense(&self, access: AgentAccess, expense: &Expense) -> bool {
+        self.can_change_expense(expense) && access.may_change(self.owns_expense(expense))
+    }
+
+    /// As [`Self::agent_may_change_expense`], for payments.
+    #[must_use]
+    pub fn agent_may_change_payment(&self, access: AgentAccess, payment: &Payment) -> bool {
+        self.can_change_payment(payment) && access.may_change(self.owns_payment(payment))
     }
 
     fn can_edit_all_entries(&self) -> bool {

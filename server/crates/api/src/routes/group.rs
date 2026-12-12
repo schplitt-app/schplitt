@@ -6,13 +6,14 @@ use axum::Json;
 use axum::extract::State;
 use axum::http::{StatusCode, header};
 use axum::response::IntoResponse;
-use domain::{Currency, EntryError, GroupId, GroupPermissions, MemberId, Name};
+use domain::{AgentAccess, Currency, EntryError, GroupId, GroupPermissions, MemberId, Name};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::extractors::{CurrentUser, JsonBody, PathParams, QueryParams};
 use crate::problem_details::{Problem, ProblemBody};
+use crate::routes::agent_settings::AgentAccessDto;
 use crate::routes::member::{MemberResponse, MemberRole};
 use crate::state::AppState;
 
@@ -58,11 +59,11 @@ pub struct GroupResponse {
     #[schema(example = "EUR")]
     pub base_currency: String,
     pub permissions: Permissions,
-    /// Whether AI agents may see the group: the MCP endpoint and system
-    /// assistants' app actions (ADR 0012). For everyone, owners too.
-    /// Servers before 0.1.0-rc.11 leave it out; read it as `true`.
-    #[schema(example = true)]
-    pub ai_agents_allowed: Option<bool>,
+    /// How far the members' AI agents may go in the group (ADR 0012): the
+    /// MCP endpoint and system assistants' app actions. Each member's own
+    /// limit may lower it further. Servers before 0.1.0-rc.11 leave it
+    /// out; read it as `editAll`.
+    pub ai_access: Option<AgentAccessDto>,
     /// Send it back when changing or deleting the group.
     pub version: i64,
     /// The signed-in user's own member.
@@ -92,9 +93,9 @@ pub struct CreateGroupRequest {
     /// Defaults to everything allowed.
     #[serde(default)]
     pub permissions: Option<Permissions>,
-    /// Defaults to `true`.
+    /// Defaults to `editAll`.
     #[serde(default)]
-    pub ai_agents_allowed: Option<bool>,
+    pub ai_access: Option<AgentAccessDto>,
 }
 
 /// Fields left out stay as they are.
@@ -111,7 +112,7 @@ pub struct UpdateGroupRequest {
     pub permissions: Option<Permissions>,
     /// Owners only, like the permissions.
     #[serde(default)]
-    pub ai_agents_allowed: Option<bool>,
+    pub ai_access: Option<AgentAccessDto>,
 }
 
 /// The version a deletion is based on.
@@ -175,7 +176,7 @@ pub(crate) async fn create_group(
         name: name(&request.name)?,
         base_currency: currency(&request.base_currency)?,
         permissions: GroupPermissions {
-            ai_agents_allowed: request.ai_agents_allowed.unwrap_or(true),
+            ai_access: request.ai_access.map_or(AgentAccess::EditAll, Into::into),
             ..request
                 .permissions
                 .map_or_else(GroupPermissions::default, Into::into)
@@ -262,7 +263,7 @@ pub(crate) async fn update_group(
         name: request.name.as_deref().map(name).transpose()?,
         base_currency: request.base_currency.as_deref().map(currency).transpose()?,
         permissions: request.permissions.map(Into::into),
-        ai_agents_allowed: request.ai_agents_allowed,
+        ai_access: request.ai_access.map(Into::into),
     };
     let details = state
         .groups
@@ -502,7 +503,7 @@ impl From<GroupDetails> for GroupResponse {
             name: details.group.name.into_string(),
             base_currency: details.group.base_currency.code().to_owned(),
             permissions: details.group.permissions.into(),
-            ai_agents_allowed: Some(details.group.permissions.ai_agents_allowed),
+            ai_access: Some(details.group.permissions.ai_access.into()),
             version: details.group.version,
             me: details.me.as_uuid(),
             members,
@@ -510,7 +511,7 @@ impl From<GroupDetails> for GroupResponse {
     }
 }
 
-/// The API's permissions carry no `ai_agents_allowed`; it comes on its own
+/// The API's permissions carry no `ai_access`; it comes on its own
 /// and replaces this default where the request names it.
 impl From<Permissions> for GroupPermissions {
     fn from(permissions: Permissions) -> Self {
@@ -518,7 +519,7 @@ impl From<Permissions> for GroupPermissions {
             members_can_invite: permissions.members_can_invite,
             members_can_manage_members: permissions.members_can_manage_members,
             members_can_edit_all_entries: permissions.members_can_edit_all_entries,
-            ai_agents_allowed: true,
+            ai_access: AgentAccess::EditAll,
         }
     }
 }

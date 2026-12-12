@@ -2,6 +2,7 @@
 //! such as splitting expenses and settling balances. No I/O, no frameworks.
 
 pub mod activity;
+pub mod agent;
 pub mod category;
 pub mod currency;
 pub mod device;
@@ -28,6 +29,10 @@ pub mod user;
 pub use activity::{
     Activity, ActivityEvent, ActivityField, CategorySnapshot, ExpenseSnapshot, GroupSnapshot,
     MemberSnapshot, PaymentSnapshot, Snapshot, SnapshotPayer, SnapshotShare,
+};
+pub use agent::{
+    AGENT_KEY_PREFIX, AgentAccess, AgentApp, AgentAppId, AgentAppStatus, AgentClientInfo, AgentKey,
+    AgentKeyId, AgentKeyName, InvalidAgentKeyName, UnknownAgentAccess,
 };
 pub use category::{Category, CategoryId, CategoryKind, CategoryName};
 pub use currency::{Currency, UnknownCurrency};

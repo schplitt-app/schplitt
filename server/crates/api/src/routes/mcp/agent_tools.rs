@@ -3,22 +3,25 @@
 //! deletes, nor anything about members, invites or accounts: text other
 //! members wrote reaches the model and may try to steer it.
 //!
-//! Each tool calls the REST handler for the same thing, so permissions,
-//! checks and error codes are those of the API. Groups whose owners closed
-//! them to AI agents are left out, as if they did not exist. Results are the API's JSON;
-//! errors its problem details, marked as tool errors for the model.
+//! Each tool first checks that the user approved the AI app and that the
+//! access levels of the user and the group allow it (ADR 0012); groups
+//! closed to the user's agents are left out, as if they did not exist.
+//! Then it calls the REST handler for the same thing, so permissions,
+//! checks and error codes are those of the API. Results are the API's
+//! JSON; errors its problem details, marked as tool errors for the model.
 
+use application::use_cases::{AgentNeed, AgentVerdict};
 use axum::Json;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
-use domain::GroupId;
+use domain::{AgentAccess, AgentAppStatus, ExpenseId, GroupId, PaymentId};
 use rmcp::handler::server::common::Extension;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
 use rmcp::{ErrorData, ServerHandler, tool, tool_handler, tool_router};
 use uuid::Uuid;
 
-use super::AgentUser;
+use super::AgentCaller;
 use super::tool_input::{
     EntriesInput, ExpenseInput, ExpenseRef, ExpenseUpdate, GroupInput, PaymentInput, PaymentRef,
     PaymentUpdate,
@@ -40,15 +43,66 @@ pub(crate) struct AgentTools {
     state: AppState,
 }
 
-/// The caller, as [`super::require_agent`] found them.
+/// The request, with the caller [`super::require_agent`] put in.
 type Parts = axum::http::request::Parts;
 
-fn user(parts: &Parts) -> Result<CurrentUser, ErrorData> {
-    parts
-        .extensions
-        .get::<AgentUser>()
-        .map(|AgentUser(user)| CurrentUser(user.clone()))
-        .ok_or_else(|| ErrorData::internal_error("no signed-in user", None))
+/// Where users decide about their AI apps, for messages to the model.
+const SETTINGS: &str = "in Schplitt under Settings → AI apps";
+
+fn caller(parts: &Parts) -> Result<&AgentCaller, Problem> {
+    parts.extensions.get::<AgentCaller>().ok_or_else(|| {
+        tracing::error!("MCP tool called without a caller");
+        Problem::internal()
+    })
+}
+
+/// 403 for an AI app the user has not approved, or refused.
+fn unapproved(caller: &AgentCaller) -> Option<Problem> {
+    let app = caller.app.as_ref()?;
+    let name = match &app.origin {
+        Some(origin) if *origin != app.name => format!("{} ({origin})", app.name),
+        _ => app.name.clone(),
+    };
+    let (code, detail) = match app.status {
+        AgentAppStatus::Approved => return None,
+        AgentAppStatus::Pending => (
+            "agent_app_pending",
+            format!(
+                "The user has not let {name} use Schplitt yet. Ask them to approve it \
+                 {SETTINGS}, then try again."
+            ),
+        ),
+        AgentAppStatus::Rejected => (
+            "agent_app_rejected",
+            format!("The user refused {name} access to Schplitt; they can allow it {SETTINGS}."),
+        ),
+    };
+    Some(
+        Problem::forbidden("This AI app may not use Schplitt.")
+            .code(code)
+            .with_detail(detail),
+    )
+}
+
+/// 403 when the levels do not allow the change, saying which level holds.
+fn refused(level: AgentAccess) -> Problem {
+    let detail = match level {
+        AgentAccess::None | AgentAccess::Read => {
+            "AI apps may only read in this group; the user can record this themselves."
+        }
+        AgentAccess::Add => {
+            "AI apps may add expenses and payments in this group but not change them."
+        }
+        AgentAccess::EditOwn => {
+            "AI apps may change only entries the user recorded or paid, sent or received."
+        }
+        AgentAccess::EditAll => "The user may not change this entry themselves.",
+    };
+    Problem::forbidden("AI apps may not do this here.")
+        .code("agent_access_refused")
+        .with_detail(format!(
+            "{detail} The user sets this {SETTINGS}, the group's owners in its settings."
+        ))
 }
 
 /// The handler's answer as a tool result: the JSON body, flagged as an
@@ -69,25 +123,36 @@ async fn outcome(response: impl IntoResponse) -> Result<CallToolResult, ErrorDat
 }
 
 impl AgentTools {
-    /// The API's 404 for a group whose owners closed it to AI agents
-    /// (ADR 0012), as if it did not exist; `None` lets the handler answer,
-    /// also with its own errors.
-    async fn closed(&self, parts: &Parts, group_id: Uuid) -> Result<Option<Problem>, ErrorData> {
-        let CurrentUser(user) = user(parts)?;
-        Ok(
-            match self
-                .state
-                .groups
-                .get
-                .execute(user.id, GroupId::from_uuid(group_id))
-                .await
-            {
-                Ok(details) if !details.group.permissions.ai_agents_allowed => {
-                    Some(Problem::not_found())
-                }
-                _ => None,
-            },
-        )
+    /// The user, if their AI app may do `need` in the group; otherwise the
+    /// problem to answer with. Writes count towards the user's rate limit.
+    async fn admit(
+        &self,
+        parts: &Parts,
+        group_id: Uuid,
+        need: AgentNeed,
+    ) -> Result<CurrentUser, Problem> {
+        let caller = caller(parts)?;
+        if let Some(problem) = unapproved(caller) {
+            return Err(problem);
+        }
+        let user = caller.user.clone();
+        let verdict = self
+            .state
+            .agents
+            .check
+            .execute(user.id, GroupId::from_uuid(group_id), need)
+            .await
+            .map_err(group::problem)?;
+        if let AgentVerdict::Refused(level) = verdict {
+            return Err(refused(level));
+        }
+        if need.writes() {
+            self.state
+                .agent_write_limiter
+                .check(user.id.as_uuid())
+                .map_err(Problem::too_many_requests)?;
+        }
+        Ok(CurrentUser(user))
     }
 }
 
@@ -105,14 +170,28 @@ impl AgentTools {
         &self,
         Extension(parts): Extension<Parts>,
     ) -> Result<CallToolResult, ErrorData> {
-        let CurrentUser(user) = user(&parts)?;
+        let caller = match caller(&parts) {
+            Ok(caller) => caller,
+            Err(problem) => return outcome(problem).await,
+        };
+        if let Some(problem) = unapproved(caller) {
+            return outcome(problem).await;
+        }
+        let user = &caller.user;
+        let limit = match self.state.agents.get_access.execute(user.id).await {
+            Ok(limit) => limit,
+            Err(error) => {
+                tracing::error!(error = ?error, "cannot read the user's AI access");
+                return outcome(Problem::internal()).await;
+            }
+        };
         let groups = match self.state.groups.list.execute(user.id).await {
             Ok(groups) => groups,
             Err(error) => return outcome(group::problem(error)).await,
         };
         let open: Vec<_> = groups
             .into_iter()
-            .filter(|summary| summary.group.permissions.ai_agents_allowed)
+            .filter(|summary| limit.within(summary.group.permissions.ai_access).may_read())
             .map(group::summary)
             .collect();
         outcome(Json(open)).await
@@ -128,18 +207,12 @@ impl AgentTools {
         Extension(parts): Extension<Parts>,
         Parameters(input): Parameters<GroupInput>,
     ) -> Result<CallToolResult, ErrorData> {
-        if let Some(closed) = self.closed(&parts, input.group_id).await? {
-            return outcome(closed).await;
-        }
-        outcome(
-            group::get_group(
-                State(self.state.clone()),
-                user(&parts)?,
-                PathParams(input.group_id),
-            )
-            .await,
-        )
-        .await
+        let user = match self.admit(&parts, input.group_id, AgentNeed::Read).await {
+            Ok(user) => user,
+            Err(problem) => return outcome(problem).await,
+        };
+        outcome(group::get_group(State(self.state.clone()), user, PathParams(input.group_id)).await)
+            .await
     }
 
     #[tool(
@@ -151,16 +224,13 @@ impl AgentTools {
         Extension(parts): Extension<Parts>,
         Parameters(input): Parameters<GroupInput>,
     ) -> Result<CallToolResult, ErrorData> {
-        if let Some(closed) = self.closed(&parts, input.group_id).await? {
-            return outcome(closed).await;
-        }
+        let user = match self.admit(&parts, input.group_id, AgentNeed::Read).await {
+            Ok(user) => user,
+            Err(problem) => return outcome(problem).await,
+        };
         outcome(
-            category::list_categories(
-                State(self.state.clone()),
-                user(&parts)?,
-                PathParams(input.group_id),
-            )
-            .await,
+            category::list_categories(State(self.state.clone()), user, PathParams(input.group_id))
+                .await,
         )
         .await
     }
@@ -176,14 +246,15 @@ impl AgentTools {
         Extension(parts): Extension<Parts>,
         Parameters(input): Parameters<EntriesInput>,
     ) -> Result<CallToolResult, ErrorData> {
-        if let Some(closed) = self.closed(&parts, input.group_id).await? {
-            return outcome(closed).await;
-        }
+        let user = match self.admit(&parts, input.group_id, AgentNeed::Read).await {
+            Ok(user) => user,
+            Err(problem) => return outcome(problem).await,
+        };
         let group_id = input.group_id;
         outcome(
             entry::list_entries(
                 State(self.state.clone()),
-                user(&parts)?,
+                user,
                 PathParams(group_id),
                 QueryParams(input.into()),
             )
@@ -203,16 +274,13 @@ impl AgentTools {
         Extension(parts): Extension<Parts>,
         Parameters(input): Parameters<GroupInput>,
     ) -> Result<CallToolResult, ErrorData> {
-        if let Some(closed) = self.closed(&parts, input.group_id).await? {
-            return outcome(closed).await;
-        }
+        let user = match self.admit(&parts, input.group_id, AgentNeed::Read).await {
+            Ok(user) => user,
+            Err(problem) => return outcome(problem).await,
+        };
         outcome(
-            balance::get_balances(
-                State(self.state.clone()),
-                user(&parts)?,
-                PathParams(input.group_id),
-            )
-            .await,
+            balance::get_balances(State(self.state.clone()), user, PathParams(input.group_id))
+                .await,
         )
         .await
     }
@@ -226,13 +294,14 @@ impl AgentTools {
         Extension(parts): Extension<Parts>,
         Parameters(input): Parameters<ExpenseRef>,
     ) -> Result<CallToolResult, ErrorData> {
-        if let Some(closed) = self.closed(&parts, input.group_id).await? {
-            return outcome(closed).await;
-        }
+        let user = match self.admit(&parts, input.group_id, AgentNeed::Read).await {
+            Ok(user) => user,
+            Err(problem) => return outcome(problem).await,
+        };
         outcome(
             expense::get_expense(
                 State(self.state.clone()),
-                user(&parts)?,
+                user,
                 PathParams((input.group_id, input.expense_id)),
             )
             .await,
@@ -256,9 +325,10 @@ impl AgentTools {
         Extension(parts): Extension<Parts>,
         Parameters(input): Parameters<ExpenseInput>,
     ) -> Result<CallToolResult, ErrorData> {
-        if let Some(closed) = self.closed(&parts, input.group_id).await? {
-            return outcome(closed).await;
-        }
+        let user = match self.admit(&parts, input.group_id, AgentNeed::Add).await {
+            Ok(user) => user,
+            Err(problem) => return outcome(problem).await,
+        };
         let group_id = input.group_id;
         let request = match input.into_request() {
             Ok(request) => request,
@@ -267,7 +337,7 @@ impl AgentTools {
         outcome(
             expense::create_expense(
                 State(self.state.clone()),
-                user(&parts)?,
+                user,
                 PathParams(group_id),
                 JsonBody(request),
             )
@@ -291,9 +361,17 @@ impl AgentTools {
         Extension(parts): Extension<Parts>,
         Parameters(input): Parameters<ExpenseUpdate>,
     ) -> Result<CallToolResult, ErrorData> {
-        if let Some(closed) = self.closed(&parts, input.expense.group_id).await? {
-            return outcome(closed).await;
-        }
+        let user = match self
+            .admit(
+                &parts,
+                input.expense.group_id,
+                AgentNeed::ChangeExpense(ExpenseId::from_uuid(input.expense_id)),
+            )
+            .await
+        {
+            Ok(user) => user,
+            Err(problem) => return outcome(problem).await,
+        };
         let group_id = input.expense.group_id;
         let (expense_id, request) = match input.into_request() {
             Ok(request) => request,
@@ -302,7 +380,7 @@ impl AgentTools {
         outcome(
             expense::update_expense(
                 State(self.state.clone()),
-                user(&parts)?,
+                user,
                 PathParams((group_id, expense_id)),
                 JsonBody(request),
             )
@@ -320,13 +398,14 @@ impl AgentTools {
         Extension(parts): Extension<Parts>,
         Parameters(input): Parameters<PaymentRef>,
     ) -> Result<CallToolResult, ErrorData> {
-        if let Some(closed) = self.closed(&parts, input.group_id).await? {
-            return outcome(closed).await;
-        }
+        let user = match self.admit(&parts, input.group_id, AgentNeed::Read).await {
+            Ok(user) => user,
+            Err(problem) => return outcome(problem).await,
+        };
         outcome(
             payment::get_payment(
                 State(self.state.clone()),
-                user(&parts)?,
+                user,
                 PathParams((input.group_id, input.payment_id)),
             )
             .await,
@@ -349,9 +428,10 @@ impl AgentTools {
         Extension(parts): Extension<Parts>,
         Parameters(input): Parameters<PaymentInput>,
     ) -> Result<CallToolResult, ErrorData> {
-        if let Some(closed) = self.closed(&parts, input.group_id).await? {
-            return outcome(closed).await;
-        }
+        let user = match self.admit(&parts, input.group_id, AgentNeed::Add).await {
+            Ok(user) => user,
+            Err(problem) => return outcome(problem).await,
+        };
         let group_id = input.group_id;
         let request = match input.into_request() {
             Ok(request) => request,
@@ -360,7 +440,7 @@ impl AgentTools {
         outcome(
             payment::create_payment(
                 State(self.state.clone()),
-                user(&parts)?,
+                user,
                 PathParams(group_id),
                 JsonBody(request),
             )
@@ -384,9 +464,17 @@ impl AgentTools {
         Extension(parts): Extension<Parts>,
         Parameters(input): Parameters<PaymentUpdate>,
     ) -> Result<CallToolResult, ErrorData> {
-        if let Some(closed) = self.closed(&parts, input.payment.group_id).await? {
-            return outcome(closed).await;
-        }
+        let user = match self
+            .admit(
+                &parts,
+                input.payment.group_id,
+                AgentNeed::ChangePayment(PaymentId::from_uuid(input.payment_id)),
+            )
+            .await
+        {
+            Ok(user) => user,
+            Err(problem) => return outcome(problem).await,
+        };
         let group_id = input.payment.group_id;
         let (payment_id, request) = match input.into_request() {
             Ok(request) => request,
@@ -395,7 +483,7 @@ impl AgentTools {
         outcome(
             payment::update_payment(
                 State(self.state.clone()),
-                user(&parts)?,
+                user,
                 PathParams((group_id, payment_id)),
                 JsonBody(request),
             )

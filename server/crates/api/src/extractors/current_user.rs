@@ -1,7 +1,7 @@
 //! Who is calling: the `CurrentUser` and `SignedInUser` extractors for
 //! bearer tokens (mobile apps) and session cookies (web app).
 
-use application::ports::{AuthError, TokenVerifier};
+use application::ports::{AuthError, TokenVerifier, VerifiedIdentity};
 use axum::extract::FromRequestParts;
 use axum::http::HeaderMap;
 use axum::http::header::AUTHORIZATION;
@@ -46,14 +46,20 @@ impl FromRequestParts<AppState> for SignedInUser {
     }
 }
 
-/// The user behind an access token that `verifier` accepts: the mobile
-/// app's, or an AI agent's at the MCP endpoint (ADR 0012).
-pub(crate) async fn from_bearer_token(
+/// The user behind an access token of the app.
+async fn from_bearer_token(
     verifier: &dyn TokenVerifier,
     token: &str,
     state: &AppState,
 ) -> Result<User, Problem> {
-    let identity = verifier.verify(token).await.map_err(|error| match error {
+    let identity = verifier.verify(token).await.map_err(auth_problem)?;
+    identify(&identity, state).await
+}
+
+/// 401 `invalid_token` for a token the provider did not issue, 503 if it
+/// cannot be checked.
+pub(crate) fn auth_problem(error: AuthError) -> Problem {
+    match error {
         AuthError::InvalidToken(reason) => {
             // The reason helps debugging; the token itself is never logged.
             tracing::debug!(%reason, "rejected access token");
@@ -63,10 +69,18 @@ pub(crate) async fn from_bearer_token(
             tracing::warn!(%reason, "cannot verify access tokens");
             Problem::unavailable()
         }
-    })?;
+    }
+}
+
+/// The user behind a verified token, created the first time: for the
+/// app's tokens and for AI agents' at the MCP endpoint (ADR 0012).
+pub(crate) async fn identify(
+    identity: &VerifiedIdentity,
+    state: &AppState,
+) -> Result<User, Problem> {
     state
         .identify_user
-        .execute(&identity)
+        .execute(identity)
         .await
         .map_err(|error| {
             tracing::error!(error = ?error, "cannot load the current user");

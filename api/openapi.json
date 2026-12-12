@@ -228,6 +228,335 @@
         }
       }
     },
+    "/api/v1/me/ai": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "What the user lets their AI agents do.",
+        "operationId": "getAgentSettings",
+        "responses": {
+          "200": {
+            "description": "The limit, apps and keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSettingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Changes the user's own limit for their AI agents.",
+        "operationId": "updateAgentSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAgentSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The settings as they are now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSettingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/ai/apps/{appId}/approve": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Lets an AI app in: from now on it acts for the user, within the limits.",
+        "operationId": "approveAgentApp",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "description": "The app's ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The approved app",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentAppResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such app of the user's",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/ai/apps/{appId}/reject": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Refuses an AI app; it stays refused until the user removes it.",
+        "operationId": "rejectAgentApp",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "description": "The app's ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The refused app",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentAppResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such app of the user's",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/ai/apps/{appId}": {
+      "delete": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Disconnects an AI app; if it signs in again, the user is asked again.",
+        "operationId": "removeAgentApp",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "description": "The app's ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The app is gone"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such app of the user's",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/ai/keys": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Makes a key for an AI client without OAuth, such as a model on the\nuser's own computer; the key is shown only in this answer.",
+        "operationId": "createAgentKey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAgentKeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The key, shown once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedAgentKeyResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`too_many_agent_keys`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_key_name` or `invalid_key_lifetime`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/ai/keys/{keyId}": {
+      "delete": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Revokes a key at once.",
+        "operationId": "revokeAgentKey",
+        "parameters": [
+          {
+            "name": "keyId",
+            "in": "path",
+            "description": "The key's ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The key no longer works"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such key of the user's that still works",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/accounts/pending": {
       "get": {
         "tags": [
@@ -4376,7 +4705,7 @@
           "membersCanInvite",
           "membersCanManageMembers",
           "membersCanEditAllEntries",
-          "aiAgentsAllowed",
+          "aiAccess",
           "role",
           "title",
           "category",
@@ -4610,6 +4939,133 @@
           }
         }
       },
+      "AgentAccessDto": {
+        "type": "string",
+        "description": "How far AI agents may go, from nothing to changing others' entries.",
+        "enum": [
+          "none",
+          "read",
+          "add",
+          "editOwn",
+          "editAll"
+        ]
+      },
+      "AgentAppResponse": {
+        "type": "object",
+        "description": "An AI app that signed in for the user.",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "What the app calls itself; any app can choose any name.",
+            "example": "Claude"
+          },
+          "origin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where its tokens go, such as `claude.ai`: what to check before\napproving. `null` if the provider does not tell.",
+            "example": "claude.ai"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AgentAppStatusDto"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "AgentAppStatusDto": {
+        "type": "string",
+        "description": "Whether the user let an AI app in.",
+        "enum": [
+          "pending",
+          "approved",
+          "rejected"
+        ]
+      },
+      "AgentKeyResponse": {
+        "type": "object",
+        "description": "A key for a client without OAuth; the key itself is shown only once.",
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "expiresAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Ollama on the laptop"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "AgentSettingsResponse": {
+        "type": "object",
+        "description": "What the user lets their AI agents do.",
+        "required": [
+          "access",
+          "apps",
+          "keys"
+        ],
+        "properties": {
+          "access": {
+            "$ref": "#/components/schemas/AgentAccessDto",
+            "description": "The user's own limit for all their agents; groups may set a lower\none."
+          },
+          "apps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentAppResponse"
+            },
+            "description": "Newest first; pending ones wait for the user."
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentKeyResponse"
+            },
+            "description": "The keys that still work, newest first."
+          }
+        }
+      },
       "AuthConfigResponse": {
         "type": "object",
         "required": [
@@ -4775,6 +5231,30 @@
           }
         }
       },
+      "CreateAgentKeyRequest": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "1 to 100 characters, to tell the keys apart.",
+            "example": "Ollama on the laptop"
+          },
+          "days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "1 to 365; 90 if left out.",
+            "example": 90,
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
       "CreateExpenseMutation": {
         "type": "object",
         "required": [
@@ -4922,12 +5402,16 @@
               }
             ]
           },
-          "aiAgentsAllowed": {
-            "type": [
-              "boolean",
-              "null"
-            ],
-            "description": "Defaults to `true`."
+          "aiAccess": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentAccessDto",
+                "description": "Defaults to `editAll`."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -5047,6 +5531,24 @@
           }
         },
         "additionalProperties": false
+      },
+      "CreatedAgentKeyResponse": {
+        "type": "object",
+        "description": "The new key, with the key itself, which is shown only this once.",
+        "required": [
+          "key",
+          "token"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/AgentKeyResponse"
+          },
+          "token": {
+            "type": "string",
+            "description": "Send it as `Authorization: Bearer <token>` to the MCP endpoint.",
+            "example": "schplitt_agent_…"
+          }
+        }
       },
       "CreatedInviteResponse": {
         "type": "object",
@@ -5621,13 +6123,16 @@
           "permissions": {
             "$ref": "#/components/schemas/Permissions"
           },
-          "aiAgentsAllowed": {
-            "type": [
-              "boolean",
-              "null"
-            ],
-            "description": "Whether AI agents may see the group: the MCP endpoint and system\nassistants' app actions (ADR 0012). For everyone, owners too.\nServers before 0.1.0-rc.11 leave it out; read it as `true`.",
-            "example": true
+          "aiAccess": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentAccessDto",
+                "description": "How far the members' AI agents may go in the group (ADR 0012): the\nMCP endpoint and system assistants' app actions. Each member's own\nlimit may lower it further. Servers before 0.1.0-rc.11 leave it\nout; read it as `editAll`."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "type": "integer",
@@ -5675,12 +6180,16 @@
           "membersCanEditAllEntries": {
             "type": "boolean"
           },
-          "aiAgentsAllowed": {
-            "type": [
-              "boolean",
-              "null"
-            ],
-            "description": "Servers before 0.1.0-rc.11 leave it out; read it as `true`."
+          "aiAccess": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentAccessDto",
+                "description": "Servers before 0.1.0-rc.11 leave it out; read it as `editAll`."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -7361,6 +7870,18 @@
           "unifiedpush"
         ]
       },
+      "UpdateAgentSettingsRequest": {
+        "type": "object",
+        "required": [
+          "access"
+        ],
+        "properties": {
+          "access": {
+            "$ref": "#/components/schemas/AgentAccessDto"
+          }
+        },
+        "additionalProperties": false
+      },
       "UpdateDeviceNotificationsRequest": {
         "type": "object",
         "description": "The kinds of events the device is notified about. It is only\nnotified about expenses and payments its user takes part in, never\nabout what the user did themselves, and not from groups they muted.",
@@ -7538,12 +8059,16 @@
               }
             ]
           },
-          "aiAgentsAllowed": {
-            "type": [
-              "boolean",
-              "null"
-            ],
-            "description": "Owners only, like the permissions."
+          "aiAccess": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentAccessDto",
+                "description": "Owners only, like the permissions."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -7747,6 +8272,10 @@
     {
       "name": "users",
       "description": "The signed-in user"
+    },
+    {
+      "name": "ai",
+      "description": "What the user lets AI agents do: their limit, the AI apps that signed in, agent keys"
     },
     {
       "name": "admin",

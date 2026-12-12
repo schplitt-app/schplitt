@@ -15,7 +15,7 @@ pub mod web_app_policy;
 pub mod web_config;
 mod web_cookie;
 
-pub use rate_limiter::{ClientAddress, RateLimiter};
+pub use rate_limiter::{ClientAddress, RateLimiter, UserRateLimiter};
 pub use routes::asset_links::{AndroidApp, AndroidAppError};
 pub use routes::auth_config::AppSignInConfig;
 pub use routes::legal_links::{LegalLinks, LegalLinksError};

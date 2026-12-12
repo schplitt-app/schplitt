@@ -12,6 +12,7 @@ use uuid::Uuid;
 
 use crate::extractors::{CurrentUser, PathParams, QueryParams};
 use crate::problem_details::{Problem, ProblemBody};
+use crate::routes::agent_settings::AgentAccessDto;
 use crate::routes::category::CategoryResponse;
 use crate::routes::expense::SplitMethod;
 use crate::routes::group::problem;
@@ -62,8 +63,8 @@ pub enum ActivityFieldDto {
     MembersCanInvite,
     MembersCanManageMembers,
     MembersCanEditAllEntries,
-    /// Whether AI agents may see the group (ADR 0012).
-    AiAgentsAllowed,
+    /// How far AI agents may go in the group (ADR 0012).
+    AiAccess,
     Role,
     Title,
     Category,
@@ -94,8 +95,8 @@ pub struct GroupSnapshotResponse {
     pub members_can_invite: bool,
     pub members_can_manage_members: bool,
     pub members_can_edit_all_entries: bool,
-    /// Servers before 0.1.0-rc.11 leave it out; read it as `true`.
-    pub ai_agents_allowed: Option<bool>,
+    /// Servers before 0.1.0-rc.11 leave it out; read it as `editAll`.
+    pub ai_access: Option<AgentAccessDto>,
 }
 
 /// A member as they were: a placeholder's name or the user's name then.
@@ -299,7 +300,7 @@ impl From<ActivityField> for ActivityFieldDto {
             ActivityField::MembersCanInvite => Self::MembersCanInvite,
             ActivityField::MembersCanManageMembers => Self::MembersCanManageMembers,
             ActivityField::MembersCanEditAllEntries => Self::MembersCanEditAllEntries,
-            ActivityField::AiAgentsAllowed => Self::AiAgentsAllowed,
+            ActivityField::AiAccess => Self::AiAccess,
             ActivityField::Role => Self::Role,
             ActivityField::Title => Self::Title,
             ActivityField::Category => Self::Category,
@@ -323,7 +324,7 @@ impl From<Snapshot> for SnapshotResponse {
                 members_can_invite: g.members_can_invite,
                 members_can_manage_members: g.members_can_manage_members,
                 members_can_edit_all_entries: g.members_can_edit_all_entries,
-                ai_agents_allowed: Some(g.ai_agents_allowed),
+                ai_access: Some(g.ai_access.into()),
             }),
             Snapshot::Member(m) => Self::Member(MemberSnapshotResponse {
                 name: m.name,

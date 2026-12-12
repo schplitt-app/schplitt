@@ -1,0 +1,243 @@
+//! AI agents that act for a user (ADR 0012): how far they may go, the AI
+//! apps a user let in, and the keys of clients without OAuth.
+
+use std::fmt;
+
+use chrono::{DateTime, Utc};
+use uuid::Uuid;
+
+/// Agent keys start with this, so the MCP endpoint tells them from the
+/// provider's tokens and secret scanners can find them.
+pub const AGENT_KEY_PREFIX: &str = "schplitt_agent_";
+
+/// How far an AI agent may go, from nothing to changing others' entries.
+/// The user sets one for all their agents, the group's owners one for the
+/// group; the lower counts, and never more than the user may themselves.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum AgentAccess {
+    /// Sees nothing.
+    None,
+    /// Reads groups, entries and balances.
+    Read,
+    /// Also records expenses and payments.
+    Add,
+    /// Also changes the entries the user recorded or paid, sent or
+    /// received.
+    EditOwn,
+    /// Also changes those of others, where the group lets the user.
+    EditAll,
+}
+
+/// Not one of the levels' names.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("unknown agent access {0:?}")]
+pub struct UnknownAgentAccess(pub String);
+
+impl AgentAccess {
+    /// What the user's agents may do in a group: the lower of both limits.
+    #[must_use]
+    pub fn within(self, group: Self) -> Self {
+        self.min(group)
+    }
+
+    #[must_use]
+    pub fn may_read(self) -> bool {
+        self >= Self::Read
+    }
+
+    #[must_use]
+    pub fn may_add(self) -> bool {
+        self >= Self::Add
+    }
+
+    /// Whether an agent may change an entry the user may change; `own` if
+    /// it is one of the user's own.
+    #[must_use]
+    pub fn may_change(self, own: bool) -> bool {
+        self == Self::EditAll || (own && self == Self::EditOwn)
+    }
+
+    /// The name stored and sent, such as `edit_own`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Read => "read",
+            Self::Add => "add",
+            Self::EditOwn => "edit_own",
+            Self::EditAll => "edit_all",
+        }
+    }
+
+    /// # Errors
+    ///
+    /// [`UnknownAgentAccess`] for anything but the names [`Self::as_str`]
+    /// gives.
+    pub fn parse(name: &str) -> Result<Self, UnknownAgentAccess> {
+        Ok(match name {
+            "none" => Self::None,
+            "read" => Self::Read,
+            "add" => Self::Add,
+            "edit_own" => Self::EditOwn,
+            "edit_all" => Self::EditAll,
+            other => return Err(UnknownAgentAccess(other.to_owned())),
+        })
+    }
+}
+
+impl fmt::Display for AgentAccess {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct AgentAppId(Uuid);
+
+impl AgentAppId {
+    #[must_use]
+    pub const fn from_uuid(id: Uuid) -> Self {
+        Self(id)
+    }
+
+    #[must_use]
+    pub const fn as_uuid(self) -> Uuid {
+        self.0
+    }
+}
+
+/// Whether the user let an AI app in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AgentAppStatus {
+    /// Signed in, waiting for the user's decision; it reaches nothing.
+    Pending,
+    Approved,
+    /// The user refused it; it stays refused until they remove it.
+    Rejected,
+}
+
+impl AgentAppStatus {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Pending => "pending",
+            Self::Approved => "approved",
+            Self::Rejected => "rejected",
+        }
+    }
+
+    /// # Errors
+    ///
+    /// The unknown name.
+    pub fn parse(name: &str) -> Result<Self, String> {
+        Ok(match name {
+            "pending" => Self::Pending,
+            "approved" => Self::Approved,
+            "rejected" => Self::Rejected,
+            other => return Err(other.to_owned()),
+        })
+    }
+}
+
+/// An AI app that signed in for a user.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentApp {
+    pub id: AgentAppId,
+    /// The provider's client ID: a URL for apps with a client ID metadata
+    /// document, a random ID for apps that registered themselves.
+    pub client_id: String,
+    /// What the app calls itself; anyone can choose it.
+    pub name: String,
+    /// Where the provider sends the app's tokens, such as `claude.ai`:
+    /// the part users can trust. `None` if the provider does not say.
+    pub origin: Option<String>,
+    pub status: AgentAppStatus,
+    pub created_at: DateTime<Utc>,
+    pub last_used_at: Option<DateTime<Utc>>,
+}
+
+/// What the provider tells about an AI app's client.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentClientInfo {
+    pub name: String,
+    pub origin: Option<String>,
+}
+
+impl AgentClientInfo {
+    /// What can be told from the client ID alone: a client ID metadata
+    /// document's host, or the ID itself.
+    #[must_use]
+    pub fn from_client_id(client_id: &str) -> Self {
+        let host = url::Url::parse(client_id)
+            .ok()
+            .filter(|url| url.scheme() == "https" || url.scheme() == "http")
+            .and_then(|url| url.host_str().map(str::to_owned));
+        Self {
+            name: host.clone().unwrap_or_else(|| shorten(client_id, 200)),
+            origin: host,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct AgentKeyId(Uuid);
+
+impl AgentKeyId {
+    #[must_use]
+    pub const fn from_uuid(id: Uuid) -> Self {
+        Self(id)
+    }
+
+    #[must_use]
+    pub const fn as_uuid(self) -> Uuid {
+        self.0
+    }
+}
+
+/// A key a user made for a client without OAuth; the token itself is
+/// shown once and only its hash is kept.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentKey {
+    pub id: AgentKeyId,
+    pub name: AgentKeyName,
+    pub created_at: DateTime<Utc>,
+    pub expires_at: DateTime<Utc>,
+    pub last_used_at: Option<DateTime<Utc>>,
+}
+
+/// 1 to 100 characters, without characters that are not shown.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentKeyName(String);
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("a key's name has 1 to 100 characters, without control characters")]
+pub struct InvalidAgentKeyName;
+
+impl AgentKeyName {
+    pub const MAX_CHARS: usize = 100;
+
+    /// # Errors
+    ///
+    /// [`InvalidAgentKeyName`] if it is empty after trimming, too long or
+    /// has control characters.
+    pub fn parse(input: &str) -> Result<Self, InvalidAgentKeyName> {
+        let name = input.trim();
+        let count = name.chars().count();
+        if count == 0 || count > Self::MAX_CHARS || name.chars().any(char::is_control) {
+            return Err(InvalidAgentKeyName);
+        }
+        Ok(Self(name.to_owned()))
+    }
+
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+fn shorten(text: &str, chars: usize) -> String {
+    text.chars().take(chars).collect()
+}
+
+#[cfg(test)]
+mod tests;
