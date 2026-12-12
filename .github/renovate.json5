@@ -162,7 +162,7 @@
       groupName: 'Flutter',
       semanticCommitScope: 'app',
       prBodyNotes: [
-        'Also update the Flutter SDK on the development machine (`flutter upgrade`), and the Android packages in `.github/workflows/android.yaml` (`ANDROID_PACKAGES`, `ANDROID_BUILD_TOOLS`) if this Flutter needs others.',
+        'Also update the Flutter SDK on the development machine (`flutter upgrade`), the Android packages in `.github/workflows/android.yaml` (`ANDROID_PACKAGES`, `ANDROID_BUILD_TOOLS`) if this Flutter needs others, and Xcode in `.github/workflows/ios.yaml` (`DEVELOPER_DIR`, `runs-on`) if it needs a newer one.',
       ],
     },
     {
