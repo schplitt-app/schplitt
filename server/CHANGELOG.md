@@ -7,6 +7,13 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Fixed
+
+- The Keycloak example's realm import no longer fails when `SMTP_FROM` is
+  empty, as for servers without e-mail: Keycloak refuses an empty sender
+  even with e-mail off, so it gets a placeholder then
+  (`deploy/examples/keycloak`).
+
 ## [0.1.0-rc.10] - 2026-12-11
 
 ### Added
