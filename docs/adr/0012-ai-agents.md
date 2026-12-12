@@ -115,7 +115,7 @@ scripts or phone automations.
 apps already speak on the phone, works with any model the user chooses
 and in the foss build, and adds no cost or key to the server. B is built
 in the app as well, so Gemini and Siri can use it once they open app
-actions to all developers; its functions call the same operations. C
+actions to all developers; it covers the common spoken requests. C
 waits until someone needs an assistant without a vendor account.
 
 ### MCP endpoint
@@ -166,11 +166,23 @@ waits until someone needs an assistant without a vendor account.
 
 ### App actions
 
-- Android: AppFunctions (`androidx.appfunctions`) in the app; they run
-  the same operations as the app's screens on the offline store
-  (ADR 0007), through a Flutter engine started in the background.
-- iOS: App Intents for Siri and Shortcuts, built the same way. Built
-  only on CI; nobody has run them on a device yet.
+- Three actions, short enough for a spoken request: the groups with the
+  user's balance, the balance of one group (by name or part of it, or
+  the only group), and an expense the user paid that everyone in the
+  group shares equally, in the group's currency and dated today.
+  Anything else (other payers, splits, currencies) needs the app or the
+  MCP endpoint. They run in Dart (`features/app_actions`) on the offline
+  store like the app's screens (ADR 0007), also for local groups, and
+  the sync takes them to the server. Amounts are decimal strings.
+- Android: AppFunctions (`androidx.appfunctions` 1.0, compileSdk 37,
+  KSP) in both flavors. The generated service hands each call to the
+  app's only engine (`AppEngine`, started without a window if needed)
+  through the channel `de.schepel.schplitt/app_actions`, as push
+  messages do (ADR 0008).
+- iOS: App Intents and App Shortcuts (iOS 16 and 17) through the same
+  channel. The engine runs only with a window, so the intents open the
+  app. Built only on CI; nobody has run them on a device yet, and their
+  titles are English only.
 
 ## Consequences
 
