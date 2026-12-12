@@ -38,7 +38,10 @@ app; the app's model then calls Schplitt's tools.
 
 - **Clients on the phone:** Claude (iOS/Android use connectors added on
   the web or desktop; [Claude connectors]), Le Chat (connectors on all
-  plans, also in the mobile app; [Le Chat connectors]). ChatGPT has full
+  plans, also in the mobile app; [Le Chat connectors]), Gemini (a custom
+  app with the MCP URL, added on the web and then usable in the mobile
+  app; personal Google account with activity history on, not for work or
+  school accounts; [Gemini custom apps]). ChatGPT has full
   MCP connectors only in developer mode on the web and in business plans
   ([ChatGPT developer mode]). Open clients can use it with a local model.
 - **Reachability:** these apps call the server from the vendor's cloud,
@@ -136,10 +139,12 @@ Sketch for the implementation plan:
 
 - Can the token verifier accept a second audience for `/mcp` only,
   without loosening ADR 0002 for the REST API?
-- Does Keycloak 26.8 (production) issue MCP tokens for Claude's and Le
-  Chat's CIMD documents with the policy from its guide? Does Rauthy?
-- Do Claude and Le Chat on the phone ask before a write tool runs, or
-  should the tools return a preview and need a second call to commit?
+- Does Keycloak 26.8 (production) issue MCP tokens for Claude's, Le
+  Chat's and Gemini's CIMD documents (or through DCR) with the policy
+  from its guide? Does Rauthy?
+- Do Claude, Le Chat and Gemini on the phone ask before a write tool
+  runs, or should the tools return a preview and need a second call to
+  commit?
 - Which spec version to target: 2025-11-25 is what Keycloak's guide and
   clients cover today; 2026-07-28 is the latest.
 
@@ -148,6 +153,7 @@ Sketch for the implementation plan:
 [Keycloak MCP]: https://www.keycloak.org/securing-apps/mcp-authz-server
 [Claude connectors]: https://support.claude.com/en/articles/11176164
 [Le Chat connectors]: https://docs.mistral.ai/le-chat/knowledge-integrations/connectors/mcp-connectors
+[Gemini custom apps]: https://support.google.com/gemini/answer/17209137
 [ChatGPT developer mode]: https://help.openai.com/en/articles/12584461
 [AppFunctions]: https://developer.android.com/ai/appfunctions
 [rmcp]: https://docs.rs/crate/rmcp/latest
