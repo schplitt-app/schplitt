@@ -10,11 +10,14 @@
 //! checks and error codes are those of the API. Results are the API's
 //! JSON; errors its problem details, marked as tool errors for the model.
 
+use std::future::Future;
+
+use application::acting;
 use application::use_cases::{AgentNeed, AgentVerdict};
 use axum::Json;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
-use domain::{AgentAccess, AgentAppStatus, ExpenseId, GroupId, PaymentId};
+use domain::{ActingAgent, AgentAccess, AgentAppStatus, ExpenseId, GroupId, PaymentId};
 use rmcp::handler::server::common::Extension;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
@@ -59,9 +62,8 @@ fn caller(parts: &Parts) -> Result<&AgentCaller, Problem> {
 /// 403 for an AI app the user has not approved, or refused.
 fn unapproved(caller: &AgentCaller) -> Option<Problem> {
     let app = caller.app.as_ref()?;
-    let name = match &app.origin {
-        Some(origin) if *origin != app.name => format!("{} ({origin})", app.name),
-        _ => app.name.clone(),
+    let ActingAgent::App { name } = ActingAgent::app(app) else {
+        return None;
     };
     let (code, detail) = match app.status {
         AgentAppStatus::Approved => return None,
@@ -103,6 +105,16 @@ fn refused(level: AgentAccess) -> Problem {
         .with_detail(format!(
             "{detail} The user sets this {SETTINGS}, the group's owners in its settings."
         ))
+}
+
+/// Runs a write as made through the caller's AI app or agent key, so the
+/// activity log marks it.
+async fn through<F: Future>(parts: &Parts, work: F) -> F::Output {
+    let agent = match caller(parts) {
+        Ok(caller) => caller.acting(),
+        Err(_) => return work.await,
+    };
+    acting::through(agent, work).await
 }
 
 /// The handler's answer as a tool result: the JSON body, flagged as an
@@ -335,11 +347,14 @@ impl AgentTools {
             Err(problem) => return outcome(problem).await,
         };
         outcome(
-            expense::create_expense(
-                State(self.state.clone()),
-                user,
-                PathParams(group_id),
-                JsonBody(request),
+            through(
+                &parts,
+                expense::create_expense(
+                    State(self.state.clone()),
+                    user,
+                    PathParams(group_id),
+                    JsonBody(request),
+                ),
             )
             .await,
         )
@@ -378,11 +393,14 @@ impl AgentTools {
             Err(problem) => return outcome(problem).await,
         };
         outcome(
-            expense::update_expense(
-                State(self.state.clone()),
-                user,
-                PathParams((group_id, expense_id)),
-                JsonBody(request),
+            through(
+                &parts,
+                expense::update_expense(
+                    State(self.state.clone()),
+                    user,
+                    PathParams((group_id, expense_id)),
+                    JsonBody(request),
+                ),
             )
             .await,
         )
@@ -438,11 +456,14 @@ impl AgentTools {
             Err(problem) => return outcome(problem).await,
         };
         outcome(
-            payment::create_payment(
-                State(self.state.clone()),
-                user,
-                PathParams(group_id),
-                JsonBody(request),
+            through(
+                &parts,
+                payment::create_payment(
+                    State(self.state.clone()),
+                    user,
+                    PathParams(group_id),
+                    JsonBody(request),
+                ),
             )
             .await,
         )
@@ -481,11 +502,14 @@ impl AgentTools {
             Err(problem) => return outcome(problem).await,
         };
         outcome(
-            payment::update_payment(
-                State(self.state.clone()),
-                user,
-                PathParams((group_id, payment_id)),
-                JsonBody(request),
+            through(
+                &parts,
+                payment::update_payment(
+                    State(self.state.clone()),
+                    user,
+                    PathParams((group_id, payment_id)),
+                    JsonBody(request),
+                ),
             )
             .await,
         )

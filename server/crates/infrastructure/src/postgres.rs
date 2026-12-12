@@ -53,7 +53,7 @@ pub use user_repository::PgUserRepository;
 pub use vapid_key_repository::PgVapidKeyRepository;
 
 use application::ports::{RepositoryError, WriteError};
-use domain::{Currency, GroupId, RateSnapshot, RateSource, parse_rate};
+use domain::{ActingAgent, Currency, GroupId, RateSnapshot, RateSource, parse_rate};
 use sqlx::{Postgres, Transaction};
 
 /// Wraps a database error, or a stored value the domain rejects (only
@@ -106,6 +106,27 @@ async fn lock_group(
         Some(current) if current != base.code() => Err(WriteError::BaseCurrencyChanged),
         Some(_) => Ok(()),
     }
+}
+
+/// Hands the agent the request acts through (`application::acting`) to
+/// the transaction, for the activity log to mark the change with.
+const MARK_AGENT: &str = "
+    SELECT set_config('schplitt.agent', $1, true), set_config('schplitt.agent_name', $2, true)";
+
+/// Marks the transaction's changes with the acting agent, if there is one.
+async fn mark_agent(transaction: &mut Transaction<'_, Postgres>) -> Result<(), WriteError> {
+    let (kind, name) = match application::acting::current() {
+        None => return Ok(()),
+        Some(ActingAgent::App { name }) => ("app", name),
+        Some(ActingAgent::Key) => ("key", String::new()),
+    };
+    sqlx::query(MARK_AGENT)
+        .bind(kind)
+        .bind(name)
+        .execute(&mut **transaction)
+        .await
+        .map_err(storage)?;
+    Ok(())
 }
 
 /// An entry's stored rate and its source, if it has one.

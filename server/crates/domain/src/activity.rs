@@ -3,7 +3,7 @@
 //! previous snapshot of the same object; comparing the two says which
 //! fields changed.
 
-use crate::agent::AgentAccess;
+use crate::agent::{ActingAgent, AgentAccess};
 use chrono::{DateTime, NaiveDate, Utc};
 use uuid::Uuid;
 
@@ -246,6 +246,8 @@ pub struct Activity {
     /// The member who acted; `None` if nobody did, e.g. a placeholder
     /// added by a user who has since been deleted.
     pub actor: Option<MemberId>,
+    /// The AI app or agent key the actor made the change through, if any.
+    pub agent: Option<ActingAgent>,
     pub event: ActivityEvent,
     /// The group, member, category, expense or payment.
     pub object: Uuid,

@@ -13,6 +13,7 @@ fn renamed(id: i64) -> Activity {
         id,
         at: Utc.with_ymd_and_hms(2026, 11, 21, 12, 0, 0).unwrap(),
         actor: None,
+        agent: None,
         event: ActivityEvent::Changed,
         object: uuid::Uuid::from_u128(1),
         before: None,

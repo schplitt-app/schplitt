@@ -7,6 +7,7 @@ mod support;
 
 use axum::body::Body;
 use axum::http::{Method, Request, Response, StatusCode, header};
+use domain::ActingAgent;
 use serde_json::{Value, json};
 use support::{Fakes, ISSUER, MCP_URL, header_of, json_body};
 
@@ -259,6 +260,15 @@ async fn records_and_changes_an_expense_for_the_user() {
     let (failed, changed) = tool(&fakes, "update_expense", change.clone()).await;
     assert!(!failed, "{changed}");
     assert_eq!(changed["amount"], 4000);
+    // Both writes carry the app for the activity log.
+    let agents = fakes.groups.agents.lock().unwrap().clone();
+    assert_eq!(agents.len(), 2);
+    assert!(
+        agents
+            .iter()
+            .all(|agent| matches!(agent, Some(ActingAgent::App { .. }))),
+        "{agents:?}"
+    );
 
     // The old version is outdated now: the API's conflict, as a tool error.
     let (failed, problem) = tool(&fakes, "update_expense", change).await;
@@ -509,7 +519,7 @@ async fn limits_how_often_agents_write() {
 #[tokio::test]
 async fn takes_agent_keys_the_user_created() {
     let fakes = Fakes::new();
-    create_group(&fakes, json!({ "name": "Trip", "baseCurrency": "EUR" })).await;
+    let trip = create_group(&fakes, json!({ "name": "Trip", "baseCurrency": "EUR" })).await;
     let response = fakes
         .send(settings(
             Method::POST,
@@ -526,6 +536,13 @@ async fn takes_agent_keys_the_user_created() {
     let (failed, groups) = tool_as(&fakes, &token, "list_groups", json!({})).await;
     assert!(!failed, "{groups}");
     assert_eq!(groups[0]["name"], "Trip");
+    let (failed, expense) =
+        tool_as(&fakes, &token, "create_expense", expense(&trip, "12.50")).await;
+    assert!(!failed, "{expense}");
+    assert_eq!(
+        *fakes.groups.agents.lock().unwrap(),
+        vec![Some(ActingAgent::Key)]
+    );
 
     // Not for the REST API.
     let response = fakes

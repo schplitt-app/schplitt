@@ -31,8 +31,8 @@ pub use activity::{
     MemberSnapshot, PaymentSnapshot, Snapshot, SnapshotPayer, SnapshotShare,
 };
 pub use agent::{
-    AGENT_KEY_PREFIX, AgentAccess, AgentApp, AgentAppId, AgentAppStatus, AgentClientInfo, AgentKey,
-    AgentKeyId, AgentKeyName, InvalidAgentKeyName, UnknownAgentAccess,
+    AGENT_KEY_PREFIX, ActingAgent, AgentAccess, AgentApp, AgentAppId, AgentAppStatus,
+    AgentClientInfo, AgentKey, AgentKeyId, AgentKeyName, InvalidAgentKeyName, UnknownAgentAccess,
 };
 pub use category::{Category, CategoryId, CategoryKind, CategoryName};
 pub use currency::{Currency, UnknownCurrency};

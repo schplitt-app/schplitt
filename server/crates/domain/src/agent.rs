@@ -143,6 +143,39 @@ impl AgentAppStatus {
     }
 }
 
+/// What a change came through when an agent made it for the user, as the
+/// activity log keeps it (ADR 0012).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ActingAgent {
+    /// An AI app, by the name users decided about: what it calls itself,
+    /// and where the provider sends its tokens if that differs.
+    App { name: String },
+    /// One of the user's agent keys.
+    Key,
+}
+
+impl ActingAgent {
+    /// The most of an app's name the log keeps, in characters.
+    pub const MAX_NAME_CHARS: usize = 200;
+
+    /// The app as the user saw it when approving it, such as
+    /// `Claude (claude.ai)`, cut to [`Self::MAX_NAME_CHARS`]; its client
+    /// ID if it has neither name nor origin.
+    #[must_use]
+    pub fn app(app: &AgentApp) -> Self {
+        let name = app.name.trim();
+        let name = match (&app.origin, name.is_empty()) {
+            (Some(origin), true) => origin.clone(),
+            (Some(origin), false) if origin != name => format!("{name} ({origin})"),
+            (_, false) => name.to_owned(),
+            (None, true) => app.client_id.clone(),
+        };
+        Self::App {
+            name: name.chars().take(Self::MAX_NAME_CHARS).collect(),
+        }
+    }
+}
+
 /// An AI app that signed in for a user.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AgentApp {

@@ -201,3 +201,41 @@ async fn keeps_the_id_a_client_chose_once(pool: PgPool) {
         .await;
     assert!(matches!(again, Err(WriteError::IdTaken)));
 }
+
+#[sqlx::test(migrator = "MIGRATOR")]
+async fn the_log_marks_payments_made_through_an_agent(pool: PgPool) {
+    use application::ports::ActivityRepository;
+    use domain::ActingAgent;
+
+    use crate::postgres::PgActivityRepository;
+
+    let trip = trip(&pool).await;
+    let payments = PgPaymentRepository::new(pool.clone());
+    let claude = ActingAgent::App {
+        name: "Claude (claude.ai)".to_owned(),
+    };
+    let added =
+        application::acting::through(claude.clone(), add(&pool, &trip, &transfer(&trip, 1)))
+            .await
+            .unwrap();
+    let later = transfer(&trip, 2);
+    let base = later.base_amount(eur()).unwrap();
+    application::acting::through(
+        ActingAgent::Key,
+        payments.update(trip.id, added.id, 1, &later, base, trip.alice.id),
+    )
+    .await
+    .unwrap();
+    add(&pool, &trip, &transfer(&trip, 3)).await.unwrap();
+
+    let page = PgActivityRepository::new(pool.clone())
+        .list(trip.id, None, 3)
+        .await
+        .unwrap();
+    let agents: Vec<_> = page
+        .items
+        .iter()
+        .map(|activity| activity.agent.clone())
+        .collect();
+    assert_eq!(agents, [None, Some(ActingAgent::Key), Some(claude)]);
+}

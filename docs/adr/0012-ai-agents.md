@@ -202,6 +202,17 @@ Schplitt itself, not at the provider:
   older servers. The activity log records it, and names it in its
   snapshots only when it is not `add`, which older snapshots stand for,
   so existing groups' next save is no news.
+- The activity log (ADR 0006) marks changes made through `/mcp` with
+  what they came through: the AI app by the name the user approved
+  (`Claude (claude.ai)`), or "an agent key". The MCP tools run the
+  handler inside `application::acting::through`, a task-local value;
+  the expense and payment repositories hand it to the transaction with
+  `set_config('schplitt.agent', …, true)`, and a trigger copies it into
+  `activities.agent` and `agent_name` when the deferred log rows are
+  written at commit. The use cases stay as they are; the price is a
+  value that travels implicitly, read in only one place. App actions
+  (Gemini, Siri) write through the app's own outbox, as the user, and
+  are not marked.
 - Writes of a user's agents are rate limited: 30 at once, then one
   every 2 minutes (`UserRateLimiter`), so a runaway agent floods neither
   the group nor its members' notifications. Reading is not limited.
@@ -273,8 +284,6 @@ Schplitt itself, not at the provider:
 - Do Claude, Le Chat and Gemini on the phone ask before a write tool
   runs, or should the tools return a preview and need a second call to
   commit?
-- The activity log (ADR 0006) does not yet mark changes made through an
-  agent.
 
 [Model Context Protocol]: https://modelcontextprotocol.io/specification/latest
 [MCP authorization]: https://modelcontextprotocol.io/specification/latest/basic/authorization

@@ -1565,6 +1565,69 @@ async fn activities_name_known_entities_events_and_actors_of_their_group(pool: P
 }
 
 #[sqlx::test(migrator = "MIGRATOR")]
+async fn activities_take_the_agent_from_the_transaction(pool: PgPool) {
+    let group_id = group(&pool).await;
+    // Inserts an activity with the transaction's agent settings and the
+    // given name of its own; returns what was stored.
+    let insert = |agent: &'static str, setting: String, name: Option<&'static str>| {
+        let pool = pool.clone();
+        async move {
+            let mut transaction = pool.begin().await?;
+            sqlx::query(
+                "SELECT set_config('schplitt.agent', $1, true),
+                        set_config('schplitt.agent_name', $2, true)",
+            )
+            .bind(agent)
+            .bind(setting)
+            .execute(&mut *transaction)
+            .await?;
+            let stored: (Option<String>, Option<String>) = sqlx::query_as(
+                "INSERT INTO activities (group_id, entity, entity_id, event, snapshot, agent_name)
+                 VALUES ($1, 'group', $1, 'changed', '{}', $2)
+                 RETURNING agent, agent_name",
+            )
+            .bind(group_id)
+            .bind(name)
+            .fetch_one(&mut *transaction)
+            .await?;
+            transaction.commit().await?;
+            Ok::<_, sqlx::Error>(stored)
+        }
+    };
+    assert_eq!(
+        insert("app", "Claude".into(), None).await.unwrap(),
+        (Some("app".into()), Some("Claude".into()))
+    );
+    assert_eq!(
+        insert("key", String::new(), None).await.unwrap(),
+        (Some("key".into()), None)
+    );
+    assert_eq!(insert("", String::new(), None).await.unwrap(), (None, None));
+    assert_eq!(
+        kind(insert("robot", String::new(), None).await),
+        ErrorKind::CheckViolation
+    );
+    assert_eq!(
+        kind(insert("key", String::new(), Some("Ollama")).await),
+        ErrorKind::CheckViolation
+    );
+    assert_eq!(
+        kind(insert("app", "x".repeat(201), None).await),
+        ErrorKind::CheckViolation
+    );
+    // Outside such a transaction nothing is marked.
+    let unmarked: Option<String> = sqlx::query_scalar(
+        "INSERT INTO activities (group_id, entity, entity_id, event, snapshot)
+         VALUES ($1, 'group', $1, 'changed', '{}') RETURNING agent",
+    )
+    .bind(group_id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(unmarked, None);
+}
+
+#[sqlx::test(migrator = "MIGRATOR")]
 async fn saving_the_same_values_again_is_not_logged(pool: PgPool) {
     let group_id = group(&pool).await;
     let id = custom_category(&pool, group_id, "Fuel").await.unwrap();

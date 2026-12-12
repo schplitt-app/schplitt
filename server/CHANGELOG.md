@@ -25,6 +25,12 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
   and agents never do more than the member may. The activity log records
   the change (`aiAccess` field). Agents' writes are limited to 30 at
   once, then one every 2 minutes per user.
+- The activity log marks changes made through an AI app or an agent
+  key: `agent` in `GET /api/v1/groups/{id}/activities`, with the app's
+  name as the user approved it.
+- `schplitt check-idp` also reports what AI apps need: the scope
+  `schplitt:agent`, client ID metadata documents and dynamic client
+  registration. Missing ones are notes, as the MCP endpoint is optional.
 - The Keycloak example has the scope `schplitt:agent` and lets Claude,
   Gemini and Le Chat register with a client ID metadata document, and
   any other AI app with dynamic client registration

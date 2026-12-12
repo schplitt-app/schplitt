@@ -14,7 +14,7 @@ use sqlx::types::Uuid;
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 
 use super::sync_repository::{ChangeWindow, Slice};
-use super::{is_id_taken, lock_group, missed, rate, rate_source, storage};
+use super::{is_id_taken, lock_group, mark_agent, missed, rate, rate_source, storage};
 
 pub struct PgPaymentRepository {
     pool: PgPool,
@@ -330,6 +330,7 @@ impl PaymentRepository for PgPaymentRepository {
     ) -> Result<Payment, WriteError> {
         let mut transaction = self.pool.begin().await.map_err(storage)?;
         lock_group(&mut transaction, group, base_amount.currency()).await?;
+        mark_agent(&mut transaction).await?;
         let id: Uuid = sqlx::query_scalar(INSERT_PAYMENT)
             .bind(group.as_uuid())
             .bind(details.from.as_uuid())
@@ -360,6 +361,7 @@ impl PaymentRepository for PgPaymentRepository {
     ) -> Result<Payment, WriteError> {
         let mut transaction = self.pool.begin().await.map_err(storage)?;
         lock_group(&mut transaction, group, base_amount.currency()).await?;
+        mark_agent(&mut transaction).await?;
         let updated: Option<Uuid> = sqlx::query_scalar(UPDATE_PAYMENT)
             .bind(group.as_uuid())
             .bind(id.as_uuid())

@@ -4682,6 +4682,33 @@
           }
         }
       },
+      "ActivityAgentKindDto": {
+        "type": "string",
+        "description": "What kind of agent made a change.",
+        "enum": [
+          "app",
+          "key"
+        ]
+      },
+      "ActivityAgentResponse": {
+        "type": "object",
+        "description": "The agent a change came through.",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ActivityAgentKindDto"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For apps: the name the actor approved, such as `Claude (claude.ai)`.\nThe app chose it; show it as text."
+          }
+        }
+      },
       "ActivityEventDto": {
         "type": "string",
         "description": "What happened to the object.",
@@ -4807,6 +4834,17 @@
             ],
             "format": "uuid",
             "description": "The member who acted, also if they left since; `null` if nobody\ndid, such as a placeholder added by an account deleted since."
+          },
+          "agent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ActivityAgentResponse",
+                "description": "The AI app or agent key the actor made the change through (ADR\n0012); `null` if they made it themselves."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "event": {
             "$ref": "#/components/schemas/ActivityEventDto"
