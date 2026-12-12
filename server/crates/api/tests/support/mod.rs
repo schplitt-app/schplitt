@@ -7,6 +7,7 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
+use api::routes::mcp::AgentAccess;
 use api::state::{
     AccountReviewUseCases, CategoryUseCases, DeviceUseCases, ExpenseUseCases,
     GroupNotificationUseCases, GroupUseCases, InviteUseCases, PaymentUseCases, ReceiptUseCases,
@@ -67,6 +68,8 @@ fn receipt_use_cases(
 const FORWARDED_FOR: ClientAddress = ClientAddress::ForwardedFor(TrustedProxies::any());
 
 pub const PUBLIC_URL: &str = "https://schplitt.example";
+/// The MCP endpoint (ADR 0012).
+pub const MCP_URL: &str = "https://schplitt.example/mcp";
 
 /// The server's VAPID key the fakes announce; without a push gateway,
 /// they deliver only to UnifiedPush.
@@ -142,6 +145,30 @@ impl TokenVerifier for FakeVerifier {
             "down" => Err(AuthError::ProviderUnavailable("test".to_owned())),
             _ => Err(AuthError::InvalidToken("test".to_owned())),
         }
+    }
+}
+
+/// AI agents' tokens (ADR 0012): "agent" is Alice's, "bob-agent" Bob's;
+/// the app's tokens do not count here.
+pub struct FakeAgentVerifier;
+
+#[async_trait]
+impl TokenVerifier for FakeAgentVerifier {
+    async fn verify(&self, token: &str) -> Result<VerifiedIdentity, AuthError> {
+        match token {
+            "agent" => Ok(alice()),
+            "bob-agent" => Ok(bob()),
+            "down" => Err(AuthError::ProviderUnavailable("test".to_owned())),
+            _ => Err(AuthError::InvalidToken("test".to_owned())),
+        }
+    }
+}
+
+fn agent_access() -> AgentAccess {
+    AgentAccess {
+        verifier: Arc::new(FakeAgentVerifier),
+        issuer: ISSUER.to_owned(),
+        resource: MCP_URL.to_owned(),
     }
 }
 
@@ -535,6 +562,7 @@ impl Fakes {
                 vapid_public_key: VAPID_PUBLIC_KEY.to_owned(),
             },
             invite_rate_limiter: Arc::new(RateLimiter::for_invites(FORWARDED_FOR)),
+            agents: Some(agent_access()),
         };
         Self {
             state,

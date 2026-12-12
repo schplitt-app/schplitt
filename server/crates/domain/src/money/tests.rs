@@ -63,3 +63,46 @@ proptest! {
         prop_assert_eq!(eur(a).checked_sub(eur(b)).ok().map(Money::minor), wide_difference);
     }
 }
+
+#[test]
+fn parses_decimal_amounts_exactly() {
+    let parse = |input: &str, code: &str| Money::parse_decimal(input, currency(code));
+    assert_eq!(parse("42.50", "EUR"), Ok(eur(4250)));
+    assert_eq!(parse("42.5", "EUR"), Ok(eur(4250)));
+    assert_eq!(parse("42", "EUR"), Ok(eur(4200)));
+    assert_eq!(parse("0.01", "EUR"), Ok(eur(1)));
+    assert_eq!(parse("500", "JPY"), Ok(Money::new(500, currency("JPY"))));
+    assert_eq!(
+        parse("1.005", "KWD"),
+        Ok(Money::new(1_005, currency("KWD")))
+    );
+}
+
+#[test]
+fn refuses_ambiguous_decimal_amounts() {
+    let parse = |input: &str| Money::parse_decimal(input, currency("EUR"));
+    for input in [
+        "", ".", "42.", ".5", "-1", "+1", "1,000", "42,50", "1e3", " 1", "1 000", "1.2.3",
+    ] {
+        assert_eq!(parse(input), Err(ParseMoneyError::Invalid), "{input:?}");
+    }
+    assert_eq!(parse("0.001"), Err(ParseMoneyError::TooManyDecimals));
+    assert_eq!(
+        Money::parse_decimal("1.5", currency("JPY")),
+        Err(ParseMoneyError::TooManyDecimals)
+    );
+    assert_eq!(
+        parse("92233720368547758.08"),
+        Err(ParseMoneyError::Overflow)
+    );
+}
+
+proptest! {
+    #[test]
+    fn decimal_amounts_round_trip(minor in 0..=i64::MAX, code in prop::sample::select(vec!["EUR", "JPY", "KWD"])) {
+        let money = Money::new(minor, currency(code));
+        let text = money.to_string();
+        let number = text.split(' ').next().unwrap();
+        prop_assert_eq!(Money::parse_decimal(number, currency(code)), Ok(money));
+    }
+}

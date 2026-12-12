@@ -45,7 +45,7 @@ pub use expense::{
 pub use group::{Group, GroupId, GroupPermissions};
 pub use invite::{Invite, InviteId, InviteLifetime, InviteLimitError, MaxUses, NewInvite};
 pub use member::{Member, MemberId, Role};
-pub use money::{Money, MoneyError};
+pub use money::{Money, MoneyError, ParseMoneyError, parse_fixed_point};
 pub use name::{Name, NameError};
 pub use notification::{
     ChangeKind, DEVICE_RETENTION_DAYS, Notification, NotificationEvent, Subject,
