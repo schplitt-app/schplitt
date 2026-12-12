@@ -8,7 +8,14 @@ import { sveltekit } from '@sveltejs/kit/vite';
 export default defineConfig({
 	// In development the browser talks to Vite only; the API, including the
 	// sign-in redirects and the session cookie, comes from the Rust server.
-	server: { proxy: { '/api': 'http://localhost:8080' } },
+	server: {
+		proxy: {
+			'/api': 'http://localhost:8080',
+			// The MCP endpoint for AI apps and its metadata (ADR 0012).
+			'/mcp': 'http://localhost:8080',
+			'/.well-known/oauth-protected-resource': 'http://localhost:8080'
+		}
+	},
 	plugins: [
 		tailwindcss(),
 		sveltekit({
