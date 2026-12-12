@@ -12,6 +12,7 @@ import 'package:schplitt/features/account/data/account_repository.dart';
 import 'package:schplitt/features/account/presentation/delete_account_form.dart';
 import 'package:schplitt/features/account/presentation/device_settings_card.dart';
 import 'package:schplitt/features/account/presentation/profile_form.dart';
+import 'package:schplitt/features/ai_apps/presentation/connect_ai_app_tile.dart';
 import 'package:schplitt/features/auth/presentation/guest_mode.dart';
 import 'package:schplitt/features/legal/presentation/legal_links_view.dart';
 import 'package:schplitt/features/notifications/presentation/notification_settings_card.dart';
@@ -155,6 +156,7 @@ class AccountPage extends ConsumerWidget {
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => _editPayee(context, value),
                       ),
+                    const ConnectAiAppTile(),
                     const Divider(indent: 16, endIndent: 16),
                     ListTile(
                       leading: const Icon(Icons.dns_outlined),
