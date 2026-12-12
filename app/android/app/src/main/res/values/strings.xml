@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What people see about Schplitt's app actions in system assistants
+         (ADR 0012); Google Play refuses the bundle without it. -->
+    <string name="app_functions_display_description">Shows your balances in Schplitt groups and records expenses you paid for a whole group.</string>
+</resources>
