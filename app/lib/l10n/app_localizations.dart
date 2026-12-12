@@ -3776,7 +3776,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiAppsHint.
   ///
   /// In de, this message translates to:
-  /// **'Nutze Schplitt per Chat in Claude, Gemini oder Le Chat: Gruppen und Salden lesen, Ausgaben und Zahlungen eintragen. Tippe, um die Adresse zu kopieren.'**
+  /// **'Nutze Schplitt per Chat in Claude, Gemini, Le Chat oder anderen KI-Apps: Gruppen und Salden lesen, Ausgaben und Zahlungen eintragen. Tippe, um die Adresse zu kopieren.'**
   String get aiAppsHint;
 
   /// No description provided for @aiAppsCopy.
@@ -3788,7 +3788,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiAppsCopied.
   ///
   /// In de, this message translates to:
-  /// **'{address} kopiert. Füge sie in der KI-App im Browser als eigenen Connector hinzu und melde dich dort mit deinem Schplitt-Konto an.'**
+  /// **'{address} kopiert. Füge sie in der KI-App als eigenen Connector hinzu (bei Claude unter Einstellungen → Connectors, bei Le Chat im Browser) und melde dich dort mit deinem Schplitt-Konto an. Lass die App danach in Schplitt im Web unter Einstellungen → KI-Apps zu.'**
   String aiAppsCopied(String address);
 
   /// No description provided for @settingsAiAccess.
