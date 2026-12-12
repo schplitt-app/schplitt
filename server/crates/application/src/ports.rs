@@ -5,6 +5,7 @@ pub mod account_mailer;
 pub mod account_repository;
 pub mod activity_repository;
 pub mod agent_client_directory;
+pub mod agent_client_registry;
 pub mod agent_repository;
 pub mod agent_token_verifier;
 pub mod balance_repository;
@@ -43,6 +44,9 @@ pub use account_repository::{
 };
 pub use activity_repository::{ActivityPage, ActivityRepository, NamedMember};
 pub use agent_client_directory::{AgentClientDirectory, UnknownAgentClients};
+pub use agent_client_registry::{
+    AgentClientRegistry, AgentClientRegistryError, RegisteredAgentClient,
+};
 pub use agent_repository::AgentRepository;
 pub use agent_token_verifier::{AgentIdentity, AgentTokenVerifier};
 pub use balance_repository::BalanceRepository;

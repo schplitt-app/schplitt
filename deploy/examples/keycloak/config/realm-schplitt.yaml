@@ -278,5 +278,7 @@ users:
     serviceAccountClientId: schplitt-accounts
     clientRoles:
       # view-clients: the name and return addresses of AI apps, which
-      # users see before they approve one (ADR 0012).
-      realm-management: [manage-users, view-clients]
+      # users see before they approve one; manage-clients: deleting the
+      # clients AI apps registered themselves that nobody connected
+      # (UNUSED_AI_CLIENT_DAYS, ADR 0012).
+      realm-management: [manage-users, view-clients, manage-clients]

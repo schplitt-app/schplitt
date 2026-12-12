@@ -412,6 +412,10 @@ API refuses these. With the Keycloak example that is set up already:
 - To show where an app's tokens go, the server reads its client with the
   account `schplitt-accounts` (`KEYCLOAK_ACCOUNTS_CLIENT_SECRET`, role
   `view-clients`). Without it users see only the name the app chose.
+- With the same account (role `manage-clients`) the server deletes, once
+  a day, the clients apps registered themselves that no user connected
+  for 7 days (`UNUSED_AI_CLIENT_DAYS` in `.env`, 0 keeps them), so
+  registrations nobody uses do not fill the limit.
 
 Other providers need the same: a scope `schplitt:agent` whose tokens
 carry `<PUBLIC_URL>/mcp` as their audience, and a way for AI apps to

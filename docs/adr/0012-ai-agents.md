@@ -245,6 +245,17 @@ Schplitt itself, not at the provider:
   (`vendors`). The realm file lets anonymous registrations ask for
   `schplitt:agent` alone (not `openid`) and allows up to 1000 of them;
   consent stays required.
+- Anyone may register such a client without signing in, so the server
+  deletes those nobody connected: once a day it lists the clients apps
+  registered themselves (a UUID as client ID, consent required, no
+  service account), notes those no user has an app row for
+  (`unused_agent_clients`), and deletes them at Keycloak once they stayed
+  so for 7 days (`UNUSED_AI_CLIENT_DAYS`, 0 keeps them) and nobody holds
+  a session with them. A client a user connects, even only as pending,
+  stays; one the user removed goes 7 days later, and its app registers
+  again if needed. For this `schplitt-accounts` may also manage clients
+  (`manage-clients`), which lets the server change any client of the
+  realm; it holds `manage-users` already, which is no less.
 
 ### App actions
 
@@ -276,7 +287,9 @@ Schplitt itself, not at the provider:
   or changed entries, which the activity log shows and members can undo.
 - Open registration lets anyone create clients at the provider (up to
   the limit); they reach nothing without a user's sign-in, consent and
-  approval in Schplitt. Users must not approve apps they did not connect
+  approval in Schplitt, and the server deletes them after 7 days. Within
+  those days someone can still fill the limit; new apps then cannot
+  register until the clients are gone. Users must not approve apps they did not connect
   themselves; the settings say so and show the origin.
 - The privacy policy must say that users who connect an AI app share
   their group data with that app's vendor.

@@ -37,8 +37,9 @@ use application::use_cases::{
     ApproveAccount, AuthenticateSession, DEFAULT_MAX_RECEIPT_BYTES,
     DEFAULT_RECEIPT_UPLOADS_PER_HOUR, DeleteAccount, EndProviderSession, FinishLogin, GetBalances,
     GetExchangeRate, GetPayeeDetails, GetStatistics, IdentifyUser, Limits, ListActivities,
-    ListEntries, ListPendingAccounts, Logout, PurgeReceipts, RefreshReferenceRates, RejectAccount,
-    SendNotifications, StartLogin, SweepReceiptFiles, UpdatePayeeDetails, UpdateProfile,
+    ListEntries, ListPendingAccounts, Logout, PruneAgentClients, PurgeReceipts,
+    RefreshReferenceRates, RejectAccount, SendNotifications, StartLogin, SweepReceiptFiles,
+    UpdatePayeeDetails, UpdateProfile,
 };
 use axum::http::{HeaderValue, header};
 use infrastructure::ecb::EcbReferenceRateSource;
@@ -110,6 +111,9 @@ struct Config {
     smtp: Option<SmtpConfig>,
     /// The MCP endpoint for AI agents (ADR 0012); `None` with `MCP=off`.
     agents: Option<AgentTokenConfig>,
+    /// After how long clients AI apps registered themselves at Keycloak,
+    /// and nobody connected, are deleted; `None` keeps them.
+    unused_ai_clients: Option<Duration>,
 }
 
 /// How notifications are delivered (ADR 0008).
@@ -147,6 +151,10 @@ const NOTIFICATION_INTERVAL: Duration = Duration::from_secs(5);
 
 /// Devices not seen for a long time are deleted this often.
 const DEVICE_CLEANUP_INTERVAL: Duration = Duration::from_hours(24);
+
+/// Clients of AI apps nobody connected are looked for this often.
+const AGENT_CLIENT_PRUNE_INTERVAL: Duration = Duration::from_hours(24);
+const AGENT_CLIENT_PRUNE_DELAY: Duration = Duration::from_hours(1);
 
 impl Config {
     fn from_env() -> anyhow::Result<Self> {
@@ -245,6 +253,7 @@ impl Config {
             account_approval: account_approval()?,
             smtp,
             agents,
+            unused_ai_clients: unused_ai_clients()?,
         })
     }
 }
@@ -260,6 +269,15 @@ fn agents(issuer: &str, web: &WebConfig) -> anyhow::Result<Option<AgentTokenConf
         "off" => Ok(None),
         other => anyhow::bail!("MCP must be on or off, not {other:?}"),
     }
+}
+
+/// `UNUSED_AI_CLIENT_DAYS` (default 7; 0 keeps the clients).
+fn unused_ai_clients() -> anyhow::Result<Option<Duration>> {
+    let days = env_or("UNUSED_AI_CLIENT_DAYS", "7")
+        .trim()
+        .parse::<u16>()
+        .context("UNUSED_AI_CLIENT_DAYS is not a number of days")?;
+    Ok((days > 0).then(|| Duration::from_hours(24 * u64::from(days))))
 }
 
 /// `RECEIPT_MAX_BYTES` (default 10 MiB) and `RECEIPT_UPLOADS_PER_HOUR`
@@ -511,11 +529,25 @@ async fn run() -> anyhow::Result<()> {
             .clone()
             .map(|accounts| accounts as Arc<dyn ProviderAccounts>),
     ));
+    let agents: Arc<dyn AgentRepository> = Arc::new(PgAgentRepository::new(database.clone()));
+    let prune_agent_clients = match (&keycloak, &config.agents, config.unused_ai_clients) {
+        (Some(accounts), Some(_), Some(grace)) => {
+            tracing::info!(
+                days = grace.as_secs() / 86_400,
+                "deleting AI app clients at Keycloak that nobody connected"
+            );
+            Some(PruneAgentClients::new(
+                agents.clone(),
+                accounts.clone(),
+                grace,
+            ))
+        }
+        _ => None,
+    };
     let agent_directory: Arc<dyn AgentClientDirectory> = match keycloak {
         Some(accounts) => accounts,
         None => Arc::new(UnknownAgentClients),
     };
-    let agents: Arc<dyn AgentRepository> = Arc::new(PgAgentRepository::new(database.clone()));
     let agent_write_limiter = Arc::new(UserRateLimiter::for_agent_writes());
     let payees: Arc<dyn PayeeRepository> = Arc::new(PgPayeeRepository::new(database.clone()));
     let users = Arc::new(PgUserRepository::new(database));
@@ -633,6 +665,7 @@ async fn run() -> anyhow::Result<()> {
             tracing::info!("not fetching ECB reference rates (ECB_RATES=off)");
             None
         },
+        prune_agent_clients,
     });
 
     let policy = web_app_policy(&config.static_dir, &issuer)?;
@@ -805,6 +838,9 @@ struct Jobs {
     sweep_receipt_files: SweepReceiptFiles,
     /// `None` with `ECB_RATES=off`.
     reference_rates: Option<RefreshReferenceRates>,
+    /// `None` without Keycloak's admin API, with `MCP=off` or
+    /// `UNUSED_AI_CLIENT_DAYS=0`.
+    prune_agent_clients: Option<PruneAgentClients>,
 }
 
 fn spawn_jobs(jobs: Jobs) {
@@ -818,6 +854,26 @@ fn spawn_jobs(jobs: Jobs) {
     tokio::spawn(sweep_receipt_files(jobs.sweep_receipt_files));
     if let Some(refresh) = jobs.reference_rates {
         tokio::spawn(refresh_reference_rates(refresh));
+    }
+    if let Some(prune) = jobs.prune_agent_clients {
+        tokio::spawn(prune_agent_clients(prune));
+    }
+}
+
+/// Runs for the whole life of the server, first an hour after it started,
+/// when Keycloak is surely up.
+async fn prune_agent_clients(prune: PruneAgentClients) {
+    let mut interval = tokio::time::interval_at(
+        tokio::time::Instant::now() + AGENT_CLIENT_PRUNE_DELAY,
+        AGENT_CLIENT_PRUNE_INTERVAL,
+    );
+    loop {
+        interval.tick().await;
+        match prune.execute().await {
+            Ok(0) => {}
+            Ok(count) => tracing::info!(count, "deleted AI app clients nobody connected"),
+            Err(error) => tracing::warn!(%error, "cannot delete AI app clients nobody connected"),
+        }
     }
 }
 

@@ -39,8 +39,13 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
   any other AI app with dynamic client registration
   (`AI_APP_REGISTRATION=open`, the default; `vendors` allows only the
   former). Keycloak now runs with its experimental features `cimd` and
-  `resource-indicators`, and `schplitt-accounts` may read clients
-  (`view-clients`) (`deploy/examples/keycloak`, docs/self-hosting.md).
+  `resource-indicators`, and `schplitt-accounts` may read and manage
+  clients (`view-clients`, `manage-clients`) (`deploy/examples/keycloak`,
+  docs/self-hosting.md).
+- Once a day the server deletes at Keycloak the clients AI apps
+  registered themselves that no user connected for 7 days
+  (`UNUSED_AI_CLIENT_DAYS`, 0 keeps them), so anonymous registrations do
+  not fill Keycloak's limit. Needs `KEYCLOAK_ACCOUNTS_CLIENT_SECRET`.
 
 ## [0.1.0-rc.10] - 2026-12-11
 

@@ -12,7 +12,10 @@ use domain::{
 };
 use uuid::Uuid;
 
-use crate::ports::{AgentClientDirectory, AgentRepository, RepositoryError};
+use crate::ports::{
+    AgentClientDirectory, AgentClientRegistry, AgentClientRegistryError, AgentRepository,
+    RegisteredAgentClient, RepositoryError,
+};
 use crate::testing::NOW;
 
 #[derive(Default)]
@@ -26,6 +29,8 @@ struct State {
     apps: Vec<(UserId, AgentApp)>,
     /// With their token and whether they were revoked.
     keys: Vec<(UserId, AgentKey, String, bool)>,
+    /// Self-registered clients nobody connected, with when first noted.
+    unused: HashMap<String, DateTime<Utc>>,
     next: u128,
 }
 
@@ -73,6 +78,17 @@ impl InMemoryAgents {
                 last_used_at: None,
             },
         ));
+    }
+
+    /// Makes the clients noted as unused look noted `by` earlier.
+    ///
+    /// # Panics
+    ///
+    /// If another thread panicked while holding the lock.
+    pub fn age_unused(&self, by: TimeDelta) {
+        for noted in self.state.lock().unwrap().unused.values_mut() {
+            *noted -= by;
+        }
     }
 
     /// When the app was last used, as the tests saw it.
@@ -229,6 +245,35 @@ impl AgentRepository for InMemoryAgents {
             .is_some())
     }
 
+    async fn unused_clients(
+        &self,
+        client_ids: &[String],
+        grace: TimeDelta,
+    ) -> Result<Vec<String>, RepositoryError> {
+        let mut state = self.state.lock().unwrap();
+        let connected: Vec<String> = state
+            .apps
+            .iter()
+            .map(|(_, app)| app.client_id.clone())
+            .collect();
+        let unused: Vec<&String> = client_ids
+            .iter()
+            .filter(|id| !connected.contains(id))
+            .collect();
+        state.unused.retain(|id, _| unused.contains(&id));
+        for id in unused {
+            state.unused.entry(id.clone()).or_insert_with(now);
+        }
+        let mut due: Vec<String> = state
+            .unused
+            .iter()
+            .filter(|(_, noted)| **noted <= now() - grace)
+            .map(|(id, _)| id.clone())
+            .collect();
+        due.sort();
+        Ok(due)
+    }
+
     async fn key_owner(&self, token: &str) -> Result<Option<(User, AgentKeyId)>, RepositoryError> {
         let mut state = self.state.lock().unwrap();
         Ok(state
@@ -269,5 +314,104 @@ impl FixedAgentDirectory {
 impl AgentClientDirectory for FixedAgentDirectory {
     async fn describe(&self, client_id: &str) -> Option<AgentClientInfo> {
         self.clients.lock().unwrap().get(client_id).cloned()
+    }
+}
+
+/// A provider with the self-registered clients it was given.
+#[derive(Default)]
+pub struct FakeAgentClientRegistry {
+    state: Mutex<RegistryState>,
+}
+
+#[derive(Default)]
+struct RegistryState {
+    clients: Vec<RegisteredAgentClient>,
+    signed_in: Vec<String>,
+    refused: Vec<String>,
+    deleted: Vec<String>,
+}
+
+impl FakeAgentClientRegistry {
+    /// A client an app registered, with the provider's ID `id-<client_id>`.
+    ///
+    /// # Panics
+    ///
+    /// If another thread panicked while holding the lock.
+    pub fn register(&self, client_id: &str) {
+        self.state
+            .lock()
+            .unwrap()
+            .clients
+            .push(RegisteredAgentClient {
+                id: format!("id-{client_id}"),
+                client_id: client_id.to_owned(),
+            });
+    }
+
+    /// Someone holds a session with the client.
+    ///
+    /// # Panics
+    ///
+    /// If another thread panicked while holding the lock.
+    pub fn sign_in(&self, client_id: &str) {
+        self.state
+            .lock()
+            .unwrap()
+            .signed_in
+            .push(client_id.to_owned());
+    }
+
+    /// Deleting the client fails.
+    ///
+    /// # Panics
+    ///
+    /// If another thread panicked while holding the lock.
+    pub fn refuse_delete(&self, client_id: &str) {
+        self.state
+            .lock()
+            .unwrap()
+            .refused
+            .push(client_id.to_owned());
+    }
+
+    /// The client IDs deleted so far, in order.
+    ///
+    /// # Panics
+    ///
+    /// If another thread panicked while holding the lock.
+    #[must_use]
+    pub fn deleted(&self) -> Vec<String> {
+        self.state.lock().unwrap().deleted.clone()
+    }
+}
+
+#[async_trait]
+impl AgentClientRegistry for FakeAgentClientRegistry {
+    async fn self_registered(
+        &self,
+    ) -> Result<Vec<RegisteredAgentClient>, AgentClientRegistryError> {
+        Ok(self.state.lock().unwrap().clients.clone())
+    }
+
+    async fn signed_in(
+        &self,
+        client: &RegisteredAgentClient,
+    ) -> Result<bool, AgentClientRegistryError> {
+        Ok(self
+            .state
+            .lock()
+            .unwrap()
+            .signed_in
+            .contains(&client.client_id))
+    }
+
+    async fn delete(&self, client: &RegisteredAgentClient) -> Result<(), AgentClientRegistryError> {
+        let mut state = self.state.lock().unwrap();
+        if state.refused.contains(&client.client_id) {
+            return Err(AgentClientRegistryError("refused".to_owned()));
+        }
+        state.clients.retain(|stored| stored.id != client.id);
+        state.deleted.push(client.client_id.clone());
+        Ok(())
     }
 }
