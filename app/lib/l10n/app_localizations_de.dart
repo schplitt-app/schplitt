@@ -2285,19 +2285,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get payeeOpenFailed => 'PayPal ließ sich nicht öffnen.';
 
   @override
-  String get aiAppsTitle => 'KI-App verbinden';
+  String get aiAppsTitle => 'KI-Apps';
 
   @override
   String get aiAppsHint =>
-      'Nutze Schplitt per Chat in Claude, Gemini, Le Chat oder anderen KI-Apps: Gruppen und Salden lesen, Ausgaben und Zahlungen eintragen. Tippe, um die Adresse zu kopieren.';
+      'Claude, Gemini, Le Chat und andere verbinden, zulassen und einschränken';
 
   @override
   String get aiAppsCopy => 'Adresse kopieren';
-
-  @override
-  String aiAppsCopied(String address) {
-    return '$address kopiert. Füge sie in der KI-App als eigenen Connector hinzu (bei Claude unter Einstellungen → Connectors, bei Le Chat im Browser) und melde dich dort mit deinem Schplitt-Konto an. Lass die App danach in Schplitt im Web unter Einstellungen → KI-Apps zu.';
-  }
 
   @override
   String get settingsAiAccess => 'Was KI-Apps in der Gruppe dürfen';
@@ -2320,4 +2315,113 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aiAccessEditAll => 'Auch Einträge anderer ändern';
+
+  @override
+  String get aiAppsIntro =>
+      'Mit Claude, Gemini, Le Chat oder anderen KI-Apps nutzt du Schplitt auch per Chat, etwa „Trag 42 € Pizza ein, gezahlt von mir, für alle“ oder „Wer schuldet mir was?“. Die KI liest deine Gruppen und Salden und trägt Ausgaben und Zahlungen ein oder ändert sie, so weit du es hier erlaubst; löschen kann sie nichts.';
+
+  @override
+  String get aiAppsAddress => 'Adresse für die KI-App';
+
+  @override
+  String get aiAppsCopiedShort => 'Adresse kopiert';
+
+  @override
+  String get aiAppsSteps =>
+      'Füge die Adresse in der KI-App als eigenen Connector hinzu: bei Claude unter Einstellungen → Connectors, auch hier am Handy; bei Gemini unter Apps; bei Le Chat im Browser unter Connectors; bei Apps wie Conduit dort, wo sie MCP-Server verwalten. Melde dich dort mit deinem Schplitt-Konto an und stimme zu. Lass die App danach hier unter „Wartet auf dich“ zu.';
+
+  @override
+  String get aiAppsPrivacy =>
+      'Was du der KI-App zeigst, geht an ihren Anbieter. Die Verbindung trennst du hier oder in der KI-App.';
+
+  @override
+  String get aiAccessTitle => 'Was deine KI-Apps dürfen';
+
+  @override
+  String get aiAccessHint =>
+      'Gilt für alle deine KI-Apps und Schlüssel, auch über Gemini und Siri. Die Inhaber einer Gruppe können es dort weiter einschränken; Einträge anderer ändert eine KI nie, wenn du es selbst nicht darfst.';
+
+  @override
+  String get aiAppsPending => 'Wartet auf dich';
+
+  @override
+  String get aiAppsPendingHint =>
+      'Diese Apps haben sich mit deinem Konto angemeldet, sehen aber noch nichts. Lass nur zu, was du selbst gerade verbunden hast, und prüfe, wohin die App gehört: den Namen kann sich jede App selbst geben.';
+
+  @override
+  String aiAppOrigin(String origin) {
+    return 'Gehört zu $origin';
+  }
+
+  @override
+  String get aiAppOriginUnknown => 'Herkunft unbekannt';
+
+  @override
+  String get aiAppApprove => 'Zulassen';
+
+  @override
+  String get aiAppReject => 'Ablehnen';
+
+  @override
+  String get aiAppsConnected => 'Deine KI-Apps';
+
+  @override
+  String get aiAppApproved => 'Zugelassen';
+
+  @override
+  String get aiAppRejected => 'Abgelehnt';
+
+  @override
+  String get aiAppRemove => 'Entfernen';
+
+  @override
+  String get aiKeysTitle => 'Schlüssel für andere KI-Apps';
+
+  @override
+  String get aiKeysHint =>
+      'Für Apps, die sich nicht selbst anmelden können, etwa eine lokale KI mit Ollama: Trage dort die Adresse oben und den Schlüssel als Bearer-Token ein. Ein Schlüssel öffnet nur den KI-Zugang, nicht dein Konto.';
+
+  @override
+  String get aiKeyCreate => 'Schlüssel erstellen';
+
+  @override
+  String get aiKeyName => 'Name des Schlüssels';
+
+  @override
+  String get aiKeyNameInvalid => 'Gib einen Namen mit 1 bis 100 Zeichen ein.';
+
+  @override
+  String get aiKeyDays => 'Gültig (Tage)';
+
+  @override
+  String aiKeyDaysInvalid(int max) {
+    return 'Ein Schlüssel gilt 1 bis $max Tage.';
+  }
+
+  @override
+  String aiKeyCreated(String name) {
+    return 'Schlüssel „$name“';
+  }
+
+  @override
+  String get aiKeyOnce =>
+      'Kopiere ihn jetzt: Er wird nur dieses eine Mal angezeigt.';
+
+  @override
+  String get aiKeyCopy => 'Schlüssel kopieren';
+
+  @override
+  String get aiKeyCopied => 'Schlüssel kopiert';
+
+  @override
+  String aiKeyExpires(String date) {
+    return 'Gilt bis $date';
+  }
+
+  @override
+  String get aiKeyRevoke => 'Widerrufen';
+
+  @override
+  String get aiAppsNotOffered =>
+      'Dieser Server bietet keinen Zugang für KI-Apps.';
 }

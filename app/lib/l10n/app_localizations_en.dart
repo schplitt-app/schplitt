@@ -2273,19 +2273,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get payeeOpenFailed => 'PayPal could not be opened.';
 
   @override
-  String get aiAppsTitle => 'Connect an AI app';
+  String get aiAppsTitle => 'AI apps';
 
   @override
   String get aiAppsHint =>
-      'Use Schplitt by chat in Claude, Gemini, Le Chat or other AI apps: read groups and balances, record expenses and payments. Tap to copy the address.';
+      'Connect, allow and limit Claude, Gemini, Le Chat and others';
 
   @override
   String get aiAppsCopy => 'Copy address';
-
-  @override
-  String aiAppsCopied(String address) {
-    return '$address copied. Add it as a custom connector in the AI app (in Claude under Settings → Connectors, in Le Chat in the browser) and sign in there with your Schplitt account. Then allow the app in Schplitt on the web under Settings → AI apps.';
-  }
 
   @override
   String get settingsAiAccess => 'What AI apps may do in the group';
@@ -2308,4 +2303,111 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiAccessEditAll => 'Also change others\' entries';
+
+  @override
+  String get aiAppsIntro =>
+      'With Claude, Gemini, Le Chat or other AI apps you use Schplitt by chat too, such as “Add 42 € pizza, paid by me, for everyone” or “Who owes me what?”. The AI reads your groups and balances and records or changes expenses and payments, as far as you allow here; it cannot delete anything.';
+
+  @override
+  String get aiAppsAddress => 'Address for the AI app';
+
+  @override
+  String get aiAppsCopiedShort => 'Address copied';
+
+  @override
+  String get aiAppsSteps =>
+      'Add the address as a custom connector in the AI app: in Claude under Settings → Connectors, on this phone too; in Gemini under Apps; in Le Chat in the browser under Connectors; in apps such as Conduit where they manage MCP servers. Sign in there with your Schplitt account and agree. Then allow the app here under “Waiting for you”.';
+
+  @override
+  String get aiAppsPrivacy =>
+      'What you show the AI app goes to its vendor. You disconnect it here or in the AI app.';
+
+  @override
+  String get aiAccessTitle => 'What your AI apps may do';
+
+  @override
+  String get aiAccessHint =>
+      'For all your AI apps and keys, through Gemini and Siri too. A group\'s owners can limit it further there; an AI never changes others\' entries if you may not yourself.';
+
+  @override
+  String get aiAppsPending => 'Waiting for you';
+
+  @override
+  String get aiAppsPendingHint =>
+      'These apps signed in with your account but see nothing yet. Only allow what you just connected yourself, and check where the app belongs: any app can pick its own name.';
+
+  @override
+  String aiAppOrigin(String origin) {
+    return 'Belongs to $origin';
+  }
+
+  @override
+  String get aiAppOriginUnknown => 'Origin unknown';
+
+  @override
+  String get aiAppApprove => 'Allow';
+
+  @override
+  String get aiAppReject => 'Refuse';
+
+  @override
+  String get aiAppsConnected => 'Your AI apps';
+
+  @override
+  String get aiAppApproved => 'Allowed';
+
+  @override
+  String get aiAppRejected => 'Refused';
+
+  @override
+  String get aiAppRemove => 'Remove';
+
+  @override
+  String get aiKeysTitle => 'Keys for other AI apps';
+
+  @override
+  String get aiKeysHint =>
+      'For apps that cannot sign in themselves, such as a local AI with Ollama: enter the address above there and the key as bearer token. A key only opens the AI access, not your account.';
+
+  @override
+  String get aiKeyCreate => 'Create key';
+
+  @override
+  String get aiKeyName => 'Key name';
+
+  @override
+  String get aiKeyNameInvalid => 'Enter a name of 1 to 100 characters.';
+
+  @override
+  String get aiKeyDays => 'Valid (days)';
+
+  @override
+  String aiKeyDaysInvalid(int max) {
+    return 'A key is valid for 1 to $max days.';
+  }
+
+  @override
+  String aiKeyCreated(String name) {
+    return 'Key “$name”';
+  }
+
+  @override
+  String get aiKeyOnce => 'Copy it now: it is shown only this once.';
+
+  @override
+  String get aiKeyCopy => 'Copy key';
+
+  @override
+  String get aiKeyCopied => 'Key copied';
+
+  @override
+  String aiKeyExpires(String date) {
+    return 'Valid until $date';
+  }
+
+  @override
+  String get aiKeyRevoke => 'Revoke';
+
+  @override
+  String get aiAppsNotOffered => 'This server offers no access for AI apps.';
 }

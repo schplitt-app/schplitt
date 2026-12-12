@@ -9,8 +9,11 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ### Added
 
-- Account → "Connect an AI app" copies the server's address for Claude,
-  Gemini or Le Chat, on servers that offer it (ADR 0012).
+- Account → "AI apps" (ADR 0012), on servers that offer it: the
+  address to add in Claude, Gemini, Le Chat or another AI app; allowing
+  or refusing AI apps that signed in, and removing them; how far your AI
+  apps may go, with a slider; keys for apps that cannot sign in
+  themselves, shown once when created. Needs a connection.
 - System assistants can use Schplitt (ADR 0012): on Android 16 and later
   Gemini through AppFunctions, on iOS Siri and Shortcuts through App
   Intents. They list the groups with your balance, tell the balance of

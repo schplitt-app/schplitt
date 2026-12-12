@@ -13,6 +13,7 @@ class AgentAccessSlider extends StatelessWidget {
     required this.hint,
     required this.value,
     required this.onChanged,
+    this.onChangeEnd,
     super.key,
   });
 
@@ -21,11 +22,15 @@ class AgentAccessSlider extends StatelessWidget {
   final AgentAccessDto value;
   final ValueChanged<AgentAccessDto>? onChanged;
 
+  /// Once the user lets go, not while dragging.
+  final ValueChanged<AgentAccessDto>? onChangeEnd;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final onChanged = this.onChanged;
+    final onChangeEnd = this.onChangeEnd;
     final label = agentAccessLabel(l10n, value);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -49,6 +54,9 @@ class AgentAccessSlider extends StatelessWidget {
           onChanged: onChanged == null
               ? null
               : (index) => onChanged(agentLevels[index.round()]),
+          onChangeEnd: onChangeEnd == null
+              ? null
+              : (index) => onChangeEnd(agentLevels[index.round()]),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
