@@ -60,7 +60,7 @@ class _GroupSettingsPageState extends ConsumerState<GroupSettingsPage> {
   bool get _aiAccessChanged => _aiAccess != _groupAiAccess(_group);
 
   static AgentAccessDto _groupAiAccess(GroupRow group) =>
-      agentAccessNamed(group.aiAccess, AgentAccessDto.editAll);
+      agentAccessNamed(group.aiAccess, defaultAgentAccess);
 
   /// A sync brought a newer state: show it, unless the user is changing
   /// the settings too.

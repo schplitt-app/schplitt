@@ -62,15 +62,15 @@ class AppActions {
   final DateTime Function() _clock;
 
   /// The groups the assistant may see, with the level that counts in each:
-  /// the lower of the user's and the group's (ADR 0012). Servers that
-  /// don't know the group's level allow everything.
+  /// the lower of the user's and the group's (ADR 0012); servers that
+  /// don't know a level count as the default.
   Future<List<(GroupRow, AgentAccessDto)>> _visibleGroups() async {
     final user = await _userAccess();
     return [
       for (final group in await _groups.watchAll(onlyLocal: !_signedIn()).first)
         if (agentAccessWithin(
               user,
-              agentAccessNamed(group.aiAccess, AgentAccessDto.editAll),
+              agentAccessNamed(group.aiAccess, defaultAgentAccess),
             )
             case final level when agentMayRead(level))
           (group, level),
@@ -253,7 +253,7 @@ final appActionsProvider = Provider<AppActions>(
         if (fresh != null) return fresh;
       }
       final stored = await ref.read(syncStoreProvider).agentAccess();
-      return agentAccessNamed(stored, AgentAccessDto.editOwn);
+      return agentAccessNamed(stored, defaultAgentAccess);
     },
     clock: ref.read(clockProvider),
   ),

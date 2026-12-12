@@ -4,6 +4,7 @@ import 'package:schplitt/core/db/app_database.dart';
 import 'package:schplitt/core/db/bundled.dart';
 import 'package:schplitt/core/sync/mutation.dart';
 import 'package:schplitt/core/sync/sync_store.dart';
+import 'package:schplitt/features/ai_apps/domain/agent_access.dart';
 import 'package:schplitt_api/schplitt_api.dart';
 
 /// Groups that live only on this device (ADR 0007): what the server does
@@ -38,7 +39,7 @@ class LocalGroups {
             membersCanInvite: true,
             membersCanManageMembers: true,
             membersCanEditAllEntries: true,
-            aiAccess: const Value('editAll'),
+            aiAccess: Value(defaultAgentAccess.name),
             local: const Value(true),
             pulledAt: _clock(),
           ),
