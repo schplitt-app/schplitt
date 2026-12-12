@@ -20,8 +20,8 @@ class Groups extends Table {
   BoolColumn get membersCanEditAllEntries => boolean()();
 
   /// How far AI agents may go in the group (ADR 0012), by its API name
-  /// such as `editAll`; `null` while the server does not know the setting
-  /// (before 0.1.0-rc.11), which counts as `editAll`.
+  /// such as `add`; `null` while the server does not know the setting
+  /// (before 0.1.0-rc.11), which counts as the default `add`.
   TextColumn get aiAccess => text().nullable()();
 
   /// Lives only on this device and never syncs (ADR 0007).

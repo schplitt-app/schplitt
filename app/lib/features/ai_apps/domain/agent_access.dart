@@ -11,6 +11,10 @@ const List<AgentAccessDto> agentLevels = [
   AgentAccessDto.editAll,
 ];
 
+/// Where users and groups start, as on the server: agents read and
+/// record, but change nothing until someone allows more.
+const AgentAccessDto defaultAgentAccess = AgentAccessDto.add;
+
 /// The level stored as [name], or [fallback] for none or an unknown one
 /// (a newer server's).
 AgentAccessDto agentAccessNamed(String? name, AgentAccessDto fallback) {

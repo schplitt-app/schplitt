@@ -8,6 +8,7 @@ import 'package:schplitt/core/db/app_database.dart';
 import 'package:schplitt/core/sync/mutation.dart';
 import 'package:schplitt/core/sync/sync_service.dart';
 import 'package:schplitt/core/sync/sync_store.dart';
+import 'package:schplitt/features/ai_apps/domain/agent_access.dart';
 import 'package:schplitt/features/entries/data/entry_writer.dart';
 import 'package:schplitt_api/schplitt_api.dart';
 
@@ -65,8 +66,10 @@ class GroupUploader {
                   ..membersCanEditAllEntries = group.membersCanEditAllEntries,
               ),
             )
-            // Only if the user lowered it: older servers refuse it.
-            ..aiAccess = group.aiAccess == null || group.aiAccess == 'editAll'
+            // Only if the user changed it: older servers refuse it.
+            ..aiAccess =
+                group.aiAccess == null ||
+                    group.aiAccess == defaultAgentAccess.name
                 ? null
                 : AgentAccessDto.valueOf(group.aiAccess!),
         ),

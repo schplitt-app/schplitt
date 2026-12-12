@@ -193,7 +193,7 @@ Schplitt itself, not at the provider:
   show everything as before.
 - The app actions apply the same levels on the device: the group's from
   the pull, the user's from `/me/ai`, asked before each action (at most
-  3 seconds) and kept from the last sync otherwise, `editOwn` if never
+  3 seconds) and kept from the last sync otherwise, `add` if never
   read. Without `read` a group is left out; without `add` recording an
   expense is refused (`not_allowed`, on Android `AppFunctionDeniedException`).
 - `aiAccess` is a field of its own in the API, not part of

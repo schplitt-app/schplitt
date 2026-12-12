@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:schplitt/core/db/app_database.dart';
 import 'package:schplitt/core/format/dates.dart';
 import 'package:schplitt/core/format/money.dart';
+import 'package:schplitt/features/ai_apps/domain/agent_access.dart';
 import 'package:schplitt/features/ai_apps/presentation/agent_access_label.dart';
 import 'package:schplitt/features/entries/presentation/labels.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
@@ -174,7 +175,7 @@ String _value(
     _yesNo(n, membersCanEditAllEntries),
   GroupSnapshotResponse(:final aiAccess)
       when field == ActivityFieldDto.aiAccess =>
-    agentAccessLabel(n.l10n, aiAccess ?? AgentAccessDto.editAll),
+    agentAccessLabel(n.l10n, aiAccess ?? defaultAgentAccess),
   MemberSnapshotResponse(:final name) when field == ActivityFieldDto.name_ =>
     name,
   MemberSnapshotResponse(:final role) when field == ActivityFieldDto.role =>
