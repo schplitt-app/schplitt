@@ -50,6 +50,7 @@ function activity(fields: Partial<Activity> & Pick<Activity, 'after'>): Activity
 		id: 1,
 		at: '2026-11-21T13:05:00Z',
 		actorId: 'b',
+		agent: null,
 		event: 'changed',
 		objectId: 'x',
 		before: null,
@@ -70,6 +71,17 @@ suite('describe', () => {
 	it('says "von dir" for the user and nothing without an actor', () => {
 		expect(describe(names, activity({ actorId: 'a', after: dinner })).by).toBe('von dir');
 		expect(describe(names, activity({ actorId: null, after: dinner })).by).toBeNull();
+	});
+
+	it('names the AI app or key the change came through', () => {
+		const app = { kind: 'app', name: 'Claude (claude.ai)' } as const;
+		expect(describe(names, activity({ agent: app, after: dinner })).by).toBe(
+			'von Ben über Claude (claude.ai)'
+		);
+		const key = { kind: 'key', name: null } as const;
+		expect(describe(names, activity({ actorId: 'a', agent: key, after: dinner })).by).toBe(
+			'von dir über einen KI-Schlüssel'
+		);
 	});
 
 	it('lists every changed field with its old and new value', () => {

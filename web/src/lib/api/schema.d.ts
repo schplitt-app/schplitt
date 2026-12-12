@@ -857,6 +857,20 @@ export interface components {
 			providerAccount: boolean;
 		};
 		/**
+		 * @description What kind of agent made a change.
+		 * @enum {string}
+		 */
+		ActivityAgentKindDto: 'app' | 'key';
+		/** @description The agent a change came through. */
+		ActivityAgentResponse: {
+			kind: components['schemas']['ActivityAgentKindDto'];
+			/**
+			 * @description For apps: the name the actor approved, such as `Claude (claude.ai)`.
+			 *     The app chose it; show it as text.
+			 */
+			name?: string | null;
+		};
+		/**
 		 * @description What happened to the object.
 		 * @enum {string}
 		 */
@@ -925,6 +939,7 @@ export interface components {
 			 *     did, such as a placeholder added by an account deleted since.
 			 */
 			actorId?: string | null;
+			agent?: components['schemas']['ActivityAgentResponse'] | null;
 			event: components['schemas']['ActivityEventDto'];
 			/**
 			 * Format: uuid

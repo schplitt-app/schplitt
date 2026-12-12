@@ -18,6 +18,8 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
   activity log shows when it changes. Both levels are sliders from
   nothing to changing others' entries and start at reading and
   recording.
+- The activity log says when a change came through an AI app or an
+  agent key, such as "von Anna über Claude (claude.ai)".
 
 ## [0.1.0-rc.5] - 2026-12-11
 
