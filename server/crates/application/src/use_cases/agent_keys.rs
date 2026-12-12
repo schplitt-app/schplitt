@@ -8,21 +8,24 @@ use domain::{AgentKey, AgentKeyId, AgentKeyName, User, UserId};
 
 use crate::ports::{AgentRepository, RepositoryError};
 use crate::use_cases::AgentError;
-
-/// Live keys one user may have.
-pub const MAX_AGENT_KEYS: usize = 20;
+use crate::use_cases::agent_apps::clients_in_use;
 
 /// The longest a key lives, in days.
 pub const MAX_KEY_DAYS: u16 = 365;
 
 pub struct CreateAgentKey {
     agents: Arc<dyn AgentRepository>,
+    max_clients: usize,
 }
 
 impl CreateAgentKey {
+    /// A user may have `max_clients` approved apps and live keys together.
     #[must_use]
-    pub fn new(agents: Arc<dyn AgentRepository>) -> Self {
-        Self { agents }
+    pub fn new(agents: Arc<dyn AgentRepository>, max_clients: usize) -> Self {
+        Self {
+            agents,
+            max_clients,
+        }
     }
 
     /// The key and its token, shown once.
@@ -30,7 +33,7 @@ impl CreateAgentKey {
     /// # Errors
     ///
     /// [`AgentError::InvalidLifetime`] unless `days` is 1 to 365,
-    /// [`AgentError::TooManyKeys`], [`AgentError::Storage`].
+    /// [`AgentError::TooManyClients`], [`AgentError::Storage`].
     pub async fn execute(
         &self,
         user: UserId,
@@ -40,8 +43,8 @@ impl CreateAgentKey {
         if !(1..=MAX_KEY_DAYS).contains(&days) {
             return Err(AgentError::InvalidLifetime);
         }
-        if self.agents.keys(user).await?.len() >= MAX_AGENT_KEYS {
-            return Err(AgentError::TooManyKeys);
+        if clients_in_use(self.agents.as_ref(), user).await? >= self.max_clients {
+            return Err(AgentError::TooManyClients);
         }
         Ok(self
             .agents

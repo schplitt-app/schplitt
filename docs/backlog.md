@@ -54,9 +54,11 @@ Limits accepted for good belong in the ADRs, not here.
   realm's client policy after each Keycloak update until they are
   stable.
 - **Open registration spam.** With `AI_APP_REGISTRATION=open` anyone may
-  register up to 1000 clients at Keycloak. They reach nothing, but fill
-  the limit; a job that deletes registered clients nobody signed in
-  with for a while would keep room.
+  register up to 1000 clients at Keycloak, without signing in. They
+  reach nothing, but fill the limit; `MAX_AI_CLIENTS_PER_USER` only
+  bounds what each user approves. A job that deletes registered clients
+  nobody signed in with for a while would keep room; it would touch no
+  accounts.
 
 ## Dependency updates (ADR 0010)
 

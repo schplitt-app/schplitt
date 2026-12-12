@@ -54,7 +54,7 @@ async fn a_new_app_waits_for_the_user_with_what_the_provider_tells() {
 async fn the_user_decides_for_their_own_apps_only() {
     let (agents, _, authorize) = setup();
     let app = authorize.execute(alice(), CLAUDE).await.unwrap();
-    let decide = DecideAgentApp::new(agents.clone());
+    let decide = DecideAgentApp::new(agents.clone(), 3);
 
     assert!(matches!(
         decide.execute(bob(), app.id, true).await,
@@ -79,7 +79,7 @@ async fn the_user_decides_for_their_own_apps_only() {
 async fn a_removed_app_asks_again() {
     let (agents, _, authorize) = setup();
     let app = authorize.execute(alice(), CLAUDE).await.unwrap();
-    DecideAgentApp::new(agents.clone())
+    DecideAgentApp::new(agents.clone(), 3)
         .execute(alice(), app.id, true)
         .await
         .unwrap();
@@ -93,4 +93,33 @@ async fn a_removed_app_asks_again() {
         authorize.execute(alice(), CLAUDE).await.unwrap().status,
         AgentAppStatus::Pending
     );
+}
+
+#[tokio::test]
+async fn approved_apps_and_keys_share_the_limit() {
+    let (agents, directory, authorize) = setup();
+    let decide = DecideAgentApp::new(agents.clone(), 2);
+    let key = crate::use_cases::CreateAgentKey::new(agents.clone(), 2);
+    let name = domain::AgentKeyName::parse("Ollama").unwrap();
+    directory.add(REGISTERED, "Helper", "helper.example");
+    let claude = authorize.execute(alice(), CLAUDE).await.unwrap();
+    let helper = authorize.execute(alice(), REGISTERED).await.unwrap();
+
+    // Pending and refused apps do not count.
+    decide.execute(alice(), helper.id, false).await.unwrap();
+    key.execute(alice(), &name, 30).await.unwrap();
+    decide.execute(alice(), claude.id, true).await.unwrap();
+    assert!(matches!(
+        decide.execute(alice(), helper.id, true).await,
+        Err(AgentError::TooManyClients)
+    ));
+    assert!(matches!(
+        key.execute(alice(), &name, 30).await,
+        Err(AgentError::TooManyClients)
+    ));
+
+    // Approving an approved app again, or refusing one, still works.
+    decide.execute(alice(), claude.id, true).await.unwrap();
+    decide.execute(alice(), claude.id, false).await.unwrap();
+    decide.execute(alice(), helper.id, true).await.unwrap();
 }

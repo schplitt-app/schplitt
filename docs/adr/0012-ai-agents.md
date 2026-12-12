@@ -172,9 +172,14 @@ Schplitt itself, not at the provider:
 - Clients that cannot sign in with OAuth, such as a local model with
   Ollama, use an agent key the user creates there: `schplitt_agent_` and
   32 random bytes, stored as a SHA-256 hash, with a name and 1 to 365
-  days (default 90), at most 20 per user, revocable. It works only at
-  the MCP endpoint and counts as approved; the prefix lets secret
-  scanners find leaked keys.
+  days (default 90), revocable. It works only at the MCP endpoint and
+  counts as approved; the prefix lets secret scanners find leaked keys.
+- A user has at most 3 AI clients at once, approved apps and keys that
+  still work together (`MAX_AI_CLIENTS_PER_USER`); approving or creating
+  one more gets 409 `too_many_ai_clients`, and the settings tell the
+  number (`maxClients`). Pending and refused apps do not count: they
+  reach nothing. The limit bounds what one account lets in, not what
+  registers at the provider, which happens before anyone signs in.
 
 ### Access levels
 

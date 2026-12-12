@@ -425,6 +425,38 @@ async fn an_ai_app_waits_until_the_user_approves_it() {
 }
 
 #[tokio::test]
+async fn limits_the_apps_and_keys_of_a_user() {
+    // Alice has approved one app already; one more key fills her limit.
+    let fakes = Fakes::new();
+    let response = fakes.send(settings(Method::GET, "", None)).await;
+    assert_eq!(json_body(response).await["maxClients"], 3);
+    let key = || settings(Method::POST, "/keys", Some(json!({ "name": "Ollama" })));
+    assert_eq!(fakes.send(key()).await.status(), StatusCode::CREATED);
+
+    tool_as(&fakes, "new-agent", "list_groups", json!({})).await;
+    let response = fakes.send(settings(Method::GET, "", None)).await;
+    let ai = json_body(response).await;
+    let pending = ai["apps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|app| app["status"] == "pending")
+        .unwrap();
+    let id = pending["id"].as_str().unwrap();
+    assert_eq!(
+        fakes
+            .send(settings(Method::POST, &format!("/apps/{id}/approve"), None))
+            .await
+            .status(),
+        StatusCode::OK
+    );
+
+    let response = fakes.send(key()).await;
+    assert_eq!(response.status(), StatusCode::CONFLICT);
+    assert_eq!(json_body(response).await["code"], "too_many_ai_clients");
+}
+
+#[tokio::test]
 async fn agents_cannot_change_their_own_settings() {
     let fakes = Fakes::new();
     let response = fakes

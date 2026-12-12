@@ -100,7 +100,8 @@ struct Config {
     /// How many receipts a user may add within an hour; `None` if any.
     receipt_uploads_per_hour: Option<usize>,
     push: PushSettings,
-    /// What one user may take up (`MAX_GROUPS_PER_USER`, `MAX_GROUP_MEMBERS`).
+    /// What one user may take up (`MAX_GROUPS_PER_USER`, `MAX_GROUP_MEMBERS`,
+    /// `MAX_AI_CLIENTS_PER_USER`).
     limits: Limits,
     /// Whether new accounts wait for an admin (ADR 0004).
     account_approval: AccountApproval,
@@ -383,9 +384,14 @@ fn limits() -> anyhow::Result<Limits> {
         "MAX_GROUP_MEMBERS must be at most {}",
         Limits::MOST_MEMBERS
     );
+    let ai_clients_per_user = optional("MAX_AI_CLIENTS_PER_USER")
+        .map(|value| positive("MAX_AI_CLIENTS_PER_USER", value))
+        .transpose()?
+        .unwrap_or(Limits::DEFAULT_AI_CLIENTS_PER_USER);
     Ok(Limits {
         groups_per_user,
         members_with_account,
+        ai_clients_per_user,
     })
 }
 
@@ -591,13 +597,21 @@ async fn run() -> anyhow::Result<()> {
         push: push_config,
         invite_rate_limiter: invite_rate_limiter.clone(),
         agent_endpoint: config.agents.map(agent_endpoint).transpose()?,
-        agents: AgentUseCases::new(&agents, &agent_directory, &groups, &expenses, &payments),
+        agents: AgentUseCases::new(
+            &agents,
+            &agent_directory,
+            &groups,
+            &expenses,
+            &payments,
+            config.limits,
+        ),
         agent_write_limiter: agent_write_limiter.clone(),
     };
     tracing::info!(%issuer, %public_url, "signing in with the identity provider");
     tracing::info!(
         groups_per_user = ?config.limits.groups_per_user,
         members_with_account = config.limits.members_with_account,
+        ai_clients_per_user = config.limits.ai_clients_per_user,
         "limits for users and groups"
     );
     tracing::info!(client_address = ?config.client_address, "rate limits by client address");

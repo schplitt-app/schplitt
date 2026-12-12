@@ -62,20 +62,44 @@ impl ListAgentApps {
     }
 }
 
+/// The AI clients a user has: approved apps and keys that still work.
+/// Pending and refused apps reach nothing and do not count.
+pub(crate) async fn clients_in_use(
+    agents: &dyn AgentRepository,
+    user: UserId,
+) -> Result<usize, RepositoryError> {
+    let apps = agents.apps(user).await?;
+    Ok(approved(&apps) + agents.keys(user).await?.len())
+}
+
+fn approved(apps: &[AgentApp]) -> usize {
+    apps.iter()
+        .filter(|app| app.status == AgentAppStatus::Approved)
+        .count()
+}
+
 /// The user lets an app in, or refuses it; either can be changed later.
+/// Like the permissions, the limit is checked before the write: two
+/// approvals at the same moment can pass it by one.
 pub struct DecideAgentApp {
     agents: Arc<dyn AgentRepository>,
+    max_clients: usize,
 }
 
 impl DecideAgentApp {
+    /// A user may have `max_clients` approved apps and live keys together.
     #[must_use]
-    pub fn new(agents: Arc<dyn AgentRepository>) -> Self {
-        Self { agents }
+    pub fn new(agents: Arc<dyn AgentRepository>, max_clients: usize) -> Self {
+        Self {
+            agents,
+            max_clients,
+        }
     }
 
     /// # Errors
     ///
     /// [`AgentError::NotFound`] for apps that are not the user's,
+    /// [`AgentError::TooManyClients`] to approve one more than allowed,
     /// [`AgentError::Storage`].
     pub async fn execute(
         &self,
@@ -84,6 +108,16 @@ impl DecideAgentApp {
         approve: bool,
     ) -> Result<AgentApp, AgentError> {
         let status = if approve {
+            let apps = self.agents.apps(user).await?;
+            let app = apps
+                .iter()
+                .find(|app| app.id == id)
+                .ok_or(AgentError::NotFound)?;
+            if app.status != AgentAppStatus::Approved
+                && approved(&apps) + self.agents.keys(user).await?.len() >= self.max_clients
+            {
+                return Err(AgentError::TooManyClients);
+            }
             AgentAppStatus::Approved
         } else {
             AgentAppStatus::Rejected

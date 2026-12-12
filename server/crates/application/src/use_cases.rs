@@ -88,7 +88,7 @@ pub use agent_access::{GetAgentAccess, SetAgentAccess};
 pub use agent_apps::{AuthorizeAgentApp, DecideAgentApp, ListAgentApps, RemoveAgentApp};
 pub use agent_error::AgentError;
 pub use agent_keys::{
-    CreateAgentKey, IdentifyAgentKey, ListAgentKeys, MAX_AGENT_KEYS, MAX_KEY_DAYS, RevokeAgentKey,
+    CreateAgentKey, IdentifyAgentKey, ListAgentKeys, MAX_KEY_DAYS, RevokeAgentKey,
 };
 pub use apply_mutation::{ApplyMutation, Change, Mutation};
 pub use approve_account::ApproveAccount;

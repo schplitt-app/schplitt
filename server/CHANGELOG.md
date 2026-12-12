@@ -20,6 +20,9 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
   tokens go. Users create agent keys there for clients without OAuth
   (`schplitt_agent_…`, 1 to 365 days, revocable), and set how far their
   agents may go: `none`, `read`, `add` (default), `editOwn` or `editAll`.
+- A user has at most 3 approved AI apps and agent keys together
+  (`MAX_AI_CLIENTS_PER_USER`); one more gets 409 `too_many_ai_clients`,
+  and `GET /api/v1/me/ai` tells the limit (`maxClients`).
 - Owners set a limit for the group (`aiAccess` in
   `POST/PATCH /api/v1/groups`, default `add`); the lower one counts,
   and agents never do more than the member may. The activity log records
