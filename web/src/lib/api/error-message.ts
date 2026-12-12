@@ -42,6 +42,8 @@ export function errorMessage(error: unknown): string {
 				return m.error_too_many_groups();
 			case 'too_many_invites':
 				return m.error_too_many_invites();
+			case 'too_many_ai_clients':
+				return m.error_too_many_ai_clients();
 			case 'account_pending':
 				return m.error_account_pending();
 			case 'account_in_groups':

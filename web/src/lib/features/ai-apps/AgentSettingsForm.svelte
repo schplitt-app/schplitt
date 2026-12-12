@@ -41,6 +41,10 @@
 
 	const pending = $derived(settings.apps.filter((app) => app.status === 'pending'));
 	const decided = $derived(settings.apps.filter((app) => app.status !== 'pending'));
+	/** Approved apps and working keys count against the server's limit. */
+	const used = $derived(
+		settings.apps.filter((app) => app.status === 'approved').length + settings.keys.length
+	);
 	const keyNameInvalid = $derived(keyTouched && !isValidKeyName(keyName));
 	const keyDaysInvalid = $derived(
 		!Number.isInteger(keyDays) || keyDays < 1 || keyDays > MAX_KEY_DAYS
@@ -114,6 +118,10 @@
 		disabled={busy}
 		onchange={changeAccess}
 	/>
+
+	<p class="max-w-prose text-sm text-muted">
+		{m.ai_clients_limit({ used, max: settings.maxClients })}
+	</p>
 
 	{#if error}
 		<p role="alert" class="rounded-lg border border-danger/40 px-4 py-3 text-danger">{error}</p>
