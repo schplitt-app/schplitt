@@ -1859,6 +1859,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activityByYou => 'by you';
 
   @override
+  String activityVia(String by, String agent) {
+    return '$by via $agent';
+  }
+
+  @override
+  String get activityViaKey => 'an AI key';
+
+  @override
   String activityQuoted(String text) {
     return '“$text”';
   }

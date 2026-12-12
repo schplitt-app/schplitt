@@ -511,6 +511,8 @@
   "activityLoadMore": "Load older",
   "activityBy": "by {name}",
   "activityByYou": "by you",
+  "activityVia": "{by} via {agent}",
+  "activityViaKey": "an AI key",
   "activityQuoted": "“{text}”",
   "activityYes": "yes",
   "activityNo": "no",

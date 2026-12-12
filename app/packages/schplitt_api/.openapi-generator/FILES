@@ -29,6 +29,8 @@ lib/src/auth/oauth.dart
 lib/src/date_serializer.dart
 lib/src/model/accept_invite_response.dart
 lib/src/model/account_deletion_response.dart
+lib/src/model/activity_agent_kind_dto.dart
+lib/src/model/activity_agent_response.dart
 lib/src/model/activity_event_dto.dart
 lib/src/model/activity_field_dto.dart
 lib/src/model/activity_member_response.dart
