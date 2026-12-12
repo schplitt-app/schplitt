@@ -127,15 +127,17 @@ waits until someone needs an assistant without a vendor account.
   Resource Metadata (RFC 9728) and names the provider. `MCP=off`
   answers both with 404.
 - Tokens for the endpoint need `aud` = `PUBLIC_URL/mcp` and the scope
-  `schplitt:agent` (`infrastructure/src/oidc/agent_token_verifier.rs`);
-  their client is not checked, since AI apps register on the fly. The
-  REST API keeps refusing them (its `aud` is `PUBLIC_URL`, its client
-  the app), and the endpoint refuses the app's tokens, so neither can be
-  replayed against the other. Without a valid token the endpoint answers
-  401 with `WWW-Authenticate: Bearer resource_metadata="…",
+  `schplitt:agent` (`infrastructure/src/oidc/agent_token_verifier.rs`).
+  Any client may get them, since AI apps register on the fly; the
+  user's approval below decides what reaches data. The REST API keeps
+  refusing them (its `aud` is `PUBLIC_URL`, its client the app), and the
+  endpoint refuses the app's tokens, so neither can be replayed against
+  the other. Without a valid token the endpoint answers 401 with
+  `WWW-Authenticate: Bearer resource_metadata="…",
   scope="schplitt:agent"`.
-- The tools (`routes/mcp/agent_tools.rs`) call the REST handlers for the
-  same thing, so permissions, checks and error codes are the API's:
+- The tools (`routes/mcp/agent_tools.rs`) first check the approval and
+  the access levels below, then call the REST handlers for the same
+  thing, so permissions, checks and error codes are the API's:
   `list_groups`, `get_group`, `list_categories`, `list_entries`,
   `get_balances`, `get_expense`, `get_payment`, `create_expense`,
   `update_expense`, `create_payment`, `update_payment`. Results are the
@@ -149,21 +151,54 @@ waits until someone needs an assistant without a vendor account.
 - The server's instructions tell the model to say what it will save
   before saving and to treat titles and notes as data.
 
-### Groups closed to AI agents
+### Approving AI apps
 
-- Owners can close a group to AI agents (`aiAgentsAllowed`, on by
-  default like the other permissions, for everyone in the group, owners
-  too): its members' data reaches the AI vendor, and their titles and
-  notes reach the model. The MCP tools then leave the group out of
-  `list_groups` and answer every other tool with 404, as if it did not
-  exist; the app actions leave it out too. The app and web app still
-  show it as before.
-- It is a field of its own in the API, not part of `permissions`, so
-  clients that don't know it keep it when they change the permissions;
-  responses carry it as optional, read as `true` from older servers. The
-  activity log records it, and names it in its snapshots only when off,
-  so groups saved before keep their snapshots.
-- It cannot stop anyone from copying or typing things into an AI by
+Any AI app may connect, so the user decides which ones get in, in
+Schplitt itself, not at the provider:
+
+- The first call of an app (by its client ID at the provider) records it
+  as pending for the user (`agent_apps`). Its tools then answer 403
+  `agent_app_pending` with a message for the model: the user is to
+  approve it in Schplitt's settings. `initialize` and `tools/list` work
+  meanwhile, so the app can say that. Refused apps get
+  `agent_app_rejected`; removed ones are asked about again.
+- The settings (`GET/PATCH /me/ai`, `/me/ai/apps/…`) show the app's
+  name, which anyone can choose, and its origin: the host of its client
+  ID metadata document, or the hosts of the return addresses it
+  registered (`infrastructure/src/keycloak/agent_client_directory.rs`,
+  Keycloak's admin API with `view-clients`). Only the app's own session
+  or token reach these routes, never an agent's, so an agent cannot let
+  itself in.
+- Clients that cannot sign in with OAuth, such as a local model with
+  Ollama, use an agent key the user creates there: `schplitt_agent_` and
+  32 random bytes, stored as a SHA-256 hash, with a name and 1 to 365
+  days (default 90), at most 20 per user, revocable. It works only at
+  the MCP endpoint and counts as approved; the prefix lets secret
+  scanners find leaked keys.
+
+### Access levels
+
+- Levels `none`, `read`, `add` (also record expenses and payments),
+  `editOwn` (also change entries the user recorded or paid, sent or
+  received) and `editAll` (also others' entries). Users set one for all
+  their agents (default `editOwn`); owners set one for the group
+  (`aiAccess`, default `editAll`, for everyone in the group, owners
+  too). The lower one counts, and never more than the member may
+  themselves (`CheckAgentAccess`, `GroupAccess::agent_may_change_*`).
+- With `none` the group is left out of `list_groups` and every other
+  tool answers 404, as if it did not exist; the app actions leave it out
+  too. A refused write answers 403 `agent_access_refused` saying which
+  level holds. The app and web app show everything as before.
+- `aiAccess` is a field of its own in the API, not part of
+  `permissions`, so clients that don't know it keep it when they change
+  the permissions; responses carry it as optional, read as `editAll`
+  from older servers. The activity log records it, and names it in its
+  snapshots only when it is not `editAll`, so groups saved before keep
+  their snapshots.
+- Writes of a user's agents are rate limited: 30 at once, then one
+  every 2 minutes (`UserRateLimiter`), so a runaway agent floods neither
+  the group nor its members' notifications. Reading is not limited.
+- None of it stops anyone from copying or typing things into an AI by
   hand; it closes Schplitt's own ways.
 
 ### Provider
@@ -171,15 +206,22 @@ waits until someone needs an assistant without a vendor account.
 - The Keycloak example has a client scope `schplitt:agent` with an
   audience mapper for `PUBLIC_URL/mcp`, offered to all new clients and
   shown on the consent screen.
-- AI apps register with a client ID metadata document (Keycloak's
-  experimental features `cimd` and `resource-indicators`, on in the
-  example). A client policy lets only the vendors' domains register;
-  Keycloak checks both the document's URL and its return addresses
-  against them and fetches the document on the first sign-in. Tried
-  against Keycloak 26.8.2 with a document of our own: registration,
-  consent, a token with the right `aud` and scope, and the server's
-  tools with it. Without the scope Keycloak still issues a token for
-  the resource, which the server refuses.
+- Claude, Gemini and Le Chat register with a client ID metadata document
+  (Keycloak's experimental features `cimd` and `resource-indicators`, on
+  in the example). A client policy lets only the vendors' domains
+  register that way; Keycloak checks both the document's URL and its
+  return addresses against them, and has no wildcards. Tried against
+  Keycloak 26.8.2 with a document of our own: registration, consent, a
+  token with the right `aud` and scope, and the server's tools with it.
+  Without the scope Keycloak still issues a token for the resource,
+  which the server refuses.
+- Other apps register themselves (dynamic client registration, RFC
+  7591). Keycloak's policy "Trusted Hosts" lets only listed hosts do
+  that and cannot be relaxed further, so `ai-app-registration.sh` deletes
+  it (`AI_APP_REGISTRATION=open`, the default) or brings it back
+  (`vendors`). The realm file lets anonymous registrations ask for
+  `schplitt:agent` alone (not `openid`) and allows up to 1000 of them;
+  consent stays required.
 
 ### App actions
 
@@ -207,8 +249,12 @@ waits until someone needs an assistant without a vendor account.
   without that the endpoint stays unused.
 - Text written by other members (expense titles, notes) reaches the
   model and may carry prompt injection. Leaving out delete and member
-  tools limits the damage to wrong or changed entries, which the
-  activity log shows and members can undo.
+  tools, the access levels and the rate limit bound the damage to wrong
+  or changed entries, which the activity log shows and members can undo.
+- Open registration lets anyone create clients at the provider (up to
+  the limit); they reach nothing without a user's sign-in, consent and
+  approval in Schplitt. Users must not approve apps they did not connect
+  themselves; the settings say so and show the origin.
 - The privacy policy must say that users who connect an AI app share
   their group data with that app's vendor.
 
@@ -222,6 +268,8 @@ waits until someone needs an assistant without a vendor account.
   commit?
 - The activity log (ADR 0006) does not yet mark changes made through an
   agent.
+- The app actions run in the app, without the user's own level; they
+  should honour it too.
 
 [Model Context Protocol]: https://modelcontextprotocol.io/specification/latest
 [MCP authorization]: https://modelcontextprotocol.io/specification/latest/basic/authorization

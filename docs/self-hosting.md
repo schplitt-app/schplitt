@@ -370,32 +370,51 @@ people you create accounts for instead, close registration there
 
 ### AI apps
 
-Claude, Gemini and Le Chat can use Schplitt for their users through the
-endpoint `<PUBLIC_URL>/mcp` (Model Context Protocol, ADR 0012): reading
-groups, entries and balances, and recording or changing expenses and
-payments, never deleting. Users find the address under Settings →
-"Connect an AI app" and add it in the AI app once; they then sign in
-with their usual account and agree on a consent screen. The AI app calls
-your server from its vendor's cloud, so this works only on a server the
-internet reaches.
+Claude, Gemini, Le Chat and other AI apps can use Schplitt for their
+users through the endpoint `<PUBLIC_URL>/mcp` (Model Context Protocol,
+ADR 0012): reading groups, entries and balances, and recording or
+changing expenses and payments, never deleting. Users find the address
+under Settings → "AI apps" and add it in the AI app once; they then sign
+in with their usual account and agree on a consent screen. The AI app
+calls your server from its vendor's cloud, so this works only on a
+server the internet reaches.
+
+An app that signed in sees nothing until the user allows it in
+Schplitt's settings, which show its name and where its tokens go. There
+users also choose how far their AI apps may go (from nothing to
+changing others' entries, default their own entries), and create keys
+for clients that cannot sign in themselves, such as a local model with
+Ollama. Owners set a limit for each group in its settings; the lower one
+counts, and an AI never does more than the member may. Agents' writes
+are limited to 30 at once, then one every two minutes per user.
 
 The provider issues these apps tokens for `<PUBLIC_URL>/mcp` with the
 scope `schplitt:agent`; the server accepts no others there, and the REST
-API refuses these. With the Keycloak example that is set up already: the
-realm has the scope, and AI apps register themselves with a client ID
-metadata document on their vendor's site. This uses Keycloak's
-experimental features `cimd` and `resource-indicators`, which the
-example's `compose.yaml` turns on, and Keycloak must reach those sites.
-Only the domains in the realm's client policy `ai-apps` may register
-(`claude.ai`, `claude.com`, `gemini.google.com`, `chat.mistral.ai`). Users
-see the apps they connected in Keycloak's account console under
-"Applications" and can remove them there. Other providers need the same:
-a scope `schplitt:agent` whose tokens carry `<PUBLIC_URL>/mcp` as their
-audience, and a way for AI apps to register.
+API refuses these. With the Keycloak example that is set up already:
 
-Owners can close each group to AI apps in its settings ("AI apps"); AI
-apps then don't see it. To turn the endpoint off, set `MCP=off` in
-`deploy/.env`; the settings
+- The realm has the scope. Claude, Gemini and Le Chat register with a
+  client ID metadata document on their vendor's site, from the domains
+  in the realm's client policy `ai-apps` (`claude.ai`, `claude.com`,
+  `gemini.google.com`, `chat.mistral.ai`). This uses Keycloak's
+  experimental features `cimd` and `resource-indicators`, which the
+  example's `compose.yaml` turns on, and Keycloak must reach those
+  sites.
+- Any other app registers itself (dynamic client registration), as
+  long as `AI_APP_REGISTRATION` in the example's `.env` is `open` (the
+  default): the service `keycloak-ai-apps` deletes Keycloak's
+  "Trusted Hosts" policy for anonymous registrations on every `up`.
+  With `vendors` it brings the policy back, and only the domains above
+  may register. Up to 1000 apps may register; raise "Max Clients Limit"
+  in the realm file if users need more.
+- To show where an app's tokens go, the server reads its client with the
+  account `schplitt-accounts` (`KEYCLOAK_ACCOUNTS_CLIENT_SECRET`, role
+  `view-clients`). Without it users see only the name the app chose.
+
+Other providers need the same: a scope `schplitt:agent` whose tokens
+carry `<PUBLIC_URL>/mcp` as their audience, and a way for AI apps to
+register.
+
+To turn the endpoint off, set `MCP=off` in `deploy/.env`; the settings
 then don't offer it. Users who connect an AI app share what it reads
 with its vendor; mention that in your privacy policy.
 
