@@ -7,6 +7,8 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.10] - 2026-12-13
+
 ### Added
 
 - Account → "AI apps" (ADR 0012), on servers that offer it: the
