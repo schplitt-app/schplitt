@@ -617,5 +617,9 @@
   "payeeHolderLine": "Account holder: {name}",
   "payeeOffline": "Payment details need a connection.",
   "payeeOf": "How {name} wants to get the money",
-  "payeeOpenFailed": "PayPal could not be opened."
+  "payeeOpenFailed": "PayPal could not be opened.",
+  "aiAppsTitle": "Connect an AI app",
+  "aiAppsHint": "Use Schplitt by chat in Claude, Gemini or Le Chat: read groups and balances, record expenses and payments. Tap to copy the address.",
+  "aiAppsCopy": "Copy address",
+  "aiAppsCopied": "{address} copied. Add it as a custom connector in the AI app in your browser and sign in there with your Schplitt account."
 }
