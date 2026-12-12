@@ -78,6 +78,10 @@ whose hosted runners are free for public repositories.
   runner, which costs nothing for a public repository. Flutter has the
   same version as elsewhere, from its macOS archive pinned by SHA-256;
   Xcode is the runner image's, chosen by `DEVELOPER_DIR`.
+- The iOS project has the flavor `play` (scheme `play`, configurations
+  `Debug-play`, `Release-play`, `Profile-play`), because
+  `default-flavor: play` in `app/pubspec.yaml` applies to iOS as well and
+  Flutter refuses a flavor without a scheme. iOS has no `foss` flavor.
 - `main` keeps the unsigned IPA with `SHA256SUMS` as the run's artifact
   for 30 days. Without an Apple developer account it installs on no
   device and is not part of a release; signing, TestFlight and the
