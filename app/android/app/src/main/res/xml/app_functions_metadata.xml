@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What system assistants learn about Schplitt's app actions (ADR 0012). -->
+<AppFunctionAppMetadata xmlns:appfn="http://schemas.android.com/apk/res-auto"
+    appfn:instructions="Schplitt shares expenses within groups. Use it to tell users what they owe or get back, and to record an expense they paid for the whole group. Amounts are decimal strings such as 42.50 in the group's currency. Say what you will record before you record it." />
