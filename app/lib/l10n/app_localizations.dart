@@ -3766,6 +3766,30 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'PayPal ließ sich nicht öffnen.'**
   String get payeeOpenFailed;
+
+  /// No description provided for @aiAppsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'KI-App verbinden'**
+  String get aiAppsTitle;
+
+  /// No description provided for @aiAppsHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Nutze Schplitt per Chat in Claude, Gemini oder Le Chat: Gruppen und Salden lesen, Ausgaben und Zahlungen eintragen. Tippe, um die Adresse zu kopieren.'**
+  String get aiAppsHint;
+
+  /// No description provided for @aiAppsCopy.
+  ///
+  /// In de, this message translates to:
+  /// **'Adresse kopieren'**
+  String get aiAppsCopy;
+
+  /// No description provided for @aiAppsCopied.
+  ///
+  /// In de, this message translates to:
+  /// **'{address} kopiert. Füge sie in der KI-App im Browser als eigenen Connector hinzu und melde dich dort mit deinem Schplitt-Konto an.'**
+  String aiAppsCopied(String address);
 }
 
 class _AppLocalizationsDelegate

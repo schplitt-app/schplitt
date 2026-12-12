@@ -2283,4 +2283,19 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get payeeOpenFailed => 'PayPal ließ sich nicht öffnen.';
+
+  @override
+  String get aiAppsTitle => 'KI-App verbinden';
+
+  @override
+  String get aiAppsHint =>
+      'Nutze Schplitt per Chat in Claude, Gemini oder Le Chat: Gruppen und Salden lesen, Ausgaben und Zahlungen eintragen. Tippe, um die Adresse zu kopieren.';
+
+  @override
+  String get aiAppsCopy => 'Adresse kopieren';
+
+  @override
+  String aiAppsCopied(String address) {
+    return '$address kopiert. Füge sie in der KI-App im Browser als eigenen Connector hinzu und melde dich dort mit deinem Schplitt-Konto an.';
+  }
 }
