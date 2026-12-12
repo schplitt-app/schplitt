@@ -32,7 +32,8 @@ Fill in `.env`; every variable is explained there. Generate each secret
 with `openssl rand -hex 24`. A server open to everyone may want to limit
 what one user takes up: `MAX_GROUPS_PER_USER` bounds the groups a user is
 in, `MAX_GROUP_MEMBERS` the members with an account per group (default
-100).
+100), `MAX_AI_CLIENTS_PER_USER` the AI apps and agent keys a user lets in
+(default 3).
 
 ## 2. Identity provider
 
@@ -384,9 +385,11 @@ Schplitt's settings, which show its name and where its tokens go. There
 users also choose how far their AI apps may go (from nothing to
 changing others' entries; at first reading and recording), and create keys
 for clients that cannot sign in themselves, such as a local model with
-Ollama. Owners set a limit for each group in its settings; the lower one
-counts, and an AI never does more than the member may. Agents' writes
-are limited to 30 at once, then one every two minutes per user.
+Ollama. A user has at most 3 approved apps and keys together
+(`MAX_AI_CLIENTS_PER_USER` in `.env`). Owners set a limit for each group
+in its settings; the lower one counts, and an AI never does more than the
+member may. Agents' writes are limited to 30 at once, then one every two
+minutes per user.
 
 The provider issues these apps tokens for `<PUBLIC_URL>/mcp` with the
 scope `schplitt:agent`; the server accepts no others there, and the REST

@@ -190,6 +190,7 @@ fn agent_endpoint() -> AgentEndpoint {
 fn agent_use_cases(
     agents: &Arc<InMemoryAgents>,
     groups: &Arc<InMemoryGroupRepository>,
+    limits: Limits,
 ) -> AgentUseCases {
     agents.approved(user_id("alice"), AGENT_CLIENT, "Claude");
     agents.approved(user_id("bob"), AGENT_CLIENT, "Claude");
@@ -206,6 +207,7 @@ fn agent_use_cases(
         &group_port,
         &expense_port,
         &payment_port,
+        limits,
     )
 }
 
@@ -602,7 +604,7 @@ impl Fakes {
             },
             invite_rate_limiter: Arc::new(RateLimiter::for_invites(FORWARDED_FOR)),
             agent_endpoint: Some(agent_endpoint()),
-            agents: agent_use_cases(&agents, &groups),
+            agents: agent_use_cases(&agents, &groups, limits),
             agent_write_limiter: Arc::new(UserRateLimiter::for_agent_writes()),
         };
         Self {

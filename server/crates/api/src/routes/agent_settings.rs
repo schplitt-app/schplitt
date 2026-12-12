@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-use application::use_cases::{AgentError, MAX_AGENT_KEYS, MAX_KEY_DAYS};
+use application::use_cases::{AgentError, MAX_KEY_DAYS};
 
 use crate::extractors::{CurrentUser, JsonBody, PathParams};
 use crate::problem_details::{Problem, ProblemBody};
@@ -149,6 +149,12 @@ pub struct AgentSettingsResponse {
     pub apps: Vec<AgentAppResponse>,
     /// The keys that still work, newest first.
     pub keys: Vec<AgentKeyResponse>,
+    /// Most approved apps and working keys the user may have together
+    /// (`MAX_AI_CLIENTS_PER_USER`, default 3); pending and refused apps do
+    /// not count. Beyond it, approving and creating get 409
+    /// `too_many_ai_clients`.
+    #[schema(example = 3)]
+    pub max_clients: u32,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -185,9 +191,10 @@ const DEFAULT_KEY_DAYS: u16 = 90;
 fn problem(error: AgentError) -> Problem {
     match error {
         AgentError::NotFound => Problem::not_found(),
-        AgentError::TooManyKeys => Problem::conflict(
-            "too_many_agent_keys",
-            "A user has at most 20 agent keys; revoke one first.",
+        AgentError::TooManyClients => Problem::conflict(
+            "too_many_ai_clients",
+            "The user has as many approved AI apps and agent keys as the server allows; \
+             remove one first.",
         ),
         AgentError::InvalidLifetime => {
             Problem::invalid("invalid_key_lifetime", "A key lives 1 to 365 days.")
@@ -224,6 +231,7 @@ async fn settings(state: &AppState, user: &domain::User) -> Result<AgentSettings
         access: access.into(),
         apps: apps.into_iter().map(Into::into).collect(),
         keys: keys.into_iter().map(Into::into).collect(),
+        max_clients: u32::try_from(state.agents.max_clients).unwrap_or(u32::MAX),
     })
 }
 
@@ -297,6 +305,7 @@ async fn decide(
         (status = OK, description = "The approved app", body = AgentAppResponse),
         (status = UNAUTHORIZED, description = "Not signed in", body = ProblemBody, content_type = "application/problem+json"),
         (status = NOT_FOUND, description = "No such app of the user's", body = ProblemBody, content_type = "application/problem+json"),
+        (status = CONFLICT, description = "`too_many_ai_clients`: the user has as many approved apps and keys as the server allows (`maxClients`)", body = ProblemBody, content_type = "application/problem+json"),
     ),
 )]
 pub(crate) async fn approve_agent_app(
@@ -366,7 +375,7 @@ pub(crate) async fn remove_agent_app(
     responses(
         (status = CREATED, description = "The key, shown once", body = CreatedAgentKeyResponse),
         (status = UNAUTHORIZED, description = "Not signed in", body = ProblemBody, content_type = "application/problem+json"),
-        (status = CONFLICT, description = "`too_many_agent_keys`", body = ProblemBody, content_type = "application/problem+json"),
+        (status = CONFLICT, description = "`too_many_ai_clients`: the user has as many approved apps and keys as the server allows (`maxClients`)", body = ProblemBody, content_type = "application/problem+json"),
         (status = UNPROCESSABLE_ENTITY, description = "`invalid_key_name` or `invalid_key_lifetime`", body = ProblemBody, content_type = "application/problem+json"),
     ),
 )]
@@ -425,4 +434,4 @@ pub(crate) async fn revoke_agent_key(
 }
 
 /// Kept in step with the use case's limits.
-const _: () = assert!(MAX_AGENT_KEYS == 20 && MAX_KEY_DAYS == 365);
+const _: () = assert!(MAX_KEY_DAYS == 365);

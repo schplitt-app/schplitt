@@ -23,7 +23,7 @@ fn name(text: &str) -> AgentKeyName {
 #[tokio::test]
 async fn a_key_works_until_it_is_revoked() {
     let agents = Arc::new(InMemoryAgents::default());
-    let (key, token) = CreateAgentKey::new(agents.clone())
+    let (key, token) = CreateAgentKey::new(agents.clone(), 3)
         .execute(alice(), &name("Ollama"), 90)
         .await
         .unwrap();
@@ -56,18 +56,20 @@ async fn a_key_works_until_it_is_revoked() {
 #[tokio::test]
 async fn keys_live_one_to_365_days_and_are_limited() {
     let agents = Arc::new(InMemoryAgents::default());
-    let create = CreateAgentKey::new(agents.clone());
+    let create = CreateAgentKey::new(agents.clone(), 3);
     for days in [0, 366] {
         assert!(matches!(
             create.execute(alice(), &name("x"), days).await,
             Err(AgentError::InvalidLifetime)
         ));
     }
-    for _ in 0..MAX_AGENT_KEYS {
+    for _ in 0..3 {
         create.execute(alice(), &name("x"), 1).await.unwrap();
     }
     assert!(matches!(
         create.execute(alice(), &name("x"), 1).await,
-        Err(AgentError::TooManyKeys)
+        Err(AgentError::TooManyClients)
     ));
+    // Each user has their own.
+    create.execute(bob(), &name("x"), 1).await.unwrap();
 }

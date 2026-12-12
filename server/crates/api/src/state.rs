@@ -391,6 +391,8 @@ pub struct AgentUseCases {
     pub list_keys: Arc<ListAgentKeys>,
     pub revoke_key: Arc<RevokeAgentKey>,
     pub identify_key: Arc<IdentifyAgentKey>,
+    /// Approved apps and live keys a user may have together.
+    pub max_clients: usize,
 }
 
 impl AgentUseCases {
@@ -401,7 +403,9 @@ impl AgentUseCases {
         groups: &Arc<dyn GroupRepository>,
         expenses: &Arc<dyn ExpenseRepository>,
         payments: &Arc<dyn PaymentRepository>,
+        limits: Limits,
     ) -> Self {
+        let max_clients = limits.ai_clients_per_user;
         Self {
             get_access: Arc::new(GetAgentAccess::new(agents.clone())),
             set_access: Arc::new(SetAgentAccess::new(agents.clone())),
@@ -413,12 +417,13 @@ impl AgentUseCases {
             )),
             authorize_app: Arc::new(AuthorizeAgentApp::new(agents.clone(), directory.clone())),
             list_apps: Arc::new(ListAgentApps::new(agents.clone())),
-            decide_app: Arc::new(DecideAgentApp::new(agents.clone())),
+            decide_app: Arc::new(DecideAgentApp::new(agents.clone(), max_clients)),
             remove_app: Arc::new(RemoveAgentApp::new(agents.clone())),
-            create_key: Arc::new(CreateAgentKey::new(agents.clone())),
+            create_key: Arc::new(CreateAgentKey::new(agents.clone(), max_clients)),
             list_keys: Arc::new(ListAgentKeys::new(agents.clone())),
             revoke_key: Arc::new(RevokeAgentKey::new(agents.clone())),
             identify_key: Arc::new(IdentifyAgentKey::new(agents.clone())),
+            max_clients,
         }
     }
 }

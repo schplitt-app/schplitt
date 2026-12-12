@@ -347,6 +347,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "`too_many_ai_clients`: the user has as many approved apps and keys as the server allows (`maxClients`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -489,7 +499,7 @@
             }
           },
           "409": {
-            "description": "`too_many_agent_keys`",
+            "description": "`too_many_ai_clients`: the user has as many approved apps and keys as the server allows (`maxClients`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5081,7 +5091,8 @@
         "required": [
           "access",
           "apps",
-          "keys"
+          "keys",
+          "maxClients"
         ],
         "properties": {
           "access": {
@@ -5101,6 +5112,13 @@
               "$ref": "#/components/schemas/AgentKeyResponse"
             },
             "description": "The keys that still work, newest first."
+          },
+          "maxClients": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Most approved apps and working keys the user may have together\n(`MAX_AI_CLIENTS_PER_USER`, default 3); pending and refused apps do\nnot count. Beyond it, approving and creating get 409\n`too_many_ai_clients`.",
+            "example": 3,
+            "minimum": 0
           }
         }
       },
