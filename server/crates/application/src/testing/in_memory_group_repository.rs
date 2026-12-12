@@ -33,6 +33,16 @@ pub struct InMemoryGroupRepository {
     state: Mutex<State>,
     /// Every call fails with a storage error while set.
     pub broken: AtomicBool,
+    /// The agent each write of an expense or payment came through
+    /// (`crate::acting`), in order; `None` for the user's own.
+    pub agents: Mutex<Vec<Option<domain::ActingAgent>>>,
+}
+
+impl InMemoryGroupRepository {
+    /// Notes the agent a write comes through, as the database marks it.
+    fn note_agent(&self) {
+        self.agents.lock().unwrap().push(crate::acting::current());
+    }
 }
 
 #[derive(Default)]

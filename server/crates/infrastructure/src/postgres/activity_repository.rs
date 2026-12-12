@@ -6,9 +6,9 @@ use application::ports::{ActivityPage, ActivityRepository, NamedMember, Reposito
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
 use domain::{
-    Activity, ActivityEvent, AgentAccess, Category, CategoryId, CategorySnapshot, ExpenseSnapshot,
-    GroupId, GroupSnapshot, MemberId, MemberSnapshot, PaymentSnapshot, Snapshot, SnapshotPayer,
-    SnapshotShare, SplitMethod,
+    ActingAgent, Activity, ActivityEvent, AgentAccess, Category, CategoryId, CategorySnapshot,
+    ExpenseSnapshot, GroupId, GroupSnapshot, MemberId, MemberSnapshot, PaymentSnapshot, Snapshot,
+    SnapshotPayer, SnapshotShare, SplitMethod,
 };
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -33,7 +33,7 @@ impl PgActivityRepository {
 /// Visible rows, each with the snapshot of the object's row before it.
 /// One row more than asked for says whether there is another page.
 const LIST_ACTIVITIES: &str = "
-    SELECT a.id, a.created_at, a.actor, a.event, a.entity, a.entity_id, a.snapshot,
+    SELECT a.id, a.created_at, a.actor, a.agent, a.agent_name, a.event, a.entity, a.entity_id, a.snapshot,
            (SELECT p.snapshot FROM activities p
             WHERE p.entity = a.entity AND p.entity_id = a.entity_id AND p.id < a.id
             ORDER BY p.id DESC LIMIT 1) AS before
@@ -64,6 +64,8 @@ struct ActivityRow {
     id: i64,
     created_at: DateTime<Utc>,
     actor: Option<Uuid>,
+    agent: Option<String>,
+    agent_name: Option<String>,
     event: String,
     entity: String,
     entity_id: Uuid,
@@ -251,6 +253,16 @@ fn snapshot(entity: &str, value: serde_json::Value) -> Result<Snapshot, Reposito
     })
 }
 
+/// What the change came through, from the row's `agent` and `agent_name`.
+fn agent(kind: Option<&str>, name: Option<String>) -> Result<Option<ActingAgent>, RepositoryError> {
+    Ok(match (kind, name) {
+        (None, _) => None,
+        (Some("app"), Some(name)) => Some(ActingAgent::App { name }),
+        (Some("key"), None) => Some(ActingAgent::Key),
+        _ => return Err(corrupt("unknown activity agent")),
+    })
+}
+
 impl TryFrom<ActivityRow> for Activity {
     type Error = RepositoryError;
 
@@ -259,6 +271,7 @@ impl TryFrom<ActivityRow> for Activity {
             id: row.id,
             at: row.created_at,
             actor: row.actor.map(MemberId::from_uuid),
+            agent: agent(row.agent.as_deref(), row.agent_name)?,
             event: event(&row.event)?,
             object: row.entity_id,
             before: row

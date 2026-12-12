@@ -9,7 +9,7 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
 use chrono::{NaiveDate, TimeZone, Utc};
 use domain::{
-    Activity, ActivityEvent, CategorySnapshot, Currency, ExpenseSnapshot, GroupId,
+    ActingAgent, Activity, ActivityEvent, CategorySnapshot, Currency, ExpenseSnapshot, GroupId,
     GroupPermissions, MemberId, Name, Snapshot, SnapshotPayer, SnapshotShare, SplitMethod,
 };
 use serde_json::{Value, json};
@@ -71,6 +71,7 @@ fn trip(fakes: &Fakes) -> (String, MemberId) {
             id: 7,
             at,
             actor: Some(alice),
+            agent: None,
             event: ActivityEvent::Changed,
             object: Uuid::from_u128(0xca7),
             before: Some(Snapshot::Category(CategorySnapshot {
@@ -87,6 +88,9 @@ fn trip(fakes: &Fakes) -> (String, MemberId) {
             id: 9,
             at,
             actor: Some(alice),
+            agent: Some(ActingAgent::App {
+                name: "Claude (claude.ai)".into(),
+            }),
             event: ActivityEvent::Changed,
             object: Uuid::from_u128(0xd1),
             before: Some(Snapshot::Expense(dinner(9000, alice))),
@@ -115,6 +119,10 @@ async fn members_read_what_changed_newest_first() {
     assert_eq!(changed["id"], 9);
     assert_eq!(changed["at"], "2026-11-21T12:00:00Z");
     assert_eq!(changed["actorId"], alice.as_uuid().to_string());
+    assert_eq!(
+        changed["agent"],
+        json!({ "kind": "app", "name": "Claude (claude.ai)" })
+    );
     assert_eq!(changed["event"], "changed");
     assert_eq!(changed["objectId"], Uuid::from_u128(0xd1).to_string());
     assert_eq!(changed["changes"], json!(["amount"]));
@@ -138,6 +146,7 @@ async fn members_read_what_changed_newest_first() {
         json!({ "type": "category", "name": "Petrol" })
     );
     assert_eq!(renamed["changes"], json!(["name"]));
+    assert_eq!(renamed["agent"], Value::Null);
 
     assert_eq!(page["nextCursor"], Value::Null);
     assert_eq!(

@@ -230,6 +230,7 @@ fn activity(event: ActivityEvent, before: Option<Snapshot>, after: Snapshot) -> 
         id: 1,
         at: Utc.with_ymd_and_hms(2026, 11, 21, 12, 0, 0).unwrap(),
         actor: Some(member(1)),
+        agent: None,
         event,
         object: Uuid::from_u128(42),
         before,

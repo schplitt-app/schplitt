@@ -17,7 +17,7 @@ use sqlx::types::Uuid;
 use sqlx::{PgPool, Postgres, Transaction};
 
 use super::sync_repository::{ChangeWindow, Slice};
-use super::{corrupt, is_id_taken, lock_group, missed, rate, rate_source, storage};
+use super::{corrupt, is_id_taken, lock_group, mark_agent, missed, rate, rate_source, storage};
 
 pub struct PgExpenseRepository {
     pool: PgPool,
@@ -580,6 +580,7 @@ impl ExpenseRepository for PgExpenseRepository {
         let mut transaction = self.pool.begin().await.map_err(storage)?;
         Self::lock_members(&mut transaction, group, details, None).await?;
         lock_group(&mut transaction, group, amounts.base_amount.currency()).await?;
+        mark_agent(&mut transaction).await?;
         let id: Uuid = sqlx::query_scalar(INSERT_EXPENSE)
             .bind(group.as_uuid())
             .bind(details.title.as_str())
@@ -613,6 +614,7 @@ impl ExpenseRepository for PgExpenseRepository {
         let mut transaction = self.pool.begin().await.map_err(storage)?;
         Self::lock_members(&mut transaction, group, details, Some(id)).await?;
         lock_group(&mut transaction, group, amounts.base_amount.currency()).await?;
+        mark_agent(&mut transaction).await?;
         let updated: Option<Uuid> = sqlx::query_scalar(UPDATE_EXPENSE)
             .bind(group.as_uuid())
             .bind(id.as_uuid())

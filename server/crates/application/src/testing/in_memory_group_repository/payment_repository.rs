@@ -170,6 +170,7 @@ impl PaymentRepository for InMemoryGroupRepository {
         };
         let payment = state.payment(&stored);
         state.payments.push(stored);
+        self.note_agent();
         Ok(payment)
     }
 
@@ -190,6 +191,7 @@ impl PaymentRepository for InMemoryGroupRepository {
         stored.details = details.clone();
         stored.base_amount = base_amount;
         stored.version += 1;
+        self.note_agent();
         Ok(state.payment(&state.payments[index]))
     }
 

@@ -5,7 +5,7 @@ use application::ports::{ActivityPage, NamedMember, PageSize};
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, NaiveDate, Utc};
-use domain::{Activity, ActivityEvent, ActivityField, GroupId, Snapshot};
+use domain::{ActingAgent, Activity, ActivityEvent, ActivityField, GroupId, Snapshot};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
@@ -192,6 +192,9 @@ pub struct ActivityResponse {
     /// The member who acted, also if they left since; `null` if nobody
     /// did, such as a placeholder added by an account deleted since.
     pub actor_id: Option<Uuid>,
+    /// The AI app or agent key the actor made the change through (ADR
+    /// 0012); `null` if they made it themselves.
+    pub agent: Option<ActivityAgentResponse>,
     pub event: ActivityEventDto,
     /// The group, member, category, expense or payment, by `after.type`.
     pub object_id: Uuid,
@@ -203,6 +206,41 @@ pub struct ActivityResponse {
     /// For `changed` and `joined`: the fields that differ from `before`.
     /// A new amount spread over the same people is `amount` only.
     pub changes: Vec<ActivityFieldDto>,
+}
+
+/// What kind of agent made a change.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum ActivityAgentKindDto {
+    /// An AI app the actor signed in to Schplitt with.
+    App,
+    /// One of the actor's agent keys.
+    Key,
+}
+
+/// The agent a change came through.
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ActivityAgentResponse {
+    pub kind: ActivityAgentKindDto,
+    /// For apps: the name the actor approved, such as `Claude (claude.ai)`.
+    /// The app chose it; show it as text.
+    pub name: Option<String>,
+}
+
+impl From<ActingAgent> for ActivityAgentResponse {
+    fn from(agent: ActingAgent) -> Self {
+        match agent {
+            ActingAgent::App { name } => Self {
+                kind: ActivityAgentKindDto::App,
+                name: Some(name),
+            },
+            ActingAgent::Key => Self {
+                kind: ActivityAgentKindDto::Key,
+                name: None,
+            },
+        }
+    }
 }
 
 /// A member a page names, with their current name.
@@ -381,6 +419,7 @@ impl From<Activity> for ActivityResponse {
             id: activity.id,
             at: activity.at,
             actor_id: activity.actor.map(domain::MemberId::as_uuid),
+            agent: activity.agent.map(Into::into),
             event: activity.event.into(),
             object_id: activity.object,
             before: activity.before.map(Into::into),

@@ -233,6 +233,7 @@ impl ExpenseRepository for InMemoryGroupRepository {
         };
         let expense = state.expense(&stored);
         state.expenses.push(stored);
+        self.note_agent();
         Ok(expense)
     }
 
@@ -254,6 +255,7 @@ impl ExpenseRepository for InMemoryGroupRepository {
         stored.details = details.clone();
         stored.amounts = amounts.clone();
         stored.version += 1;
+        self.note_agent();
         Ok(state.expense(&state.expenses[index]))
     }
 

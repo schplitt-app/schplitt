@@ -40,12 +40,6 @@ Limits accepted for good belong in the ADRs, not here.
   our own. Whether Claude's, Gemini's and Le Chat's documents and return
   addresses fit the client policy `ai-apps` shows only with the apps
   against a public server; adjust the domains then.
-- **Mark agents in the activity log.** Changes made through `/mcp` look
-  like the user's own. A column for the client would need a migration
-  and a field in the activity DTOs; waits until users ask who did what.
-- **`check-idp` for agents.** `schplitt check-idp` does not yet check
-  the provider's metadata for `client_id_metadata_document_supported`
-  or the scope `schplitt:agent`.
 - **Run the iOS app actions.** App Intents and shortcuts are only built
   on CI; try them on an iPhone once there is one, and translate their
   titles and dialogs (they need a strings catalog in the Xcode project).

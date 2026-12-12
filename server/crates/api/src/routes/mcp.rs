@@ -22,7 +22,7 @@ use axum::http::{HeaderValue, StatusCode, header};
 use axum::middleware::{Next, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use domain::{AGENT_KEY_PREFIX, AgentApp, User};
+use domain::{AGENT_KEY_PREFIX, ActingAgent, AgentApp, User};
 use rmcp::transport::streamable_http_server::session::never::NeverSessionManager;
 use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
 use serde::Serialize;
@@ -70,6 +70,13 @@ fn split_resource(resource: &str) -> (&str, &str) {
 pub(crate) struct AgentCaller {
     pub user: User,
     pub app: Option<AgentApp>,
+}
+
+impl AgentCaller {
+    /// What the caller's changes come through, for the activity log.
+    pub(crate) fn acting(&self) -> ActingAgent {
+        self.app.as_ref().map_or(ActingAgent::Key, ActingAgent::app)
+    }
 }
 
 /// The endpoint and its Protected Resource Metadata (RFC 9728), where AI

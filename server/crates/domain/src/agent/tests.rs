@@ -69,3 +69,39 @@ fn key_names_are_short_and_shown() {
         assert!(AgentKeyName::parse(name).is_err(), "{name:?}");
     }
 }
+
+fn app(name: &str, origin: Option<&str>) -> AgentApp {
+    AgentApp {
+        id: AgentAppId::from_uuid(Uuid::nil()),
+        client_id: "4f0c-app".to_owned(),
+        name: name.to_owned(),
+        origin: origin.map(str::to_owned),
+        status: AgentAppStatus::Approved,
+        created_at: DateTime::UNIX_EPOCH,
+        last_used_at: None,
+    }
+}
+
+fn acting_name(app: &AgentApp) -> String {
+    match ActingAgent::app(app) {
+        ActingAgent::App { name } => name,
+        ActingAgent::Key => unreachable!("an app acts as an app"),
+    }
+}
+
+#[test]
+fn the_log_names_an_app_as_the_user_approved_it() {
+    assert_eq!(
+        acting_name(&app("Claude", Some("claude.ai"))),
+        "Claude (claude.ai)"
+    );
+    assert_eq!(
+        acting_name(&app("claude.ai", Some("claude.ai"))),
+        "claude.ai"
+    );
+    assert_eq!(acting_name(&app(" Conduit ", None)), "Conduit");
+    assert_eq!(acting_name(&app("", Some("chat.example"))), "chat.example");
+    assert_eq!(acting_name(&app("  ", None)), "4f0c-app");
+    let long = acting_name(&app(&"é".repeat(300), None));
+    assert_eq!(long.chars().count(), ActingAgent::MAX_NAME_CHARS);
+}
