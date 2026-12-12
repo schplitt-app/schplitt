@@ -145,6 +145,21 @@ services:
       - ./examples/keycloak/config:/config:ro
     restart: "no"
 
+  # As in examples/keycloak/compose.yaml: any AI app may register.
+  keycloak-ai-apps:
+    profiles: [keycloak]
+    image: quay.io/keycloak/keycloak:26.8.2
+    depends_on: [keycloak]
+    entrypoint: ["/bin/bash", "/ai-app-registration.sh"]
+    environment:
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_USER: admin
+      KEYCLOAK_PASSWORD: ${DEV_KEYCLOAK_ADMIN_PASSWORD:?add DEV_KEYCLOAK_ADMIN_PASSWORD to .env (see .env.example)}
+      AI_APP_REGISTRATION: ${DEV_AI_APP_REGISTRATION:-open}
+    volumes:
+      - ./examples/keycloak/ai-app-registration.sh:/ai-app-registration.sh:ro
+    restart: "no"
+
 volumes:
   db-data:
   s3-data:

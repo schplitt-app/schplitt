@@ -137,6 +137,28 @@ clientPolicies:
             client-id-uri-allow-permitted-domains: [claude.ai, claude.com, gemini.google.com, chat.mistral.ai]
       profiles: [ai-apps]
 
+# Other AI apps register themselves (dynamic client registration,
+# RFC 7591) and get a random client ID. Anyone may register, so Schplitt
+# lets such an app in only once the user approved it in Schplitt's
+# settings, where it shows the addresses the app's tokens go to
+# (ADR 0012). These change Keycloak's policies for anonymous
+# registrations: any host may register and name any return address, the
+# apps may ask for schplitt:agent alone, and up to 1000 of them exist.
+# Users still sign in and consent.
+components:
+  org.keycloak.services.clientregistration.policy.ClientRegistrationPolicy:
+    - name: Allowed Client Scopes
+      providerId: allowed-client-templates
+      subType: anonymous
+      config:
+        allow-default-scopes: ["true"]
+        allowed-client-scopes: ["schplitt:agent"]
+    - name: Max Clients Limit
+      providerId: max-clients
+      subType: anonymous
+      config:
+        max-clients: ["1000"]
+
 clients:
   # Web app: the Schplitt server runs the authorization code flow as a
   # backend-for-frontend; the browser never sees tokens.
@@ -255,4 +277,6 @@ users:
     enabled: true
     serviceAccountClientId: schplitt-accounts
     clientRoles:
-      realm-management: [manage-users]
+      # view-clients: the name and return addresses of AI apps, which
+      # users see before they approve one (ADR 0012).
+      realm-management: [manage-users, view-clients]

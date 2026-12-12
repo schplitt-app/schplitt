@@ -138,5 +138,22 @@ services:
     logging: *logging
     restart: "no"
 
+  # Lets any AI app register itself, or only the vendors in the realm file
+  # (AI_APP_REGISTRATION, ADR 0012); see ai-app-registration.sh. Exits
+  # once done, on every `up`.
+  keycloak-ai-apps:
+    image: quay.io/keycloak/keycloak:26.8.2
+    depends_on: [keycloak]
+    entrypoint: ["/bin/bash", "/ai-app-registration.sh"]
+    environment:
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_CLIENTID: keycloak-config
+      KEYCLOAK_CLIENTSECRET: ${KEYCLOAK_CONFIG_CLIENT_SECRET:?set KEYCLOAK_CONFIG_CLIENT_SECRET in .env}
+      AI_APP_REGISTRATION: ${AI_APP_REGISTRATION:-open}
+    volumes:
+      - ./ai-app-registration.sh:/ai-app-registration.sh:ro
+    logging: *logging
+    restart: "no"
+
 volumes:
   keycloak-db-data:
