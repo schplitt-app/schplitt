@@ -1694,5 +1694,16 @@
         "type": "String"
       }
     }
+  },
+  "aiAppsTitle": "KI-App verbinden",
+  "aiAppsHint": "Nutze Schplitt per Chat in Claude, Gemini oder Le Chat: Gruppen und Salden lesen, Ausgaben und Zahlungen eintragen. Tippe, um die Adresse zu kopieren.",
+  "aiAppsCopy": "Adresse kopieren",
+  "aiAppsCopied": "{address} kopiert. Füge sie in der KI-App im Browser als eigenen Connector hinzu und melde dich dort mit deinem Schplitt-Konto an.",
+  "@aiAppsCopied": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
   }
 }

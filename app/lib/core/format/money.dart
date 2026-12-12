@@ -54,8 +54,8 @@ String decimalSeparator(String locale) =>
     NumberFormat.decimalPattern(locale).symbols.DECIMAL_SEP;
 
 /// [minor] as text with [decimals] places and no grouping, e.g. "-12.50";
-/// exact, unlike dividing a number.
-String _decimalText(int minor, int decimals) {
+/// exact, unlike dividing a number. Also what app actions answer with.
+String decimalText(int minor, int decimals) {
   final sign = minor < 0 ? '-' : '';
   final digits = minor.abs().toString().padLeft(decimals + 1, '0');
   if (decimals == 0) return '$sign$digits';
@@ -65,7 +65,7 @@ String _decimalText(int minor, int decimals) {
 
 /// The amount as people type it in [locale], e.g. "42,50"; for editing.
 String amountInput(int minor, int decimals, String locale) =>
-    _decimalText(minor, decimals).replaceFirst('.', decimalSeparator(locale));
+    decimalText(minor, decimals).replaceFirst('.', decimalSeparator(locale));
 
 /// Reads an amount such as "42,50", "1.234,5" or "1,234.50" into minor
 /// units, as the web app does. Points and commas both work: with both, the
