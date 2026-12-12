@@ -7,7 +7,7 @@ import 'package:schplitt/core/layout/adaptive_shell.dart';
 import 'package:schplitt/core/router.dart';
 import 'package:schplitt/core/widgets/currency_menu.dart';
 import 'package:schplitt/features/ai_apps/domain/agent_access.dart';
-import 'package:schplitt/features/ai_apps/presentation/agent_access_label.dart';
+import 'package:schplitt/features/ai_apps/presentation/agent_access_slider.dart';
 import 'package:schplitt/features/categories/presentation/categories_page.dart';
 import 'package:schplitt/features/entries/data/entries_repository.dart';
 import 'package:schplitt/features/entries/presentation/form_parts.dart';
@@ -308,30 +308,13 @@ class _GroupSettingsPageState extends ConsumerState<GroupSettingsPage> {
                 ],
                 if (_aiAccessKnown) ...[
                   const SizedBox(height: 24),
-                  DropdownButtonFormField<AgentAccessDto>(
-                    // A sync may bring another level; show it.
-                    key: ValueKey(_aiAccess),
-                    isExpanded: true,
-                    initialValue: _aiAccess,
-                    decoration: InputDecoration(
-                      labelText: l10n.settingsAiAccess,
-                      helperText: l10n.settingsAiAccessHint,
-                      helperMaxLines: 6,
-                    ),
+                  AgentAccessSlider(
+                    title: l10n.settingsAiAccess,
+                    hint: l10n.settingsAiAccessHint,
+                    value: _aiAccess,
                     onChanged: editable
-                        ? (level) {
-                            if (level != null) {
-                              setState(() => _aiAccess = level);
-                            }
-                          }
+                        ? (level) => setState(() => _aiAccess = level)
                         : null,
-                    items: [
-                      for (final level in agentLevels)
-                        DropdownMenuItem(
-                          value: level,
-                          child: Text(agentAccessLabel(l10n, level)),
-                        ),
-                    ],
                   ),
                 ],
                 const SizedBox(height: 24),
