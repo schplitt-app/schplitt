@@ -53,6 +53,11 @@ services:
       KC_PROXY_HEADERS: xforwarded
       KC_PROXY_TRUSTED_ADDRESSES: ${KEYCLOAK_TRUSTED_PROXIES:-0.0.0.0/0,::/0}
       KC_HEALTH_ENABLED: "true"
+      # AI apps register themselves with a client ID metadata document and
+      # name the MCP endpoint as the resource (ADR 0012). Both features are
+      # experimental in Keycloak 26.8; the realm's client policy needs
+      # them, so the import fails without.
+      KC_FEATURES: cimd,resource-indicators
       # A temporary admin for the console and a service account for
       # keycloak-config, created only at the first start, while Keycloak
       # has no master realm yet.

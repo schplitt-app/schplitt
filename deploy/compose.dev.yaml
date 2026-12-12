@@ -81,6 +81,8 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${DEV_KEYCLOAK_ADMIN_PASSWORD:?add DEV_KEYCLOAK_ADMIN_PASSWORD to .env (see .env.example)}
       KC_HOSTNAME: http://localhost:8180
       KC_HEALTH_ENABLED: "true"
+      # As in examples/keycloak/compose.yaml (ADR 0012).
+      KC_FEATURES: cimd,resource-indicators
     ports:
       - "127.0.0.1:8180:8080"
     volumes:

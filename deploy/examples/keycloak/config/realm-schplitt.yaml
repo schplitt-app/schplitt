@@ -80,6 +80,62 @@ clientScopes:
           included.custom.audience: $(env:SCHPLITT_PUBLIC_URL)
           access.token.claim: "true"
           introspection.token.claim: "true"
+  # AI apps such as Claude ask for this scope to use Schplitt for their
+  # user through the MCP endpoint (ADR 0012). Its tokens are meant for that
+  # endpoint alone, which is what the server checks; the REST API refuses
+  # them. Users confirm it on a consent screen.
+  - name: schplitt:agent
+    description: AI apps that use Schplitt for their user
+    protocol: openid-connect
+    attributes:
+      include.in.token.scope: "true"
+      display.on.consent.screen: "true"
+      consent.screen.text: "${schplittAgentConsent}"
+    protocolMappers:
+      - name: schplitt-agent audience
+        protocol: openid-connect
+        protocolMapper: oidc-audience-mapper
+        config:
+          included.custom.audience: $(env:SCHPLITT_PUBLIC_URL)/mcp
+          access.token.claim: "true"
+          introspection.token.claim: "true"
+
+# AI apps register themselves when they connect (ADR 0012) and get these
+# scopes to ask for; Keycloak's defaults plus schplitt:agent. This list
+# replaces the defaults.
+defaultOptionalClientScopes: [offline_access, address, phone, microprofile-jwt, organization, "schplitt:agent"]
+
+# AI apps register with a client ID metadata document, a URL on the
+# vendor's site that names the app and where to return (MCP authorization,
+# ADR 0012). Keycloak fetches it on the first sign-in; this needs
+# Keycloak's experimental features cimd and resource-indicators
+# (KC_FEATURES in compose.yaml), without which the import fails. Only the
+# vendors' domains below may register; both their documents and their
+# return addresses must be on them. Users still sign in and consent.
+clientProfiles:
+  profiles:
+    - name: ai-apps
+      description: AI apps that register with a client ID metadata document
+      executors:
+        - executor: client-id-metadata-document
+          configuration:
+            cimd-allow-permitted-domains: [claude.ai, claude.com, gemini.google.com, chat.mistral.ai]
+            cimd-restrict-same-domain: "false"
+            # AI apps are public clients that sign in with PKCE.
+            accept-public-client-with-confidential-client-only-grant: "true"
+            # They name the MCP endpoint as the resource (RFC 8707).
+            cimd-resource-indicator-allow-list: ["$(env:SCHPLITT_PUBLIC_URL)/mcp"]
+clientPolicies:
+  policies:
+    - name: ai-apps
+      description: Client ID metadata documents of AI apps
+      enabled: true
+      conditions:
+        - condition: client-id-uri
+          configuration:
+            client-id-uri-scheme: [https]
+            client-id-uri-allow-permitted-domains: [claude.ai, claude.com, gemini.google.com, chat.mistral.ai]
+      profiles: [ai-apps]
 
 clients:
   # Web app: the Schplitt server runs the authorization code flow as a
