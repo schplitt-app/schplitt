@@ -17,7 +17,7 @@ part 'group_snapshot_response.g.dart';
 /// * [membersCanInvite]
 /// * [membersCanManageMembers]
 /// * [membersCanEditAllEntries]
-/// * [aiAccess] - Servers before 0.1.0-rc.11 leave it out; read it as `editAll`.
+/// * [aiAccess] - Servers before 0.1.0-rc.11 leave it out; read it as `add`.
 @BuiltValue(instantiable: false)
 abstract class GroupSnapshotResponse {
   @BuiltValueField(wireName: r'name')
@@ -35,7 +35,7 @@ abstract class GroupSnapshotResponse {
   @BuiltValueField(wireName: r'membersCanEditAllEntries')
   bool get membersCanEditAllEntries;
 
-  /// Servers before 0.1.0-rc.11 leave it out; read it as `editAll`.
+  /// Servers before 0.1.0-rc.11 leave it out; read it as `add`.
   @BuiltValueField(wireName: r'aiAccess')
   AgentAccessDto? get aiAccess;
   // enum aiAccessEnum {  none,  read,  add,  editOwn,  editAll,  };

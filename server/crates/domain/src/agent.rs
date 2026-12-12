@@ -34,6 +34,10 @@ pub enum AgentAccess {
 pub struct UnknownAgentAccess(pub String);
 
 impl AgentAccess {
+    /// Where users and groups start: agents read and record, but change
+    /// nothing until someone allows more.
+    pub const DEFAULT: Self = Self::Add;
+
     /// What the user's agents may do in a group: the lower of both limits.
     #[must_use]
     pub fn within(self, group: Self) -> Self {

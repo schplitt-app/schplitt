@@ -187,7 +187,7 @@ fn snapshot(entity: &str, value: serde_json::Value) -> Result<Snapshot, Reposito
                 ai_access: g
                     .ai_access
                     .as_deref()
-                    .map_or(Ok(AgentAccess::EditAll), AgentAccess::parse)
+                    .map_or(Ok(AgentAccess::DEFAULT), AgentAccess::parse)
                     .map_err(|_| corrupt("unknown agent access"))?,
             })
         }

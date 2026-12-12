@@ -20,13 +20,19 @@ fn check(trip: &Trip, agents: &Arc<InMemoryAgents>) -> CheckAgentAccess {
 
 #[tokio::test]
 async fn agents_change_others_entries_only_with_both_limits_allowing_it() {
-    let trip = Trip::trusting();
+    let trip = Trip::new(GroupPermissions {
+        ai_access: AgentAccess::EditAll,
+        ..GroupPermissions::default()
+    });
     let dinner = trip.record(&trip.alice, &trip.dinner()).await;
     let agents = Arc::new(InMemoryAgents::default());
+    for user in [trip.alice.id, trip.bob.id] {
+        agents.set_access(user, AgentAccess::EditOwn).await.unwrap();
+    }
     let check = check(&trip, &agents);
     let change = AgentNeed::ChangeExpense(dinner.id);
 
-    // Bob may change Alice's dinner himself; his agent by default not.
+    // Bob may change Alice's dinner himself; his agent only his own.
     assert_eq!(
         check.execute(trip.bob.id, trip.id, change).await.unwrap(),
         AgentVerdict::Refused(AgentAccess::EditOwn)

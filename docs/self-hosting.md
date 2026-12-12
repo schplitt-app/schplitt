@@ -382,7 +382,7 @@ server the internet reaches.
 An app that signed in sees nothing until the user allows it in
 Schplitt's settings, which show its name and where its tokens go. There
 users also choose how far their AI apps may go (from nothing to
-changing others' entries, default their own entries), and create keys
+changing others' entries; at first reading and recording), and create keys
 for clients that cannot sign in themselves, such as a local model with
 Ollama. Owners set a limit for each group in its settings; the lower one
 counts, and an AI never does more than the member may. Agents' writes

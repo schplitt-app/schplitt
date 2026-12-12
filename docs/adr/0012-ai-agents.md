@@ -181,9 +181,11 @@ Schplitt itself, not at the provider:
 - Levels `none`, `read`, `add` (also record expenses and payments),
   `editOwn` (also change entries the user recorded or paid, sent or
   received) and `editAll` (also others' entries). Users set one for all
-  their agents (default `editOwn`); owners set one for the group
-  (`aiAccess`, default `editAll`, for everyone in the group, owners
-  too). The lower one counts, and never more than the member may
+  their agents; owners set one for the group (`aiAccess`, for everyone
+  in the group, owners too). Both start at `add`
+  (`AgentAccess::DEFAULT`): agents read and record, but change nothing
+  until the user and the group allow it, so a wrong or steered agent
+  cannot rewrite what is there. The lower one counts, and never more than the member may
   themselves (`CheckAgentAccess`, `GroupAccess::agent_may_change_*`).
 - With `none` the group is left out of `list_groups` and every other
   tool answers 404, as if it did not exist; the app actions leave it out
@@ -191,10 +193,10 @@ Schplitt itself, not at the provider:
   level holds. The app and web app show everything as before.
 - `aiAccess` is a field of its own in the API, not part of
   `permissions`, so clients that don't know it keep it when they change
-  the permissions; responses carry it as optional, read as `editAll`
-  from older servers. The activity log records it, and names it in its
-  snapshots only when it is not `editAll`, so groups saved before keep
-  their snapshots.
+  the permissions; responses carry it as optional, read as `add` from
+  older servers. The activity log records it, and names it in its
+  snapshots only when it is not `add`, which older snapshots stand for,
+  so existing groups' next save is no news.
 - Writes of a user's agents are rate limited: 30 at once, then one
   every 2 minutes (`UserRateLimiter`), so a runaway agent floods neither
   the group nor its members' notifications. Reading is not limited.

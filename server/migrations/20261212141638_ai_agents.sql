@@ -9,14 +9,17 @@
 --   edit_own  also changes the entries the user recorded or paid
 --   edit_all  also changes those of others, where the group lets the user
 
+-- Users and groups start at `add`: agents read and record, but change
+-- nothing until someone allows more.
+
 -- The owners' limit for the whole group, for everyone in it.
 ALTER TABLE groups
-    ADD COLUMN ai_access text NOT NULL DEFAULT 'edit_all'
+    ADD COLUMN ai_access text NOT NULL DEFAULT 'add'
         CHECK (ai_access IN ('none', 'read', 'add', 'edit_own', 'edit_all'));
 
 -- The user's own limit for all their agents.
 ALTER TABLE users
-    ADD COLUMN ai_access text NOT NULL DEFAULT 'edit_own'
+    ADD COLUMN ai_access text NOT NULL DEFAULT 'add'
         CHECK (ai_access IN ('none', 'read', 'add', 'edit_own', 'edit_all'));
 
 -- AI apps that signed in for a user. Any app may register with the
@@ -56,8 +59,8 @@ CREATE TABLE agent_keys (
 CREATE INDEX agent_keys_user_id_idx ON agent_keys (user_id);
 
 -- The activity log keeps the group's limit with its other settings. It
--- names it only when it limits anything, so the snapshots of existing
--- groups stay as they were and their next save is no news.
+-- names it only when it is not the default `add`, which older snapshots
+-- stand for, so existing groups' next save is no news.
 CREATE OR REPLACE FUNCTION group_snapshot(group_id uuid) RETURNS jsonb
 LANGUAGE sql STABLE AS $$
     SELECT jsonb_build_object(
@@ -66,7 +69,7 @@ LANGUAGE sql STABLE AS $$
         'members_can_invite', g.members_can_invite,
         'members_can_manage_members', g.members_can_manage_members,
         'members_can_edit_all_entries', g.members_can_edit_all_entries)
-        || CASE WHEN g.ai_access = 'edit_all' THEN '{}'::jsonb
+        || CASE WHEN g.ai_access = 'add' THEN '{}'::jsonb
                 ELSE jsonb_build_object('ai_access', g.ai_access) END
     FROM groups g WHERE g.id = group_snapshot.group_id
 $$;

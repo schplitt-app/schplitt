@@ -99,7 +99,7 @@ impl AgentRepository for InMemoryAgents {
             .access
             .get(&user)
             .copied()
-            .unwrap_or(AgentAccess::EditOwn))
+            .unwrap_or(AgentAccess::DEFAULT))
     }
 
     async fn set_access(&self, user: UserId, access: AgentAccess) -> Result<(), RepositoryError> {

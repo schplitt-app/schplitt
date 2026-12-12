@@ -15,7 +15,7 @@ fn info(name: &str, origin: &str) -> AgentClientInfo {
 async fn each_user_has_an_own_limit(pool: PgPool) {
     let alice = user(&pool, "alice", "Alice").await;
     let agents = PgAgentRepository::new(pool);
-    assert_eq!(agents.access(alice.id).await.unwrap(), AgentAccess::EditOwn);
+    assert_eq!(agents.access(alice.id).await.unwrap(), AgentAccess::DEFAULT);
     agents
         .set_access(alice.id, AgentAccess::Read)
         .await

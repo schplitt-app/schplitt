@@ -62,7 +62,7 @@ pub struct GroupResponse {
     /// How far the members' AI agents may go in the group (ADR 0012): the
     /// MCP endpoint and system assistants' app actions. Each member's own
     /// limit may lower it further. Servers before 0.1.0-rc.11 leave it
-    /// out; read it as `editAll`.
+    /// out; read it as `add`.
     pub ai_access: Option<AgentAccessDto>,
     /// Send it back when changing or deleting the group.
     pub version: i64,
@@ -93,7 +93,7 @@ pub struct CreateGroupRequest {
     /// Defaults to everything allowed.
     #[serde(default)]
     pub permissions: Option<Permissions>,
-    /// Defaults to `editAll`.
+    /// Defaults to `add`: agents read and record, but change nothing.
     #[serde(default)]
     pub ai_access: Option<AgentAccessDto>,
 }
@@ -176,7 +176,7 @@ pub(crate) async fn create_group(
         name: name(&request.name)?,
         base_currency: currency(&request.base_currency)?,
         permissions: GroupPermissions {
-            ai_access: request.ai_access.map_or(AgentAccess::EditAll, Into::into),
+            ai_access: request.ai_access.map_or(AgentAccess::DEFAULT, Into::into),
             ..request
                 .permissions
                 .map_or_else(GroupPermissions::default, Into::into)
@@ -519,7 +519,7 @@ impl From<Permissions> for GroupPermissions {
             members_can_invite: permissions.members_can_invite,
             members_can_manage_members: permissions.members_can_manage_members,
             members_can_edit_all_entries: permissions.members_can_edit_all_entries,
-            ai_access: AgentAccess::EditAll,
+            ai_access: AgentAccess::DEFAULT,
         }
     }
 }
