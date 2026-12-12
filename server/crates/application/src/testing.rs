@@ -22,7 +22,7 @@ pub mod users;
 
 pub use fixed_thumbnail_maker::FixedThumbnailMaker;
 pub use in_memory_activities::InMemoryActivities;
-pub use in_memory_agents::{FixedAgentDirectory, InMemoryAgents};
+pub use in_memory_agents::{FakeAgentClientRegistry, FixedAgentDirectory, InMemoryAgents};
 pub use in_memory_change_feed::InMemoryChangeFeed;
 pub use in_memory_device_repository::InMemoryDeviceRepository;
 pub use in_memory_group_repository::InMemoryGroupRepository;

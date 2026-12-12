@@ -130,3 +130,53 @@ async fn keys_work_until_revoked_or_expired(pool: PgPool) {
     assert_eq!(agents.key_owner(&old_token).await.unwrap(), None);
     assert_eq!(agents.keys(alice.id).await.unwrap(), Vec::new());
 }
+
+#[sqlx::test(migrator = "MIGRATOR")]
+async fn notes_clients_nobody_connected_until_they_are_due(pool: PgPool) {
+    let alice = user(&pool, "alice", "Alice").await;
+    let agents = PgAgentRepository::new(pool.clone());
+    agents
+        .add_app(alice.id, "connected", &info("Helper", "helper.example"))
+        .await
+        .unwrap();
+    let ids = ["spam".to_owned(), "connected".to_owned(), "gone".to_owned()];
+    let week = TimeDelta::days(7);
+    assert_eq!(
+        agents.unused_clients(&ids, week).await.unwrap(),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        agents
+            .unused_clients(&ids, TimeDelta::zero())
+            .await
+            .unwrap(),
+        ["gone", "spam"]
+    );
+
+    // A week later "gone" is gone and "spam" is due; noting again keeps
+    // when it was first noted.
+    sqlx::query("UPDATE unused_agent_clients SET created_at = now() - interval '8 days'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        agents.unused_clients(&ids[..2], week).await.unwrap(),
+        ["spam"]
+    );
+    let noted: Vec<String> =
+        sqlx::query_scalar("SELECT client_id FROM unused_agent_clients ORDER BY client_id")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert_eq!(noted, ["spam"]);
+
+    // Connected by a user, it is forgotten.
+    agents
+        .add_app(alice.id, "spam", &info("Spam", "spam.example"))
+        .await
+        .unwrap();
+    assert_eq!(
+        agents.unused_clients(&ids, week).await.unwrap(),
+        Vec::<String>::new()
+    );
+}

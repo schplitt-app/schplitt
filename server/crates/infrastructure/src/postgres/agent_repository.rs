@@ -248,6 +248,43 @@ impl AgentRepository for PgAgentRepository {
         Ok(result.rows_affected() > 0)
     }
 
+    async fn unused_clients(
+        &self,
+        client_ids: &[String],
+        grace: TimeDelta,
+    ) -> Result<Vec<String>, RepositoryError> {
+        let mut tx = self.pool.begin().await.map_err(storage)?;
+        sqlx::query(
+            "DELETE FROM unused_agent_clients
+             WHERE NOT (client_id = ANY($1))
+                OR client_id IN (SELECT client_id FROM agent_apps)",
+        )
+        .bind(client_ids)
+        .execute(&mut *tx)
+        .await
+        .map_err(storage)?;
+        sqlx::query(
+            "INSERT INTO unused_agent_clients (client_id)
+             SELECT DISTINCT id FROM unnest($1::text[]) AS id
+             WHERE id NOT IN (SELECT client_id FROM agent_apps)
+             ON CONFLICT (client_id) DO NOTHING",
+        )
+        .bind(client_ids)
+        .execute(&mut *tx)
+        .await
+        .map_err(storage)?;
+        let due = sqlx::query_scalar::<_, String>(
+            "SELECT client_id FROM unused_agent_clients
+             WHERE created_at <= now() - $1 ORDER BY client_id",
+        )
+        .bind(grace)
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(storage)?;
+        tx.commit().await.map_err(storage)?;
+        Ok(due)
+    }
+
     async fn key_owner(&self, token: &str) -> Result<Option<(User, AgentKeyId)>, RepositoryError> {
         if !token.starts_with(AGENT_KEY_PREFIX) {
             return Ok(None);

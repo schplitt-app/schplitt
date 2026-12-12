@@ -66,6 +66,15 @@ pub trait AgentRepository: Send + Sync {
     /// `false` if the user has no such key that still works.
     async fn revoke_key(&self, user: UserId, id: AgentKeyId) -> Result<bool, RepositoryError>;
 
+    /// Notes which of these self-registered clients no user connected
+    /// (has no app row of any user) and forgets all other clients noted
+    /// before; returns those first noted at least `grace` ago.
+    async fn unused_clients(
+        &self,
+        client_ids: &[String],
+        grace: TimeDelta,
+    ) -> Result<Vec<String>, RepositoryError>;
+
     /// Whose live key the token is; notes that it was used.
     async fn key_owner(&self, token: &str) -> Result<Option<(User, AgentKeyId)>, RepositoryError>;
 }

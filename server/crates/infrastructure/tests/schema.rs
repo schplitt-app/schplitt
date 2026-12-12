@@ -1825,3 +1825,15 @@ async fn payment_details_hold_valid_values_and_go_with_the_user(pool: PgPool) {
         .unwrap();
     assert_eq!(left, 0);
 }
+
+#[sqlx::test(migrator = "MIGRATOR")]
+async fn unused_agent_clients_are_noted_once_with_a_client_id(pool: PgPool) {
+    let insert = "INSERT INTO unused_agent_clients (client_id) VALUES ('spam')";
+    sqlx::query(insert).execute(&pool).await.unwrap();
+    let twice = sqlx::query(insert).execute(&pool).await;
+    assert_eq!(kind(twice), ErrorKind::UniqueViolation);
+    let empty = sqlx::query("INSERT INTO unused_agent_clients (client_id) VALUES ('')")
+        .execute(&pool)
+        .await;
+    assert_eq!(kind(empty), ErrorKind::CheckViolation);
+}
