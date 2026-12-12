@@ -59,7 +59,7 @@ export interface ActivityLine {
 	headline: string;
 	/** For entries created or deleted: amount and payers. */
 	summary: string | null;
-	/** "von Anna" or "von dir"; null if nobody acted. */
+	/** "von Anna", "von dir" or "von dir über Claude"; null if nobody acted. */
 	by: string | null;
 	changes: { label: string; before: string; after: string }[];
 }
@@ -301,6 +301,22 @@ function localDay(at: Date): string {
 	return `${at.getFullYear()}-${month}-${day}`;
 }
 
+/** Who acted, and the AI app or key they acted through. */
+function byline(names: Names, activity: Activity): string | null {
+	// Joining or leaving on their own says who already.
+	if (activity.actorId == null || activity.actorId === activity.objectId) return null;
+	const by =
+		activity.actorId === names.group.me
+			? m.activity_by_you()
+			: m.activity_by({ name: memberName(names, activity.actorId) });
+	const agent = activity.agent;
+	if (!agent) return by;
+	return m.activity_via({
+		by,
+		agent: agent.kind === 'app' && agent.name ? agent.name : m.activity_via_key()
+	});
+}
+
 export function describe(names: Names, activity: Activity): ActivityLine {
 	const at = new Date(activity.at);
 	const before = activity.before;
@@ -310,13 +326,7 @@ export function describe(names: Names, activity: Activity): ActivityLine {
 		time: new Intl.DateTimeFormat(names.locale, { timeStyle: 'short' }).format(at),
 		headline: headline(names, activity),
 		summary: summary(names, activity),
-		by:
-			// Joining or leaving on their own says who already.
-			activity.actorId == null || activity.actorId === activity.objectId
-				? null
-				: activity.actorId === names.group.me
-					? m.activity_by_you()
-					: m.activity_by({ name: memberName(names, activity.actorId) }),
+		by: byline(names, activity),
 		changes: before
 			? activity.changes
 					// Taking over a placeholder already names both in the headline.

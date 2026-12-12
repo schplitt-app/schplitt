@@ -484,6 +484,8 @@
 	"activity_empty": "Noch keine Änderungen. Ab jetzt steht hier, wer was geändert hat.",
 	"activity_by": "von {name}",
 	"activity_by_you": "von dir",
+	"activity_via": "{by} über {agent}",
+	"activity_via_key": "einen KI-Schlüssel",
 	"activity_quoted": "„{text}“",
 	"activity_yes": "ja",
 	"activity_no": "nein",

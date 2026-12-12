@@ -484,6 +484,8 @@
 	"activity_empty": "No changes yet. From now on, this shows who changed what.",
 	"activity_by": "by {name}",
 	"activity_by_you": "by you",
+	"activity_via": "{by} via {agent}",
+	"activity_via_key": "an AI key",
 	"activity_quoted": "“{text}”",
 	"activity_yes": "yes",
 	"activity_no": "no",
