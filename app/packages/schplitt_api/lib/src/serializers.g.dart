@@ -37,15 +37,22 @@ Serializers _$serializers =
           ..add(AddCategoryRequest.serializer)
           ..add(AddPlaceholderRequest.serializer)
           ..add(AffectedGroupResponse.serializer)
+          ..add(AgentAccessDto.serializer)
+          ..add(AgentAppResponse.serializer)
+          ..add(AgentAppStatusDto.serializer)
+          ..add(AgentKeyResponse.serializer)
+          ..add(AgentSettingsResponse.serializer)
           ..add(AuthConfigResponse.serializer)
           ..add(BalanceResponse.serializer)
           ..add(BalancesResponse.serializer)
           ..add(CategoryResponse.serializer)
           ..add(CategorySumResponse.serializer)
+          ..add(CreateAgentKeyRequest.serializer)
           ..add(CreateExpenseRequest.serializer)
           ..add(CreateGroupRequest.serializer)
           ..add(CreateInviteRequest.serializer)
           ..add(CreatePaymentRequest.serializer)
+          ..add(CreatedAgentKeyResponse.serializer)
           ..add(CreatedInviteResponse.serializer)
           ..add(CurrencyResponse.serializer)
           ..add(DeletedAccountResponse.serializer)
@@ -137,6 +144,7 @@ Serializers _$serializers =
           ..add(StatisticsResponse.serializer)
           ..add(TransferResponse.serializer)
           ..add(TransportDto.serializer)
+          ..add(UpdateAgentSettingsRequest.serializer)
           ..add(UpdateDeviceNotificationsRequest.serializer)
           ..add(UpdateExpenseRequest.serializer)
           ..add(UpdateGroupNotificationsRequest.serializer)
@@ -174,6 +182,14 @@ Serializers _$serializers =
               const FullType(AffectedGroupResponse),
             ]),
             () => ListBuilder<AffectedGroupResponse>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, const [const FullType(AgentAppResponse)]),
+            () => ListBuilder<AgentAppResponse>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, const [const FullType(AgentKeyResponse)]),
+            () => ListBuilder<AgentKeyResponse>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(BalanceResponse)]),

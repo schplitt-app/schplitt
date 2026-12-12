@@ -16,7 +16,7 @@ class _$GroupResponse extends GroupResponse {
   @override
   final Permissions permissions;
   @override
-  final bool? aiAgentsAllowed;
+  final AgentAccessDto? aiAccess;
   @override
   final int version;
   @override
@@ -32,7 +32,7 @@ class _$GroupResponse extends GroupResponse {
     required this.name,
     required this.baseCurrency,
     required this.permissions,
-    this.aiAgentsAllowed,
+    this.aiAccess,
     required this.version,
     required this.me,
     required this.members,
@@ -52,7 +52,7 @@ class _$GroupResponse extends GroupResponse {
         name == other.name &&
         baseCurrency == other.baseCurrency &&
         permissions == other.permissions &&
-        aiAgentsAllowed == other.aiAgentsAllowed &&
+        aiAccess == other.aiAccess &&
         version == other.version &&
         me == other.me &&
         members == other.members;
@@ -65,7 +65,7 @@ class _$GroupResponse extends GroupResponse {
     _$hash = $jc(_$hash, name.hashCode);
     _$hash = $jc(_$hash, baseCurrency.hashCode);
     _$hash = $jc(_$hash, permissions.hashCode);
-    _$hash = $jc(_$hash, aiAgentsAllowed.hashCode);
+    _$hash = $jc(_$hash, aiAccess.hashCode);
     _$hash = $jc(_$hash, version.hashCode);
     _$hash = $jc(_$hash, me.hashCode);
     _$hash = $jc(_$hash, members.hashCode);
@@ -80,7 +80,7 @@ class _$GroupResponse extends GroupResponse {
           ..add('name', name)
           ..add('baseCurrency', baseCurrency)
           ..add('permissions', permissions)
-          ..add('aiAgentsAllowed', aiAgentsAllowed)
+          ..add('aiAccess', aiAccess)
           ..add('version', version)
           ..add('me', me)
           ..add('members', members))
@@ -110,10 +110,9 @@ class GroupResponseBuilder
   set permissions(PermissionsBuilder? permissions) =>
       _$this._permissions = permissions;
 
-  bool? _aiAgentsAllowed;
-  bool? get aiAgentsAllowed => _$this._aiAgentsAllowed;
-  set aiAgentsAllowed(bool? aiAgentsAllowed) =>
-      _$this._aiAgentsAllowed = aiAgentsAllowed;
+  AgentAccessDto? _aiAccess;
+  AgentAccessDto? get aiAccess => _$this._aiAccess;
+  set aiAccess(AgentAccessDto? aiAccess) => _$this._aiAccess = aiAccess;
 
   int? _version;
   int? get version => _$this._version;
@@ -140,7 +139,7 @@ class GroupResponseBuilder
       _name = $v.name;
       _baseCurrency = $v.baseCurrency;
       _permissions = $v.permissions.toBuilder();
-      _aiAgentsAllowed = $v.aiAgentsAllowed;
+      _aiAccess = $v.aiAccess;
       _version = $v.version;
       _me = $v.me;
       _members = $v.members.toBuilder();
@@ -184,7 +183,7 @@ class GroupResponseBuilder
               'baseCurrency',
             ),
             permissions: permissions.build(),
-            aiAgentsAllowed: aiAgentsAllowed,
+            aiAccess: aiAccess,
             version: BuiltValueNullFieldError.checkNotNull(
               version,
               r'GroupResponse',

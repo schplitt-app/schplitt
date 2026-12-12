@@ -16,7 +16,7 @@ class _$UpdateGroupRequest extends UpdateGroupRequest {
   @override
   final Permissions? permissions;
   @override
-  final bool? aiAgentsAllowed;
+  final AgentAccessDto? aiAccess;
 
   factory _$UpdateGroupRequest([
     void Function(UpdateGroupRequestBuilder)? updates,
@@ -27,7 +27,7 @@ class _$UpdateGroupRequest extends UpdateGroupRequest {
     this.name,
     this.baseCurrency,
     this.permissions,
-    this.aiAgentsAllowed,
+    this.aiAccess,
   }) : super._();
   @override
   UpdateGroupRequest rebuild(
@@ -46,7 +46,7 @@ class _$UpdateGroupRequest extends UpdateGroupRequest {
         name == other.name &&
         baseCurrency == other.baseCurrency &&
         permissions == other.permissions &&
-        aiAgentsAllowed == other.aiAgentsAllowed;
+        aiAccess == other.aiAccess;
   }
 
   @override
@@ -56,7 +56,7 @@ class _$UpdateGroupRequest extends UpdateGroupRequest {
     _$hash = $jc(_$hash, name.hashCode);
     _$hash = $jc(_$hash, baseCurrency.hashCode);
     _$hash = $jc(_$hash, permissions.hashCode);
-    _$hash = $jc(_$hash, aiAgentsAllowed.hashCode);
+    _$hash = $jc(_$hash, aiAccess.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -68,7 +68,7 @@ class _$UpdateGroupRequest extends UpdateGroupRequest {
           ..add('name', name)
           ..add('baseCurrency', baseCurrency)
           ..add('permissions', permissions)
-          ..add('aiAgentsAllowed', aiAgentsAllowed))
+          ..add('aiAccess', aiAccess))
         .toString();
   }
 }
@@ -95,10 +95,9 @@ class UpdateGroupRequestBuilder
   set permissions(PermissionsBuilder? permissions) =>
       _$this._permissions = permissions;
 
-  bool? _aiAgentsAllowed;
-  bool? get aiAgentsAllowed => _$this._aiAgentsAllowed;
-  set aiAgentsAllowed(bool? aiAgentsAllowed) =>
-      _$this._aiAgentsAllowed = aiAgentsAllowed;
+  AgentAccessDto? _aiAccess;
+  AgentAccessDto? get aiAccess => _$this._aiAccess;
+  set aiAccess(AgentAccessDto? aiAccess) => _$this._aiAccess = aiAccess;
 
   UpdateGroupRequestBuilder() {
     UpdateGroupRequest._defaults(this);
@@ -111,7 +110,7 @@ class UpdateGroupRequestBuilder
       _name = $v.name;
       _baseCurrency = $v.baseCurrency;
       _permissions = $v.permissions?.toBuilder();
-      _aiAgentsAllowed = $v.aiAgentsAllowed;
+      _aiAccess = $v.aiAccess;
       _$v = null;
     }
     return this;
@@ -144,7 +143,7 @@ class UpdateGroupRequestBuilder
             name: name,
             baseCurrency: baseCurrency,
             permissions: _permissions?.build(),
-            aiAgentsAllowed: aiAgentsAllowed,
+            aiAccess: aiAccess,
           );
     } catch (_) {
       late String _$failedField;

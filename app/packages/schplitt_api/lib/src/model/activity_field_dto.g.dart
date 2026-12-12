@@ -19,9 +19,7 @@ const ActivityFieldDto _$membersCanManageMembers = const ActivityFieldDto._(
 const ActivityFieldDto _$membersCanEditAllEntries = const ActivityFieldDto._(
   'membersCanEditAllEntries',
 );
-const ActivityFieldDto _$aiAgentsAllowed = const ActivityFieldDto._(
-  'aiAgentsAllowed',
-);
+const ActivityFieldDto _$aiAccess = const ActivityFieldDto._('aiAccess');
 const ActivityFieldDto _$role = const ActivityFieldDto._('role');
 const ActivityFieldDto _$title = const ActivityFieldDto._('title');
 const ActivityFieldDto _$category = const ActivityFieldDto._('category');
@@ -45,8 +43,8 @@ ActivityFieldDto _$valueOf(String name) {
       return _$membersCanManageMembers;
     case 'membersCanEditAllEntries':
       return _$membersCanEditAllEntries;
-    case 'aiAgentsAllowed':
-      return _$aiAgentsAllowed;
+    case 'aiAccess':
+      return _$aiAccess;
     case 'role':
       return _$role;
     case 'title':
@@ -79,7 +77,7 @@ final BuiltSet<ActivityFieldDto> _$values = BuiltSet<ActivityFieldDto>(
     _$membersCanInvite,
     _$membersCanManageMembers,
     _$membersCanEditAllEntries,
-    _$aiAgentsAllowed,
+    _$aiAccess,
     _$role,
     _$title,
     _$category,
@@ -100,7 +98,7 @@ class _$ActivityFieldDtoMeta {
   ActivityFieldDto get membersCanInvite => _$membersCanInvite;
   ActivityFieldDto get membersCanManageMembers => _$membersCanManageMembers;
   ActivityFieldDto get membersCanEditAllEntries => _$membersCanEditAllEntries;
-  ActivityFieldDto get aiAgentsAllowed => _$aiAgentsAllowed;
+  ActivityFieldDto get aiAccess => _$aiAccess;
   ActivityFieldDto get role => _$role;
   ActivityFieldDto get title => _$title;
   ActivityFieldDto get category => _$category;
@@ -131,7 +129,7 @@ class _$ActivityFieldDtoSerializer
     'membersCanInvite': 'membersCanInvite',
     'membersCanManageMembers': 'membersCanManageMembers',
     'membersCanEditAllEntries': 'membersCanEditAllEntries',
-    'aiAgentsAllowed': 'aiAgentsAllowed',
+    'aiAccess': 'aiAccess',
     'role': 'role',
     'title': 'title',
     'category': 'category',
@@ -149,7 +147,7 @@ class _$ActivityFieldDtoSerializer
     'membersCanInvite': 'membersCanInvite',
     'membersCanManageMembers': 'membersCanManageMembers',
     'membersCanEditAllEntries': 'membersCanEditAllEntries',
-    'aiAgentsAllowed': 'aiAgentsAllowed',
+    'aiAccess': 'aiAccess',
     'role': 'role',
     'title': 'title',
     'category': 'category',

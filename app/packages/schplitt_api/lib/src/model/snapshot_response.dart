@@ -9,6 +9,7 @@ import 'package:schplitt_api/src/model/snapshot_response_one_of1.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:schplitt_api/src/model/split_method.dart';
 import 'package:schplitt_api/src/model/snapshot_response_one_of2.dart';
+import 'package:schplitt_api/src/model/agent_access_dto.dart';
 import 'package:schplitt_api/src/model/snapshot_share_response.dart';
 import 'package:schplitt_api/src/model/date.dart';
 import 'package:schplitt_api/src/model/snapshot_response_one_of3.dart';
@@ -28,7 +29,7 @@ part 'snapshot_response.g.dart';
 /// * [membersCanInvite]
 /// * [membersCanManageMembers]
 /// * [membersCanEditAllEntries]
-/// * [aiAgentsAllowed] - Servers before 0.1.0-rc.11 leave it out; read it as `true`.
+/// * [aiAccess] - Servers before 0.1.0-rc.11 leave it out; read it as `editAll`.
 /// * [type]
 /// * [role]
 /// * [placeholder]

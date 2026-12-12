@@ -23,8 +23,8 @@ class ActivityFieldDto extends EnumClass {
   @BuiltValueEnumConst(wireName: r'membersCanEditAllEntries')
   static const ActivityFieldDto membersCanEditAllEntries =
       _$membersCanEditAllEntries;
-  @BuiltValueEnumConst(wireName: r'aiAgentsAllowed')
-  static const ActivityFieldDto aiAgentsAllowed = _$aiAgentsAllowed;
+  @BuiltValueEnumConst(wireName: r'aiAccess')
+  static const ActivityFieldDto aiAccess = _$aiAccess;
   @BuiltValueEnumConst(wireName: r'role')
   static const ActivityFieldDto role = _$role;
   @BuiltValueEnumConst(wireName: r'title')
