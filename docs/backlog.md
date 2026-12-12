@@ -59,6 +59,19 @@ Limits accepted for good belong in the ADRs, not here.
   `resource-indicators` may change in a later Keycloak; check the
   realm's client policy after each Keycloak update until they are
   stable.
+- **App actions and the user's level.** The app actions run in the app
+  and do not know the user's own AI level from `/me/ai`; they only
+  honour the group's `aiAccess`. Load the level with the profile and
+  apply it there too.
+- **Open registration spam.** With `AI_APP_REGISTRATION=open` anyone may
+  register up to 1000 clients at Keycloak. They reach nothing, but fill
+  the limit; a job that deletes registered clients nobody signed in
+  with for a while would keep room.
+- **Empty `SMTP_FROM` in the Keycloak example.** Keycloak 26.8 refuses
+  an empty sender even with e-mail off (compose.dev.yaml sets one for
+  that reason); the example's `.env.example` leaves `SMTP_FROM` empty,
+  which may fail the realm import for operators without mail. Check and
+  give it a default.
 
 ## Dependency updates (ADR 0010)
 

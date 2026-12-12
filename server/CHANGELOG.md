@@ -9,19 +9,29 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ### Added
 
-- AI apps such as Claude, Gemini and Le Chat can use Schplitt for their
+- AI apps such as Claude, Gemini, Le Chat or others can use Schplitt for their
   users through the MCP endpoint `POST /mcp` (ADR 0012): reading groups,
   entries and balances, and recording or changing expenses and payments,
   never deleting. It accepts only tokens for `PUBLIC_URL/mcp` with the
   scope `schplitt:agent` and describes itself at
   `/.well-known/oauth-protected-resource/mcp`. `MCP=off` turns it off.
-- The Keycloak example has the scope `schplitt:agent` and lets AI apps of
-  known vendors register themselves with a client ID metadata document;
-  Keycloak now runs with its experimental features `cimd` and
-  `resource-indicators` (`deploy/examples/keycloak`, docs/self-hosting.md).
-- Owners can close a group to AI agents (`aiAgentsAllowed` in
-  `POST/PATCH /api/v1/groups`, on by default); the MCP tools then leave it
-  out. The activity log records the change (`aiAgentsAllowed` field).
+- Any AI app may sign in there, but reaches nothing until the user
+  approves it under `/api/v1/me/ai`, which shows its name and where its
+  tokens go. Users create agent keys there for clients without OAuth
+  (`schplitt_agent_…`, 1 to 365 days, revocable), and set how far their
+  agents may go: `none`, `read`, `add`, `editOwn` (default) or `editAll`.
+- Owners set a limit for the group (`aiAccess` in
+  `POST/PATCH /api/v1/groups`, default `editAll`); the lower one counts,
+  and agents never do more than the member may. The activity log records
+  the change (`aiAccess` field). Agents' writes are limited to 30 at
+  once, then one every 2 minutes per user.
+- The Keycloak example has the scope `schplitt:agent` and lets Claude,
+  Gemini and Le Chat register with a client ID metadata document, and
+  any other AI app with dynamic client registration
+  (`AI_APP_REGISTRATION=open`, the default; `vendors` allows only the
+  former). Keycloak now runs with its experimental features `cimd` and
+  `resource-indicators`, and `schplitt-accounts` may read clients
+  (`view-clients`) (`deploy/examples/keycloak`, docs/self-hosting.md).
 
 ## [0.1.0-rc.10] - 2026-12-11
 
