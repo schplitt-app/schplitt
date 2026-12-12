@@ -61,19 +61,32 @@ app; the app's model then calls Schplitt's tools.
   executor. Rauthy is still to check.
 - **Cost and privacy:** the server calls no model and holds no API key.
   Data goes to the AI vendor the user picked, at the user's choice.
-- **Work:** server only. The app and web need no change beyond a short
-  help text.
+- **Setup for users:** once per AI app, paste the address and sign in
+  with the usual Schplitt account. A "Connect an AI app" entry in the
+  account settings copies the address and says where to paste it. A
+  listing of schplitt.de in the vendors' connector directories would
+  shrink this to one tap; self-hosted servers still need their address.
+- **Work:** server, plus that settings entry in the app and web app.
 
-### B. Android AppFunctions
+### B. App actions for the system assistant
 
-The Flutter app exposes functions that Gemini calls on the device
-([AppFunctions]).
+The installed app declares what it can do, and the system assistant finds
+and calls it without any setup: "Hey Google, add 42 € pizza in Schplitt".
 
-- Android 16 and later only; Gemini integration is a private preview
-  (May 2026); the Jetpack library is experimental.
-- Google only, so worthless in the foss build; nothing for iOS.
-- Needs Kotlin platform code and works on the offline store (ADR 0007),
-  which keeps it offline-capable but doubles the write paths to test.
+- **Android:** [AppFunctions], stable in Jetpack since 1.0.0
+  (2026-11-18), Android 16 and later. Calling another app's functions
+  needs `EXECUTE_APP_FUNCTIONS`, a privileged permission only system
+  assistants get, so only Gemini can use it, not the Claude, ChatGPT or
+  Le Chat apps. Gemini's integration is a preview for selected
+  developers.
+- **iOS:** [App Intents] for Siri. Siri's AI calls third-party apps from
+  the iOS 27.3 beta on; Apple plans App Store submissions for spring
+  2027.
+- The easiest for users, but Google or Apple only: nothing for the foss
+  build, and the system decides how writes are confirmed.
+- Needs Kotlin and Swift platform code in the Flutter app and works on
+  the offline store (ADR 0007), which keeps it offline-capable but adds
+  write paths to test.
 
 ### C. Assistant built into the app and web app
 
@@ -96,10 +109,12 @@ scripts or phone automations.
 
 ## Recommendation
 
-**A, the MCP endpoint.** It uses the standard the large AI apps already
-speak on the phone, works with any model the user chooses, adds no cost
-or key to the server and nothing to the apps. B and C can follow later
-if someone needs offline use or an assistant without a vendor account.
+**A now, B later.** The MCP endpoint uses the standard the large AI apps
+already speak on the phone, works with any model the user chooses and in
+the foss build, and adds no cost or key to the server. B follows once
+Gemini and Siri open app actions to all developers; its functions offer
+the same tools as the MCP endpoint and call the same use cases. C waits
+until someone needs an assistant without a vendor account.
 
 Sketch for the implementation plan:
 
@@ -120,6 +135,10 @@ Sketch for the implementation plan:
   units on the server (ADR 0003), never as JSON numbers.
 - The activity log (ADR 0006) marks changes made through an agent.
 - Existing rate limiting applies. `MCP=off` in `.env` switches it off.
+- The account settings (app and web) get "Connect an AI app" with the
+  address to copy; translations in de and en.
+- Apply for the Claude and Gemini connector directories with
+  schplitt.de once the endpoint is stable.
 - `deploy/examples/keycloak` gets the client scope with its audience
   mapper and, once stable, the CIMD client policy; `schplitt check-idp`
   learns to check them.
@@ -156,4 +175,5 @@ Sketch for the implementation plan:
 [Gemini custom apps]: https://support.google.com/gemini/answer/17209137
 [ChatGPT developer mode]: https://help.openai.com/en/articles/12584461
 [AppFunctions]: https://developer.android.com/ai/appfunctions
+[App Intents]: https://developer.apple.com/documentation/appintents
 [rmcp]: https://docs.rs/crate/rmcp/latest
