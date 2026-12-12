@@ -334,6 +334,9 @@ void main() {
       find.widgetWithText(TextFormField, 'PayPal.Me-Name'),
       'https://paypal.me/AliceA1/5EUR',
     );
+    // Into the next field as a user gets there: by tapping it.
+    await tester.tap(find.widgetWithText(TextFormField, 'IBAN'));
+    await tester.pump();
     await tester.enterText(
       find.widgetWithText(TextFormField, 'IBAN'),
       'DE88 3704 0044 0532 0130 00',

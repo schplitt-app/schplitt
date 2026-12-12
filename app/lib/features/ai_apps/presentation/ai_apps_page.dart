@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schplitt/core/api/api_failure.dart';
+import 'package:schplitt/core/layout/adaptive_shell.dart';
 import 'package:schplitt/core/widgets/error_view.dart';
 import 'package:schplitt/features/ai_apps/data/agent_endpoint.dart';
 import 'package:schplitt/features/ai_apps/data/agent_settings_repository.dart';
@@ -97,7 +98,10 @@ class _AiAppsPageState extends ConsumerState<AiAppsPage> {
             child: Text(l10n.aiAppsNotOffered, textAlign: TextAlign.center),
           ),
         ),
-        AsyncValue(:final value?) => _content(l10n, value, endpoint),
+        AsyncValue(:final value?) => SafeArea(
+          top: false,
+          child: ReadableWidth(child: _content(l10n, value, endpoint)),
+        ),
         _ => const Center(child: CircularProgressIndicator()),
       },
     );
@@ -214,29 +218,41 @@ class _AiAppsPageState extends ConsumerState<AiAppsPage> {
         if (decided.isNotEmpty) ...[
           heading(l10n.aiAppsConnected),
           for (final app in decided)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(_appName(app)),
-              subtitle: Text(
-                app.status == AgentAppStatusDto.approved
-                    ? l10n.aiAppApproved
-                    : l10n.aiAppRejected,
-              ),
-              trailing: Wrap(
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (app.status == AgentAppStatusDto.rejected)
-                    TextButton(
-                      onPressed: _busy
-                          ? null
-                          : () =>
-                                _run(() => _editor.decide(app, approve: true)),
-                      child: Text(l10n.aiAppApprove),
+                  Text(_appName(app), style: theme.textTheme.bodyLarge),
+                  Text(
+                    app.status == AgentAppStatusDto.approved
+                        ? l10n.aiAppApproved
+                        : l10n.aiAppRejected,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
-                  TextButton(
-                    onPressed: _busy
-                        ? null
-                        : () => _run(() => _editor.remove(app)),
-                    child: Text(l10n.aiAppRemove),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (app.status == AgentAppStatusDto.rejected)
+                        OutlinedButton(
+                          onPressed: _busy
+                              ? null
+                              : () => _run(
+                                  () => _editor.decide(app, approve: true),
+                                ),
+                          child: Text(l10n.aiAppApprove),
+                        ),
+                      OutlinedButton(
+                        onPressed: _busy
+                            ? null
+                            : () => _run(() => _editor.remove(app)),
+                        child: Text(l10n.aiAppRemove),
+                      ),
+                    ],
                   ),
                 ],
               ),

@@ -8,35 +8,14 @@ import 'package:schplitt/l10n/app_localizations.dart';
 import 'package:schplitt_api/schplitt_api.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Opens [PaymentDetailsForm]: a bottom sheet on phones, a dialog on wide
-/// screens. Completes with `true` once the details are saved.
+/// Opens [PaymentDetailsForm] as a page of its own, like the other
+/// account pages. Completes with `true` once the details are saved.
 Future<bool?> showPaymentDetailsForm(
   BuildContext context,
   PaymentDetailsResponse? details,
-) {
-  final form = PaymentDetailsForm(details: details);
-  if (isWide(context)) {
-    return showDialog<bool>(
-      context: context,
-      builder: (context) => Dialog(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: form,
-        ),
-      ),
-    );
-  }
-  return showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (context) => Padding(
-      // Stays above the keyboard.
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: form,
-    ),
-  );
-}
+) => Navigator.of(context).push(
+  MaterialPageRoute<bool>(builder: (_) => PaymentDetailsForm(details: details)),
+);
 
 /// Where the user wants to be paid back (ADR 0011): a PayPal.Me name, an
 /// IBAN with an optional account holder and a Wero contact.
@@ -129,125 +108,121 @@ class _PaymentDetailsFormState extends ConsumerState<PaymentDetailsForm> {
     final theme = Theme.of(context);
     final name = paypalMeName(_paypal.text);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-      child: Form(
-        key: _formKey,
-        autovalidateMode: AutovalidateMode.onUserInteraction,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l10n.payeeTitle, style: theme.textTheme.titleLarge),
-            const SizedBox(height: 4),
-            Text(
-              l10n.payeeHint,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.payeeTitle),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: FilledButton(
+              onPressed: _saving ? null : _submit,
+              child: Text(l10n.save),
             ),
-            const SizedBox(height: 20),
-            TextFormField(
-              controller: _paypal,
-              enabled: !_saving,
-              autocorrect: false,
-              keyboardType: TextInputType.url,
-              decoration: InputDecoration(
-                labelText: l10n.payeePaypal,
-                helperText: l10n.payeePaypalHint,
-                errorMaxLines: 3,
-              ),
-              validator: (value) =>
-                  _blank(value) || paypalMeName(value!) != null
-                  ? null
-                  : l10n.payeePaypalInvalid,
-            ),
-            // Schplitt cannot tell whether the name exists: one look shows
-            // it. The link is always built from the name.
-            if (name != null)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: () => _check(paypalMeLink(name)),
-                  icon: const Icon(Icons.open_in_new),
-                  label: Text(
-                    '${l10n.payeePaypalCheck}: paypal.me/$name',
-                    overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: ReadableWidth(
+          child: Form(
+            key: _formKey,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              children: [
+                Text(
+                  l10n.payeeHint,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-              ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _iban,
-              enabled: !_saving,
-              autocorrect: false,
-              textCapitalization: TextCapitalization.characters,
-              decoration: InputDecoration(
-                labelText: l10n.payeeIban,
-                errorMaxLines: 3,
-              ),
-              validator: (value) =>
-                  _blank(value) || normalizeIban(value!) != null
-                  ? null
-                  : l10n.payeeIbanInvalid,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _holder,
-              enabled: !_saving,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                labelText: l10n.payeeHolder,
-                helperText: l10n.payeeHolderHint,
-                errorMaxLines: 3,
-              ),
-              validator: (value) {
-                if (_blank(value)) return null;
-                if (_blank(_iban.text)) return l10n.payeeHolderWithoutIban;
-                return value!.trim().runes.length > 70
-                    ? l10n.payeeHolderInvalid
-                    : null;
-              },
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _wero,
-              enabled: !_saving,
-              autocorrect: false,
-              keyboardType: TextInputType.emailAddress,
-              decoration: InputDecoration(
-                labelText: l10n.payeeWero,
-                helperText: l10n.payeeWeroHint,
-                helperMaxLines: 3,
-                errorMaxLines: 3,
-              ),
-              validator: (value) =>
-                  _blank(value) || normalizeWero(value!) != null
-                  ? null
-                  : l10n.payeeWeroInvalid,
-            ),
-            if (_error case final error?) ...[
-              const SizedBox(height: 16),
-              Text(error, style: TextStyle(color: theme.colorScheme.error)),
-            ],
-            const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: _saving
+                const SizedBox(height: 20),
+                TextFormField(
+                  controller: _paypal,
+                  enabled: !_saving,
+                  autocorrect: false,
+                  keyboardType: TextInputType.url,
+                  decoration: InputDecoration(
+                    labelText: l10n.payeePaypal,
+                    helperText: l10n.payeePaypalHint,
+                    errorMaxLines: 3,
+                  ),
+                  validator: (value) =>
+                      _blank(value) || paypalMeName(value!) != null
                       ? null
-                      : () => Navigator.of(context).pop(false),
-                  child: Text(l10n.cancel),
+                      : l10n.payeePaypalInvalid,
                 ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: _saving ? null : _submit,
-                  child: Text(l10n.save),
+                // Schplitt cannot tell whether the name exists: one look shows
+                // it. The link is always built from the name.
+                if (name != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: () => _check(paypalMeLink(name)),
+                      icon: const Icon(Icons.open_in_new),
+                      label: Text(
+                        '${l10n.payeePaypalCheck}: paypal.me/$name',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _iban,
+                  enabled: !_saving,
+                  autocorrect: false,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: InputDecoration(
+                    labelText: l10n.payeeIban,
+                    errorMaxLines: 3,
+                  ),
+                  validator: (value) =>
+                      _blank(value) || normalizeIban(value!) != null
+                      ? null
+                      : l10n.payeeIbanInvalid,
                 ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _holder,
+                  enabled: !_saving,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                    labelText: l10n.payeeHolder,
+                    helperText: l10n.payeeHolderHint,
+                    errorMaxLines: 3,
+                  ),
+                  validator: (value) {
+                    if (_blank(value)) return null;
+                    if (_blank(_iban.text)) return l10n.payeeHolderWithoutIban;
+                    return value!.trim().runes.length > 70
+                        ? l10n.payeeHolderInvalid
+                        : null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _wero,
+                  enabled: !_saving,
+                  autocorrect: false,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: InputDecoration(
+                    labelText: l10n.payeeWero,
+                    helperText: l10n.payeeWeroHint,
+                    helperMaxLines: 3,
+                    errorMaxLines: 3,
+                  ),
+                  validator: (value) =>
+                      _blank(value) || normalizeWero(value!) != null
+                      ? null
+                      : l10n.payeeWeroInvalid,
+                ),
+                if (_error case final error?) ...[
+                  const SizedBox(height: 16),
+                  Text(error, style: TextStyle(color: theme.colorScheme.error)),
+                ],
               ],
             ),
-          ],
+          ),
         ),
       ),
     );
