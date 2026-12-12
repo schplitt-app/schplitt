@@ -368,6 +368,35 @@ Approval works with registration open at the provider. To let in only
 people you create accounts for instead, close registration there
 (Keycloak: `SELF_REGISTRATION=false`, above).
 
+### AI apps
+
+Claude, Gemini and Le Chat can use Schplitt for their users through the
+endpoint `<PUBLIC_URL>/mcp` (Model Context Protocol, ADR 0012): reading
+groups, entries and balances, and recording or changing expenses and
+payments, never deleting. Users find the address under Settings →
+"Connect an AI app" and add it in the AI app once; they then sign in
+with their usual account and agree on a consent screen. The AI app calls
+your server from its vendor's cloud, so this works only on a server the
+internet reaches.
+
+The provider issues these apps tokens for `<PUBLIC_URL>/mcp` with the
+scope `schplitt:agent`; the server accepts no others there, and the REST
+API refuses these. With the Keycloak example that is set up already: the
+realm has the scope, and AI apps register themselves with a client ID
+metadata document on their vendor's site. This uses Keycloak's
+experimental features `cimd` and `resource-indicators`, which the
+example's `compose.yaml` turns on, and Keycloak must reach those sites.
+Only the domains in the realm's client policy `ai-apps` may register
+(`claude.ai`, `claude.com`, `gemini.google.com`, `chat.mistral.ai`). Users
+see the apps they connected in Keycloak's account console under
+"Applications" and can remove them there. Other providers need the same:
+a scope `schplitt:agent` whose tokens carry `<PUBLIC_URL>/mcp` as their
+audience, and a way for AI apps to register.
+
+To turn the endpoint off, set `MCP=off` in `deploy/.env`; the settings
+then don't offer it. Users who connect an AI app share what it reads
+with its vendor; mention that in your privacy policy.
+
 ## 6. Push notifications (optional)
 
 The official app's notifications through FCM and APNs need a push

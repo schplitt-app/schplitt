@@ -15,6 +15,7 @@ pub mod group;
 pub mod group_notification;
 pub mod invite;
 pub mod legal_links;
+pub mod mcp;
 pub mod me;
 pub mod member;
 pub mod payment;
@@ -153,6 +154,8 @@ pub fn router(state: AppState) -> Router {
     // Must follow the routes: it applies to those registered before it.
     .method_not_allowed_fallback(|| async { Problem::method_not_allowed() })
     .route("/healthz", get(healthz))
+    // AI agents (ADR 0012); 404 with `MCP=off`.
+    .merge(mcp::routes(&state))
     .layer(from_fn_with_state(state.clone(), require_same_origin))
     .with_state(state)
 }

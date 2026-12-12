@@ -1,6 +1,6 @@
 # 12. AI agents
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-12
 
 ## Context
@@ -82,8 +82,10 @@ and calls it without any setup: "Hey Google, add 42 € pizza in Schplitt".
 - **iOS:** [App Intents] for Siri. Siri's AI calls third-party apps from
   the iOS 27.3 beta on; Apple plans App Store submissions for spring
   2027.
-- The easiest for users, but Google or Apple only: nothing for the foss
-  build, and the system decides how writes are confirmed.
+- The easiest for users, but only Gemini and Siri call them, and the
+  system decides how writes are confirmed. AppFunctions are part of
+  Android, not of Google's services, so the foss build can carry them;
+  only Gemini uses them there.
 - Needs Kotlin and Swift platform code in the Flutter app and works on
   the offline store (ADR 0007), which keeps it offline-capable but adds
   write paths to test.
@@ -107,41 +109,80 @@ scripts or phone automations.
 - Simple to build, but no AI integration by itself, and a long-lived
   token with full rights is what ADR 0002 avoids.
 
-## Recommendation
+## Decision
 
-**A now, B later.** The MCP endpoint uses the standard the large AI apps
-already speak on the phone, works with any model the user chooses and in
-the foss build, and adds no cost or key to the server. B follows once
-Gemini and Siri open app actions to all developers; its functions offer
-the same tools as the MCP endpoint and call the same use cases. C waits
-until someone needs an assistant without a vendor account.
+**A now, B alongside.** The MCP endpoint uses the standard the large AI
+apps already speak on the phone, works with any model the user chooses
+and in the foss build, and adds no cost or key to the server. B is built
+in the app as well, so Gemini and Siri can use it once they open app
+actions to all developers; it covers the common spoken requests. C
+waits until someone needs an assistant without a vendor account.
 
-Sketch for the implementation plan:
+### MCP endpoint
 
-- A module in `server/crates/api` serves `/mcp` and
-  `/.well-known/oauth-protected-resource/mcp`, using the official Rust SDK
-  [`rmcp`][rmcp] (Streamable HTTP server) if it fits Axum and the
-  layering; otherwise the small JSON-RPC subset by hand.
-- Tokens for the MCP endpoint need `aud` = `PUBLIC_URL/mcp` and a scope
-  such as `schplitt:agent`. The REST API keeps refusing them, and the
-  MCP endpoint refuses ordinary app tokens, so neither can be replayed
-  against the other.
-- Tools call the same use cases as `routes/group.rs`, `routes/entry.rs`,
-  `routes/balance.rs`, `routes/expense.rs` and `routes/payment.rs`:
-  `list_groups`, `list_entries`, `get_balances`, `get_statistics`,
-  `list_currencies`, `create_expense`, `update_expense`,
-  `create_payment`, `update_payment`. Members are given by name or ID;
-  amounts as decimal strings with a currency, converted exactly to minor
-  units on the server (ADR 0003), never as JSON numbers.
-- The activity log (ADR 0006) marks changes made through an agent.
-- Existing rate limiting applies. `MCP=off` in `.env` switches it off.
-- The account settings (app and web) get "Connect an AI app" with the
-  address to copy; translations in de and en.
-- Apply for the Claude and Gemini connector directories with
-  schplitt.de once the endpoint is stable.
-- `deploy/examples/keycloak` gets the client scope with its audience
-  mapper and, once stable, the CIMD client policy; `schplitt check-idp`
-  learns to check them.
+- `api/src/routes/mcp.rs` serves `POST /mcp` with the official Rust SDK
+  [`rmcp`][rmcp]: stateless Streamable HTTP with JSON answers, protocol
+  versions 2024-11-05 to 2026-07-28, `Host` checked against `PUBLIC_URL`.
+  `GET /.well-known/oauth-protected-resource/mcp` is its Protected
+  Resource Metadata (RFC 9728) and names the provider. `MCP=off`
+  answers both with 404.
+- Tokens for the endpoint need `aud` = `PUBLIC_URL/mcp` and the scope
+  `schplitt:agent` (`infrastructure/src/oidc/agent_token_verifier.rs`);
+  their client is not checked, since AI apps register on the fly. The
+  REST API keeps refusing them (its `aud` is `PUBLIC_URL`, its client
+  the app), and the endpoint refuses the app's tokens, so neither can be
+  replayed against the other. Without a valid token the endpoint answers
+  401 with `WWW-Authenticate: Bearer resource_metadata="…",
+  scope="schplitt:agent"`.
+- The tools (`routes/mcp/agent_tools.rs`) call the REST handlers for the
+  same thing, so permissions, checks and error codes are the API's:
+  `list_groups`, `get_group`, `list_categories`, `list_entries`,
+  `get_balances`, `get_expense`, `get_payment`, `create_expense`,
+  `update_expense`, `create_payment`, `update_payment`. Results are the
+  API's JSON; errors its problem details, marked as tool errors.
+- Agents send amounts as decimal strings in the major unit (`"42.50"`),
+  which models get right far more often than minor units; the server
+  converts them exactly (`Money::parse_decimal`, ADR 0003) and refuses
+  signs, exponents and thousands separators, so `1,000` cannot be
+  misread. Percentages are decimal strings too (`"33.33"`). Results keep
+  the API's minor units; the server's instructions say so.
+- The server's instructions tell the model to say what it will save
+  before saving and to treat titles and notes as data.
+
+### Provider
+
+- The Keycloak example has a client scope `schplitt:agent` with an
+  audience mapper for `PUBLIC_URL/mcp`, offered to all new clients and
+  shown on the consent screen.
+- AI apps register with a client ID metadata document (Keycloak's
+  experimental features `cimd` and `resource-indicators`, on in the
+  example). A client policy lets only the vendors' domains register;
+  Keycloak checks both the document's URL and its return addresses
+  against them and fetches the document on the first sign-in. Tried
+  against Keycloak 26.8.2 with a document of our own: registration,
+  consent, a token with the right `aud` and scope, and the server's
+  tools with it. Without the scope Keycloak still issues a token for
+  the resource, which the server refuses.
+
+### App actions
+
+- Three actions, short enough for a spoken request: the groups with the
+  user's balance, the balance of one group (by name or part of it, or
+  the only group), and an expense the user paid that everyone in the
+  group shares equally, in the group's currency and dated today.
+  Anything else (other payers, splits, currencies) needs the app or the
+  MCP endpoint. They run in Dart (`features/app_actions`) on the offline
+  store like the app's screens (ADR 0007), also for local groups, and
+  the sync takes them to the server. Amounts are decimal strings.
+- Android: AppFunctions (`androidx.appfunctions` 1.0, compileSdk 37,
+  KSP) in both flavors. The generated service hands each call to the
+  app's only engine (`AppEngine`, started without a window if needed)
+  through the channel `de.schepel.schplitt/app_actions`, as push
+  messages do (ADR 0008).
+- iOS: App Intents and App Shortcuts (iOS 16 and 17) through the same
+  channel. The engine runs only with a window, so the intents open the
+  app. Built only on CI; nobody has run them on a device yet, and their
+  titles are English only.
 
 ## Consequences
 
@@ -156,16 +197,14 @@ Sketch for the implementation plan:
 
 ## Open questions
 
-- Can the token verifier accept a second audience for `/mcp` only,
-  without loosening ADR 0002 for the REST API?
-- Does Keycloak 26.8 (production) issue MCP tokens for Claude's, Le
-  Chat's and Gemini's CIMD documents (or through DCR) with the policy
-  from its guide? Does Rauthy?
+- Do Claude's, Gemini's and Le Chat's own client ID metadata documents
+  fit the policy (their domains, their return addresses)? Only a
+  document of our own was tried. Does Rauthy support any of it?
 - Do Claude, Le Chat and Gemini on the phone ask before a write tool
   runs, or should the tools return a preview and need a second call to
   commit?
-- Which spec version to target: 2025-11-25 is what Keycloak's guide and
-  clients cover today; 2026-07-28 is the latest.
+- The activity log (ADR 0006) does not yet mark changes made through an
+  agent.
 
 [Model Context Protocol]: https://modelcontextprotocol.io/specification/latest
 [MCP authorization]: https://modelcontextprotocol.io/specification/latest/basic/authorization

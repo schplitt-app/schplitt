@@ -1,8 +1,9 @@
 //! Who is calling: the `CurrentUser` and `SignedInUser` extractors for
 //! bearer tokens (mobile apps) and session cookies (web app).
 
-use application::ports::AuthError;
+use application::ports::{AuthError, TokenVerifier};
 use axum::extract::FromRequestParts;
+use axum::http::HeaderMap;
 use axum::http::header::AUTHORIZATION;
 use axum::http::request::Parts;
 use domain::User;
@@ -37,30 +38,32 @@ impl FromRequestParts<AppState> for SignedInUser {
     type Rejection = Problem;
 
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Problem> {
-        match bearer_token(parts) {
-            Some(token) => from_bearer_token(token, state).await,
+        match bearer_token(&parts.headers) {
+            Some(token) => from_bearer_token(state.verifier.as_ref(), token, state).await,
             None => from_session_cookie(parts, state).await,
         }
         .map(Self)
     }
 }
 
-async fn from_bearer_token(token: &str, state: &AppState) -> Result<User, Problem> {
-    let identity = state
-        .verifier
-        .verify(token)
-        .await
-        .map_err(|error| match error {
-            AuthError::InvalidToken(reason) => {
-                // The reason helps debugging; the token itself is never logged.
-                tracing::debug!(%reason, "rejected access token");
-                Problem::invalid_token()
-            }
-            AuthError::ProviderUnavailable(reason) => {
-                tracing::warn!(%reason, "cannot verify access tokens");
-                Problem::unavailable()
-            }
-        })?;
+/// The user behind an access token that `verifier` accepts: the mobile
+/// app's, or an AI agent's at the MCP endpoint (ADR 0012).
+pub(crate) async fn from_bearer_token(
+    verifier: &dyn TokenVerifier,
+    token: &str,
+    state: &AppState,
+) -> Result<User, Problem> {
+    let identity = verifier.verify(token).await.map_err(|error| match error {
+        AuthError::InvalidToken(reason) => {
+            // The reason helps debugging; the token itself is never logged.
+            tracing::debug!(%reason, "rejected access token");
+            Problem::invalid_token()
+        }
+        AuthError::ProviderUnavailable(reason) => {
+            tracing::warn!(%reason, "cannot verify access tokens");
+            Problem::unavailable()
+        }
+    })?;
     state
         .identify_user
         .execute(&identity)
@@ -95,8 +98,8 @@ async fn from_session_cookie(parts: &Parts, state: &AppState) -> Result<User, Pr
 
 /// The token from `Authorization: Bearer <token>`; the scheme is
 /// case-insensitive (RFC 9110).
-fn bearer_token(parts: &Parts) -> Option<&str> {
-    let value = parts.headers.get(AUTHORIZATION)?.to_str().ok()?;
+pub(crate) fn bearer_token(headers: &HeaderMap) -> Option<&str> {
+    let value = headers.get(AUTHORIZATION)?.to_str().ok()?;
     let (scheme, token) = value.split_once(' ')?;
     let token = token.trim();
     (scheme.eq_ignore_ascii_case("bearer") && !token.is_empty()).then_some(token)

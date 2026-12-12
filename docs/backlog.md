@@ -33,6 +33,33 @@ Limits accepted for good belong in the ADRs, not here.
   any container starts. Its syntax is checked, its effect only by
   reasoning: try it once on a host with Docker and a proxy elsewhere.
 
+## AI agents (ADR 0012)
+
+- **Try the real AI apps.** Registration, consent and the tools were
+  tried against Keycloak 26.8.2 with a client ID metadata document of
+  our own. Whether Claude's, Gemini's and Le Chat's documents and return
+  addresses fit the client policy `ai-apps` shows only with the apps
+  against a public server; adjust the domains then.
+- **Mark agents in the activity log.** Changes made through `/mcp` look
+  like the user's own. A column for the client would need a migration
+  and a field in the activity DTOs; waits until users ask who did what.
+- **`check-idp` for agents.** `schplitt check-idp` does not yet check
+  the provider's metadata for `client_id_metadata_document_supported`
+  or the scope `schplitt:agent`.
+- **Run the iOS app actions.** App Intents and shortcuts are only built
+  on CI; try them on an iPhone once there is one, and translate their
+  titles and dialogs (they need a strings catalog in the Xcode project).
+- **Gemini and the app actions.** Gemini calls AppFunctions only in a
+  preview for selected developers; once it is open, try the three
+  actions with Gemini and tune their descriptions.
+- **F-Droid build with AppFunctions.** The foss build now carries
+  `androidx.appfunctions` and KSP output; check that it is still
+  reproducible byte for byte (docs/f-droid.md).
+- **Keycloak's experimental features.** `cimd` and
+  `resource-indicators` may change in a later Keycloak; check the
+  realm's client policy after each Keycloak update until they are
+  stable.
+
 ## Dependency updates (ADR 0010)
 
 - **Alpine version in the Dockerfile.** The build stages use
