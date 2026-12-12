@@ -3770,13 +3770,13 @@ abstract class AppLocalizations {
   /// No description provided for @aiAppsTitle.
   ///
   /// In de, this message translates to:
-  /// **'KI-App verbinden'**
+  /// **'KI-Apps'**
   String get aiAppsTitle;
 
   /// No description provided for @aiAppsHint.
   ///
   /// In de, this message translates to:
-  /// **'Nutze Schplitt per Chat in Claude, Gemini, Le Chat oder anderen KI-Apps: Gruppen und Salden lesen, Ausgaben und Zahlungen eintragen. Tippe, um die Adresse zu kopieren.'**
+  /// **'Claude, Gemini, Le Chat und andere verbinden, zulassen und einschränken'**
   String get aiAppsHint;
 
   /// No description provided for @aiAppsCopy.
@@ -3784,12 +3784,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Adresse kopieren'**
   String get aiAppsCopy;
-
-  /// No description provided for @aiAppsCopied.
-  ///
-  /// In de, this message translates to:
-  /// **'{address} kopiert. Füge sie in der KI-App als eigenen Connector hinzu (bei Claude unter Einstellungen → Connectors, bei Le Chat im Browser) und melde dich dort mit deinem Schplitt-Konto an. Lass die App danach in Schplitt im Web unter Einstellungen → KI-Apps zu.'**
-  String aiAppsCopied(String address);
 
   /// No description provided for @settingsAiAccess.
   ///
@@ -3832,6 +3826,192 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Auch Einträge anderer ändern'**
   String get aiAccessEditAll;
+
+  /// No description provided for @aiAppsIntro.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit Claude, Gemini, Le Chat oder anderen KI-Apps nutzt du Schplitt auch per Chat, etwa „Trag 42 € Pizza ein, gezahlt von mir, für alle“ oder „Wer schuldet mir was?“. Die KI liest deine Gruppen und Salden und trägt Ausgaben und Zahlungen ein oder ändert sie, so weit du es hier erlaubst; löschen kann sie nichts.'**
+  String get aiAppsIntro;
+
+  /// No description provided for @aiAppsAddress.
+  ///
+  /// In de, this message translates to:
+  /// **'Adresse für die KI-App'**
+  String get aiAppsAddress;
+
+  /// No description provided for @aiAppsCopiedShort.
+  ///
+  /// In de, this message translates to:
+  /// **'Adresse kopiert'**
+  String get aiAppsCopiedShort;
+
+  /// No description provided for @aiAppsSteps.
+  ///
+  /// In de, this message translates to:
+  /// **'Füge die Adresse in der KI-App als eigenen Connector hinzu: bei Claude unter Einstellungen → Connectors, auch hier am Handy; bei Gemini unter Apps; bei Le Chat im Browser unter Connectors; bei Apps wie Conduit dort, wo sie MCP-Server verwalten. Melde dich dort mit deinem Schplitt-Konto an und stimme zu. Lass die App danach hier unter „Wartet auf dich“ zu.'**
+  String get aiAppsSteps;
+
+  /// No description provided for @aiAppsPrivacy.
+  ///
+  /// In de, this message translates to:
+  /// **'Was du der KI-App zeigst, geht an ihren Anbieter. Die Verbindung trennst du hier oder in der KI-App.'**
+  String get aiAppsPrivacy;
+
+  /// No description provided for @aiAccessTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Was deine KI-Apps dürfen'**
+  String get aiAccessTitle;
+
+  /// No description provided for @aiAccessHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Gilt für alle deine KI-Apps und Schlüssel, auch über Gemini und Siri. Die Inhaber einer Gruppe können es dort weiter einschränken; Einträge anderer ändert eine KI nie, wenn du es selbst nicht darfst.'**
+  String get aiAccessHint;
+
+  /// No description provided for @aiAppsPending.
+  ///
+  /// In de, this message translates to:
+  /// **'Wartet auf dich'**
+  String get aiAppsPending;
+
+  /// No description provided for @aiAppsPendingHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Apps haben sich mit deinem Konto angemeldet, sehen aber noch nichts. Lass nur zu, was du selbst gerade verbunden hast, und prüfe, wohin die App gehört: den Namen kann sich jede App selbst geben.'**
+  String get aiAppsPendingHint;
+
+  /// No description provided for @aiAppOrigin.
+  ///
+  /// In de, this message translates to:
+  /// **'Gehört zu {origin}'**
+  String aiAppOrigin(String origin);
+
+  /// No description provided for @aiAppOriginUnknown.
+  ///
+  /// In de, this message translates to:
+  /// **'Herkunft unbekannt'**
+  String get aiAppOriginUnknown;
+
+  /// No description provided for @aiAppApprove.
+  ///
+  /// In de, this message translates to:
+  /// **'Zulassen'**
+  String get aiAppApprove;
+
+  /// No description provided for @aiAppReject.
+  ///
+  /// In de, this message translates to:
+  /// **'Ablehnen'**
+  String get aiAppReject;
+
+  /// No description provided for @aiAppsConnected.
+  ///
+  /// In de, this message translates to:
+  /// **'Deine KI-Apps'**
+  String get aiAppsConnected;
+
+  /// No description provided for @aiAppApproved.
+  ///
+  /// In de, this message translates to:
+  /// **'Zugelassen'**
+  String get aiAppApproved;
+
+  /// No description provided for @aiAppRejected.
+  ///
+  /// In de, this message translates to:
+  /// **'Abgelehnt'**
+  String get aiAppRejected;
+
+  /// No description provided for @aiAppRemove.
+  ///
+  /// In de, this message translates to:
+  /// **'Entfernen'**
+  String get aiAppRemove;
+
+  /// No description provided for @aiKeysTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Schlüssel für andere KI-Apps'**
+  String get aiKeysTitle;
+
+  /// No description provided for @aiKeysHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Für Apps, die sich nicht selbst anmelden können, etwa eine lokale KI mit Ollama: Trage dort die Adresse oben und den Schlüssel als Bearer-Token ein. Ein Schlüssel öffnet nur den KI-Zugang, nicht dein Konto.'**
+  String get aiKeysHint;
+
+  /// No description provided for @aiKeyCreate.
+  ///
+  /// In de, this message translates to:
+  /// **'Schlüssel erstellen'**
+  String get aiKeyCreate;
+
+  /// No description provided for @aiKeyName.
+  ///
+  /// In de, this message translates to:
+  /// **'Name des Schlüssels'**
+  String get aiKeyName;
+
+  /// No description provided for @aiKeyNameInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Gib einen Namen mit 1 bis 100 Zeichen ein.'**
+  String get aiKeyNameInvalid;
+
+  /// No description provided for @aiKeyDays.
+  ///
+  /// In de, this message translates to:
+  /// **'Gültig (Tage)'**
+  String get aiKeyDays;
+
+  /// No description provided for @aiKeyDaysInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Ein Schlüssel gilt 1 bis {max} Tage.'**
+  String aiKeyDaysInvalid(int max);
+
+  /// No description provided for @aiKeyCreated.
+  ///
+  /// In de, this message translates to:
+  /// **'Schlüssel „{name}“'**
+  String aiKeyCreated(String name);
+
+  /// No description provided for @aiKeyOnce.
+  ///
+  /// In de, this message translates to:
+  /// **'Kopiere ihn jetzt: Er wird nur dieses eine Mal angezeigt.'**
+  String get aiKeyOnce;
+
+  /// No description provided for @aiKeyCopy.
+  ///
+  /// In de, this message translates to:
+  /// **'Schlüssel kopieren'**
+  String get aiKeyCopy;
+
+  /// No description provided for @aiKeyCopied.
+  ///
+  /// In de, this message translates to:
+  /// **'Schlüssel kopiert'**
+  String get aiKeyCopied;
+
+  /// No description provided for @aiKeyExpires.
+  ///
+  /// In de, this message translates to:
+  /// **'Gilt bis {date}'**
+  String aiKeyExpires(String date);
+
+  /// No description provided for @aiKeyRevoke.
+  ///
+  /// In de, this message translates to:
+  /// **'Widerrufen'**
+  String get aiKeyRevoke;
+
+  /// No description provided for @aiAppsNotOffered.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieser Server bietet keinen Zugang für KI-Apps.'**
+  String get aiAppsNotOffered;
 }
 
 class _AppLocalizationsDelegate
