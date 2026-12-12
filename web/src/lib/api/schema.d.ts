@@ -773,6 +773,7 @@ export interface components {
 			| 'membersCanInvite'
 			| 'membersCanManageMembers'
 			| 'membersCanEditAllEntries'
+			| 'aiAgentsAllowed'
 			| 'role'
 			| 'title'
 			| 'category'
@@ -1064,6 +1065,8 @@ export interface components {
 			 */
 			baseCurrency: string;
 			permissions?: components['schemas']['Permissions'] | null;
+			/** @description Defaults to `true`. */
+			aiAgentsAllowed?: boolean | null;
 		};
 		/** @description Fields left out get their defaults. */
 		CreateInviteRequest: {
@@ -1372,6 +1375,13 @@ export interface components {
 			baseCurrency: string;
 			permissions: components['schemas']['Permissions'];
 			/**
+			 * @description Whether AI agents may see the group: the MCP endpoint and system
+			 *     assistants' app actions (ADR 0012). For everyone, owners too.
+			 *     Servers before 0.1.0-rc.11 leave it out; read it as `true`.
+			 * @example true
+			 */
+			aiAgentsAllowed?: boolean | null;
+			/**
 			 * Format: int64
 			 * @description Send it back when changing or deleting the group.
 			 */
@@ -1395,6 +1405,8 @@ export interface components {
 			membersCanInvite: boolean;
 			membersCanManageMembers: boolean;
 			membersCanEditAllEntries: boolean;
+			/** @description Servers before 0.1.0-rc.11 leave it out; read it as `true`. */
+			aiAgentsAllowed?: boolean | null;
 		};
 		/** @description A group in the list of the user's groups. */
 		GroupSummaryResponse: {
@@ -2203,6 +2215,8 @@ export interface components {
 			name?: string | null;
 			baseCurrency?: string | null;
 			permissions?: components['schemas']['Permissions'] | null;
+			/** @description Owners only, like the permissions. */
+			aiAgentsAllowed?: boolean | null;
 		};
 		/**
 		 * @description Changes to the signed-in user's profile; fields left out stay as they

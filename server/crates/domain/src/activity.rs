@@ -30,6 +30,8 @@ pub enum ActivityEvent {
 }
 
 /// The group's settings.
+// The group's permission switches as they were; see `GroupPermissions`.
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GroupSnapshot {
     pub name: String,
@@ -37,6 +39,7 @@ pub struct GroupSnapshot {
     pub members_can_invite: bool,
     pub members_can_manage_members: bool,
     pub members_can_edit_all_entries: bool,
+    pub ai_agents_allowed: bool,
 }
 
 /// A member: the placeholder's name or the user's name at the time.
@@ -118,6 +121,7 @@ pub enum ActivityField {
     MembersCanInvite,
     MembersCanManageMembers,
     MembersCanEditAllEntries,
+    AiAgentsAllowed,
     Role,
     Title,
     Category,
@@ -167,6 +171,10 @@ impl Snapshot {
                 differ(
                     F::MembersCanEditAllEntries,
                     old.members_can_edit_all_entries != new.members_can_edit_all_entries,
+                );
+                differ(
+                    F::AiAgentsAllowed,
+                    old.ai_agents_allowed != new.ai_agents_allowed,
                 );
             }
             (Self::Member(old), Self::Member(new)) => {

@@ -100,6 +100,7 @@ async fn creates_a_group_with_its_creator_as_owner(pool: PgPool) {
         members_can_invite: false,
         members_can_manage_members: true,
         members_can_edit_all_entries: false,
+        ai_agents_allowed: true,
     };
     let created = groups
         .create(

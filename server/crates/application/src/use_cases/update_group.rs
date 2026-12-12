@@ -17,7 +17,13 @@ pub struct GroupUpdate {
     pub version: i64,
     pub name: Option<Name>,
     pub base_currency: Option<Currency>,
+    /// What members may do; its `ai_agents_allowed` is ignored, see
+    /// `ai_agents_allowed`.
     pub permissions: Option<GroupPermissions>,
+    /// Whether AI agents may see the group (ADR 0012). On its own, so
+    /// clients that don't know it yet keep it when they change the
+    /// permissions.
+    pub ai_agents_allowed: Option<bool>,
 }
 
 pub struct UpdateGroup {
@@ -51,7 +57,12 @@ impl UpdateGroup {
             id,
             name: update.name.unwrap_or_else(|| current.group.name.clone()),
             base_currency: update.base_currency.unwrap_or(current.group.base_currency),
-            permissions: update.permissions.unwrap_or(current.group.permissions),
+            permissions: GroupPermissions {
+                ai_agents_allowed: update
+                    .ai_agents_allowed
+                    .unwrap_or(current.group.permissions.ai_agents_allowed),
+                ..update.permissions.unwrap_or(current.group.permissions)
+            },
             version: update.version,
         };
         if changed == current.group {

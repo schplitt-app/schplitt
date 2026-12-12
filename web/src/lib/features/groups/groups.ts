@@ -70,7 +70,13 @@ export const isValidMemberName = isValidGroupName;
 /** Changes the group's name, base currency or permissions, based on `version`; owners only. */
 export async function updateGroup(
 	group: Pick<Group, 'id' | 'version'>,
-	change: { name?: string; baseCurrency?: string; permissions?: Permissions }
+	change: {
+		name?: string;
+		baseCurrency?: string;
+		permissions?: Permissions;
+		/** Whether AI agents may see the group (ADR 0012). */
+		aiAgentsAllowed?: boolean;
+	}
 ): Promise<Group> {
 	return unwrap(
 		await api().PATCH('/api/v1/groups/{groupId}', {

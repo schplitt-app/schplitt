@@ -393,7 +393,9 @@ see the apps they connected in Keycloak's account console under
 a scope `schplitt:agent` whose tokens carry `<PUBLIC_URL>/mcp` as their
 audience, and a way for AI apps to register.
 
-To turn the endpoint off, set `MCP=off` in `deploy/.env`; the settings
+Owners can close each group to AI apps in its settings ("AI apps"); AI
+apps then don't see it. To turn the endpoint off, set `MCP=off` in
+`deploy/.env`; the settings
 then don't offer it. Users who connect an AI app share what it reads
 with its vendor; mention that in your privacy policy.
 

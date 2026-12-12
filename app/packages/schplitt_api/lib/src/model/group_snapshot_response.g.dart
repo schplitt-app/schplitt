@@ -23,6 +23,9 @@ abstract mixin class GroupSnapshotResponseBuilder {
 
   bool? get membersCanEditAllEntries;
   set membersCanEditAllEntries(bool? membersCanEditAllEntries);
+
+  bool? get aiAgentsAllowed;
+  set aiAgentsAllowed(bool? aiAgentsAllowed);
 }
 
 class _$$GroupSnapshotResponse extends $GroupSnapshotResponse {
@@ -36,6 +39,8 @@ class _$$GroupSnapshotResponse extends $GroupSnapshotResponse {
   final bool membersCanManageMembers;
   @override
   final bool membersCanEditAllEntries;
+  @override
+  final bool? aiAgentsAllowed;
 
   factory _$$GroupSnapshotResponse([
     void Function($GroupSnapshotResponseBuilder)? updates,
@@ -47,6 +52,7 @@ class _$$GroupSnapshotResponse extends $GroupSnapshotResponse {
     required this.membersCanInvite,
     required this.membersCanManageMembers,
     required this.membersCanEditAllEntries,
+    this.aiAgentsAllowed,
   }) : super._();
   @override
   $GroupSnapshotResponse rebuild(
@@ -65,7 +71,8 @@ class _$$GroupSnapshotResponse extends $GroupSnapshotResponse {
         baseCurrency == other.baseCurrency &&
         membersCanInvite == other.membersCanInvite &&
         membersCanManageMembers == other.membersCanManageMembers &&
-        membersCanEditAllEntries == other.membersCanEditAllEntries;
+        membersCanEditAllEntries == other.membersCanEditAllEntries &&
+        aiAgentsAllowed == other.aiAgentsAllowed;
   }
 
   @override
@@ -76,6 +83,7 @@ class _$$GroupSnapshotResponse extends $GroupSnapshotResponse {
     _$hash = $jc(_$hash, membersCanInvite.hashCode);
     _$hash = $jc(_$hash, membersCanManageMembers.hashCode);
     _$hash = $jc(_$hash, membersCanEditAllEntries.hashCode);
+    _$hash = $jc(_$hash, aiAgentsAllowed.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -87,7 +95,8 @@ class _$$GroupSnapshotResponse extends $GroupSnapshotResponse {
           ..add('baseCurrency', baseCurrency)
           ..add('membersCanInvite', membersCanInvite)
           ..add('membersCanManageMembers', membersCanManageMembers)
-          ..add('membersCanEditAllEntries', membersCanEditAllEntries))
+          ..add('membersCanEditAllEntries', membersCanEditAllEntries)
+          ..add('aiAgentsAllowed', aiAgentsAllowed))
         .toString();
   }
 }
@@ -122,6 +131,11 @@ class $GroupSnapshotResponseBuilder
   set membersCanEditAllEntries(covariant bool? membersCanEditAllEntries) =>
       _$this._membersCanEditAllEntries = membersCanEditAllEntries;
 
+  bool? _aiAgentsAllowed;
+  bool? get aiAgentsAllowed => _$this._aiAgentsAllowed;
+  set aiAgentsAllowed(covariant bool? aiAgentsAllowed) =>
+      _$this._aiAgentsAllowed = aiAgentsAllowed;
+
   $GroupSnapshotResponseBuilder() {
     $GroupSnapshotResponse._defaults(this);
   }
@@ -134,6 +148,7 @@ class $GroupSnapshotResponseBuilder
       _membersCanInvite = $v.membersCanInvite;
       _membersCanManageMembers = $v.membersCanManageMembers;
       _membersCanEditAllEntries = $v.membersCanEditAllEntries;
+      _aiAgentsAllowed = $v.aiAgentsAllowed;
       _$v = null;
     }
     return this;
@@ -181,6 +196,7 @@ class $GroupSnapshotResponseBuilder
             r'$GroupSnapshotResponse',
             'membersCanEditAllEntries',
           ),
+          aiAgentsAllowed: aiAgentsAllowed,
         );
     replace(_$result);
     return _$result;

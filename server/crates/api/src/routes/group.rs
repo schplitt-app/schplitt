@@ -58,6 +58,11 @@ pub struct GroupResponse {
     #[schema(example = "EUR")]
     pub base_currency: String,
     pub permissions: Permissions,
+    /// Whether AI agents may see the group: the MCP endpoint and system
+    /// assistants' app actions (ADR 0012). For everyone, owners too.
+    /// Servers before 0.1.0-rc.11 leave it out; read it as `true`.
+    #[schema(example = true)]
+    pub ai_agents_allowed: Option<bool>,
     /// Send it back when changing or deleting the group.
     pub version: i64,
     /// The signed-in user's own member.
@@ -87,6 +92,9 @@ pub struct CreateGroupRequest {
     /// Defaults to everything allowed.
     #[serde(default)]
     pub permissions: Option<Permissions>,
+    /// Defaults to `true`.
+    #[serde(default)]
+    pub ai_agents_allowed: Option<bool>,
 }
 
 /// Fields left out stay as they are.
@@ -101,6 +109,9 @@ pub struct UpdateGroupRequest {
     pub base_currency: Option<String>,
     #[serde(default)]
     pub permissions: Option<Permissions>,
+    /// Owners only, like the permissions.
+    #[serde(default)]
+    pub ai_agents_allowed: Option<bool>,
 }
 
 /// The version a deletion is based on.
@@ -163,9 +174,12 @@ pub(crate) async fn create_group(
             .map(MemberId::from_uuid),
         name: name(&request.name)?,
         base_currency: currency(&request.base_currency)?,
-        permissions: request
-            .permissions
-            .map_or_else(GroupPermissions::default, Into::into),
+        permissions: GroupPermissions {
+            ai_agents_allowed: request.ai_agents_allowed.unwrap_or(true),
+            ..request
+                .permissions
+                .map_or_else(GroupPermissions::default, Into::into)
+        },
     };
     let created = state
         .groups
@@ -248,6 +262,7 @@ pub(crate) async fn update_group(
         name: request.name.as_deref().map(name).transpose()?,
         base_currency: request.base_currency.as_deref().map(currency).transpose()?,
         permissions: request.permissions.map(Into::into),
+        ai_agents_allowed: request.ai_agents_allowed,
     };
     let details = state
         .groups
@@ -455,7 +470,7 @@ pub(crate) fn currency(code: &str) -> Result<Currency, Problem> {
     })
 }
 
-fn summary(summary: GroupSummary) -> GroupSummaryResponse {
+pub(crate) fn summary(summary: GroupSummary) -> GroupSummaryResponse {
     GroupSummaryResponse {
         id: summary.group.id.as_uuid(),
         name: summary.group.name.into_string(),
@@ -487,6 +502,7 @@ impl From<GroupDetails> for GroupResponse {
             name: details.group.name.into_string(),
             base_currency: details.group.base_currency.code().to_owned(),
             permissions: details.group.permissions.into(),
+            ai_agents_allowed: Some(details.group.permissions.ai_agents_allowed),
             version: details.group.version,
             me: details.me.as_uuid(),
             members,
@@ -494,12 +510,15 @@ impl From<GroupDetails> for GroupResponse {
     }
 }
 
+/// The API's permissions carry no `ai_agents_allowed`; it comes on its own
+/// and replaces this default where the request names it.
 impl From<Permissions> for GroupPermissions {
     fn from(permissions: Permissions) -> Self {
         Self {
             members_can_invite: permissions.members_can_invite,
             members_can_manage_members: permissions.members_can_manage_members,
             members_can_edit_all_entries: permissions.members_can_edit_all_entries,
+            ai_agents_allowed: true,
         }
     }
 }

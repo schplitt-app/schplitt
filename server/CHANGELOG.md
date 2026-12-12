@@ -19,6 +19,9 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
   known vendors register themselves with a client ID metadata document;
   Keycloak now runs with its experimental features `cimd` and
   `resource-indicators` (`deploy/examples/keycloak`, docs/self-hosting.md).
+- Owners can close a group to AI agents (`aiAgentsAllowed` in
+  `POST/PATCH /api/v1/groups`, on by default); the MCP tools then leave it
+  out. The activity log records the change (`aiAgentsAllowed` field).
 
 ## [0.1.0-rc.10] - 2026-12-11
 

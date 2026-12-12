@@ -30,6 +30,9 @@
 	let name = $state(initial.name);
 	let baseCurrency = $state(initial.baseCurrency);
 	let permissions: Permissions = $state({ ...initial.permissions });
+	// Servers before 0.1.0-rc.11 don't know it; for them it is always on.
+	let aiAgentsAllowed = $state(initial.aiAgentsAllowed ?? true);
+	const aiKnown = $derived(base.aiAgentsAllowed != null);
 	let touched = $state(false);
 	let saving = $state(false);
 	let error: string | null = $state(null);
@@ -56,7 +59,12 @@
 	}
 
 	function isDirty(): boolean {
-		return name.trim() !== base.name || baseCurrency !== base.baseCurrency || changedPermissions();
+		return (
+			name.trim() !== base.name ||
+			baseCurrency !== base.baseCurrency ||
+			changedPermissions() ||
+			aiAgentsAllowed !== (base.aiAgentsAllowed ?? true)
+		);
 	}
 
 	// Someone changed the group meanwhile: show the new state, unless the
@@ -70,6 +78,7 @@
 			name = latest.name;
 			baseCurrency = latest.baseCurrency;
 			permissions = { ...latest.permissions };
+			aiAgentsAllowed = latest.aiAgentsAllowed ?? true;
 		});
 	});
 
@@ -80,7 +89,9 @@
 		const change = {
 			name: name.trim() !== base.name ? name : undefined,
 			baseCurrency: baseCurrency !== base.baseCurrency ? baseCurrency : undefined,
-			permissions: changedPermissions() ? permissions : undefined
+			permissions: changedPermissions() ? permissions : undefined,
+			aiAgentsAllowed:
+				aiAgentsAllowed !== (base.aiAgentsAllowed ?? true) ? aiAgentsAllowed : undefined
 		};
 		saving = true;
 		error = null;
@@ -157,6 +168,26 @@
 				</label>
 			{/each}
 		</fieldset>
+
+		{#if aiKnown}
+			<fieldset class="flex flex-col gap-3">
+				<legend class="mb-1 font-semibold">{m.settings_ai_agents()}</legend>
+				<label class="flex items-start gap-3">
+					<input
+						type="checkbox"
+						class="mt-1 size-5 shrink-0 accent-accent"
+						bind:checked={aiAgentsAllowed}
+						aria-describedby="ai-agents-hint"
+					/>
+					<span>
+						<span class="block">{m.settings_ai_agents_allowed()}</span>
+						<span id="ai-agents-hint" class="block text-sm text-muted"
+							>{m.settings_ai_agents_hint()}</span
+						>
+					</span>
+				</label>
+			</fieldset>
+		{/if}
 	</fieldset>
 
 	{#if error}

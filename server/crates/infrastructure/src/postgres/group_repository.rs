@@ -28,13 +28,14 @@ const OWNER_REQUIRED: &str = "group_members_owner_required";
 
 const SELECT_GROUP: &str = "
     SELECT id, name, base_currency, members_can_invite, members_can_manage_members,
-           members_can_edit_all_entries, version
+           members_can_edit_all_entries, ai_agents_allowed, version
     FROM groups WHERE id = $1 AND deleted_at IS NULL";
 
 const INSERT_GROUP: &str = "
     INSERT INTO groups (id, name, base_currency, members_can_invite, members_can_manage_members,
-                        members_can_edit_all_entries, created_by, updated_by)
-    VALUES (coalesce($7, uuidv7()), $1, $2, $3, $4, $5, $6, $6)
+                        members_can_edit_all_entries, ai_agents_allowed, created_by,
+                        updated_by)
+    VALUES (coalesce($7, uuidv7()), $1, $2, $3, $4, $5, $8, $6, $6)
     RETURNING id";
 
 const INSERT_OWNER: &str = "
@@ -46,7 +47,7 @@ const INSERT_OWNER: &str = "
 /// share, senders get the payment, receivers owe it.
 const LIST_FOR_USER: &str = "
     SELECT g.id, g.name, g.base_currency, g.members_can_invite, g.members_can_manage_members,
-           g.members_can_edit_all_entries, g.version, m.role,
+           g.members_can_edit_all_entries, g.ai_agents_allowed, g.version, m.role,
            (SELECT coalesce(sum(amount), 0)::bigint FROM (
                 SELECT p.base_amount
                 FROM expense_payers p JOIN expenses e ON e.id = p.expense_id
@@ -109,13 +110,13 @@ const UPDATE_GROUP: &str = "
         UPDATE groups
         SET name = $3, base_currency = $4, members_can_invite = $5,
             members_can_manage_members = $6, members_can_edit_all_entries = $7,
-            version = version + 1, updated_at = now(), updated_by = $8
+            ai_agents_allowed = $9, version = version + 1, updated_at = now(), updated_by = $8
         WHERE id = $1 AND version = $2 AND deleted_at IS NULL
           AND (base_currency = $4 OR NOT (
               EXISTS (SELECT 1 FROM expenses WHERE group_id = $1 AND deleted_at IS NULL)
               OR EXISTS (SELECT 1 FROM settlements WHERE group_id = $1 AND deleted_at IS NULL)))
         RETURNING id, name, base_currency, members_can_invite, members_can_manage_members,
-                  members_can_edit_all_entries, version
+                  members_can_edit_all_entries, ai_agents_allowed, version
     ), revoked AS (
         UPDATE invites i
         SET revoked_at = now(), revoked_by = $8, updated_at = now()
@@ -188,6 +189,8 @@ const MEMBER_VERSION: &str = "
     SELECT version FROM group_members
     WHERE group_id = $1 AND id = $2 AND deleted_at IS NULL";
 
+// One flag per permission column; see `domain::GroupPermissions`.
+#[allow(clippy::struct_excessive_bools)]
 #[derive(sqlx::FromRow)]
 struct GroupRow {
     id: Uuid,
@@ -196,6 +199,7 @@ struct GroupRow {
     members_can_invite: bool,
     members_can_manage_members: bool,
     members_can_edit_all_entries: bool,
+    ai_agents_allowed: bool,
     version: i64,
 }
 
@@ -211,6 +215,7 @@ impl TryFrom<GroupRow> for Group {
                 members_can_invite: row.members_can_invite,
                 members_can_manage_members: row.members_can_manage_members,
                 members_can_edit_all_entries: row.members_can_edit_all_entries,
+                ai_agents_allowed: row.ai_agents_allowed,
             },
             version: row.version,
         })
@@ -331,6 +336,7 @@ impl GroupRepository for PgGroupRepository {
             .bind(group.permissions.members_can_edit_all_entries)
             .bind(owner.id.as_uuid())
             .bind(group.id.map(GroupId::as_uuid))
+            .bind(group.permissions.ai_agents_allowed)
             .fetch_one(&mut *transaction)
             .await
             .map_err(|error| id_taken_or_storage(error, "groups_pkey"))?;
@@ -396,6 +402,7 @@ impl GroupRepository for PgGroupRepository {
             .bind(group.permissions.members_can_manage_members)
             .bind(group.permissions.members_can_edit_all_entries)
             .bind(by.as_uuid())
+            .bind(group.permissions.ai_agents_allowed)
             .fetch_optional(&mut *transaction)
             .await
             .map_err(write_error)?;

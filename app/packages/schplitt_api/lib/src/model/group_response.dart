@@ -18,6 +18,7 @@ part 'group_response.g.dart';
 /// * [name]
 /// * [baseCurrency]
 /// * [permissions]
+/// * [aiAgentsAllowed] - Whether AI agents may see the group: the MCP endpoint and system assistants' app actions (ADR 0012). For everyone, owners too. Servers before 0.1.0-rc.11 leave it out; read it as `true`.
 /// * [version] - Send it back when changing or deleting the group.
 /// * [me] - The signed-in user's own member.
 /// * [members] - Current members, and removed members who still pay or share in an expense or payment (`removed: true`), ordered by ID.
@@ -35,6 +36,10 @@ abstract class GroupResponse
 
   @BuiltValueField(wireName: r'permissions')
   Permissions get permissions;
+
+  /// Whether AI agents may see the group: the MCP endpoint and system assistants' app actions (ADR 0012). For everyone, owners too. Servers before 0.1.0-rc.11 leave it out; read it as `true`.
+  @BuiltValueField(wireName: r'aiAgentsAllowed')
+  bool? get aiAgentsAllowed;
 
   /// Send it back when changing or deleting the group.
   @BuiltValueField(wireName: r'version')
@@ -93,6 +98,13 @@ class _$GroupResponseSerializer implements PrimitiveSerializer<GroupResponse> {
       object.permissions,
       specifiedType: const FullType(Permissions),
     );
+    if (object.aiAgentsAllowed != null) {
+      yield r'aiAgentsAllowed';
+      yield serializers.serialize(
+        object.aiAgentsAllowed,
+        specifiedType: const FullType.nullable(bool),
+      );
+    }
     yield r'version';
     yield serializers.serialize(
       object.version,
@@ -162,6 +174,14 @@ class _$GroupResponseSerializer implements PrimitiveSerializer<GroupResponse> {
             specifiedType: const FullType(Permissions),
           ) as Permissions;
           result.permissions.replace(valueDes);
+          break;
+        case r'aiAgentsAllowed':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(bool),
+          ) as bool?;
+          if (valueDes == null) continue;
+          result.aiAgentsAllowed = valueDes;
           break;
         case r'version':
           final valueDes = serializers.deserialize(

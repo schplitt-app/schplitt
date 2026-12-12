@@ -18,6 +18,7 @@ part 'snapshot_response_one_of.g.dart';
 /// * [membersCanInvite]
 /// * [membersCanManageMembers]
 /// * [membersCanEditAllEntries]
+/// * [aiAgentsAllowed] - Servers before 0.1.0-rc.11 leave it out; read it as `true`.
 /// * [type]
 @BuiltValue()
 abstract class SnapshotResponseOneOf
@@ -58,6 +59,18 @@ class _$SnapshotResponseOneOfSerializer
     SnapshotResponseOneOf object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    if (object.aiAgentsAllowed != null) {
+      yield r'aiAgentsAllowed';
+      yield serializers.serialize(
+        object.aiAgentsAllowed,
+        specifiedType: const FullType.nullable(bool),
+      );
+    }
+    yield r'membersCanManageMembers';
+    yield serializers.serialize(
+      object.membersCanManageMembers,
+      specifiedType: const FullType(bool),
+    );
     yield r'name';
     yield serializers.serialize(
       object.name,
@@ -67,11 +80,6 @@ class _$SnapshotResponseOneOfSerializer
     yield serializers.serialize(
       object.type,
       specifiedType: const FullType(SnapshotResponseOneOfTypeEnum),
-    );
-    yield r'membersCanManageMembers';
-    yield serializers.serialize(
-      object.membersCanManageMembers,
-      specifiedType: const FullType(bool),
     );
     yield r'baseCurrency';
     yield serializers.serialize(
@@ -115,6 +123,21 @@ class _$SnapshotResponseOneOfSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'aiAgentsAllowed':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(bool),
+          ) as bool?;
+          if (valueDes == null) continue;
+          result.aiAgentsAllowed = valueDes;
+          break;
+        case r'membersCanManageMembers':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.membersCanManageMembers = valueDes;
+          break;
         case r'name':
           final valueDes = serializers.deserialize(
             value,
@@ -128,13 +151,6 @@ class _$SnapshotResponseOneOfSerializer
             specifiedType: const FullType(SnapshotResponseOneOfTypeEnum),
           ) as SnapshotResponseOneOfTypeEnum;
           result.type = valueDes;
-          break;
-        case r'membersCanManageMembers':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
-          result.membersCanManageMembers = valueDes;
           break;
         case r'baseCurrency':
           final valueDes = serializers.deserialize(

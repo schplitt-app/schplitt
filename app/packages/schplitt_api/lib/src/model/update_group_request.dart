@@ -16,6 +16,7 @@ part 'update_group_request.g.dart';
 /// * [name]
 /// * [baseCurrency]
 /// * [permissions]
+/// * [aiAgentsAllowed] - Owners only, like the permissions.
 @BuiltValue()
 abstract class UpdateGroupRequest
     implements Built<UpdateGroupRequest, UpdateGroupRequestBuilder> {
@@ -31,6 +32,10 @@ abstract class UpdateGroupRequest
 
   @BuiltValueField(wireName: r'permissions')
   Permissions? get permissions;
+
+  /// Owners only, like the permissions.
+  @BuiltValueField(wireName: r'aiAgentsAllowed')
+  bool? get aiAgentsAllowed;
 
   UpdateGroupRequest._();
 
@@ -82,6 +87,13 @@ class _$UpdateGroupRequestSerializer
       yield serializers.serialize(
         object.permissions,
         specifiedType: const FullType.nullable(Permissions),
+      );
+    }
+    if (object.aiAgentsAllowed != null) {
+      yield r'aiAgentsAllowed';
+      yield serializers.serialize(
+        object.aiAgentsAllowed,
+        specifiedType: const FullType.nullable(bool),
       );
     }
   }
@@ -141,6 +153,14 @@ class _$UpdateGroupRequestSerializer
           ) as Permissions?;
           if (valueDes == null) continue;
           result.permissions.replace(valueDes);
+          break;
+        case r'aiAgentsAllowed':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(bool),
+          ) as bool?;
+          if (valueDes == null) continue;
+          result.aiAgentsAllowed = valueDes;
           break;
         default:
           unhandled.add(key);

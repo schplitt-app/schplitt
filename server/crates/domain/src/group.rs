@@ -36,7 +36,11 @@ impl fmt::Display for GroupId {
     }
 }
 
-/// What members who are not owners may do. Owners may always do all of it.
+/// What members who are not owners may do, owners may always do all of
+/// it; and whether AI agents may see the group at all.
+// Independent switches an owner turns on and off, one column each; an
+// enum or bit set would only hide that.
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GroupPermissions {
     /// Create invite links.
@@ -47,6 +51,9 @@ pub struct GroupPermissions {
     /// Change and delete every expense and payment, not only those they
     /// created or paid.
     pub members_can_edit_all_entries: bool,
+    /// Whether AI agents may see the group: the MCP endpoint and system
+    /// assistants' app actions (ADR 0012). For everyone, owners too.
+    pub ai_agents_allowed: bool,
 }
 
 /// Groups trust their members unless an owner decides otherwise.
@@ -56,6 +63,7 @@ impl Default for GroupPermissions {
             members_can_invite: true,
             members_can_manage_members: true,
             members_can_edit_all_entries: true,
+            ai_agents_allowed: true,
         }
     }
 }
