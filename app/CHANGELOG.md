@@ -7,6 +7,8 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.11] - 2026-12-13
+
 ### Fixed
 
 - Google Play takes the app again: the app actions' metadata now carry
