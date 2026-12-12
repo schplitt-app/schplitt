@@ -12,5 +12,7 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    // Siri and Shortcuts (ADR 0012).
+    AppActionsBridge.attach(messenger: engineBridge.applicationRegistrar.messenger())
   }
 }
