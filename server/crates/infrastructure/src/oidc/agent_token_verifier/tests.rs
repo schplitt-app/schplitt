@@ -1,6 +1,6 @@
 //! Agent token verification against a fake provider with real RSA keys.
 
-use application::ports::{AuthError, TokenVerifier, VerifiedIdentity};
+use application::ports::{AgentIdentity, AgentTokenVerifier as _, AuthError};
 use serde_json::{Value, json};
 
 use super::{AgentTokenConfig, AgentTokenVerifier};
@@ -25,7 +25,7 @@ fn agent_claims(provider: &Provider) -> Value {
     claims
 }
 
-fn invalid(result: Result<VerifiedIdentity, AuthError>) -> String {
+fn invalid(result: Result<AgentIdentity, AuthError>) -> String {
     match result {
         Err(AuthError::InvalidToken(reason)) => reason,
         other => panic!("expected an invalid token, got {other:?}"),
@@ -39,8 +39,12 @@ async fn accepts_an_agent_token_from_any_client() {
         .verify(&KEYS[0].sign(&agent_claims(&provider)))
         .await
         .unwrap();
-    assert_eq!(identity.subject, "user-123");
-    assert_eq!(identity.email.as_deref(), Some("alice@example.com"));
+    assert_eq!(identity.user.subject, "user-123");
+    assert_eq!(identity.user.email.as_deref(), Some("alice@example.com"));
+    assert_eq!(
+        identity.client_id,
+        "https://claude.ai/oauth/mcp-oauth-client-metadata"
+    );
 }
 
 #[tokio::test]

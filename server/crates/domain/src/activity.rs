@@ -3,6 +3,7 @@
 //! previous snapshot of the same object; comparing the two says which
 //! fields changed.
 
+use crate::agent::AgentAccess;
 use chrono::{DateTime, NaiveDate, Utc};
 use uuid::Uuid;
 
@@ -39,7 +40,7 @@ pub struct GroupSnapshot {
     pub members_can_invite: bool,
     pub members_can_manage_members: bool,
     pub members_can_edit_all_entries: bool,
-    pub ai_agents_allowed: bool,
+    pub ai_access: AgentAccess,
 }
 
 /// A member: the placeholder's name or the user's name at the time.
@@ -121,7 +122,7 @@ pub enum ActivityField {
     MembersCanInvite,
     MembersCanManageMembers,
     MembersCanEditAllEntries,
-    AiAgentsAllowed,
+    AiAccess,
     Role,
     Title,
     Category,
@@ -172,10 +173,7 @@ impl Snapshot {
                     F::MembersCanEditAllEntries,
                     old.members_can_edit_all_entries != new.members_can_edit_all_entries,
                 );
-                differ(
-                    F::AiAgentsAllowed,
-                    old.ai_agents_allowed != new.ai_agents_allowed,
-                );
+                differ(F::AiAccess, old.ai_access != new.ai_access);
             }
             (Self::Member(old), Self::Member(new)) => {
                 // A user's name comes from their account, which they

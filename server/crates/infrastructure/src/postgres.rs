@@ -2,6 +2,7 @@
 
 pub mod account_repository;
 pub mod activity_repository;
+pub mod agent_repository;
 pub mod balance_repository;
 pub mod category_repository;
 pub mod change_feed;
@@ -28,6 +29,7 @@ pub mod vapid_key_repository;
 
 pub use account_repository::PgAccountRepository;
 pub use activity_repository::PgActivityRepository;
+pub use agent_repository::PgAgentRepository;
 pub use balance_repository::PgBalanceRepository;
 pub use category_repository::PgCategoryRepository;
 pub use change_feed::PgChangeFeed;

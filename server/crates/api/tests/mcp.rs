@@ -1,6 +1,7 @@
 //! HTTP behaviour of the MCP endpoint for AI agents (ADR 0012), with
 //! groups in memory. The fake agent verifier signs "Bearer agent" in as
-//! Alice; the app's token "good" does not count there.
+//! Alice, from an app she let in; the app's token "good" does not count
+//! there.
 
 mod support;
 
@@ -37,9 +38,13 @@ async fn call(fakes: &Fakes, token: &str, method: &str, params: Value) -> Value 
 }
 
 async fn tool(fakes: &Fakes, name: &str, arguments: Value) -> (bool, Value) {
+    tool_as(fakes, "agent", name, arguments).await
+}
+
+async fn tool_as(fakes: &Fakes, token: &str, name: &str, arguments: Value) -> (bool, Value) {
     let body = call(
         fakes,
-        "agent",
+        token,
         "tools/call",
         json!({ "name": name, "arguments": arguments }),
     )
@@ -50,6 +55,50 @@ async fn tool(fakes: &Fakes, name: &str, arguments: Value) -> (bool, Value) {
         result["isError"].as_bool().unwrap_or(false),
         serde_json::from_str(text).unwrap(),
     )
+}
+
+/// A group of Alice's, created through the API.
+async fn create_group(fakes: &Fakes, body: Value) -> Value {
+    let response = fakes
+        .send(
+            Request::post("/api/v1/groups")
+                .header(header::AUTHORIZATION, "Bearer good")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(body.to_string()))
+                .unwrap(),
+        )
+        .await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    json_body(response).await
+}
+
+/// A request to Alice's AI settings with the app's token.
+fn settings(method: Method, path: &str, body: Option<Value>) -> Request<Body> {
+    let builder = Request::builder()
+        .method(method)
+        .uri(format!("/api/v1/me/ai{path}"))
+        .header(header::AUTHORIZATION, "Bearer good");
+    match body {
+        Some(body) => builder
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(body.to_string())),
+        None => builder.body(Body::empty()),
+    }
+    .unwrap()
+}
+
+/// An expense of `amount` euros Alice paid and shares alone.
+fn expense(group: &Value, amount: &str) -> Value {
+    json!({
+        "groupId": group["id"],
+        "title": "Pizza",
+        "spentOn": "2026-12-12",
+        "amount": amount,
+        "currency": "EUR",
+        "payers": [{ "memberId": group["me"], "amount": amount }],
+        "split": "equal",
+        "shares": [{ "memberId": group["me"] }],
+    })
 }
 
 fn challenge(response: &Response<Body>) -> &str {
@@ -227,11 +276,12 @@ async fn records_and_changes_an_expense_for_the_user() {
 #[tokio::test]
 async fn reports_amounts_it_cannot_read() {
     let fakes = Fakes::new();
+    let trip = create_group(&fakes, json!({ "name": "Trip", "baseCurrency": "EUR" })).await;
     let (failed, problem) = tool(
         &fakes,
         "create_payment",
         json!({
-            "groupId": "00000000-0000-0000-0000-000000000000",
+            "groupId": trip["id"],
             "fromMemberId": "00000000-0000-0000-0000-000000000001",
             "toMemberId": "00000000-0000-0000-0000-000000000002",
             "amount": "1,000.00",
@@ -247,20 +297,14 @@ async fn reports_amounts_it_cannot_read() {
 #[tokio::test]
 async fn leaves_out_groups_closed_to_ai_agents() {
     let fakes = Fakes::new();
-    let create = |name: &str, allowed: bool| {
-        Request::post("/api/v1/groups")
-            .header(header::AUTHORIZATION, "Bearer good")
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(Body::from(
-                json!({ "name": name, "baseCurrency": "EUR", "aiAgentsAllowed": allowed })
-                    .to_string(),
-            ))
-            .unwrap()
-    };
-    let open = json_body(fakes.send(create("Trip", true)).await).await;
-    let closed = json_body(fakes.send(create("Family", false)).await).await;
-    assert_eq!(open["aiAgentsAllowed"], true);
-    assert_eq!(closed["aiAgentsAllowed"], false);
+    let open = create_group(&fakes, json!({ "name": "Trip", "baseCurrency": "EUR" })).await;
+    let closed = create_group(
+        &fakes,
+        json!({ "name": "Family", "baseCurrency": "EUR", "aiAccess": "none" }),
+    )
+    .await;
+    assert_eq!(open["aiAccess"], "editAll");
+    assert_eq!(closed["aiAccess"], "none");
 
     let (_, groups) = tool(&fakes, "list_groups", json!({})).await;
     let names: Vec<&str> = groups
@@ -309,4 +353,197 @@ async fn leaves_out_groups_closed_to_ai_agents() {
         )
         .await;
     assert_eq!(response.status(), StatusCode::OK);
+}
+
+#[tokio::test]
+async fn an_ai_app_waits_until_the_user_approves_it() {
+    let fakes = Fakes::new();
+    create_group(&fakes, json!({ "name": "Trip", "baseCurrency": "EUR" })).await;
+
+    // It connects and sees the tools, but gets nothing until approved.
+    let body = call(&fakes, "new-agent", "tools/list", json!({})).await;
+    assert!(body["result"]["tools"].is_array());
+    let (failed, problem) = tool_as(&fakes, "new-agent", "list_groups", json!({})).await;
+    assert!(failed);
+    assert_eq!(problem["code"], "agent_app_pending");
+    let detail = problem["detail"].as_str().unwrap();
+    assert!(
+        detail.contains("Helpful Assistant (assistant.example)"),
+        "{detail}"
+    );
+
+    let response = fakes.send(settings(Method::GET, "", None)).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let ai = json_body(response).await;
+    assert_eq!(ai["access"], "editOwn");
+    let app = ai["apps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|app| app["status"] == "pending")
+        .unwrap()
+        .clone();
+    assert_eq!(app["name"], "Helpful Assistant");
+    assert_eq!(app["origin"], "assistant.example");
+    let id = app["id"].as_str().unwrap();
+
+    let response = fakes
+        .send(settings(Method::POST, &format!("/apps/{id}/approve"), None))
+        .await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let (failed, groups) = tool_as(&fakes, "new-agent", "list_groups", json!({})).await;
+    assert!(!failed, "{groups}");
+    assert_eq!(groups[0]["name"], "Trip");
+
+    let response = fakes
+        .send(settings(Method::POST, &format!("/apps/{id}/reject"), None))
+        .await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let (failed, problem) = tool_as(&fakes, "new-agent", "list_groups", json!({})).await;
+    assert!(failed);
+    assert_eq!(problem["code"], "agent_app_rejected");
+
+    // Removed, it is asked about again.
+    let response = fakes
+        .send(settings(Method::DELETE, &format!("/apps/{id}"), None))
+        .await;
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    let (_, problem) = tool_as(&fakes, "new-agent", "list_groups", json!({})).await;
+    assert_eq!(problem["code"], "agent_app_pending");
+}
+
+#[tokio::test]
+async fn agents_cannot_change_their_own_settings() {
+    let fakes = Fakes::new();
+    let response = fakes
+        .send(
+            Request::get("/api/v1/me/ai")
+                .header(header::AUTHORIZATION, "Bearer agent")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn keeps_agents_within_the_users_and_the_groups_level() {
+    let fakes = Fakes::new();
+    let trip = create_group(&fakes, json!({ "name": "Trip", "baseCurrency": "EUR" })).await;
+    let flat = create_group(
+        &fakes,
+        json!({ "name": "Flat", "baseCurrency": "EUR", "aiAccess": "add" }),
+    )
+    .await;
+
+    // The group's owners let agents add, not change.
+    let (failed, added) = tool(&fakes, "create_expense", expense(&flat, "10")).await;
+    assert!(!failed, "{added}");
+    let mut change = expense(&flat, "12");
+    change["expenseId"] = added["id"].clone();
+    change["version"] = added["version"].clone();
+    let (failed, problem) = tool(&fakes, "update_expense", change).await;
+    assert!(failed);
+    assert_eq!(problem["code"], "agent_access_refused");
+
+    // The user lets them only read, wherever.
+    let response = fakes
+        .send(settings(
+            Method::PATCH,
+            "",
+            Some(json!({ "access": "read" })),
+        ))
+        .await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(json_body(response).await["access"], "read");
+    let (failed, problem) = tool(&fakes, "create_expense", expense(&trip, "10")).await;
+    assert!(failed);
+    assert_eq!(problem["code"], "agent_access_refused");
+    let (failed, _) = tool(&fakes, "get_balances", json!({ "groupId": trip["id"] })).await;
+    assert!(!failed);
+
+    // Or nothing at all.
+    let response = fakes
+        .send(settings(
+            Method::PATCH,
+            "",
+            Some(json!({ "access": "none" })),
+        ))
+        .await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let (failed, groups) = tool(&fakes, "list_groups", json!({})).await;
+    assert!(!failed);
+    assert_eq!(groups, json!([]));
+    let (failed, problem) = tool(&fakes, "get_balances", json!({ "groupId": trip["id"] })).await;
+    assert!(failed);
+    assert_eq!(problem["status"], 404);
+}
+
+#[tokio::test]
+async fn limits_how_often_agents_write() {
+    let fakes = Fakes::new();
+    let trip = create_group(&fakes, json!({ "name": "Trip", "baseCurrency": "EUR" })).await;
+    for _ in 0..30 {
+        let (failed, result) = tool(&fakes, "create_expense", expense(&trip, "1")).await;
+        assert!(!failed, "{result}");
+    }
+    let (failed, problem) = tool(&fakes, "create_expense", expense(&trip, "1")).await;
+    assert!(failed);
+    assert_eq!(problem["code"], "rate_limited");
+    // Reading goes on.
+    let (failed, _) = tool(&fakes, "list_groups", json!({})).await;
+    assert!(!failed);
+}
+
+#[tokio::test]
+async fn takes_agent_keys_the_user_created() {
+    let fakes = Fakes::new();
+    create_group(&fakes, json!({ "name": "Trip", "baseCurrency": "EUR" })).await;
+    let response = fakes
+        .send(settings(
+            Method::POST,
+            "/keys",
+            Some(json!({ "name": "Ollama", "days": 30 })),
+        ))
+        .await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let created = json_body(response).await;
+    let token = created["token"].as_str().unwrap().to_owned();
+    assert!(token.starts_with("schplitt_agent_"));
+    assert_eq!(created["key"]["name"], "Ollama");
+
+    let (failed, groups) = tool_as(&fakes, &token, "list_groups", json!({})).await;
+    assert!(!failed, "{groups}");
+    assert_eq!(groups[0]["name"], "Trip");
+
+    // Not for the REST API.
+    let response = fakes
+        .send(
+            Request::get("/api/v1/groups")
+                .header(header::AUTHORIZATION, format!("Bearer {token}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+
+    let id = created["key"]["id"].as_str().unwrap();
+    let response = fakes
+        .send(settings(Method::DELETE, &format!("/keys/{id}"), None))
+        .await;
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    let ping = json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" });
+    let response = fakes.send(rpc(Some(&token), &ping)).await;
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    assert!(challenge(&response).contains(r#"error="invalid_token""#));
+
+    let response = fakes
+        .send(settings(
+            Method::POST,
+            "/keys",
+            Some(json!({ "name": "Forever", "days": 1000 })),
+        ))
+        .await;
+    assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(json_body(response).await["code"], "invalid_key_lifetime");
 }

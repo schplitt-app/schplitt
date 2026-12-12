@@ -2,6 +2,7 @@
 
 pub mod account_review;
 pub mod activity;
+pub mod agent_settings;
 pub mod asset_links;
 pub mod auth_config;
 pub mod balance;
@@ -49,6 +50,15 @@ fn api() -> OpenApiRouter<AppState> {
         .routes(routes!(legal_links::get_legal_links))
         .routes(routes!(me::get_me, me::update_me, me::delete_me))
         .routes(routes!(me::get_account_deletion))
+        .routes(routes!(
+            agent_settings::get_agent_settings,
+            agent_settings::update_agent_settings
+        ))
+        .routes(routes!(agent_settings::approve_agent_app))
+        .routes(routes!(agent_settings::reject_agent_app))
+        .routes(routes!(agent_settings::remove_agent_app))
+        .routes(routes!(agent_settings::create_agent_key))
+        .routes(routes!(agent_settings::revoke_agent_key))
         .routes(routes!(account_review::list_pending_accounts))
         .routes(routes!(account_review::approve_account))
         .routes(routes!(account_review::reject_account))

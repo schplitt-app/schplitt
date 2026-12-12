@@ -92,6 +92,45 @@ impl RateLimiter {
     }
 }
 
+/// Limits how often one user's AI agents write (ADR 0012), so a runaway
+/// agent can neither flood a group with entries nor its members with
+/// notifications.
+pub struct UserRateLimiter {
+    limiter: DefaultKeyedRateLimiter<uuid::Uuid>,
+}
+
+/// Writes one user's agents may make at once.
+const AGENT_WRITE_BURST: NonZeroU32 = NonZeroU32::new(30).unwrap();
+/// After a burst, one more every this often: 30 an hour.
+const AGENT_WRITE_PERIOD: Duration = Duration::from_mins(2);
+
+impl UserRateLimiter {
+    /// 30 writes at once, then one every 2 minutes.
+    #[must_use]
+    pub fn for_agent_writes() -> Self {
+        Self {
+            limiter: DefaultKeyedRateLimiter::keyed(
+                Quota::with_period(AGENT_WRITE_PERIOD)
+                    .unwrap_or_else(|| unreachable!("the period is not zero"))
+                    .allow_burst(AGENT_WRITE_BURST),
+            ),
+        }
+    }
+
+    /// Counts a write; `Err` says how long the user's agents have to wait.
+    pub(crate) fn check(&self, user: uuid::Uuid) -> Result<(), Duration> {
+        self.limiter
+            .check_key(&user)
+            .map_err(|not_until| not_until.wait_time_from(self.limiter.clock().now()))
+    }
+
+    /// As [`RateLimiter::forget_idle_clients`].
+    pub fn forget_idle_users(&self) {
+        self.limiter.retain_recent();
+        self.limiter.shrink_to_fit();
+    }
+}
+
 /// The address the nearest proxy added: the last entry of the last
 /// `X-Forwarded-For` header. Entries before it come from the client. Some
 /// proxies add the port (`192.0.2.1:4000`, `[2001:db8::1]:4000`).

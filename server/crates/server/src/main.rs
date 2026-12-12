@@ -17,20 +17,21 @@ use std::{net::SocketAddr, path::PathBuf, sync::Arc};
 use anyhow::Context;
 use api::routes::web_session::CALLBACK_PATH;
 use api::state::{
-    AccountReviewUseCases, CategoryUseCases, DeviceUseCases, ExpenseUseCases,
+    AccountReviewUseCases, AgentUseCases, CategoryUseCases, DeviceUseCases, ExpenseUseCases,
     GroupNotificationUseCases, GroupUseCases, InviteUseCases, PaymentUseCases, ReceiptUseCases,
     ReminderUseCases, SyncPorts, SyncUseCases,
 };
 use api::{
     AndroidApp, AppSignInConfig, ClientAddress, LegalLinks, PushConfig, RateLimiter,
-    TrustedProxies, WebConfig,
+    TrustedProxies, UserRateLimiter, WebConfig,
 };
 use application::policies::AccountApproval;
 use application::ports::{
-    AccountMailer, BalanceRepository, CategoryRepository, DeviceRepository, EntryRepository,
-    ExpenseRepository, FetchRange, GroupRepository, InviteRepository, MutedGroupRepository,
-    PayeeRepository, PaymentRepository, ProviderAccounts, ReceiptRepository, ReceiptStorage,
-    ReferenceRateRepository, ReminderRepository, SessionLifetime, StatisticsRepository,
+    AccountMailer, AgentClientDirectory, AgentRepository, BalanceRepository, CategoryRepository,
+    DeviceRepository, EntryRepository, ExpenseRepository, FetchRange, GroupRepository,
+    InviteRepository, MutedGroupRepository, PayeeRepository, PaymentRepository, ProviderAccounts,
+    ReceiptRepository, ReceiptStorage, ReferenceRateRepository, ReminderRepository,
+    SessionLifetime, StatisticsRepository, UnknownAgentClients,
 };
 use application::use_cases::{
     ApproveAccount, AuthenticateSession, DEFAULT_MAX_RECEIPT_BYTES,
@@ -48,12 +49,12 @@ use infrastructure::oidc::{
     WebClientConfig,
 };
 use infrastructure::postgres::{
-    PgAccountRepository, PgActivityRepository, PgBalanceRepository, PgCategoryRepository,
-    PgChangeFeed, PgDeviceRepository, PgEntryRepository, PgExpenseRepository, PgGroupRepository,
-    PgInviteRepository, PgMutedGroupRepository, PgPayeeRepository, PgPaymentRepository,
-    PgProcessedMutationRepository, PgReceiptRepository, PgReferenceRateRepository,
-    PgReminderRepository, PgSessionRepository, PgStatisticsRepository, PgSyncRepository,
-    PgUserRepository, PgVapidKeyRepository,
+    PgAccountRepository, PgActivityRepository, PgAgentRepository, PgBalanceRepository,
+    PgCategoryRepository, PgChangeFeed, PgDeviceRepository, PgEntryRepository, PgExpenseRepository,
+    PgGroupRepository, PgInviteRepository, PgMutedGroupRepository, PgPayeeRepository,
+    PgPaymentRepository, PgProcessedMutationRepository, PgReceiptRepository,
+    PgReferenceRateRepository, PgReminderRepository, PgSessionRepository, PgStatisticsRepository,
+    PgSyncRepository, PgUserRepository, PgVapidKeyRepository,
 };
 use infrastructure::push::{
     GatewayClient, PublicResolver, PushDispatcher, VapidKey, WebPushClient,
@@ -496,11 +497,20 @@ async fn run() -> anyhow::Result<()> {
         devices.clone(),
         Arc::new(push.dispatcher),
     );
+    let keycloak = keycloak_accounts(config.keycloak_accounts)?;
     let delete_account = Arc::new(DeleteAccount::new(
         groups.clone(),
         Arc::new(PgAccountRepository::new(database.clone())),
-        provider_accounts(config.keycloak_accounts)?,
+        keycloak
+            .clone()
+            .map(|accounts| accounts as Arc<dyn ProviderAccounts>),
     ));
+    let agent_directory: Arc<dyn AgentClientDirectory> = match keycloak {
+        Some(accounts) => accounts,
+        None => Arc::new(UnknownAgentClients),
+    };
+    let agents: Arc<dyn AgentRepository> = Arc::new(PgAgentRepository::new(database.clone()));
+    let agent_write_limiter = Arc::new(UserRateLimiter::for_agent_writes());
     let payees: Arc<dyn PayeeRepository> = Arc::new(PgPayeeRepository::new(database.clone()));
     let users = Arc::new(PgUserRepository::new(database));
     let mailer = account_mailer(config.smtp)?;
@@ -580,7 +590,9 @@ async fn run() -> anyhow::Result<()> {
         reminders: ReminderUseCases::new(&groups, &balances, &reminders),
         push: push_config,
         invite_rate_limiter: invite_rate_limiter.clone(),
-        agents: config.agents.map(agent_access).transpose()?,
+        agent_endpoint: config.agents.map(agent_endpoint).transpose()?,
+        agents: AgentUseCases::new(&agents, &agent_directory, &groups, &expenses, &payments),
+        agent_write_limiter: agent_write_limiter.clone(),
     };
     tracing::info!(%issuer, %public_url, "signing in with the identity provider");
     tracing::info!(
@@ -596,6 +608,7 @@ async fn run() -> anyhow::Result<()> {
         devices: pg_devices,
         send_notifications,
         invite_rate_limiter,
+        agent_write_limiter,
         purge_receipts: PurgeReceipts::new(receipts.clone(), receipt_storage.clone()),
         sweep_receipt_files: SweepReceiptFiles::new(receipts, receipt_storage),
         reference_rates: if config.ecb_rates {
@@ -614,8 +627,8 @@ async fn run() -> anyhow::Result<()> {
 
 /// Mail over SMTP, or only a log line without `SMTP_HOST`.
 /// The MCP endpoint's token check (ADR 0012).
-fn agent_access(config: AgentTokenConfig) -> anyhow::Result<api::routes::mcp::AgentAccess> {
-    Ok(api::routes::mcp::AgentAccess {
+fn agent_endpoint(config: AgentTokenConfig) -> anyhow::Result<api::routes::mcp::AgentEndpoint> {
+    Ok(api::routes::mcp::AgentEndpoint {
         issuer: config.issuer.clone(),
         resource: config.resource.clone(),
         verifier: Arc::new(
@@ -636,10 +649,11 @@ fn account_mailer(config: Option<SmtpConfig>) -> anyhow::Result<Arc<dyn AccountM
     }
 }
 
-/// Where accounts are deleted at the identity provider as well (ADR 0004).
-fn provider_accounts(
+/// Keycloak's admin API, where accounts are deleted as well (ADR 0004)
+/// and AI apps' clients looked up (ADR 0012).
+fn keycloak_accounts(
     keycloak: Option<KeycloakAccountsConfig>,
-) -> anyhow::Result<Option<Arc<dyn ProviderAccounts>>> {
+) -> anyhow::Result<Option<Arc<KeycloakAccounts>>> {
     let Some(keycloak) = keycloak else {
         tracing::info!(
             "no KEYCLOAK_ACCOUNTS_CLIENT_SECRET: deleted accounts stay at the identity provider"
@@ -772,6 +786,7 @@ struct Jobs {
     devices: Arc<PgDeviceRepository>,
     send_notifications: SendNotifications,
     invite_rate_limiter: Arc<RateLimiter>,
+    agent_write_limiter: Arc<UserRateLimiter>,
     purge_receipts: PurgeReceipts,
     sweep_receipt_files: SweepReceiptFiles,
     /// `None` with `ECB_RATES=off`.
@@ -784,6 +799,7 @@ fn spawn_jobs(jobs: Jobs) {
     tokio::spawn(send_notifications(jobs.send_notifications));
     tokio::spawn(delete_unseen_devices(jobs.devices));
     tokio::spawn(forget_idle_clients(jobs.invite_rate_limiter));
+    tokio::spawn(forget_idle_users(jobs.agent_write_limiter));
     tokio::spawn(purge_receipts(jobs.purge_receipts));
     tokio::spawn(sweep_receipt_files(jobs.sweep_receipt_files));
     if let Some(refresh) = jobs.reference_rates {
@@ -858,6 +874,15 @@ async fn forget_idle_clients(limiter: Arc<RateLimiter>) {
     loop {
         interval.tick().await;
         limiter.forget_idle_clients();
+    }
+}
+
+/// Runs for the whole life of the server.
+async fn forget_idle_users(limiter: Arc<UserRateLimiter>) {
+    let mut interval = tokio::time::interval(RATE_LIMIT_CLEANUP_INTERVAL);
+    loop {
+        interval.tick().await;
+        limiter.forget_idle_users();
     }
 }
 

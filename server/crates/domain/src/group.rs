@@ -5,6 +5,7 @@ use std::fmt;
 
 use uuid::Uuid;
 
+use crate::agent::AgentAccess;
 use crate::currency::Currency;
 use crate::name::Name;
 
@@ -51,9 +52,9 @@ pub struct GroupPermissions {
     /// Change and delete every expense and payment, not only those they
     /// created or paid.
     pub members_can_edit_all_entries: bool,
-    /// Whether AI agents may see the group: the MCP endpoint and system
-    /// assistants' app actions (ADR 0012). For everyone, owners too.
-    pub ai_agents_allowed: bool,
+    /// How far AI agents may go in the group (ADR 0012), for everyone in
+    /// it, owners too; each user's own limit may be lower.
+    pub ai_access: AgentAccess,
 }
 
 /// Groups trust their members unless an owner decides otherwise.
@@ -63,7 +64,7 @@ impl Default for GroupPermissions {
             members_can_invite: true,
             members_can_manage_members: true,
             members_can_edit_all_entries: true,
-            ai_agents_allowed: true,
+            ai_access: AgentAccess::EditAll,
         }
     }
 }

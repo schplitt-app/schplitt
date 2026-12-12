@@ -20,6 +20,7 @@ use utoipa::{Modify, OpenApi};
         (name = "auth", description = "How the app signs in"),
         (name = "legal", description = "The operator's privacy policy and legal notice"),
         (name = "users", description = "The signed-in user"),
+        (name = "ai", description = "What the user lets AI agents do: their limit, the AI apps that signed in, agent keys"),
         (name = "admin", description = "Admins approve new accounts, if the server asks for that"),
         (name = "groups", description = "Groups and their settings"),
         (name = "members", description = "Members of a group: users and placeholders"),

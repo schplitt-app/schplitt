@@ -4,29 +4,33 @@ use std::sync::Arc;
 
 use application::policies::AccountApproval;
 use application::ports::{
-    BalanceRepository, CategoryRepository, DeviceRepository, ExpenseRepository, GroupRepository,
-    InviteRepository, MutedGroupRepository, PaymentRepository, ProcessedMutationRepository,
-    ReceiptRepository, ReceiptStorage, ReferenceRateRepository, ReminderRepository,
-    SessionLifetime, SyncRepository, ThumbnailMaker, TokenVerifier,
+    AgentClientDirectory, AgentRepository, BalanceRepository, CategoryRepository, DeviceRepository,
+    ExpenseRepository, GroupRepository, InviteRepository, MutedGroupRepository, PaymentRepository,
+    ProcessedMutationRepository, ReceiptRepository, ReceiptStorage, ReferenceRateRepository,
+    ReminderRepository, SessionLifetime, SyncRepository, ThumbnailMaker, TokenVerifier,
 };
 use application::use_cases::{
     AcceptInvite, AddCategory, AddExpense, AddPayment, AddPlaceholder, AddReceipt, ApplyMutation,
-    ApproveAccount, AuthenticateSession, CreateGroup, CreateInvite, DeleteAccount, DeleteCategory,
-    DeleteDevice, DeleteExpense, DeleteGroup, DeletePayment, DeleteReceipt, EndProviderSession,
-    FinishLogin, GetBalances, GetDevice, GetExchangeRate, GetExpense, GetGroup,
-    GetGroupNotifications, GetPayeeDetails, GetPayment, GetReceipt, GetStatistics, IdentifyUser,
-    Limits, ListActivities, ListCategories, ListEntries, ListExpenses, ListGroups, ListInvites,
-    ListPayments, ListPendingAccounts, ListReceipts, ListReminders, Logout, PreviewInvite,
-    PullChanges, RegisterDevice, RejectAccount, RemindToPay, RemoveMember, RenameCategory,
-    RevokeInvite, StartLogin, UpdateDeviceNotifications, UpdateExpense, UpdateGroup,
-    UpdateGroupNotifications, UpdateMember, UpdatePayeeDetails, UpdatePayment, UpdateProfile,
+    ApproveAccount, AuthenticateSession, AuthorizeAgentApp, CheckAgentAccess, CreateAgentKey,
+    CreateGroup, CreateInvite, DecideAgentApp, DeleteAccount, DeleteCategory, DeleteDevice,
+    DeleteExpense, DeleteGroup, DeletePayment, DeleteReceipt, EndProviderSession, FinishLogin,
+    GetAgentAccess, GetBalances, GetDevice, GetExchangeRate, GetExpense, GetGroup,
+    GetGroupNotifications, GetPayeeDetails, GetPayment, GetReceipt, GetStatistics,
+    IdentifyAgentKey, IdentifyUser, Limits, ListActivities, ListAgentApps, ListAgentKeys,
+    ListCategories, ListEntries, ListExpenses, ListGroups, ListInvites, ListPayments,
+    ListPendingAccounts, ListReceipts, ListReminders, Logout, PreviewInvite, PullChanges,
+    RegisterDevice, RejectAccount, RemindToPay, RemoveAgentApp, RemoveMember, RenameCategory,
+    RevokeAgentKey, RevokeInvite, SetAgentAccess, StartLogin, UpdateDeviceNotifications,
+    UpdateExpense, UpdateGroup, UpdateGroupNotifications, UpdateMember, UpdatePayeeDetails,
+    UpdatePayment, UpdateProfile,
 };
 
 use crate::rate_limiter::RateLimiter;
+use crate::rate_limiter::UserRateLimiter;
 use crate::routes::asset_links::AndroidApp;
 use crate::routes::auth_config::AppSignInConfig;
 use crate::routes::legal_links::LegalLinks;
-use crate::routes::mcp::AgentAccess;
+use crate::routes::mcp::AgentEndpoint;
 use crate::routes::push_config::PushConfig;
 use crate::web_config::WebConfig;
 
@@ -77,7 +81,10 @@ pub struct AppState {
     pub reminders: ReminderUseCases,
     pub push: PushConfig,
     /// The MCP endpoint for AI agents (ADR 0012); `None` with `MCP=off`.
-    pub agents: Option<AgentAccess>,
+    pub agent_endpoint: Option<AgentEndpoint>,
+    /// What users let their AI agents do (ADR 0012).
+    pub agents: AgentUseCases,
+    pub agent_write_limiter: Arc<UserRateLimiter>,
     /// Shared by previewing and accepting invites.
     pub invite_rate_limiter: Arc<RateLimiter>,
 }
@@ -366,6 +373,52 @@ impl GroupNotificationUseCases {
         Self {
             get: Arc::new(GetGroupNotifications::new(groups.clone(), muted.clone())),
             update: Arc::new(UpdateGroupNotifications::new(groups.clone(), muted.clone())),
+        }
+    }
+}
+
+/// The use cases for AI agents (ADR 0012).
+#[derive(Clone)]
+pub struct AgentUseCases {
+    pub get_access: Arc<GetAgentAccess>,
+    pub set_access: Arc<SetAgentAccess>,
+    pub check: Arc<CheckAgentAccess>,
+    pub authorize_app: Arc<AuthorizeAgentApp>,
+    pub list_apps: Arc<ListAgentApps>,
+    pub decide_app: Arc<DecideAgentApp>,
+    pub remove_app: Arc<RemoveAgentApp>,
+    pub create_key: Arc<CreateAgentKey>,
+    pub list_keys: Arc<ListAgentKeys>,
+    pub revoke_key: Arc<RevokeAgentKey>,
+    pub identify_key: Arc<IdentifyAgentKey>,
+}
+
+impl AgentUseCases {
+    #[must_use]
+    pub fn new(
+        agents: &Arc<dyn AgentRepository>,
+        directory: &Arc<dyn AgentClientDirectory>,
+        groups: &Arc<dyn GroupRepository>,
+        expenses: &Arc<dyn ExpenseRepository>,
+        payments: &Arc<dyn PaymentRepository>,
+    ) -> Self {
+        Self {
+            get_access: Arc::new(GetAgentAccess::new(agents.clone())),
+            set_access: Arc::new(SetAgentAccess::new(agents.clone())),
+            check: Arc::new(CheckAgentAccess::new(
+                agents.clone(),
+                groups.clone(),
+                expenses.clone(),
+                payments.clone(),
+            )),
+            authorize_app: Arc::new(AuthorizeAgentApp::new(agents.clone(), directory.clone())),
+            list_apps: Arc::new(ListAgentApps::new(agents.clone())),
+            decide_app: Arc::new(DecideAgentApp::new(agents.clone())),
+            remove_app: Arc::new(RemoveAgentApp::new(agents.clone())),
+            create_key: Arc::new(CreateAgentKey::new(agents.clone())),
+            list_keys: Arc::new(ListAgentKeys::new(agents.clone())),
+            revoke_key: Arc::new(RevokeAgentKey::new(agents.clone())),
+            identify_key: Arc::new(IdentifyAgentKey::new(agents.clone())),
         }
     }
 }

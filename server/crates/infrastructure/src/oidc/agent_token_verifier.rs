@@ -2,12 +2,13 @@
 //! tokens that AI apps send to the MCP endpoint.
 //!
 //! Unlike the mobile app's tokens, these come from clients Schplitt does
-//! not know in advance (the provider registers them on the fly), so the
-//! client is not checked. Instead the token must be meant for the MCP
-//! endpoint alone (`aud`) and carry the agent scope; the REST API refuses
-//! such tokens, and this verifier refuses the app's.
+//! not know in advance (the provider registers them on the fly), so any
+//! client counts here; the user approves it in Schplitt before it reaches
+//! anything. The token must be meant for the MCP endpoint alone (`aud`)
+//! and carry the agent scope; the REST API refuses such tokens, and this
+//! verifier refuses the app's.
 
-use application::ports::{AuthError, TokenVerifier, VerifiedIdentity};
+use application::ports::{AgentIdentity, AgentTokenVerifier as AgentTokenVerifierPort, AuthError};
 use async_trait::async_trait;
 use jsonwebtoken::Validation;
 use serde::Deserialize;
@@ -36,6 +37,9 @@ pub struct AgentTokenVerifier {
 struct AgentClaims {
     /// Space-separated (RFC 9068).
     scope: Option<String>,
+    azp: Option<String>,
+    /// RFC 9068 access tokens name the client here instead of `azp`.
+    client_id: Option<String>,
     #[serde(flatten)]
     identity: IdentityClaims,
 }
@@ -54,8 +58,8 @@ impl AgentTokenVerifier {
 }
 
 #[async_trait]
-impl TokenVerifier for AgentTokenVerifier {
-    async fn verify(&self, token: &str) -> Result<VerifiedIdentity, AuthError> {
+impl AgentTokenVerifierPort for AgentTokenVerifier {
+    async fn verify(&self, token: &str) -> Result<AgentIdentity, AuthError> {
         let claims: AgentClaims = decode_verified(token, &self.keys, &self.validation).await?;
         let scoped = claims
             .scope
@@ -64,7 +68,16 @@ impl TokenVerifier for AgentTokenVerifier {
         if !scoped {
             return Err(AuthError::InvalidToken(format!("no {AGENT_SCOPE} scope")));
         }
-        claims.identity.into_identity()
+        // Users approve apps by their client (ADR 0012).
+        let client_id = claims
+            .azp
+            .or(claims.client_id)
+            .filter(|client| !client.is_empty())
+            .ok_or_else(|| AuthError::InvalidToken("no client".to_owned()))?;
+        Ok(AgentIdentity {
+            user: claims.identity.into_identity()?,
+            client_id,
+        })
     }
 }
 

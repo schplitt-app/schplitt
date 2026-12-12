@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use chrono::NaiveDate;
 use domain::{
-    Currency, Expense, ExpenseDetails, ExpenseTitle, GroupId, GroupPermissions, Member, Money,
-    Name, Payers, Payment, PaymentDetails, Role, Split, User,
+    AgentAccess, Currency, Expense, ExpenseDetails, ExpenseTitle, GroupId, GroupPermissions,
+    Member, Money, Name, Payers, Payment, PaymentDetails, Role, Split, User,
 };
 
 use crate::ports::NewGroup;
@@ -75,7 +75,7 @@ impl Trip {
             members_can_invite: false,
             members_can_manage_members: false,
             members_can_edit_all_entries: false,
-            ai_agents_allowed: true,
+            ai_access: AgentAccess::EditAll,
         })
     }
 

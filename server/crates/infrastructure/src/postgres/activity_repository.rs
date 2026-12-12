@@ -6,8 +6,8 @@ use application::ports::{ActivityPage, ActivityRepository, NamedMember, Reposito
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
 use domain::{
-    Activity, ActivityEvent, Category, CategoryId, CategorySnapshot, ExpenseSnapshot, GroupId,
-    GroupSnapshot, MemberId, MemberSnapshot, PaymentSnapshot, Snapshot, SnapshotPayer,
+    Activity, ActivityEvent, AgentAccess, Category, CategoryId, CategorySnapshot, ExpenseSnapshot,
+    GroupId, GroupSnapshot, MemberId, MemberSnapshot, PaymentSnapshot, Snapshot, SnapshotPayer,
     SnapshotShare, SplitMethod,
 };
 use serde::Deserialize;
@@ -89,13 +89,9 @@ struct GroupJson {
     members_can_invite: bool,
     members_can_manage_members: bool,
     members_can_edit_all_entries: bool,
-    /// Only written when off (migration `ai_agents_allowed`).
-    #[serde(default = "allowed")]
-    ai_agents_allowed: bool,
-}
-
-const fn allowed() -> bool {
-    true
+    /// Only written when it limits anything (migration `ai_agents`).
+    #[serde(default)]
+    ai_access: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -188,7 +184,11 @@ fn snapshot(entity: &str, value: serde_json::Value) -> Result<Snapshot, Reposito
                 members_can_invite: g.members_can_invite,
                 members_can_manage_members: g.members_can_manage_members,
                 members_can_edit_all_entries: g.members_can_edit_all_entries,
-                ai_agents_allowed: g.ai_agents_allowed,
+                ai_access: g
+                    .ai_access
+                    .as_deref()
+                    .map_or(Ok(AgentAccess::EditAll), AgentAccess::parse)
+                    .map_err(|_| corrupt("unknown agent access"))?,
             })
         }
         "member" => {
