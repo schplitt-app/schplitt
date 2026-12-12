@@ -26,6 +26,7 @@ use crate::rate_limiter::RateLimiter;
 use crate::routes::asset_links::AndroidApp;
 use crate::routes::auth_config::AppSignInConfig;
 use crate::routes::legal_links::LegalLinks;
+use crate::routes::mcp::AgentAccess;
 use crate::routes::push_config::PushConfig;
 use crate::web_config::WebConfig;
 
@@ -75,6 +76,8 @@ pub struct AppState {
     pub group_notifications: GroupNotificationUseCases,
     pub reminders: ReminderUseCases,
     pub push: PushConfig,
+    /// The MCP endpoint for AI agents (ADR 0012); `None` with `MCP=off`.
+    pub agents: Option<AgentAccess>,
     /// Shared by previewing and accepting invites.
     pub invite_rate_limiter: Arc<RateLimiter>,
 }

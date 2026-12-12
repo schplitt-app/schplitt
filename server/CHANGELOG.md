@@ -7,6 +7,19 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Added
+
+- AI apps such as Claude, Gemini and Le Chat can use Schplitt for their
+  users through the MCP endpoint `POST /mcp` (ADR 0012): reading groups,
+  entries and balances, and recording or changing expenses and payments,
+  never deleting. It accepts only tokens for `PUBLIC_URL/mcp` with the
+  scope `schplitt:agent` and describes itself at
+  `/.well-known/oauth-protected-resource/mcp`. `MCP=off` turns it off.
+- The Keycloak example has the scope `schplitt:agent` and lets AI apps of
+  known vendors register themselves with a client ID metadata document;
+  Keycloak now runs with its experimental features `cimd` and
+  `resource-indicators` (`deploy/examples/keycloak`, docs/self-hosting.md).
+
 ## [0.1.0-rc.10] - 2026-12-11
 
 ### Added

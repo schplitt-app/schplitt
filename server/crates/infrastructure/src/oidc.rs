@@ -1,7 +1,9 @@
-//! OIDC (ADR 0002): verifying the mobile apps' access tokens against the
-//! identity provider's signing keys, signing in to the web app with the
-//! authorization code flow, and the provider's back-channel logout.
+//! OIDC (ADR 0002): verifying the mobile apps' and AI agents' (ADR 0012)
+//! access tokens against the identity provider's signing keys, signing in
+//! to the web app with the authorization code flow, and the provider's
+//! back-channel logout.
 
+mod agent_token_verifier;
 mod discovery;
 mod http_client;
 mod identity_provider;
@@ -14,6 +16,7 @@ mod token_claims;
 #[cfg(test)]
 mod fake_provider;
 
+pub use agent_token_verifier::{AGENT_SCOPE, AgentTokenConfig, AgentTokenVerifier};
 pub use identity_provider::{OidcIdentityProvider, WebClientConfig};
 pub use jwks_token_verifier::{JwksTokenVerifier, OidcConfig};
 pub use provider_check::{Finding, Verdict, check_provider};

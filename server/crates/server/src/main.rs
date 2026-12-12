@@ -43,7 +43,10 @@ use axum::http::{HeaderValue, header};
 use infrastructure::ecb::EcbReferenceRateSource;
 use infrastructure::image::ImageThumbnailMaker;
 use infrastructure::keycloak::{KeycloakAccounts, KeycloakAccountsConfig, KeycloakSetupError};
-use infrastructure::oidc::{JwksTokenVerifier, OidcConfig, OidcIdentityProvider, WebClientConfig};
+use infrastructure::oidc::{
+    AgentTokenConfig, AgentTokenVerifier, JwksTokenVerifier, OidcConfig, OidcIdentityProvider,
+    WebClientConfig,
+};
 use infrastructure::postgres::{
     PgAccountRepository, PgActivityRepository, PgBalanceRepository, PgCategoryRepository,
     PgChangeFeed, PgDeviceRepository, PgEntryRepository, PgExpenseRepository, PgGroupRepository,
@@ -103,6 +106,8 @@ struct Config {
     /// Where mail goes out; `None` sends none. Its `Debug` hides the
     /// password.
     smtp: Option<SmtpConfig>,
+    /// The MCP endpoint for AI agents (ADR 0012); `None` with `MCP=off`.
+    agents: Option<AgentTokenConfig>,
 }
 
 /// How notifications are delivered (ADR 0008).
@@ -196,6 +201,7 @@ impl Config {
             ),
             other => anyhow::bail!("CLIENT_ADDRESS must be peer or x-forwarded-for, not {other:?}"),
         };
+        let agents = agents(&oidc.issuer, &web)?;
         let ecb_rates = match env_or("ECB_RATES", "on").as_str() {
             "on" => true,
             "off" => false,
@@ -236,7 +242,21 @@ impl Config {
             limits: limits()?,
             account_approval: account_approval()?,
             smtp,
+            agents,
         })
+    }
+}
+
+/// `MCP` (default on): the endpoint for AI agents (ADR 0012) at
+/// `PUBLIC_URL/mcp`, for tokens from the app's provider.
+fn agents(issuer: &str, web: &WebConfig) -> anyhow::Result<Option<AgentTokenConfig>> {
+    match env_or("MCP", "on").as_str() {
+        "on" => Ok(Some(AgentTokenConfig {
+            issuer: issuer.to_owned(),
+            resource: web.url("/mcp"),
+        })),
+        "off" => Ok(None),
+        other => anyhow::bail!("MCP must be on or off, not {other:?}"),
     }
 }
 
@@ -560,6 +580,7 @@ async fn run() -> anyhow::Result<()> {
         reminders: ReminderUseCases::new(&groups, &balances, &reminders),
         push: push_config,
         invite_rate_limiter: invite_rate_limiter.clone(),
+        agents: config.agents.map(agent_access).transpose()?,
     };
     tracing::info!(%issuer, %public_url, "signing in with the identity provider");
     tracing::info!(
@@ -592,6 +613,17 @@ async fn run() -> anyhow::Result<()> {
 }
 
 /// Mail over SMTP, or only a log line without `SMTP_HOST`.
+/// The MCP endpoint's token check (ADR 0012).
+fn agent_access(config: AgentTokenConfig) -> anyhow::Result<api::routes::mcp::AgentAccess> {
+    Ok(api::routes::mcp::AgentAccess {
+        issuer: config.issuer.clone(),
+        resource: config.resource.clone(),
+        verifier: Arc::new(
+            AgentTokenVerifier::new(config).context("cannot set up agent token verification")?,
+        ),
+    })
+}
+
 fn account_mailer(config: Option<SmtpConfig>) -> anyhow::Result<Arc<dyn AccountMailer>> {
     match config {
         Some(config) => {

@@ -70,6 +70,15 @@ impl Problem {
         self
     }
 
+    pub(crate) const fn status(&self) -> StatusCode {
+        self.status
+    }
+
+    #[cfg(test)]
+    pub(crate) const fn error_code(&self) -> Option<&'static str> {
+        self.code
+    }
+
     /// Neither a bearer token nor a live session cookie was sent.
     #[must_use]
     pub fn unauthenticated() -> Self {
