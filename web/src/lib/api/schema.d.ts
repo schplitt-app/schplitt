@@ -74,6 +74,112 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/me/ai': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** What the user lets their AI agents do. */
+		get: operations['getAgentSettings'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		/** Changes the user's own limit for their AI agents. */
+		patch: operations['updateAgentSettings'];
+		trace?: never;
+	};
+	'/api/v1/me/ai/apps/{appId}/approve': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Lets an AI app in: from now on it acts for the user, within the limits. */
+		post: operations['approveAgentApp'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/ai/apps/{appId}/reject': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Refuses an AI app; it stays refused until the user removes it. */
+		post: operations['rejectAgentApp'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/ai/apps/{appId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Disconnects an AI app; if it signs in again, the user is asked again. */
+		delete: operations['removeAgentApp'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/ai/keys': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Makes a key for an AI client without OAuth, such as a model on the
+		 *     user's own computer; the key is shown only in this answer.
+		 */
+		post: operations['createAgentKey'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/ai/keys/{keyId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Revokes a key at once. */
+		delete: operations['revokeAgentKey'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/admin/accounts/pending': {
 		parameters: {
 			query?: never;
@@ -773,7 +879,7 @@ export interface components {
 			| 'membersCanInvite'
 			| 'membersCanManageMembers'
 			| 'membersCanEditAllEntries'
-			| 'aiAgentsAllowed'
+			| 'aiAccess'
 			| 'role'
 			| 'title'
 			| 'category'
@@ -871,6 +977,62 @@ export interface components {
 			/** Format: uuid */
 			id: string;
 			name: string;
+		};
+		/**
+		 * @description How far AI agents may go, from nothing to changing others' entries.
+		 * @enum {string}
+		 */
+		AgentAccessDto: 'none' | 'read' | 'add' | 'editOwn' | 'editAll';
+		/** @description An AI app that signed in for the user. */
+		AgentAppResponse: {
+			/** Format: uuid */
+			id: string;
+			/**
+			 * @description What the app calls itself; any app can choose any name.
+			 * @example Claude
+			 */
+			name: string;
+			/**
+			 * @description Where its tokens go, such as `claude.ai`: what to check before
+			 *     approving. `null` if the provider does not tell.
+			 * @example claude.ai
+			 */
+			origin?: string | null;
+			status: components['schemas']['AgentAppStatusDto'];
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			lastUsedAt?: string | null;
+		};
+		/**
+		 * @description Whether the user let an AI app in.
+		 * @enum {string}
+		 */
+		AgentAppStatusDto: 'pending' | 'approved' | 'rejected';
+		/** @description A key for a client without OAuth; the key itself is shown only once. */
+		AgentKeyResponse: {
+			/** Format: uuid */
+			id: string;
+			/** @example Ollama on the laptop */
+			name: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			expiresAt: string;
+			/** Format: date-time */
+			lastUsedAt?: string | null;
+		};
+		/** @description What the user lets their AI agents do. */
+		AgentSettingsResponse: {
+			/**
+			 * @description The user's own limit for all their agents; groups may set a lower
+			 *     one.
+			 */
+			access: components['schemas']['AgentAccessDto'];
+			/** @description Newest first; pending ones wait for the user. */
+			apps: components['schemas']['AgentAppResponse'][];
+			/** @description The keys that still work, newest first. */
+			keys: components['schemas']['AgentKeyResponse'][];
 		};
 		AuthConfigResponse: {
 			/**
@@ -985,6 +1147,19 @@ export interface components {
 			 */
 			amount: number;
 		};
+		CreateAgentKeyRequest: {
+			/**
+			 * @description 1 to 100 characters, to tell the keys apart.
+			 * @example Ollama on the laptop
+			 */
+			name: string;
+			/**
+			 * Format: int32
+			 * @description 1 to 365; 90 if left out.
+			 * @example 90
+			 */
+			days?: number | null;
+		};
 		CreateExpenseMutation: {
 			/** Format: uuid */
 			id: string;
@@ -1065,8 +1240,7 @@ export interface components {
 			 */
 			baseCurrency: string;
 			permissions?: components['schemas']['Permissions'] | null;
-			/** @description Defaults to `true`. */
-			aiAgentsAllowed?: boolean | null;
+			aiAccess?: components['schemas']['AgentAccessDto'] | null;
 		};
 		/** @description Fields left out get their defaults. */
 		CreateInviteRequest: {
@@ -1131,6 +1305,15 @@ export interface components {
 			paidOn: string;
 			/** @description Up to 2000 characters; may span lines. */
 			note?: string | null;
+		};
+		/** @description The new key, with the key itself, which is shown only this once. */
+		CreatedAgentKeyResponse: {
+			key: components['schemas']['AgentKeyResponse'];
+			/**
+			 * @description Send it as `Authorization: Bearer <token>` to the MCP endpoint.
+			 * @example schplitt_agent_…
+			 */
+			token: string;
 		};
 		CreatedInviteResponse: {
 			/**
@@ -1374,13 +1557,7 @@ export interface components {
 			/** @example EUR */
 			baseCurrency: string;
 			permissions: components['schemas']['Permissions'];
-			/**
-			 * @description Whether AI agents may see the group: the MCP endpoint and system
-			 *     assistants' app actions (ADR 0012). For everyone, owners too.
-			 *     Servers before 0.1.0-rc.11 leave it out; read it as `true`.
-			 * @example true
-			 */
-			aiAgentsAllowed?: boolean | null;
+			aiAccess?: components['schemas']['AgentAccessDto'] | null;
 			/**
 			 * Format: int64
 			 * @description Send it back when changing or deleting the group.
@@ -1405,8 +1582,7 @@ export interface components {
 			membersCanInvite: boolean;
 			membersCanManageMembers: boolean;
 			membersCanEditAllEntries: boolean;
-			/** @description Servers before 0.1.0-rc.11 leave it out; read it as `true`. */
-			aiAgentsAllowed?: boolean | null;
+			aiAccess?: components['schemas']['AgentAccessDto'] | null;
 		};
 		/** @description A group in the list of the user's groups. */
 		GroupSummaryResponse: {
@@ -2152,6 +2328,9 @@ export interface components {
 		 * @enum {string}
 		 */
 		TransportDto: 'fcm' | 'apns' | 'apns_sandbox' | 'unifiedpush';
+		UpdateAgentSettingsRequest: {
+			access: components['schemas']['AgentAccessDto'];
+		};
 		/**
 		 * @description The kinds of events the device is notified about. It is only
 		 *     notified about expenses and payments its user takes part in, never
@@ -2215,8 +2394,7 @@ export interface components {
 			name?: string | null;
 			baseCurrency?: string | null;
 			permissions?: components['schemas']['Permissions'] | null;
-			/** @description Owners only, like the permissions. */
-			aiAgentsAllowed?: boolean | null;
+			aiAccess?: components['schemas']['AgentAccessDto'] | null;
 		};
 		/**
 		 * @description Changes to the signed-in user's profile; fields left out stay as they
@@ -2474,6 +2652,279 @@ export interface operations {
 			};
 			/** @description Not signed in */
 			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	getAgentSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The limit, apps and keys */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AgentSettingsResponse'];
+				};
+			};
+			/** @description Not signed in */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	updateAgentSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['UpdateAgentSettingsRequest'];
+			};
+		};
+		responses: {
+			/** @description The settings as they are now */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AgentSettingsResponse'];
+				};
+			};
+			/** @description Not signed in */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	approveAgentApp: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The app's ID */
+				appId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The approved app */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AgentAppResponse'];
+				};
+			};
+			/** @description Not signed in */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description No such app of the user's */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	rejectAgentApp: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The app's ID */
+				appId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The refused app */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AgentAppResponse'];
+				};
+			};
+			/** @description Not signed in */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description No such app of the user's */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	removeAgentApp: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The app's ID */
+				appId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The app is gone */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Not signed in */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description No such app of the user's */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	createAgentKey: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateAgentKeyRequest'];
+			};
+		};
+		responses: {
+			/** @description The key, shown once */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CreatedAgentKeyResponse'];
+				};
+			};
+			/** @description Not signed in */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description `too_many_agent_keys` */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description `invalid_key_name` or `invalid_key_lifetime` */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	revokeAgentKey: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The key's ID */
+				keyId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The key no longer works */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Not signed in */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description No such key of the user's that still works */
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};

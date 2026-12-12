@@ -6,6 +6,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 
+	import { accessLevels, accessLabel, type AgentAccess } from '#lib/features/ai-apps/ai-access.js';
 	import { isValidGroupName, updateGroup, type Group, type Permissions } from './groups.js';
 
 	let {
@@ -30,9 +31,9 @@
 	let name = $state(initial.name);
 	let baseCurrency = $state(initial.baseCurrency);
 	let permissions: Permissions = $state({ ...initial.permissions });
-	// Servers before 0.1.0-rc.11 don't know it; for them it is always on.
-	let aiAgentsAllowed = $state(initial.aiAgentsAllowed ?? true);
-	const aiKnown = $derived(base.aiAgentsAllowed != null);
+	// Servers before 0.1.0-rc.11 don't know it; for them agents may do everything.
+	let aiAccess: AgentAccess = $state(initial.aiAccess ?? 'editAll');
+	const aiKnown = $derived(base.aiAccess != null);
 	let touched = $state(false);
 	let saving = $state(false);
 	let error: string | null = $state(null);
@@ -63,7 +64,7 @@
 			name.trim() !== base.name ||
 			baseCurrency !== base.baseCurrency ||
 			changedPermissions() ||
-			aiAgentsAllowed !== (base.aiAgentsAllowed ?? true)
+			aiAccess !== (base.aiAccess ?? 'editAll')
 		);
 	}
 
@@ -78,7 +79,7 @@
 			name = latest.name;
 			baseCurrency = latest.baseCurrency;
 			permissions = { ...latest.permissions };
-			aiAgentsAllowed = latest.aiAgentsAllowed ?? true;
+			aiAccess = latest.aiAccess ?? 'editAll';
 		});
 	});
 
@@ -90,8 +91,7 @@
 			name: name.trim() !== base.name ? name : undefined,
 			baseCurrency: baseCurrency !== base.baseCurrency ? baseCurrency : undefined,
 			permissions: changedPermissions() ? permissions : undefined,
-			aiAgentsAllowed:
-				aiAgentsAllowed !== (base.aiAgentsAllowed ?? true) ? aiAgentsAllowed : undefined
+			aiAccess: aiAccess !== (base.aiAccess ?? 'editAll') ? aiAccess : undefined
 		};
 		saving = true;
 		error = null;
@@ -170,23 +170,22 @@
 		</fieldset>
 
 		{#if aiKnown}
-			<fieldset class="flex flex-col gap-3">
-				<legend class="mb-1 font-semibold">{m.settings_ai_agents()}</legend>
-				<label class="flex items-start gap-3">
-					<input
-						type="checkbox"
-						class="mt-1 size-5 shrink-0 accent-accent"
-						bind:checked={aiAgentsAllowed}
-						aria-describedby="ai-agents-hint"
-					/>
-					<span>
-						<span class="block">{m.settings_ai_agents_allowed()}</span>
-						<span id="ai-agents-hint" class="block text-sm text-muted"
-							>{m.settings_ai_agents_hint()}</span
-						>
-					</span>
-				</label>
-			</fieldset>
+			<div class="flex flex-col gap-1.5">
+				<label for="settings-ai-access" class="font-semibold">{m.settings_ai_access()}</label>
+				<select
+					id="settings-ai-access"
+					class="field"
+					bind:value={aiAccess}
+					aria-describedby="settings-ai-access-hint"
+				>
+					{#each accessLevels as level (level)}
+						<option value={level}>{accessLabel(level)}</option>
+					{/each}
+				</select>
+				<p id="settings-ai-access-hint" class="text-sm text-muted">
+					{m.settings_ai_access_hint()}
+				</p>
+			</div>
 		{/if}
 	</fieldset>
 

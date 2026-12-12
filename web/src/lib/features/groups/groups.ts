@@ -74,8 +74,8 @@ export async function updateGroup(
 		name?: string;
 		baseCurrency?: string;
 		permissions?: Permissions;
-		/** Whether AI agents may see the group (ADR 0012). */
-		aiAgentsAllowed?: boolean;
+		/** How far AI agents may go in the group (ADR 0012). */
+		aiAccess?: components['schemas']['AgentAccessDto'];
 	}
 ): Promise<Group> {
 	return unwrap(

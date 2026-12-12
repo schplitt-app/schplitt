@@ -44,31 +44,32 @@ test('lets owners rename the group and change what members may do', async ({ pag
 	});
 });
 
-test('lets owners close the group to AI apps', async ({ page }) => {
+test('lets owners limit what AI apps may do in the group', async ({ page }) => {
 	await signIn(page);
-	await serveGroup(page, { ...rome, aiAgentsAllowed: true });
+	await serveGroup(page, { ...rome, aiAccess: 'editAll' });
 	let sent: unknown;
 	await page.route(`/api/v1/groups/${rome.id}`, (route) => {
 		if (route.request().method() !== 'PATCH') return route.fallback();
 		sent = route.request().postDataJSON();
-		return route.fulfill({ json: { ...rome, aiAgentsAllowed: false, version: 2 } });
+		return route.fulfill({ json: { ...rome, aiAccess: 'read', version: 2 } });
 	});
 	await page.goto(settingsPath);
 
-	await page.getByLabel('KI-Apps dürfen die Gruppe sehen').uncheck();
+	const select = page.getByLabel('Was KI-Apps in der Gruppe dürfen');
+	await select.selectOption({ label: 'Nur lesen' });
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 
 	await expect(page.getByText('Gespeichert')).toBeVisible();
-	expect(sent).toEqual({ aiAgentsAllowed: false, version: 1 });
-	await expect(page.getByLabel('KI-Apps dürfen die Gruppe sehen')).not.toBeChecked();
+	expect(sent).toEqual({ aiAccess: 'read', version: 1 });
+	await expect(select).toHaveValue('read');
 });
 
-test('hides the AI switch for servers that do not know it', async ({ page }) => {
+test('hides the AI setting for servers that do not know it', async ({ page }) => {
 	await signIn(page);
 	await serveGroup(page, rome);
 	await page.goto(settingsPath);
 	await expect(page.getByLabel('Leute einladen')).toBeVisible();
-	await expect(page.getByLabel('KI-Apps dürfen die Gruppe sehen')).toHaveCount(0);
+	await expect(page.getByLabel('Was KI-Apps in der Gruppe dürfen')).toHaveCount(0);
 });
 
 test('explains why the currency cannot change any more', async ({ page }) => {
