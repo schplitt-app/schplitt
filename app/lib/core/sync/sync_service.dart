@@ -60,6 +60,7 @@ class SyncService {
       final kind = apiFailureOf(error);
       if (kind == ApiFailure.offline || kind == ApiFailure.signedOut) rethrow;
     }
+    await refreshAgentAccess(store);
     final groups = await _api.getGroupsApi().listGroups();
     final ids = {for (final group in groups.requireData) group.id};
     await store.keepOnly(ids);
@@ -84,6 +85,25 @@ class SyncService {
       }
     }
     if (failure != null) Error.throwWithStackTrace(failure, failureTrace!);
+  }
+
+  /// Stores the user's own level for AI agents (ADR 0012) and returns it;
+  /// `null` from servers before it (0.1.0-rc.11), and when it cannot be
+  /// read, unless the connection is gone.
+  Future<AgentAccessDto?> refreshAgentAccess([SyncStore? store]) async {
+    try {
+      final settings = await _api.getAiApi().getAgentSettings();
+      final access = settings.requireData.access;
+      await (store ?? _store).replaceAgentAccess(access);
+      return access;
+    } on DioException catch (error) {
+      final kind = apiFailureOf(error);
+      if (store != null &&
+          (kind == ApiFailure.offline || kind == ApiFailure.signedOut)) {
+        rethrow;
+      }
+      return null;
+    }
   }
 
   /// Sends the outbox in batches, oldest first, until it is empty. Stops

@@ -214,7 +214,13 @@ void main() {
 
       expect(
         [for (final r in http.requests) r.path],
-        ['/api/v1/currencies', '/api/v1/receipt-limits', '/api/v1/groups'],
+        [
+          '/api/v1/currencies',
+          '/api/v1/receipt-limits',
+          // A server before AI settings: 404, which the sync skips.
+          '/api/v1/me/ai',
+          '/api/v1/groups',
+        ],
       );
       expect((await groupRow(hut.id)).local, isTrue);
       expect(await db.select(db.expenses).get(), hasLength(1));

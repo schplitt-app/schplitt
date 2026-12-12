@@ -253,6 +253,7 @@ class SyncStore {
             membersCanManageMembers: group.permissions.membersCanManageMembers,
             membersCanEditAllEntries:
                 group.permissions.membersCanEditAllEntries,
+            aiAccess: Value(group.aiAccess?.name),
             cursor: Value(pull.cursor),
             pulledAt: _clock(),
           ),
@@ -558,6 +559,24 @@ class SyncStore {
           ]);
         });
       });
+
+  /// Key of the user's own level for AI agents in `meta` (ADR 0012).
+  static const agentAccessKey = 'agent_access';
+
+  /// Keeps the user's own level for AI agents, so app actions honour it
+  /// offline too.
+  Future<void> replaceAgentAccess(AgentAccessDto access) => _write(
+    () => _db
+        .into(_db.meta)
+        .insertOnConflictUpdate(
+          MetaCompanion.insert(key: agentAccessKey, value: access.name),
+        ),
+  );
+
+  /// The user's own level as the last sync or app action stored it.
+  Future<String?> agentAccess() async => (await (_db.select(
+    _db.meta,
+  )..where((m) => m.key.equals(agentAccessKey))).getSingleOrNull())?.value;
 
   /// Keys of the server's receipt limits in `meta`.
   static const receiptMaxBytesKey = 'receipt_max_bytes';

@@ -64,7 +64,11 @@ class GroupUploader {
                   ..membersCanManageMembers = group.membersCanManageMembers
                   ..membersCanEditAllEntries = group.membersCanEditAllEntries,
               ),
-            ),
+            )
+            // Only if the user lowered it: older servers refuse it.
+            ..aiAccess = group.aiAccess == null || group.aiAccess == 'editAll'
+                ? null
+                : AgentAccessDto.valueOf(group.aiAccess!),
         ),
       );
     } on DioException catch (error) {

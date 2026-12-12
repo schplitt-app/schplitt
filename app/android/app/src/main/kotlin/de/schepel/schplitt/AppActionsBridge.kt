@@ -76,6 +76,6 @@ object AppActionsBridge {
             answer.await()
         }
 
-    /** Dart refused the action: `not_found`, `ambiguous`, `invalid_argument`. */
+    /** Dart refused the action: `not_found`, `ambiguous`, `invalid_argument`, `not_allowed`. */
     class ActionFailed(val code: String, message: String) : Exception(message)
 }

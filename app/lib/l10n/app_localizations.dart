@@ -3790,6 +3790,48 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'{address} kopiert. Füge sie in der KI-App im Browser als eigenen Connector hinzu und melde dich dort mit deinem Schplitt-Konto an.'**
   String aiAppsCopied(String address);
+
+  /// No description provided for @settingsAiAccess.
+  ///
+  /// In de, this message translates to:
+  /// **'Was KI-Apps in der Gruppe dürfen'**
+  String get settingsAiAccess;
+
+  /// No description provided for @settingsAiAccessHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Gilt für alle in der Gruppe, auch über Gemini und Siri; jedes Mitglied kann es für seine KI-Apps weiter einschränken. Einträge anderer ändert eine KI nur, wenn das Mitglied es selbst darf. Kopieren und Abtippen verhindert das nicht.'**
+  String get settingsAiAccessHint;
+
+  /// No description provided for @aiAccessNone.
+  ///
+  /// In de, this message translates to:
+  /// **'Nichts'**
+  String get aiAccessNone;
+
+  /// No description provided for @aiAccessRead.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur lesen'**
+  String get aiAccessRead;
+
+  /// No description provided for @aiAccessAdd.
+  ///
+  /// In de, this message translates to:
+  /// **'Lesen und eintragen'**
+  String get aiAccessAdd;
+
+  /// No description provided for @aiAccessEditOwn.
+  ///
+  /// In de, this message translates to:
+  /// **'Auch eigene Einträge ändern'**
+  String get aiAccessEditOwn;
+
+  /// No description provided for @aiAccessEditAll.
+  ///
+  /// In de, this message translates to:
+  /// **'Auch Einträge anderer ändern'**
+  String get aiAccessEditAll;
 }
 
 class _AppLocalizationsDelegate

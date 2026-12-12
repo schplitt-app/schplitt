@@ -188,9 +188,14 @@ Schplitt itself, not at the provider:
   cannot rewrite what is there. The lower one counts, and never more than the member may
   themselves (`CheckAgentAccess`, `GroupAccess::agent_may_change_*`).
 - With `none` the group is left out of `list_groups` and every other
-  tool answers 404, as if it did not exist; the app actions leave it out
-  too. A refused write answers 403 `agent_access_refused` saying which
-  level holds. The app and web app show everything as before.
+  tool answers 404, as if it did not exist. A refused write answers 403
+  `agent_access_refused` saying which level holds. The app and web app
+  show everything as before.
+- The app actions apply the same levels on the device: the group's from
+  the pull, the user's from `/me/ai`, asked before each action (at most
+  3 seconds) and kept from the last sync otherwise, `editOwn` if never
+  read. Without `read` a group is left out; without `add` recording an
+  expense is refused (`not_allowed`, on Android `AppFunctionDeniedException`).
 - `aiAccess` is a field of its own in the API, not part of
   `permissions`, so clients that don't know it keep it when they change
   the permissions; responses carry it as optional, read as `add` from
@@ -270,8 +275,6 @@ Schplitt itself, not at the provider:
   commit?
 - The activity log (ADR 0006) does not yet mark changes made through an
   agent.
-- The app actions run in the app, without the user's own level; they
-  should honour it too.
 
 [Model Context Protocol]: https://modelcontextprotocol.io/specification/latest
 [MCP authorization]: https://modelcontextprotocol.io/specification/latest/basic/authorization

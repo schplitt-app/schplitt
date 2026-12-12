@@ -17,7 +17,14 @@ void main() {
   });
 
   /// Makes the current store look like version 4: no local groups.
+  /// Makes the current store look like version 5: no AI setting.
+  Future<void> asVersion5(AppDatabase db) async {
+    await db.customStatement('ALTER TABLE "groups" DROP COLUMN ai_access');
+    await db.customStatement('PRAGMA user_version = 5');
+  }
+
   Future<void> asVersion4(AppDatabase db) async {
+    await asVersion5(db);
     await db.customStatement('ALTER TABLE "groups" DROP COLUMN local');
     await db.customStatement('PRAGMA user_version = 4');
   }
@@ -195,6 +202,24 @@ void main() {
     expect([
       for (final row in rows) (row.groupId, row.id),
     ], unorderedEquals([('g', 'c'), ('h', 'c')]));
+  });
+
+  test('a store of version 5 learns the AI level from the next pull', () async {
+    final old = AppDatabase(NativeDatabase(file));
+    await asVersion5(old);
+    await old.customStatement(
+      'INSERT INTO groups (id, name, base_currency, version, me, my_role, '
+      'members_can_invite, members_can_manage_members, '
+      'members_can_edit_all_entries, pulled_at) '
+      "VALUES ('g', 'Rom', 'EUR', 1, 'a', 'owner', 1, 1, 1, 0)",
+    );
+    await old.close();
+
+    final upgraded = AppDatabase(NativeDatabase(file));
+    addTearDown(upgraded.close);
+    expect(await versionOf(upgraded), AppDatabase.latestVersion);
+    final group = await upgraded.select(upgraded.groups).getSingle();
+    expect(group.aiAccess, isNull);
   });
 
   test('a store of version 4 gets local groups and the bundled '

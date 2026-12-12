@@ -2,6 +2,7 @@ package de.schepel.schplitt.appactions
 
 import androidx.annotation.RequiresApi
 import androidx.appfunctions.AppFunctionDeclaration
+import androidx.appfunctions.AppFunctionDeniedException
 import androidx.appfunctions.AppFunctionElementNotFoundException
 import androidx.appfunctions.AppFunctionInvalidArgumentException
 import androidx.appfunctions.AppFunctionSerializable
@@ -98,6 +99,8 @@ abstract class BaseSchplittAppFunctionService : AppFunctionService() {
         } catch (failed: AppActionsBridge.ActionFailed) {
             throw when (failed.code) {
                 "not_found" -> AppFunctionElementNotFoundException(failed.message ?: failed.code)
+                // The user's or the group's level for AI agents (ADR 0012).
+                "not_allowed" -> AppFunctionDeniedException(failed.message ?: failed.code)
                 else -> AppFunctionInvalidArgumentException(failed.message ?: failed.code)
             }
         }

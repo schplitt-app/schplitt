@@ -108,6 +108,17 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, GroupRow> {
           'CHECK ("members_can_edit_all_entries" IN (0, 1))',
         ),
       );
+  static const VerificationMeta _aiAccessMeta = const VerificationMeta(
+    'aiAccess',
+  );
+  @override
+  late final GeneratedColumn<String> aiAccess = GeneratedColumn<String>(
+    'ai_access',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _localMeta = const VerificationMeta('local');
   @override
   late final GeneratedColumn<bool> local = GeneratedColumn<bool>(
@@ -152,6 +163,7 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, GroupRow> {
     membersCanInvite,
     membersCanManageMembers,
     membersCanEditAllEntries,
+    aiAccess,
     local,
     cursor,
     pulledAt,
@@ -246,6 +258,12 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, GroupRow> {
     } else if (isInserting) {
       context.missing(_membersCanEditAllEntriesMeta);
     }
+    if (data.containsKey('ai_access')) {
+      context.handle(
+        _aiAccessMeta,
+        aiAccess.isAcceptableOrUnknown(data['ai_access']!, _aiAccessMeta),
+      );
+    }
     if (data.containsKey('local')) {
       context.handle(
         _localMeta,
@@ -311,6 +329,10 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, GroupRow> {
         DriftSqlType.bool,
         data['${effectivePrefix}members_can_edit_all_entries'],
       )!,
+      aiAccess: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ai_access'],
+      ),
       local: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}local'],
@@ -345,6 +367,11 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
   final bool membersCanManageMembers;
   final bool membersCanEditAllEntries;
 
+  /// How far AI agents may go in the group (ADR 0012), by its API name
+  /// such as `editAll`; `null` while the server does not know the setting
+  /// (before 0.1.0-rc.11), which counts as `editAll`.
+  final String? aiAccess;
+
   /// Lives only on this device and never syncs (ADR 0007).
   final bool local;
 
@@ -361,6 +388,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
     required this.membersCanInvite,
     required this.membersCanManageMembers,
     required this.membersCanEditAllEntries,
+    this.aiAccess,
     required this.local,
     this.cursor,
     required this.pulledAt,
@@ -379,6 +407,9 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
     map['members_can_edit_all_entries'] = Variable<bool>(
       membersCanEditAllEntries,
     );
+    if (!nullToAbsent || aiAccess != null) {
+      map['ai_access'] = Variable<String>(aiAccess);
+    }
     map['local'] = Variable<bool>(local);
     if (!nullToAbsent || cursor != null) {
       map['cursor'] = Variable<String>(cursor);
@@ -398,6 +429,9 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
       membersCanInvite: Value(membersCanInvite),
       membersCanManageMembers: Value(membersCanManageMembers),
       membersCanEditAllEntries: Value(membersCanEditAllEntries),
+      aiAccess: aiAccess == null && nullToAbsent
+          ? const Value.absent()
+          : Value(aiAccess),
       local: Value(local),
       cursor: cursor == null && nullToAbsent
           ? const Value.absent()
@@ -425,6 +459,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
       membersCanEditAllEntries: serializer.fromJson<bool>(
         json['membersCanEditAllEntries'],
       ),
+      aiAccess: serializer.fromJson<String?>(json['aiAccess']),
       local: serializer.fromJson<bool>(json['local']),
       cursor: serializer.fromJson<String?>(json['cursor']),
       pulledAt: serializer.fromJson<DateTime>(json['pulledAt']),
@@ -447,6 +482,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
       'membersCanEditAllEntries': serializer.toJson<bool>(
         membersCanEditAllEntries,
       ),
+      'aiAccess': serializer.toJson<String?>(aiAccess),
       'local': serializer.toJson<bool>(local),
       'cursor': serializer.toJson<String?>(cursor),
       'pulledAt': serializer.toJson<DateTime>(pulledAt),
@@ -463,6 +499,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
     bool? membersCanInvite,
     bool? membersCanManageMembers,
     bool? membersCanEditAllEntries,
+    Value<String?> aiAccess = const Value.absent(),
     bool? local,
     Value<String?> cursor = const Value.absent(),
     DateTime? pulledAt,
@@ -478,6 +515,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
         membersCanManageMembers ?? this.membersCanManageMembers,
     membersCanEditAllEntries:
         membersCanEditAllEntries ?? this.membersCanEditAllEntries,
+    aiAccess: aiAccess.present ? aiAccess.value : this.aiAccess,
     local: local ?? this.local,
     cursor: cursor.present ? cursor.value : this.cursor,
     pulledAt: pulledAt ?? this.pulledAt,
@@ -501,6 +539,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
       membersCanEditAllEntries: data.membersCanEditAllEntries.present
           ? data.membersCanEditAllEntries.value
           : this.membersCanEditAllEntries,
+      aiAccess: data.aiAccess.present ? data.aiAccess.value : this.aiAccess,
       local: data.local.present ? data.local.value : this.local,
       cursor: data.cursor.present ? data.cursor.value : this.cursor,
       pulledAt: data.pulledAt.present ? data.pulledAt.value : this.pulledAt,
@@ -519,6 +558,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
           ..write('membersCanInvite: $membersCanInvite, ')
           ..write('membersCanManageMembers: $membersCanManageMembers, ')
           ..write('membersCanEditAllEntries: $membersCanEditAllEntries, ')
+          ..write('aiAccess: $aiAccess, ')
           ..write('local: $local, ')
           ..write('cursor: $cursor, ')
           ..write('pulledAt: $pulledAt')
@@ -537,6 +577,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
     membersCanInvite,
     membersCanManageMembers,
     membersCanEditAllEntries,
+    aiAccess,
     local,
     cursor,
     pulledAt,
@@ -554,6 +595,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
           other.membersCanInvite == this.membersCanInvite &&
           other.membersCanManageMembers == this.membersCanManageMembers &&
           other.membersCanEditAllEntries == this.membersCanEditAllEntries &&
+          other.aiAccess == this.aiAccess &&
           other.local == this.local &&
           other.cursor == this.cursor &&
           other.pulledAt == this.pulledAt);
@@ -569,6 +611,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
   final Value<bool> membersCanInvite;
   final Value<bool> membersCanManageMembers;
   final Value<bool> membersCanEditAllEntries;
+  final Value<String?> aiAccess;
   final Value<bool> local;
   final Value<String?> cursor;
   final Value<DateTime> pulledAt;
@@ -583,6 +626,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
     this.membersCanInvite = const Value.absent(),
     this.membersCanManageMembers = const Value.absent(),
     this.membersCanEditAllEntries = const Value.absent(),
+    this.aiAccess = const Value.absent(),
     this.local = const Value.absent(),
     this.cursor = const Value.absent(),
     this.pulledAt = const Value.absent(),
@@ -598,6 +642,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
     required bool membersCanInvite,
     required bool membersCanManageMembers,
     required bool membersCanEditAllEntries,
+    this.aiAccess = const Value.absent(),
     this.local = const Value.absent(),
     this.cursor = const Value.absent(),
     required DateTime pulledAt,
@@ -622,6 +667,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
     Expression<bool>? membersCanInvite,
     Expression<bool>? membersCanManageMembers,
     Expression<bool>? membersCanEditAllEntries,
+    Expression<String>? aiAccess,
     Expression<bool>? local,
     Expression<String>? cursor,
     Expression<DateTime>? pulledAt,
@@ -639,6 +685,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
         'members_can_manage_members': membersCanManageMembers,
       if (membersCanEditAllEntries != null)
         'members_can_edit_all_entries': membersCanEditAllEntries,
+      if (aiAccess != null) 'ai_access': aiAccess,
       if (local != null) 'local': local,
       if (cursor != null) 'cursor': cursor,
       if (pulledAt != null) 'pulled_at': pulledAt,
@@ -656,6 +703,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
     Value<bool>? membersCanInvite,
     Value<bool>? membersCanManageMembers,
     Value<bool>? membersCanEditAllEntries,
+    Value<String?>? aiAccess,
     Value<bool>? local,
     Value<String?>? cursor,
     Value<DateTime>? pulledAt,
@@ -673,6 +721,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
           membersCanManageMembers ?? this.membersCanManageMembers,
       membersCanEditAllEntries:
           membersCanEditAllEntries ?? this.membersCanEditAllEntries,
+      aiAccess: aiAccess ?? this.aiAccess,
       local: local ?? this.local,
       cursor: cursor ?? this.cursor,
       pulledAt: pulledAt ?? this.pulledAt,
@@ -714,6 +763,9 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
         membersCanEditAllEntries.value,
       );
     }
+    if (aiAccess.present) {
+      map['ai_access'] = Variable<String>(aiAccess.value);
+    }
     if (local.present) {
       map['local'] = Variable<bool>(local.value);
     }
@@ -741,6 +793,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
           ..write('membersCanInvite: $membersCanInvite, ')
           ..write('membersCanManageMembers: $membersCanManageMembers, ')
           ..write('membersCanEditAllEntries: $membersCanEditAllEntries, ')
+          ..write('aiAccess: $aiAccess, ')
           ..write('local: $local, ')
           ..write('cursor: $cursor, ')
           ..write('pulledAt: $pulledAt, ')
@@ -6401,6 +6454,7 @@ typedef $$GroupsTableCreateCompanionBuilder = GroupsCompanion Function({
   required bool membersCanInvite,
   required bool membersCanManageMembers,
   required bool membersCanEditAllEntries,
+  Value<String?> aiAccess,
   Value<bool> local,
   Value<String?> cursor,
   required DateTime pulledAt,
@@ -6416,6 +6470,7 @@ typedef $$GroupsTableUpdateCompanionBuilder = GroupsCompanion Function({
   Value<bool> membersCanInvite,
   Value<bool> membersCanManageMembers,
   Value<bool> membersCanEditAllEntries,
+  Value<String?> aiAccess,
   Value<bool> local,
   Value<String?> cursor,
   Value<DateTime> pulledAt,
@@ -6587,6 +6642,11 @@ class $$GroupsTableFilterComposer
 
   ColumnFilters<bool> get membersCanEditAllEntries => $composableBuilder(
     column: $table.membersCanEditAllEntries,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get aiAccess => $composableBuilder(
+    column: $table.aiAccess,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6810,6 +6870,11 @@ class $$GroupsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get aiAccess => $composableBuilder(
+    column: $table.aiAccess,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get local => $composableBuilder(
     column: $table.local,
     builder: (column) => ColumnOrderings(column),
@@ -6869,6 +6934,9 @@ class $$GroupsTableAnnotationComposer
     column: $table.membersCanEditAllEntries,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get aiAccess =>
+      $composableBuilder(column: $table.aiAccess, builder: (column) => column);
 
   GeneratedColumn<bool> get local =>
       $composableBuilder(column: $table.local, builder: (column) => column);
@@ -7074,6 +7142,7 @@ class $$GroupsTableTableManager
                 Value<bool> membersCanInvite = const Value.absent(),
                 Value<bool> membersCanManageMembers = const Value.absent(),
                 Value<bool> membersCanEditAllEntries = const Value.absent(),
+                Value<String?> aiAccess = const Value.absent(),
                 Value<bool> local = const Value.absent(),
                 Value<String?> cursor = const Value.absent(),
                 Value<DateTime> pulledAt = const Value.absent(),
@@ -7088,6 +7157,7 @@ class $$GroupsTableTableManager
                 membersCanInvite: membersCanInvite,
                 membersCanManageMembers: membersCanManageMembers,
                 membersCanEditAllEntries: membersCanEditAllEntries,
+                aiAccess: aiAccess,
                 local: local,
                 cursor: cursor,
                 pulledAt: pulledAt,
@@ -7104,6 +7174,7 @@ class $$GroupsTableTableManager
                 required bool membersCanInvite,
                 required bool membersCanManageMembers,
                 required bool membersCanEditAllEntries,
+                Value<String?> aiAccess = const Value.absent(),
                 Value<bool> local = const Value.absent(),
                 Value<String?> cursor = const Value.absent(),
                 required DateTime pulledAt,
@@ -7118,6 +7189,7 @@ class $$GroupsTableTableManager
                 membersCanInvite: membersCanInvite,
                 membersCanManageMembers: membersCanManageMembers,
                 membersCanEditAllEntries: membersCanEditAllEntries,
+                aiAccess: aiAccess,
                 local: local,
                 cursor: cursor,
                 pulledAt: pulledAt,

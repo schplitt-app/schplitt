@@ -1705,5 +1705,12 @@
         "type": "String"
       }
     }
-  }
+  },
+  "settingsAiAccess": "Was KI-Apps in der Gruppe dürfen",
+  "settingsAiAccessHint": "Gilt für alle in der Gruppe, auch über Gemini und Siri; jedes Mitglied kann es für seine KI-Apps weiter einschränken. Einträge anderer ändert eine KI nur, wenn das Mitglied es selbst darf. Kopieren und Abtippen verhindert das nicht.",
+  "aiAccessNone": "Nichts",
+  "aiAccessRead": "Nur lesen",
+  "aiAccessAdd": "Lesen und eintragen",
+  "aiAccessEditOwn": "Auch eigene Einträge ändern",
+  "aiAccessEditAll": "Auch Einträge anderer ändern"
 }

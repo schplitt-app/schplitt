@@ -621,5 +621,12 @@
   "aiAppsTitle": "Connect an AI app",
   "aiAppsHint": "Use Schplitt by chat in Claude, Gemini or Le Chat: read groups and balances, record expenses and payments. Tap to copy the address.",
   "aiAppsCopy": "Copy address",
-  "aiAppsCopied": "{address} copied. Add it as a custom connector in the AI app in your browser and sign in there with your Schplitt account."
+  "aiAppsCopied": "{address} copied. Add it as a custom connector in the AI app in your browser and sign in there with your Schplitt account.",
+  "settingsAiAccess": "What AI apps may do in the group",
+  "settingsAiAccessHint": "For everyone in the group, through Gemini and Siri too; each member can limit it further for their AI apps. An AI changes others' entries only if the member may themselves. It doesn't stop anyone from copying or typing things out.",
+  "aiAccessNone": "Nothing",
+  "aiAccessRead": "Read only",
+  "aiAccessAdd": "Read and record",
+  "aiAccessEditOwn": "Also change own entries",
+  "aiAccessEditAll": "Also change others' entries"
 }

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:schplitt/core/db/app_database.dart';
 import 'package:schplitt/core/format/dates.dart';
 import 'package:schplitt/core/format/money.dart';
+import 'package:schplitt/features/ai_apps/presentation/agent_access_label.dart';
 import 'package:schplitt/features/entries/presentation/labels.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
 import 'package:schplitt_api/schplitt_api.dart';
@@ -137,6 +138,7 @@ String _label(AppLocalizations l10n, ActivityFieldDto field) => switch (field) {
   ActivityFieldDto.membersCanInvite => l10n.permissionInvite,
   ActivityFieldDto.membersCanManageMembers => l10n.permissionManageMembers,
   ActivityFieldDto.membersCanEditAllEntries => l10n.permissionEditAll,
+  ActivityFieldDto.aiAccess => l10n.settingsAiAccess,
   ActivityFieldDto.role => l10n.activityFieldRole,
   ActivityFieldDto.title => l10n.activityFieldTitle,
   ActivityFieldDto.category => l10n.activityFieldCategory,
@@ -170,6 +172,9 @@ String _value(
   GroupSnapshotResponse(:final membersCanEditAllEntries)
       when field == ActivityFieldDto.membersCanEditAllEntries =>
     _yesNo(n, membersCanEditAllEntries),
+  GroupSnapshotResponse(:final aiAccess)
+      when field == ActivityFieldDto.aiAccess =>
+    agentAccessLabel(n.l10n, aiAccess ?? AgentAccessDto.editAll),
   MemberSnapshotResponse(:final name) when field == ActivityFieldDto.name_ =>
     name,
   MemberSnapshotResponse(:final role) when field == ActivityFieldDto.role =>

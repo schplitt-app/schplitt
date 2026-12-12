@@ -50,7 +50,7 @@ class AppDatabase extends _$AppDatabase {
   int _generation = 0;
 
   /// The schema this version of the app writes.
-  static const latestVersion = 5;
+  static const latestVersion = 6;
 
   @override
   int get schemaVersion => latestVersion;
@@ -74,6 +74,8 @@ class AppDatabase extends _$AppDatabase {
         await migrator.addColumn(groups, groups.local);
         await _addBundledCurrencies();
       }
+      // The next pull fills it in where the server knows it.
+      if (from < 6) await migrator.addColumn(groups, groups.aiAccess);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
