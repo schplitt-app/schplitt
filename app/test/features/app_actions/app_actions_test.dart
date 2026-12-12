@@ -17,9 +17,11 @@ void main() {
   late SyncStore store;
   late AppActions actions;
   var syncs = 0;
+  var userAccess = AgentAccessDto.editOwn;
 
   setUp(() async {
     syncs = 0;
+    userAccess = AgentAccessDto.editOwn;
     db = memoryDatabase();
     store = SyncStore(db, () => DateTime.utc(2026, 12, 12));
     await store.replaceCurrencies([
@@ -40,6 +42,7 @@ void main() {
       EntryWriter(db, store),
       sync: () => syncs++,
       signedIn: () => true,
+      userAccess: () async => userAccess,
       clock: () => DateTime(2026, 12, 12, 18),
     );
   });
@@ -105,6 +108,70 @@ void main() {
         isA<AppActionException>().having((e) => e.code, 'code', 'not_found'),
       ),
     );
+  });
+
+  test("keeps to the user's own level for AI agents", () async {
+    userAccess = AgentAccessDto.read;
+    expect((await actions.getBalance())['name'], 'Rom 2027');
+    await expectLater(
+      actions.addExpense(title: 'Pizza', amount: '10'),
+      throwsA(
+        isA<AppActionException>().having((e) => e.code, 'code', 'not_allowed'),
+      ),
+    );
+    userAccess = AgentAccessDto.none;
+    expect(await actions.listGroups(), isEmpty);
+  });
+
+  test("keeps to the group's level for AI agents", () async {
+    await store.applyPull(
+      pullOf(
+        pullJson(
+          group: {
+            ...groupJson(id: uuid(400), name: 'Wohnung'),
+            'aiAccess': 'read',
+          },
+          complete: true,
+        ),
+      ),
+    );
+    expect((await actions.getBalance(group: 'Wohnung'))['name'], 'Wohnung');
+    await expectLater(
+      actions.addExpense(title: 'Pizza', amount: '10', group: 'Wohnung'),
+      throwsA(
+        isA<AppActionException>().having((e) => e.code, 'code', 'not_allowed'),
+      ),
+    );
+  });
+
+  test('leaves out groups closed to AI agents', () async {
+    await store.applyPull(
+      pullOf(
+        pullJson(
+          group: {
+            ...groupJson(id: uuid(300), name: 'Familie'),
+            'aiAccess': 'none',
+          },
+          complete: true,
+        ),
+      ),
+    );
+    final closed = await (db.select(
+      db.groups,
+    )..where((g) => g.id.equals(uuid(300)))).getSingle();
+    expect(closed.aiAccess, 'none');
+    expect(
+      [for (final group in await actions.listGroups()) group['name']],
+      ['Rom 2027'],
+    );
+    await expectLater(
+      actions.addExpense(title: 'Pizza', amount: '10', group: 'Familie'),
+      throwsA(
+        isA<AppActionException>().having((e) => e.code, 'code', 'not_found'),
+      ),
+    );
+    // The only group the assistant may see needs no name.
+    expect((await actions.getBalance())['name'], 'Rom 2027');
   });
 
   test('refuses what needs the app', () async {

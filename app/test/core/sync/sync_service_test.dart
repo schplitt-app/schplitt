@@ -313,6 +313,11 @@ void main() {
           'maxPerExpense': 4,
           'uploadsPerHour': 50,
         }),
+        '/api/v1/me/ai' => jsonResponse({
+          'access': 'read',
+          'apps': <Object>[],
+          'keys': <Object>[],
+        }),
         '/api/v1/groups' => jsonResponse([
           {
             'id': groupId,
@@ -337,13 +342,18 @@ void main() {
         '/api/v1/sync/push',
         '/api/v1/currencies',
         '/api/v1/receipt-limits',
+        '/api/v1/me/ai',
         '/api/v1/groups',
         '/api/v1/sync/pull',
       ],
     );
     expect(
       {for (final row in await db.select(db.meta).get()) row.key: row.value},
-      {'receipt_max_bytes': '5000000', 'receipts_per_expense': '4'},
+      {
+        'receipt_max_bytes': '5000000',
+        'receipts_per_expense': '4',
+        'agent_access': 'read',
+      },
     );
     // The group the user left is gone, the other one is there.
     expect([for (final g in await db.select(db.groups).get()) g.id], [groupId]);

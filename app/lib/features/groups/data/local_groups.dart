@@ -38,6 +38,7 @@ class LocalGroups {
             membersCanInvite: true,
             membersCanManageMembers: true,
             membersCanEditAllEntries: true,
+            aiAccess: const Value('editAll'),
             local: const Value(true),
             pulledAt: _clock(),
           ),
@@ -96,6 +97,7 @@ class LocalGroups {
     String? name,
     String? baseCurrency,
     Permissions? permissions,
+    AgentAccessDto? aiAccess,
   }) => (_db.update(_db.groups)..where((g) => g.id.equals(group.id))).write(
     GroupsCompanion(
       name: Value.absentIfNull(name),
@@ -107,6 +109,7 @@ class LocalGroups {
       membersCanEditAllEntries: Value.absentIfNull(
         permissions?.membersCanEditAllEntries,
       ),
+      aiAccess: aiAccess == null ? const Value.absent() : Value(aiAccess.name),
     ),
   );
 

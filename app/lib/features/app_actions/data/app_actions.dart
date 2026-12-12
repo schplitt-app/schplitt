@@ -7,17 +7,21 @@ import 'package:schplitt/core/db/app_database.dart';
 import 'package:schplitt/core/format/dates.dart';
 import 'package:schplitt/core/format/money.dart';
 import 'package:schplitt/core/sync/sync_controller.dart';
+import 'package:schplitt/core/sync/sync_service.dart';
+import 'package:schplitt/core/sync/sync_store.dart';
+import 'package:schplitt/features/ai_apps/domain/agent_access.dart';
 import 'package:schplitt/features/entries/data/entry_writer.dart';
 import 'package:schplitt/features/entries/domain/rates.dart';
 import 'package:schplitt/features/entries/domain/split.dart';
 import 'package:schplitt/features/groups/data/groups_repository.dart';
+import 'package:schplitt_api/schplitt_api.dart';
 
 /// Why an app action could not be done; [code] tells the platform which
 /// error to report to the assistant.
 class AppActionException implements Exception {
   const AppActionException(this.code, this.message);
 
-  /// `not_found`, `ambiguous` or `invalid_argument`.
+  /// `not_found`, `ambiguous`, `invalid_argument` or `not_allowed`.
   final String code;
 
   /// For the assistant, in English; it words the answer itself.
@@ -42,6 +46,7 @@ class AppActions {
     this._writer, {
     required this._sync,
     required this._signedIn,
+    required this._userAccess,
     this._clock = DateTime.now,
   });
 
@@ -50,10 +55,27 @@ class AppActions {
   final EntryWriter _writer;
   final void Function() _sync;
   final bool Function() _signedIn;
+
+  /// The user's own level for AI agents, fresh from the server if it can
+  /// be had, else as last stored.
+  final Future<AgentAccessDto> Function() _userAccess;
   final DateTime Function() _clock;
 
-  Future<List<GroupRow>> _visibleGroups() =>
-      _groups.watchAll(onlyLocal: !_signedIn()).first;
+  /// The groups the assistant may see, with the level that counts in each:
+  /// the lower of the user's and the group's (ADR 0012). Servers that
+  /// don't know the group's level allow everything.
+  Future<List<(GroupRow, AgentAccessDto)>> _visibleGroups() async {
+    final user = await _userAccess();
+    return [
+      for (final group in await _groups.watchAll(onlyLocal: !_signedIn()).first)
+        if (agentAccessWithin(
+              user,
+              agentAccessNamed(group.aiAccess, AgentAccessDto.editAll),
+            )
+            case final level when agentMayRead(level))
+          (group, level),
+    ];
+  }
 
   /// Every group with the user's own balance in its base currency.
   Future<List<Map<String, Object?>>> listGroups() async {
@@ -61,14 +83,14 @@ class AppActions {
     final balances = await _groups.watchMyBalances().first;
     final units = await _groups.watchMinorUnits().first;
     return [
-      for (final group in groups)
+      for (final (group, _) in groups)
         _summary(group, balances[group.id]?.amount ?? 0, units),
     ];
   }
 
   /// The user's balance in the group named [group], or in their only one.
   Future<Map<String, Object?>> getBalance({String? group}) async {
-    final row = await _find(group);
+    final (row, _) = await _find(group);
     final balances = await _groups.watchMyBalances().first;
     final units = await _groups.watchMinorUnits().first;
     return _summary(row, balances[row.id]?.amount ?? 0, units);
@@ -84,7 +106,15 @@ class AppActions {
     String? currency,
     String? note,
   }) async {
-    final row = await _find(group);
+    final (row, level) = await _find(group);
+    if (!agentMayAdd(level)) {
+      throw const AppActionException(
+        'not_allowed',
+        'AI apps may only read in this group; the user can record this '
+            'in Schplitt. The user sets this in the AI apps settings, the '
+            "group's owners in its settings.",
+      );
+    }
     final trimmed = title.trim();
     if (trimmed.isEmpty || trimmed.length > 200) {
       throw const AppActionException(
@@ -171,7 +201,7 @@ class AppActions {
 
   /// The group by name, ignoring case: an exact match first, else the
   /// only one that contains it; without a name the user's only group.
-  Future<GroupRow> _find(String? name) async {
+  Future<(GroupRow, AgentAccessDto)> _find(String? name) async {
     final groups = await _visibleGroups();
     final wanted = name?.trim().toLowerCase() ?? '';
     if (wanted.isEmpty) {
@@ -185,14 +215,14 @@ class AppActions {
     }
     final exact = [
       for (final group in groups)
-        if (group.name.toLowerCase() == wanted) group,
+        if (group.$1.name.toLowerCase() == wanted) group,
     ];
     if (exact.length == 1) return exact.single;
     final partial = exact.isNotEmpty
         ? exact
         : [
             for (final group in groups)
-              if (group.name.toLowerCase().contains(wanted)) group,
+              if (group.$1.name.toLowerCase().contains(wanted)) group,
           ];
     if (partial.length == 1) return partial.single;
     throw AppActionException(
@@ -203,8 +233,8 @@ class AppActions {
     );
   }
 
-  static String _names(List<GroupRow> groups) =>
-      groups.map((group) => group.name).join(', ');
+  static String _names(List<(GroupRow, AgentAccessDto)> groups) =>
+      groups.map((group) => group.$1.name).join(', ');
 }
 
 final appActionsProvider = Provider<AppActions>(
@@ -214,6 +244,17 @@ final appActionsProvider = Provider<AppActions>(
     ref.watch(entryWriterProvider),
     sync: () => unawaited(ref.read(syncControllerProvider.notifier).sync()),
     signedIn: () => ref.read(authControllerProvider) != null,
+    userAccess: () async {
+      if (ref.read(authControllerProvider) != null) {
+        final fresh = await ref
+            .read(syncServiceProvider)
+            .refreshAgentAccess()
+            .timeout(const Duration(seconds: 3), onTimeout: () => null);
+        if (fresh != null) return fresh;
+      }
+      final stored = await ref.read(syncStoreProvider).agentAccess();
+      return agentAccessNamed(stored, AgentAccessDto.editOwn);
+    },
     clock: ref.read(clockProvider),
   ),
 );

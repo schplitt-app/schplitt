@@ -2298,4 +2298,26 @@ class AppLocalizationsDe extends AppLocalizations {
   String aiAppsCopied(String address) {
     return '$address kopiert. Füge sie in der KI-App im Browser als eigenen Connector hinzu und melde dich dort mit deinem Schplitt-Konto an.';
   }
+
+  @override
+  String get settingsAiAccess => 'Was KI-Apps in der Gruppe dürfen';
+
+  @override
+  String get settingsAiAccessHint =>
+      'Gilt für alle in der Gruppe, auch über Gemini und Siri; jedes Mitglied kann es für seine KI-Apps weiter einschränken. Einträge anderer ändert eine KI nur, wenn das Mitglied es selbst darf. Kopieren und Abtippen verhindert das nicht.';
+
+  @override
+  String get aiAccessNone => 'Nichts';
+
+  @override
+  String get aiAccessRead => 'Nur lesen';
+
+  @override
+  String get aiAccessAdd => 'Lesen und eintragen';
+
+  @override
+  String get aiAccessEditOwn => 'Auch eigene Einträge ändern';
+
+  @override
+  String get aiAccessEditAll => 'Auch Einträge anderer ändern';
 }

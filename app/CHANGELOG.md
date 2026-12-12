@@ -15,7 +15,10 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
   Gemini through AppFunctions, on iOS Siri and Shortcuts through App
   Intents. They list the groups with your balance, tell the balance of
   one group, and record an expense you paid that everyone in the group
-  shares equally, in its currency and dated today; offline too.
+  shares equally, in its currency and dated today; offline too. They
+  keep to how far you let AI apps go and to the group's level.
+- Group settings: owners choose how far AI apps may go in the group;
+  the activity log shows when it changes (server 0.1.0-rc.11 or later).
 
 ## [0.1.0-rc.9] - 2026-12-11
 

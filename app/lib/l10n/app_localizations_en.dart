@@ -2286,4 +2286,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String aiAppsCopied(String address) {
     return '$address copied. Add it as a custom connector in the AI app in your browser and sign in there with your Schplitt account.';
   }
+
+  @override
+  String get settingsAiAccess => 'What AI apps may do in the group';
+
+  @override
+  String get settingsAiAccessHint =>
+      'For everyone in the group, through Gemini and Siri too; each member can limit it further for their AI apps. An AI changes others\' entries only if the member may themselves. It doesn\'t stop anyone from copying or typing things out.';
+
+  @override
+  String get aiAccessNone => 'Nothing';
+
+  @override
+  String get aiAccessRead => 'Read only';
+
+  @override
+  String get aiAccessAdd => 'Read and record';
+
+  @override
+  String get aiAccessEditOwn => 'Also change own entries';
+
+  @override
+  String get aiAccessEditAll => 'Also change others\' entries';
 }

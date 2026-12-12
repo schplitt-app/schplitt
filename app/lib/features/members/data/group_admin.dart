@@ -108,6 +108,7 @@ class GroupAdmin {
     String? name,
     String? baseCurrency,
     Permissions? permissions,
+    AgentAccessDto? aiAccess,
   }) async {
     if (group.local) {
       await _local.update(
@@ -115,6 +116,7 @@ class GroupAdmin {
         name: name,
         baseCurrency: baseCurrency,
         permissions: permissions,
+        aiAccess: aiAccess,
       );
       return;
     }
@@ -125,7 +127,8 @@ class GroupAdmin {
           ..version = group.version
           ..name = name
           ..baseCurrency = baseCurrency
-          ..permissions = permissions?.toBuilder(),
+          ..permissions = permissions?.toBuilder()
+          ..aiAccess = aiAccess,
       ),
     );
     await _refresh(group.id);
