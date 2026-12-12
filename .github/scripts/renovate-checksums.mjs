@@ -51,6 +51,18 @@ const tools = {
       return list.releases.find((r) => r.archive === archive)?.sha256;
     },
   },
+  // The same Flutter for the iOS build on GitHub's macOS runner (ios.yaml).
+  FLUTTER_MACOS: {
+    list: async (v) => {
+      const list = JSON.parse(
+        await text(
+          'https://storage.googleapis.com/flutter_infra_release/releases/releases_macos.json',
+        ),
+      );
+      const archive = `stable/macos/flutter_macos_arm64_${v}-stable.zip`;
+      return list.releases.find((r) => r.archive === archive)?.sha256;
+    },
+  },
   ZIG: {
     list: async (v) => {
       const index = JSON.parse(await text('https://ziglang.org/download/index.json'));

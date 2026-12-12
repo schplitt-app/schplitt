@@ -1,0 +1,112 @@
+# Builds the iOS app in release mode on GitHub's macOS runner (ADR 0010),
+# without signing: the project has no Apple developer account yet. For
+# every push to main the unsigned IPA is kept for 30 days as the run's
+# artifact "schplitt-ios-sha-" plus the commit's first 12 characters. It
+# installs on no device as it is; signing it (TestFlight, App Store, or a
+# sideloading tool) comes later. Pull requests that change the iOS build or
+# the app's dependencies build it too and publish nothing, so a build that
+# breaks fails before the merge.
+#
+# Flutter is pinned to the same version as in ci.yaml and android.yaml,
+# from Flutter's macOS archive with its own SHA-256. Xcode is the one the
+# runner image brings, chosen by DEVELOPER_DIR; Renovate does not update
+# it.
+name: iOS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - app/ios/**
+      - app/pubspec.yaml
+      - app/pubspec.lock
+      - .github/workflows/ios.yaml
+
+# A new push to a pull request cancels the run for the commit before it.
+# Pushes to main get their own group per commit, so every commit is built.
+concurrency:
+  group: ios-${{ github.event_name == 'push' && format('{0}-{1}', github.ref, github.sha) || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    name: iOS (unsigned release build)
+    runs-on: macos-26
+    # A hung download or xcodebuild would otherwise hold the runner for six
+    # hours.
+    timeout-minutes: 45
+    env:
+      # renovate: datasource=flutter-version depName=flutter
+      FLUTTER_MACOS_VERSION: 3.50.2
+      FLUTTER_MACOS_SHA256: b68ccf5b6632f71ab0c8c7071e9e5017880933a311c164a51c7d03719f7d9578
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      FLUTTER_ROOT_DIR: ${{ github.workspace }}/../flutter
+      PUB_CACHE: ${{ github.workspace }}/../pub-cache
+      MAIN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # GitHub removes older Xcode versions from its images now and then.
+      - name: Check Xcode
+        run: |
+          [ -d "$DEVELOPER_DIR" ] || {
+            echo "$DEVELOPER_DIR is not on this runner; pick an installed Xcode:"
+            ls -d /Applications/Xcode_*.app
+            exit 1
+          }
+      # Only the SDK with the engine files it downloads, one entry per
+      # Flutter version: the macOS archive is large, and the repository's
+      # cache is shared with the Linux workflows. Packages come from pub.dev
+      # on every run.
+      - name: Cache Flutter
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.FLUTTER_ROOT_DIR }}
+          key: flutter-macos-${{ env.FLUTTER_MACOS_VERSION }}
+      - name: Install Flutter
+        run: |
+          sdk=$FLUTTER_ROOT_DIR/sdk-$FLUTTER_MACOS_VERSION
+          if [ ! -x "$sdk/bin/flutter" ]; then
+            curl -fsSL -o "$RUNNER_TEMP/flutter.zip" \
+              "https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_arm64_$FLUTTER_MACOS_VERSION-stable.zip"
+            echo "$FLUTTER_MACOS_SHA256  $RUNNER_TEMP/flutter.zip" | shasum -a 256 --check --quiet
+            rm -rf "$RUNNER_TEMP/flutter" "$sdk"
+            unzip -q "$RUNNER_TEMP/flutter.zip" -d "$RUNNER_TEMP"
+            mkdir -p "$FLUTTER_ROOT_DIR"
+            mv "$RUNNER_TEMP/flutter" "$sdk"
+          fi
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Show the tools
+        run: |
+          xcodebuild -version
+          flutter --disable-analytics > /dev/null
+          flutter --version
+      - name: Dependencies
+        working-directory: app
+        run: flutter pub get
+      - name: Build without signing
+        working-directory: app
+        run: flutter build ios --release --no-codesign
+      # An IPA is the app bundle zipped in a folder named Payload.
+      - name: Collect the build
+        if: env.MAIN == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/publish/Payload"
+          cp -R app/build/ios/iphoneos/Runner.app "$RUNNER_TEMP/publish/Payload/"
+          (cd "$RUNNER_TEMP/publish" && zip -qry schplitt-unsigned.ipa Payload && rm -rf Payload)
+          (cd "$RUNNER_TEMP/publish" && shasum -a 256 -- * > SHA256SUMS && cat SHA256SUMS)
+          echo "SHORT_SHA=${GITHUB_SHA::12}" >> "$GITHUB_ENV"
+      - name: Publish
+        if: env.MAIN == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: schplitt-ios-sha-${{ env.SHORT_SHA }}
+          path: ${{ runner.temp }}/publish/
+          retention-days: 30
+          if-no-files-found: error

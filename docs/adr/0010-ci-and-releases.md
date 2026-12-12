@@ -72,6 +72,17 @@ whose hosted runners are free for public repositories.
 - The foss APK is reproducible: the same commit, paths and Flutter version
   give the same bytes (`docs/f-droid.md`).
 
+### iOS builds
+
+- `ios.yaml` builds the app with `--no-codesign` on GitHub's macOS
+  runner, which costs nothing for a public repository. Flutter has the
+  same version as elsewhere, from its macOS archive pinned by SHA-256;
+  Xcode is the runner image's, chosen by `DEVELOPER_DIR`.
+- `main` keeps the unsigned IPA with `SHA256SUMS` as the run's artifact
+  for 30 days. Without an Apple developer account it installs on no
+  device and is not part of a release; signing, TestFlight and the
+  App Store follow once there is one.
+
 ### Releases
 
 - Server (with push gateway and `deploy/`), web app and app have their own
