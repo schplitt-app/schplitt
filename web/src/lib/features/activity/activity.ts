@@ -188,7 +188,7 @@ function value(names: Names, snapshot: Snapshot, field: Field): string {
 				case 'membersCanEditAllEntries':
 					return yesNo(snapshot.membersCanEditAllEntries);
 				case 'aiAccess':
-					return accessLabel(snapshot.aiAccess ?? 'editAll');
+					return accessLabel(snapshot.aiAccess ?? 'add');
 			}
 			break;
 		case 'member':
