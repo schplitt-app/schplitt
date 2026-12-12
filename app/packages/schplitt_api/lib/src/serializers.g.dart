@@ -29,6 +29,8 @@ Serializers _$serializers =
           ..add($UpdatePaymentMutation.serializer)
           ..add(AcceptInviteResponse.serializer)
           ..add(AccountDeletionResponse.serializer)
+          ..add(ActivityAgentKindDto.serializer)
+          ..add(ActivityAgentResponse.serializer)
           ..add(ActivityEventDto.serializer)
           ..add(ActivityFieldDto.serializer)
           ..add(ActivityMemberResponse.serializer)

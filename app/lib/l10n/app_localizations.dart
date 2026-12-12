@@ -3125,6 +3125,18 @@ abstract class AppLocalizations {
   /// **'von dir'**
   String get activityByYou;
 
+  /// Who made a change, and the AI app or key they made it through.
+  ///
+  /// In de, this message translates to:
+  /// **'{by} über {agent}'**
+  String activityVia(String by, String agent);
+
+  /// No description provided for @activityViaKey.
+  ///
+  /// In de, this message translates to:
+  /// **'einen KI-Schlüssel'**
+  String get activityViaKey;
+
   /// No description provided for @activityQuoted.
   ///
   /// In de, this message translates to:

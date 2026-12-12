@@ -42,11 +42,13 @@ Map<String, Object?> _activity(
   String event = 'changed',
   String? actor,
   String? object,
+  Map<String, Object?>? agent,
   List<String> changes = const [],
 }) => {
   'id': id,
   'at': '2026-11-21T13:05:00Z',
   'actorId': actor ?? bruno,
+  'agent': agent,
   'event': event,
   'objectId': object ?? uuid(10),
   'before': before,
@@ -59,6 +61,7 @@ Map<String, Object?> _pageJson({String? nextCursor}) => {
   'activities': [
     _activity(
       9,
+      agent: {'kind': 'app', 'name': 'Claude (claude.ai)'},
       before: {..._dinner, 'amount': 8000, 'baseAmount': 8000},
       after: {
         ..._dinner,
@@ -81,6 +84,7 @@ Map<String, Object?> _pageJson({String? nextCursor}) => {
       8,
       event: 'deleted',
       actor: alice,
+      agent: {'kind': 'key', 'name': null},
       object: uuid(20),
       after: {
         'type': 'payment',
@@ -262,9 +266,11 @@ void main() {
       ]);
     });
 
-    test('says who acted and sums up what was deleted', () {
-      expect(lines[0].by, 'von Bruno');
-      expect(lines[1].by, 'von dir');
+    test('says who acted, through which AI app or key, and sums up what '
+        'was deleted', () {
+      expect(lines[0].by, 'von Bruno über Claude (claude.ai)');
+      expect(lines[1].by, 'von dir über einen KI-Schlüssel');
+      expect(lines[2].by, isNot(contains('über')));
       expect(lines[1].summary, '30,00 CHF (31,58 €)');
       expect(lines[0].summary, isNull);
     });

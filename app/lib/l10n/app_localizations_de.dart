@@ -1871,6 +1871,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get activityByYou => 'von dir';
 
   @override
+  String activityVia(String by, String agent) {
+    return '$by über $agent';
+  }
+
+  @override
+  String get activityViaKey => 'einen KI-Schlüssel';
+
+  @override
   String activityQuoted(String text) {
     return '„$text“';
   }

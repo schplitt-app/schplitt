@@ -14,6 +14,8 @@ class _$ActivityResponse extends ActivityResponse {
   @override
   final String? actorId;
   @override
+  final ActivityAgentResponse? agent;
+  @override
   final ActivityEventDto event;
   @override
   final String objectId;
@@ -32,6 +34,7 @@ class _$ActivityResponse extends ActivityResponse {
     required this.id,
     required this.at,
     this.actorId,
+    this.agent,
     required this.event,
     required this.objectId,
     this.before,
@@ -53,6 +56,7 @@ class _$ActivityResponse extends ActivityResponse {
         id == other.id &&
         at == other.at &&
         actorId == other.actorId &&
+        agent == other.agent &&
         event == other.event &&
         objectId == other.objectId &&
         before == other.before &&
@@ -66,6 +70,7 @@ class _$ActivityResponse extends ActivityResponse {
     _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, at.hashCode);
     _$hash = $jc(_$hash, actorId.hashCode);
+    _$hash = $jc(_$hash, agent.hashCode);
     _$hash = $jc(_$hash, event.hashCode);
     _$hash = $jc(_$hash, objectId.hashCode);
     _$hash = $jc(_$hash, before.hashCode);
@@ -81,6 +86,7 @@ class _$ActivityResponse extends ActivityResponse {
           ..add('id', id)
           ..add('at', at)
           ..add('actorId', actorId)
+          ..add('agent', agent)
           ..add('event', event)
           ..add('objectId', objectId)
           ..add('before', before)
@@ -105,6 +111,11 @@ class ActivityResponseBuilder
   String? _actorId;
   String? get actorId => _$this._actorId;
   set actorId(String? actorId) => _$this._actorId = actorId;
+
+  ActivityAgentResponseBuilder? _agent;
+  ActivityAgentResponseBuilder get agent =>
+      _$this._agent ??= ActivityAgentResponseBuilder();
+  set agent(ActivityAgentResponseBuilder? agent) => _$this._agent = agent;
 
   ActivityEventDto? _event;
   ActivityEventDto? get event => _$this._event;
@@ -140,6 +151,7 @@ class ActivityResponseBuilder
       _id = $v.id;
       _at = $v.at;
       _actorId = $v.actorId;
+      _agent = $v.agent?.toBuilder();
       _event = $v.event;
       _objectId = $v.objectId;
       _before = $v.before?.toBuilder();
@@ -180,6 +192,7 @@ class ActivityResponseBuilder
               'at',
             ),
             actorId: actorId,
+            agent: _agent?.build(),
             event: BuiltValueNullFieldError.checkNotNull(
               event,
               r'ActivityResponse',
@@ -197,6 +210,9 @@ class ActivityResponseBuilder
     } catch (_) {
       late String _$failedField;
       try {
+        _$failedField = 'agent';
+        _agent?.build();
+
         _$failedField = 'before';
         _before?.build();
         _$failedField = 'after';

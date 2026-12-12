@@ -24,6 +24,8 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
   the group, from nothing to changing others' entries; groups start at
   reading and recording. The activity log shows when it changes (server
   0.1.0-rc.11 or later).
+- The activity log says when a change came through an AI app or an
+  agent key, such as "von Anna über Claude (claude.ai)".
 
 ## [0.1.0-rc.9] - 2026-12-11
 

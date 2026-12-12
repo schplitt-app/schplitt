@@ -288,20 +288,33 @@ String? _summary(ActivityNames n, ActivityResponse a) {
   };
 }
 
+/// Who acted, and the AI app or key they acted through.
+String? _byline(ActivityNames n, ActivityResponse a) {
+  final actor = a.actorId;
+  // Joining or leaving on their own says who already.
+  if (actor == null || actor == a.objectId) return null;
+  final by = actor == n.group.me
+      ? n.l10n.activityByYou
+      : n.l10n.activityBy(n.member(actor));
+  final agent = a.agent;
+  if (agent == null) return by;
+  final name = agent.name;
+  return n.l10n.activityVia(
+    by,
+    agent.kind == ActivityAgentKindDto.app && name != null && name.isNotEmpty
+        ? name
+        : n.l10n.activityViaKey,
+  );
+}
+
 ActivityLine describeActivity(ActivityNames n, ActivityResponse a) {
   final before = a.before?.oneOf.value;
-  final actor = a.actorId;
   return (
     id: a.id,
     at: a.at.toLocal(),
     headline: _headline(n, a),
     summary: _summary(n, a),
-    // Joining or leaving on their own says who already.
-    by: actor == null || actor == a.objectId
-        ? null
-        : actor == n.group.me
-        ? n.l10n.activityByYou
-        : n.l10n.activityBy(n.member(actor)),
+    by: _byline(n, a),
     changes: before == null
         ? const []
         : [

@@ -16,6 +16,8 @@ import 'package:schplitt_api/src/model/date.dart';
 
 import 'package:schplitt_api/src/model/accept_invite_response.dart';
 import 'package:schplitt_api/src/model/account_deletion_response.dart';
+import 'package:schplitt_api/src/model/activity_agent_kind_dto.dart';
+import 'package:schplitt_api/src/model/activity_agent_response.dart';
 import 'package:schplitt_api/src/model/activity_event_dto.dart';
 import 'package:schplitt_api/src/model/activity_field_dto.dart';
 import 'package:schplitt_api/src/model/activity_member_response.dart';
@@ -146,6 +148,8 @@ part 'serializers.g.dart';
 @SerializersFor([
   AcceptInviteResponse,
   AccountDeletionResponse,
+  ActivityAgentKindDto,
+  ActivityAgentResponse,
   ActivityEventDto,
   ActivityFieldDto,
   ActivityMemberResponse,

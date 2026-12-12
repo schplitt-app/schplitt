@@ -1375,6 +1375,19 @@
     }
   },
   "activityByYou": "von dir",
+  "activityVia": "{by} über {agent}",
+  "@activityVia": {
+    "description": "Who made a change, and the AI app or key they made it through.",
+    "placeholders": {
+      "by": {
+        "type": "String"
+      },
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "activityViaKey": "einen KI-Schlüssel",
   "activityQuoted": "„{text}“",
   "@activityQuoted": {
     "placeholders": {

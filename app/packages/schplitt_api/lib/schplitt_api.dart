@@ -33,6 +33,8 @@ export 'package:schplitt_api/src/api/users_api.dart';
 
 export 'package:schplitt_api/src/model/accept_invite_response.dart';
 export 'package:schplitt_api/src/model/account_deletion_response.dart';
+export 'package:schplitt_api/src/model/activity_agent_kind_dto.dart';
+export 'package:schplitt_api/src/model/activity_agent_response.dart';
 export 'package:schplitt_api/src/model/activity_event_dto.dart';
 export 'package:schplitt_api/src/model/activity_field_dto.dart';
 export 'package:schplitt_api/src/model/activity_member_response.dart';

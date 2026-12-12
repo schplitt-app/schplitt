@@ -6,6 +6,7 @@
 import 'package:built_collection/built_collection.dart';
 import 'package:schplitt_api/src/model/activity_field_dto.dart';
 import 'package:schplitt_api/src/model/snapshot_response.dart';
+import 'package:schplitt_api/src/model/activity_agent_response.dart';
 import 'package:schplitt_api/src/model/activity_event_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -18,6 +19,7 @@ part 'activity_response.g.dart';
 /// * [id]
 /// * [at]
 /// * [actorId] - The member who acted, also if they left since; `null` if nobody did, such as a placeholder added by an account deleted since.
+/// * [agent] - The AI app or agent key the actor made the change through (ADR 0012); `null` if they made it themselves.
 /// * [event]
 /// * [objectId] - The group, member, category, expense or payment, by `after.type`.
 /// * [before] - The state before the change; `null` for objects created and for the first change of objects older than the log.
@@ -35,6 +37,10 @@ abstract class ActivityResponse
   /// The member who acted, also if they left since; `null` if nobody did, such as a placeholder added by an account deleted since.
   @BuiltValueField(wireName: r'actorId')
   String? get actorId;
+
+  /// The AI app or agent key the actor made the change through (ADR 0012); `null` if they made it themselves.
+  @BuiltValueField(wireName: r'agent')
+  ActivityAgentResponse? get agent;
 
   @BuiltValueField(wireName: r'event')
   ActivityEventDto get event;
@@ -94,6 +100,13 @@ class _$ActivityResponseSerializer
       yield serializers.serialize(
         object.actorId,
         specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.agent != null) {
+      yield r'agent';
+      yield serializers.serialize(
+        object.agent,
+        specifiedType: const FullType.nullable(ActivityAgentResponse),
       );
     }
     yield r'event';
@@ -171,6 +184,14 @@ class _$ActivityResponseSerializer
           ) as String?;
           if (valueDes == null) continue;
           result.actorId = valueDes;
+          break;
+        case r'agent':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(ActivityAgentResponse),
+          ) as ActivityAgentResponse?;
+          if (valueDes == null) continue;
+          result.agent.replace(valueDes);
           break;
         case r'event':
           final valueDes = serializers.deserialize(
