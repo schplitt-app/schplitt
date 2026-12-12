@@ -2271,4 +2271,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get payeeOpenFailed => 'PayPal could not be opened.';
+
+  @override
+  String get aiAppsTitle => 'Connect an AI app';
+
+  @override
+  String get aiAppsHint =>
+      'Use Schplitt by chat in Claude, Gemini or Le Chat: read groups and balances, record expenses and payments. Tap to copy the address.';
+
+  @override
+  String get aiAppsCopy => 'Copy address';
+
+  @override
+  String aiAppsCopied(String address) {
+    return '$address copied. Add it as a custom connector in the AI app in your browser and sign in there with your Schplitt account.';
+  }
 }

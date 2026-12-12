@@ -10,6 +10,7 @@ import 'package:schplitt/core/push/push_controller.dart';
 import 'package:schplitt/core/settings/device_settings.dart';
 import 'package:schplitt/core/settings/server_url.dart';
 import 'package:schplitt/core/sync/receipt_files.dart';
+import 'package:schplitt/features/app_actions/data/app_actions_channel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
@@ -41,24 +42,28 @@ Future<void> main() async {
     }
   }
 
-  // Reads the push controller before the first frame, which never comes
-  // when a push started the app without a window (ADR 0008).
-  final container = ProviderContainer(
-    overrides: [
-      serverUrlStoreProvider.overrideWithValue(serverUrlStore),
-      deviceSettingsStoreProvider.overrideWithValue(
-        PreferencesDeviceSettingsStore(preferences),
-      ),
-      tokenStoreProvider.overrideWithValue(tokenStore),
-      initialSessionProvider.overrideWithValue(session),
-      databaseProvider.overrideWithValue(database),
-      pushDeviceStoreProvider.overrideWithValue(
-        PreferencesPushDeviceStore(preferences),
-      ),
-    ],
-    // Screens offer to try again themselves.
-    retry: (_, _) => null,
-  )..read(pushControllerProvider);
+  // Reads the push controller and the app actions before the first frame,
+  // which never comes when a push or an assistant started the app without
+  // a window (ADR 0008, ADR 0012).
+  final container =
+      ProviderContainer(
+          overrides: [
+            serverUrlStoreProvider.overrideWithValue(serverUrlStore),
+            deviceSettingsStoreProvider.overrideWithValue(
+              PreferencesDeviceSettingsStore(preferences),
+            ),
+            tokenStoreProvider.overrideWithValue(tokenStore),
+            initialSessionProvider.overrideWithValue(session),
+            databaseProvider.overrideWithValue(database),
+            pushDeviceStoreProvider.overrideWithValue(
+              PreferencesPushDeviceStore(preferences),
+            ),
+          ],
+          // Screens offer to try again themselves.
+          retry: (_, _) => null,
+        )
+        ..read(pushControllerProvider)
+        ..read(appActionsChannelProvider);
 
   runApp(
     UncontrolledProviderScope(container: container, child: const SchplittApp()),
