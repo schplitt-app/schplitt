@@ -67,11 +67,6 @@ Limits accepted for good belong in the ADRs, not here.
   register up to 1000 clients at Keycloak. They reach nothing, but fill
   the limit; a job that deletes registered clients nobody signed in
   with for a while would keep room.
-- **Empty `SMTP_FROM` in the Keycloak example.** Keycloak 26.8 refuses
-  an empty sender even with e-mail off (compose.dev.yaml sets one for
-  that reason); the example's `.env.example` leaves `SMTP_FROM` empty,
-  which may fail the realm import for operators without mail. Check and
-  give it a default.
 
 ## Dependency updates (ADR 0010)
 
