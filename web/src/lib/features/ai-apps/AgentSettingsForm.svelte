@@ -7,11 +7,10 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 
+	import AgentAccessSlider from './AgentAccessSlider.svelte';
 	import {
 		DEFAULT_KEY_DAYS,
 		MAX_KEY_DAYS,
-		accessLabel,
-		accessLevels,
 		createAgentKey,
 		decideAgentApp,
 		getAgentSettings,
@@ -63,8 +62,7 @@
 		}
 	}
 
-	function changeAccess() {
-		const level = access;
+	function changeAccess(level: AgentSettings['access']) {
 		void run(() => setAgentAccess(level));
 	}
 
@@ -108,22 +106,14 @@
 </script>
 
 <div class="flex flex-col gap-8">
-	<div class="flex flex-col gap-1.5">
-		<label for="ai-access" class="font-semibold">{m.ai_access_title()}</label>
-		<select
-			id="ai-access"
-			class="field"
-			bind:value={access}
-			onchange={changeAccess}
-			disabled={busy}
-			aria-describedby="ai-access-hint"
-		>
-			{#each accessLevels as level (level)}
-				<option value={level}>{accessLabel(level)}</option>
-			{/each}
-		</select>
-		<p id="ai-access-hint" class="max-w-prose text-sm text-muted">{m.ai_access_hint()}</p>
-	</div>
+	<AgentAccessSlider
+		id="ai-access"
+		label={m.ai_access_title()}
+		hint={m.ai_access_hint()}
+		bind:value={access}
+		disabled={busy}
+		onchange={changeAccess}
+	/>
 
 	{#if error}
 		<p role="alert" class="rounded-lg border border-danger/40 px-4 py-3 text-danger">{error}</p>

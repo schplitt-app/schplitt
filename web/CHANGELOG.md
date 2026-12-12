@@ -15,7 +15,9 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
   that signed in, remove them, choose how far your AI apps may go, and
   create keys for apps that cannot sign in themselves.
 - Group settings: owners choose how far AI apps may go in the group; the
-  activity log shows when it changes.
+  activity log shows when it changes. Both levels are sliders from
+  nothing to changing others' entries and start at reading and
+  recording.
 
 ## [0.1.0-rc.5] - 2026-12-11
 

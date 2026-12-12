@@ -2,11 +2,12 @@
 	import { untrack } from 'svelte';
 
 	import { errorMessage } from '#lib/api/error-message.js';
+	import type { AgentAccess } from '#lib/features/ai-apps/ai-access.js';
+	import AgentAccessSlider from '#lib/features/ai-apps/AgentAccessSlider.svelte';
 	import { currencyLabel, type Currency } from '#lib/features/currencies/currencies.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 
-	import { accessLevels, accessLabel, type AgentAccess } from '#lib/features/ai-apps/ai-access.js';
 	import { isValidGroupName, updateGroup, type Group, type Permissions } from './groups.js';
 
 	let {
@@ -31,8 +32,8 @@
 	let name = $state(initial.name);
 	let baseCurrency = $state(initial.baseCurrency);
 	let permissions: Permissions = $state({ ...initial.permissions });
-	// Servers before 0.1.0-rc.11 don't know it; for them agents may do everything.
-	let aiAccess: AgentAccess = $state(initial.aiAccess ?? 'editAll');
+	// Servers before 0.1.0-rc.11 don't know it; read it as the default.
+	let aiAccess: AgentAccess = $state(initial.aiAccess ?? 'add');
 	const aiKnown = $derived(base.aiAccess != null);
 	let touched = $state(false);
 	let saving = $state(false);
@@ -64,7 +65,7 @@
 			name.trim() !== base.name ||
 			baseCurrency !== base.baseCurrency ||
 			changedPermissions() ||
-			aiAccess !== (base.aiAccess ?? 'editAll')
+			aiAccess !== (base.aiAccess ?? 'add')
 		);
 	}
 
@@ -79,7 +80,7 @@
 			name = latest.name;
 			baseCurrency = latest.baseCurrency;
 			permissions = { ...latest.permissions };
-			aiAccess = latest.aiAccess ?? 'editAll';
+			aiAccess = latest.aiAccess ?? 'add';
 		});
 	});
 
@@ -91,7 +92,7 @@
 			name: name.trim() !== base.name ? name : undefined,
 			baseCurrency: baseCurrency !== base.baseCurrency ? baseCurrency : undefined,
 			permissions: changedPermissions() ? permissions : undefined,
-			aiAccess: aiAccess !== (base.aiAccess ?? 'editAll') ? aiAccess : undefined
+			aiAccess: aiAccess !== (base.aiAccess ?? 'add') ? aiAccess : undefined
 		};
 		saving = true;
 		error = null;
@@ -170,22 +171,12 @@
 		</fieldset>
 
 		{#if aiKnown}
-			<div class="flex flex-col gap-1.5">
-				<label for="settings-ai-access" class="font-semibold">{m.settings_ai_access()}</label>
-				<select
-					id="settings-ai-access"
-					class="field"
-					bind:value={aiAccess}
-					aria-describedby="settings-ai-access-hint"
-				>
-					{#each accessLevels as level (level)}
-						<option value={level}>{accessLabel(level)}</option>
-					{/each}
-				</select>
-				<p id="settings-ai-access-hint" class="text-sm text-muted">
-					{m.settings_ai_access_hint()}
-				</p>
-			</div>
+			<AgentAccessSlider
+				id="settings-ai-access"
+				label={m.settings_ai_access()}
+				hint={m.settings_ai_access_hint()}
+				bind:value={aiAccess}
+			/>
 		{/if}
 	</fieldset>
 

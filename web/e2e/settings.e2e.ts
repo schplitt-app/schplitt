@@ -55,13 +55,15 @@ test('lets owners limit what AI apps may do in the group', async ({ page }) => {
 	});
 	await page.goto(settingsPath);
 
-	const select = page.getByLabel('Was KI-Apps in der Gruppe dürfen');
-	await select.selectOption({ label: 'Nur lesen' });
+	const slider = page.getByLabel('Was KI-Apps in der Gruppe dürfen');
+	await expect(slider).toHaveAttribute('aria-valuetext', 'Auch Einträge anderer ändern');
+	await slider.fill('1');
+	await expect(slider).toHaveAttribute('aria-valuetext', 'Nur lesen');
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 
 	await expect(page.getByText('Gespeichert')).toBeVisible();
 	expect(sent).toEqual({ aiAccess: 'read', version: 1 });
-	await expect(select).toHaveValue('read');
+	await expect(slider).toHaveValue('1');
 });
 
 test('hides the AI setting for servers that do not know it', async ({ page }) => {

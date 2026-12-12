@@ -99,11 +99,12 @@ test('changes what the AI apps may do', async ({ page }) => {
 	});
 	await page.goto('/settings');
 
-	const select = page.getByLabel('Was deine KI-Apps dürfen');
-	await expect(select).toHaveValue('editOwn');
-	await select.selectOption({ label: 'Nur lesen' });
+	const slider = page.getByLabel('Was deine KI-Apps dürfen');
+	await expect(slider).toHaveValue('3');
+	await slider.fill('1');
 	await expect.poll(() => sent).toEqual({ access: 'read' });
-	await expect(select).toHaveValue('read');
+	await expect(slider).toHaveValue('1');
+	await expect(slider).toHaveAttribute('aria-valuetext', 'Nur lesen');
 });
 
 test('creates a key and shows it once', async ({ page }) => {
