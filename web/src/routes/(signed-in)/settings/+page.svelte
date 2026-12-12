@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { invalidate } from '$app/navigation';
 
+	import ConnectAiApp from '#lib/features/ai-apps/ConnectAiApp.svelte';
 	import DeviceSettings from '#lib/features/appearance/DeviceSettings.svelte';
 	import LegalLinks from '#lib/features/legal/LegalLinks.svelte';
 	import PaymentDetailsForm from '#lib/features/payee/PaymentDetailsForm.svelte';
@@ -42,6 +43,16 @@
 				details={data.user.paymentDetails ?? NO_PAYMENT_DETAILS}
 				onsaved={() => invalidate('app:session')}
 			/>
+		</div>
+	</section>
+{/if}
+
+{#if data.user && data.agentEndpoint}
+	<section class="mt-12 border-t border-line pt-8" aria-labelledby="ai-apps-title">
+		<h2 id="ai-apps-title" class="text-xl font-bold">{m.ai_apps_title()}</h2>
+		<p class="mt-1 max-w-prose text-muted">{m.ai_apps_hint()}</p>
+		<div class="mt-6">
+			<ConnectAiApp endpoint={data.agentEndpoint} />
 		</div>
 	</section>
 {/if}
