@@ -2340,7 +2340,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aiAppsSteps =>
-      'Füge die Adresse in der KI-App als eigenen Connector hinzu: bei Claude unter Einstellungen → Connectors, auch hier am Handy; bei Gemini unter Apps; bei Le Chat im Browser unter Connectors; bei Apps wie Conduit dort, wo sie MCP-Server verwalten. Melde dich dort mit deinem Schplitt-Konto an und stimme zu. Lass die App danach hier unter „Wartet auf dich“ zu.';
+      'Füge die Adresse in der KI-App als eigenen Connector hinzu: bei Claude unter Einstellungen → Connectors, auch hier am Handy; bei Gemini unter Apps; bei Le Chat im Browser unter Connectors; bei Apps wie Conduit dort, wo sie MCP-Server verwalten. Melde dich dort mit deinem Schplitt-Konto an und stimme zu. Apps, die dein Server kennt, etwa Claude, Gemini und Le Chat, sind damit verbunden; andere lässt du danach hier unter „Wartet auf dich“ zu.';
 
   @override
   String get aiAppsPrivacy =>

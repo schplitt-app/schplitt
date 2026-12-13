@@ -7,6 +7,17 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Fixed
+
+- "AI apps" shows an app that just signed in without leaving the page:
+  pull down to reload; it also looks again every 10 seconds and when
+  you come back to the app. A failed look keeps what the page shows.
+
+### Changed
+
+- The steps say that Claude, Gemini and Le Chat are connected once you
+  signed in and agreed; only other apps wait under "Waiting for you".
+
 ## [0.1.0-rc.11] - 2026-12-13
 
 ### Fixed
