@@ -7,6 +7,8 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.7] - 2026-12-13
+
 ### Fixed
 
 - Settings → "AI apps" shows an app that just signed in without
