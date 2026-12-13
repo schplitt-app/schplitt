@@ -220,56 +220,48 @@ impl AgentClientInfo {
     }
 }
 
-/// The hosts whose AI apps count as approved as soon as they sign in
-/// (ADR 0012): apps whose client ID is the HTTPS address of a client ID
-/// metadata document on one of them, and whose return addresses the
-/// provider knows and are all there too. The provider fetches such a
-/// document from its address, so only that vendor can name the client.
-/// The return addresses are checked as well because some providers let
-/// anyone register a client with an ID of their choosing. Other apps wait
-/// for the user.
+/// The return addresses of the AI vendors' own apps (ADR 0012): an app
+/// whose every return address, as the provider has them, is one of these
+/// counts as approved as soon as it signs in, however it registered. The
+/// provider sends the user back with a code only there, so only the
+/// vendor's app gets the token. An entry ending in `/` stands for every
+/// address below it; others must match exactly. Hosts are not enough:
+/// vendors also run callbacks for third parties' apps on their sites,
+/// such as GPT actions on chatgpt.com or Google's account linking.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct TrustedAgentHosts(Vec<String>);
+pub struct TrustedAgentCallbacks(Vec<url::Url>);
 
-/// Not a bare host such as `claude.ai`.
+/// Not an HTTPS address without user, query or fragment.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("{0:?} is not a host name such as claude.ai")]
-pub struct InvalidAgentHost(pub String);
+#[error("{0:?} is not an HTTPS address such as https://claude.ai/api/mcp/auth_callback")]
+pub struct InvalidAgentCallback(pub String);
 
-impl TrustedAgentHosts {
-    /// Claude's, Gemini's and Le Chat's, as the Keycloak example lets them
-    /// register.
-    pub const VENDORS: [&str; 4] = [
-        "claude.ai",
-        "claude.com",
-        "gemini.google.com",
-        "chat.mistral.ai",
+impl TrustedAgentCallbacks {
+    /// The connectors of Claude, Le Chat and `ChatGPT`. Gemini's differ for
+    /// each user, on a host Google runs for any developer's app, so it
+    /// waits for the user's approval.
+    pub const VENDORS: [&str; 5] = [
+        "https://claude.ai/api/mcp/auth_callback",
+        "https://claude.com/api/mcp/auth_callback",
+        "https://chatgpt.com/connector_platform_oauth_redirect",
+        "https://chatgpt.com/connector/oauth/",
+        "https://callback.mistral.ai/v1/integrations_auth/oauth2_callback",
     ];
 
     /// # Errors
     ///
-    /// [`InvalidAgentHost`] for anything but a host name: no scheme, path,
-    /// port or empty entry.
-    pub fn parse<I, S>(hosts: I) -> Result<Self, InvalidAgentHost>
+    /// [`InvalidAgentCallback`] for an entry that is not an HTTPS address
+    /// without user, query or fragment.
+    pub fn parse<I, S>(addresses: I) -> Result<Self, InvalidAgentCallback>
     where
         I: IntoIterator<Item = S>,
         S: AsRef<str>,
     {
-        hosts
+        addresses
             .into_iter()
-            .map(|host| {
-                let input = host.as_ref().trim();
-                let host = input.to_ascii_lowercase();
-                let bare = !host.is_empty()
-                    && host
-                        .chars()
-                        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.')
-                    && matches!(url::Host::parse(&host), Ok(url::Host::Domain(_)));
-                if bare {
-                    Ok(host)
-                } else {
-                    Err(InvalidAgentHost(input.to_owned()))
-                }
+            .map(|address| {
+                let input = address.as_ref().trim();
+                https_address(input).ok_or_else(|| InvalidAgentCallback(input.to_owned()))
             })
             .collect::<Result<_, _>>()
             .map(Self)
@@ -277,46 +269,53 @@ impl TrustedAgentHosts {
 
     #[must_use]
     pub fn vendors() -> Self {
-        Self(Self::VENDORS.iter().map(|&host| host.to_owned()).collect())
+        Self::parse(Self::VENDORS).unwrap_or_default()
     }
 
     #[must_use]
-    pub fn hosts(&self) -> &[String] {
-        &self.0
+    pub fn addresses(&self) -> Vec<&str> {
+        self.0.iter().map(url::Url::as_str).collect()
     }
 
-    /// Whether `address` is an HTTPS address on one of the hosts itself,
-    /// not on a host below it.
-    fn holds(&self, address: &str) -> bool {
-        let Ok(url) = url::Url::parse(address) else {
-            return false;
-        };
-        url.scheme() == "https"
-            && url.username().is_empty()
-            && url.password().is_none()
-            && url
-                .host_str()
-                .is_some_and(|host| self.0.iter().any(|trusted| trusted == host))
-    }
-
-    /// Whether the client ID may be a metadata document on one of the
-    /// hosts, before asking the provider about the client.
+    /// Whether the app, as the provider describes it, is a vendor's own:
+    /// it has return addresses, and each is a trusted one.
     #[must_use]
-    pub fn may_trust(&self, client_id: &str) -> bool {
-        self.holds(client_id)
-    }
-
-    /// Whether the app with this client ID, as the provider describes it,
-    /// is one of the hosts' own.
-    #[must_use]
-    pub fn trusts(&self, client_id: &str, info: &AgentClientInfo) -> bool {
-        self.holds(client_id)
-            && !info.return_addresses.is_empty()
+    pub fn trusts(&self, info: &AgentClientInfo) -> bool {
+        !info.return_addresses.is_empty()
             && info
                 .return_addresses
                 .iter()
                 .all(|address| self.holds(address))
     }
+
+    fn holds(&self, address: &str) -> bool {
+        // Parsed, so that `..` cannot climb out of a trusted path.
+        let Some(address) = https_address(address) else {
+            return false;
+        };
+        let address = address.as_str();
+        self.0.iter().any(|trusted| {
+            let trusted = trusted.as_str();
+            address == trusted
+                || (trusted.ends_with('/')
+                    && address.starts_with(trusted)
+                    && !address.contains('*'))
+        })
+    }
+}
+
+/// `input` as an HTTPS address with a host and without user, query or
+/// fragment.
+fn https_address(input: &str) -> Option<url::Url> {
+    let url = url::Url::parse(input).ok()?;
+    (url.scheme() == "https"
+        && url.host_str().is_some()
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.query().is_none()
+        && url.fragment().is_none()
+        && !url.as_str().contains('*'))
+    .then_some(url)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]

@@ -3,21 +3,23 @@
 
 use std::sync::Arc;
 
-use domain::{AgentApp, AgentAppId, AgentAppStatus, AgentClientInfo, TrustedAgentHosts, UserId};
+use domain::{
+    AgentApp, AgentAppId, AgentAppStatus, AgentClientInfo, TrustedAgentCallbacks, UserId,
+};
 
 use crate::ports::{AgentClientDirectory, AgentRepository, RepositoryError};
 use crate::use_cases::AgentError;
 
 /// An app calls the MCP endpoint for the user: the app as the user decided
 /// about it, recorded the first time with what the provider tells about it.
-/// It then waits for the user, unless it is a trusted host's own (see
-/// [`TrustedAgentHosts`]): such an app is approved at once, or later once
+/// It then waits for the user, unless it is an AI vendor's own app (see
+/// [`TrustedAgentCallbacks`]): such an app is approved at once, or later once
 /// the user's limit allows, since signing in and agreeing at the provider
 /// was the user's decision.
 pub struct AuthorizeAgentApp {
     agents: Arc<dyn AgentRepository>,
     directory: Arc<dyn AgentClientDirectory>,
-    trusted: TrustedAgentHosts,
+    trusted: TrustedAgentCallbacks,
     max_clients: usize,
 }
 
@@ -26,7 +28,7 @@ impl AuthorizeAgentApp {
     pub fn new(
         agents: Arc<dyn AgentRepository>,
         directory: Arc<dyn AgentClientDirectory>,
-        trusted: TrustedAgentHosts,
+        trusted: TrustedAgentCallbacks,
         max_clients: usize,
     ) -> Self {
         Self {
@@ -50,12 +52,8 @@ impl AuthorizeAgentApp {
                 self.agents.app_used(app.id).await?;
                 return Ok(app);
             }
+            Some(app) if app.status == AgentAppStatus::Rejected => return Ok(app),
             // Only the provider can tell whether a waiting app is trusted.
-            Some(app)
-                if app.status == AgentAppStatus::Rejected || !self.trusted.may_trust(client_id) =>
-            {
-                return Ok(app);
-            }
             Some(app) => match self.directory.describe(client_id).await {
                 Some(info) => (app, info),
                 None => return Ok(app),
@@ -70,7 +68,7 @@ impl AuthorizeAgentApp {
         };
         // Another call may have added it first, and the user decided.
         if app.status != AgentAppStatus::Pending
-            || !self.trusted.trusts(client_id, &info)
+            || !self.trusted.trusts(&info)
             || clients_in_use(self.agents.as_ref(), user).await? >= self.max_clients
         {
             return Ok(app);

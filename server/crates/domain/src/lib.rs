@@ -32,8 +32,8 @@ pub use activity::{
 };
 pub use agent::{
     AGENT_KEY_PREFIX, ActingAgent, AgentAccess, AgentApp, AgentAppId, AgentAppStatus,
-    AgentClientInfo, AgentKey, AgentKeyId, AgentKeyName, InvalidAgentHost, InvalidAgentKeyName,
-    TrustedAgentHosts, UnknownAgentAccess,
+    AgentClientInfo, AgentKey, AgentKeyId, AgentKeyName, InvalidAgentCallback, InvalidAgentKeyName,
+    TrustedAgentCallbacks, UnknownAgentAccess,
 };
 pub use category::{Category, CategoryId, CategoryKind, CategoryName};
 pub use currency::{Currency, UnknownCurrency};

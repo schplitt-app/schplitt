@@ -111,9 +111,9 @@ struct Config {
     smtp: Option<SmtpConfig>,
     /// The MCP endpoint for AI agents (ADR 0012); `None` with `MCP=off`.
     agents: Option<AgentTokenConfig>,
-    /// The hosts whose AI apps are approved as soon as they sign in
-    /// (`TRUSTED_AI_APPS`).
-    trusted_ai_apps: domain::TrustedAgentHosts,
+    /// The return addresses of AI apps that are approved as soon as they
+    /// sign in (`TRUSTED_AI_APP_CALLBACKS`).
+    trusted_ai_apps: domain::TrustedAgentCallbacks,
     /// After how long clients AI apps registered themselves at Keycloak,
     /// and nobody connected, are deleted; `None` keeps them.
     unused_ai_clients: Option<Duration>,
@@ -275,17 +275,19 @@ fn agents(issuer: &str, web: &WebConfig) -> anyhow::Result<Option<AgentTokenConf
     }
 }
 
-/// `TRUSTED_AI_APPS`: comma-separated hosts whose AI apps sign in with a
-/// client ID metadata document there and are approved at once (ADR 0012);
-/// unset or empty for Claude's, Gemini's and Le Chat's, `none` for no host.
-fn trusted_ai_apps() -> anyhow::Result<domain::TrustedAgentHosts> {
-    match optional("TRUSTED_AI_APPS") {
-        None => Ok(domain::TrustedAgentHosts::vendors()),
+/// `TRUSTED_AI_APP_CALLBACKS`: comma-separated return addresses of AI
+/// vendors' own apps, which are approved at once (ADR 0012); unset or
+/// empty for the connectors of Claude, `ChatGPT` and Le Chat, `none` for none.
+fn trusted_ai_apps() -> anyhow::Result<domain::TrustedAgentCallbacks> {
+    match optional("TRUSTED_AI_APP_CALLBACKS") {
+        None => Ok(domain::TrustedAgentCallbacks::vendors()),
         Some(value) if value.trim().eq_ignore_ascii_case("none") => {
-            Ok(domain::TrustedAgentHosts::default())
+            Ok(domain::TrustedAgentCallbacks::default())
         }
-        Some(value) => domain::TrustedAgentHosts::parse(value.split(','))
-            .context("TRUSTED_AI_APPS lists host names such as claude.ai, or is none"),
+        Some(value) => domain::TrustedAgentCallbacks::parse(value.split(',')).context(
+            "TRUSTED_AI_APP_CALLBACKS lists HTTPS addresses such as \
+             https://claude.ai/api/mcp/auth_callback, or is none",
+        ),
     }
 }
 

@@ -2,14 +2,16 @@
 
 use std::sync::Arc;
 
-use domain::{AgentAppStatus, TrustedAgentHosts, UserId};
+use domain::{AgentAppStatus, TrustedAgentCallbacks, UserId};
 use uuid::Uuid;
 
 use super::*;
 use crate::testing::{FixedAgentDirectory, InMemoryAgents};
 
 const CLAUDE: &str = "https://claude.ai/oauth/mcp-oauth-client-metadata";
+const CLAUDE_CALLBACK: &str = "https://claude.ai/api/mcp/auth_callback";
 const REGISTERED: &str = "06871b85-6396-4a2e-8983-e41e45767ac9";
+const OTHER: &str = "5d1c8a52-3c0e-4a55-9f3e-0b3f2a7c9e11";
 
 fn alice() -> UserId {
     UserId::from_uuid(Uuid::from_u128(1))
@@ -25,11 +27,11 @@ fn setup() -> (
     Arc<FixedAgentDirectory>,
     AuthorizeAgentApp,
 ) {
-    setup_trusting(TrustedAgentHosts::default(), 3)
+    setup_trusting(TrustedAgentCallbacks::default(), 3)
 }
 
 fn setup_trusting(
-    trusted: TrustedAgentHosts,
+    trusted: TrustedAgentCallbacks,
     max_clients: usize,
 ) -> (
     Arc<InMemoryAgents>,
@@ -45,7 +47,7 @@ fn setup_trusting(
 #[tokio::test]
 async fn a_new_app_waits_for_the_user_with_what_the_provider_tells() {
     let (agents, directory, authorize) = setup();
-    directory.add(REGISTERED, "Helper", "helper.example");
+    directory.add(REGISTERED, "Helper", "https://helper.example/callback");
 
     let app = authorize.execute(alice(), REGISTERED).await.unwrap();
     assert_eq!(app.status, AgentAppStatus::Pending);
@@ -113,7 +115,7 @@ async fn approved_apps_and_keys_share_the_limit() {
     let decide = DecideAgentApp::new(agents.clone(), 2);
     let key = crate::use_cases::CreateAgentKey::new(agents.clone(), 2);
     let name = domain::AgentKeyName::parse("Ollama").unwrap();
-    directory.add(REGISTERED, "Helper", "helper.example");
+    directory.add(REGISTERED, "Helper", "https://helper.example/callback");
     let claude = authorize.execute(alice(), CLAUDE).await.unwrap();
     let helper = authorize.execute(alice(), REGISTERED).await.unwrap();
 
@@ -137,17 +139,26 @@ async fn approved_apps_and_keys_share_the_limit() {
 }
 
 #[tokio::test]
-async fn apps_from_trusted_hosts_are_approved_at_once() {
-    let (agents, directory, authorize) = setup_trusting(TrustedAgentHosts::vendors(), 3);
-    directory.add(CLAUDE, "Claude", "claude.ai");
-    directory.add(REGISTERED, "Claude", "claude.ai");
+async fn the_vendors_own_apps_are_approved_at_once() {
+    let (agents, directory, authorize) = setup_trusting(TrustedAgentCallbacks::vendors(), 3);
+    directory.add(CLAUDE, "Claude", CLAUDE_CALLBACK);
+    directory.add(
+        REGISTERED,
+        "ChatGPT",
+        "https://chatgpt.com/connector_platform_oauth_redirect",
+    );
+    directory.add(OTHER, "Claude", "https://helper.example/callback");
 
     let claude = authorize.execute(alice(), CLAUDE).await.unwrap();
     assert_eq!(claude.status, AgentAppStatus::Approved);
     assert!(agents.last_used(claude.id).is_some());
 
-    // One that registered itself waits, whatever it calls itself.
-    let helper = authorize.execute(alice(), REGISTERED).await.unwrap();
+    // However it registered, an app returning to a vendor's callback is in.
+    let chatgpt = authorize.execute(alice(), REGISTERED).await.unwrap();
+    assert_eq!(chatgpt.status, AgentAppStatus::Approved);
+
+    // One returning elsewhere waits, whatever it calls itself.
+    let helper = authorize.execute(alice(), OTHER).await.unwrap();
     assert_eq!(helper.status, AgentAppStatus::Pending);
 
     // A refused one stays refused; a removed one is approved again.
@@ -169,16 +180,16 @@ async fn apps_from_trusted_hosts_are_approved_at_once() {
 
 #[tokio::test]
 async fn a_vendor_client_id_returning_elsewhere_waits() {
-    let (_, directory, authorize) = setup_trusting(TrustedAgentHosts::vendors(), 3);
+    let (_, directory, authorize) = setup_trusting(TrustedAgentCallbacks::vendors(), 3);
     // Registered by anyone under an ID of their choosing.
-    directory.add(CLAUDE, "Claude", "attacker.example");
+    directory.add(CLAUDE, "Claude", "https://attacker.example/cb");
     assert_eq!(
         authorize.execute(alice(), CLAUDE).await.unwrap().status,
         AgentAppStatus::Pending
     );
 
     // Without the provider's word, too.
-    let (_, _, authorize) = setup_trusting(TrustedAgentHosts::vendors(), 3);
+    let (_, _, authorize) = setup_trusting(TrustedAgentCallbacks::vendors(), 3);
     assert_eq!(
         authorize.execute(alice(), CLAUDE).await.unwrap().status,
         AgentAppStatus::Pending
@@ -187,8 +198,8 @@ async fn a_vendor_client_id_returning_elsewhere_waits() {
 
 #[tokio::test]
 async fn a_waiting_trusted_app_gets_in_once_the_limit_allows() {
-    let (agents, directory, authorize) = setup_trusting(TrustedAgentHosts::vendors(), 1);
-    directory.add(CLAUDE, "Claude", "claude.ai");
+    let (agents, directory, authorize) = setup_trusting(TrustedAgentCallbacks::vendors(), 1);
+    directory.add(CLAUDE, "Claude", CLAUDE_CALLBACK);
     let name = domain::AgentKeyName::parse("Ollama").unwrap();
     let key = crate::use_cases::CreateAgentKey::new(agents.clone(), 1)
         .execute(alice(), &name, 30)

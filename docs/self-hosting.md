@@ -380,14 +380,14 @@ in with their usual account and agree on a consent screen. The AI app
 calls your server from its vendor's cloud, so this works only on a
 server the internet reaches.
 
-Claude, Gemini and Le Chat are connected with that: their client ID is
-the address of a metadata document on their vendor's site, which only
-the vendor controls, and they return only there (`TRUSTED_AI_APPS` in
-`.env`, `none` to ask for them too). The server checks the return
-addresses at Keycloak, so this needs `KEYCLOAK_ACCOUNTS_CLIENT_SECRET`;
-without it these apps wait as well. Any other app that signed in sees nothing until the user
-allows it in Schplitt's settings, which show its name and where its
-tokens go. Approving apps of trusted hosts at once counts against the
+Claude, ChatGPT and Le Chat are connected with that: they return only
+to their vendor's own callback, so only their app gets the token
+(`TRUSTED_AI_APP_CALLBACKS` in `.env`, `none` to ask for them too). The
+server reads the return addresses at Keycloak, so this needs
+`KEYCLOAK_ACCOUNTS_CLIENT_SECRET`; without it these apps wait as well.
+Any other app that signed in, Gemini included, sees nothing until the
+user allows it in Schplitt's settings, which show its name and where
+its tokens go. Approving the vendors' apps at once counts against the
 same limit; past it they wait too. There
 users also choose how far their AI apps may go (from nothing to
 changing others' entries; at first reading and recording), and create keys

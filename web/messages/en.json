@@ -7,7 +7,7 @@
 	"ai_apps_copied": "Copied",
 	"ai_apps_copy_failed": "Copying didn't work. Select the address and copy it yourself.",
 	"ai_apps_step_add": "Add the address as a custom connector in the AI app: in Claude under Settings → Connectors, in its phone app too; in ChatGPT in the browser under Settings → Apps, once developer mode is on there; in Gemini under Apps; in Le Chat in the browser under Connectors; in apps such as Conduit where they manage MCP servers.",
-	"ai_apps_step_sign_in": "Sign in there with your Schplitt account and agree. Apps your server knows, such as Claude, Gemini and Le Chat, are then connected; allow others here under “Waiting for you”.",
+	"ai_apps_step_sign_in": "Sign in there with your Schplitt account and agree. Apps your server knows, such as Claude, ChatGPT and Le Chat, are then connected; allow others here under “Waiting for you”.",
 	"ai_apps_step_phone": "If you added it in the browser, you can then use Schplitt in the AI's phone app too.",
 	"ai_apps_privacy": "What you show the AI app goes to its vendor. You disconnect it here, in the AI app, or in your account under “Applications”.",
 	"ai_access_title": "What your AI apps may do",

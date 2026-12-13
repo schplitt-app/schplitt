@@ -108,68 +108,79 @@ fn the_log_names_an_app_as_the_user_approved_it() {
 
 fn described(addresses: &[&str]) -> AgentClientInfo {
     AgentClientInfo {
-        name: "Claude".to_owned(),
-        origin: Some("claude.ai".to_owned()),
+        name: "Some app".to_owned(),
+        origin: None,
         return_addresses: addresses.iter().map(|&a| a.to_owned()).collect(),
     }
 }
 
 #[test]
-fn only_metadata_documents_on_trusted_hosts_are_trusted() {
-    let trusted = TrustedAgentHosts::vendors();
-    let claude = described(&["https://claude.ai/api/mcp/auth_callback"]);
-    assert!(trusted.trusts("https://claude.ai/oauth/mcp-oauth-client-metadata", &claude));
-    assert!(trusted.trusts(
-        "https://CHAT.MISTRAL.AI/client.json",
-        &described(&["https://claude.com/cb"])
-    ));
-    // Not on the host itself, not over HTTPS, or not an address at all.
-    for client_id in [
-        "https://evil.claude.ai/client.json",
-        "https://claude.ai.example/client.json",
-        "http://claude.ai/client.json",
-        "https://me@claude.ai/client.json",
-        "06871b85-6396-4a2e-8983-e41e45767ac9",
-    ] {
-        assert!(!trusted.trusts(client_id, &claude), "{client_id}");
-    }
-    assert!(!TrustedAgentHosts::default().trusts("https://claude.ai/client.json", &claude));
-}
-
-#[test]
-fn every_return_address_must_be_on_a_trusted_host() {
-    let trusted = TrustedAgentHosts::vendors();
-    let id = "https://claude.ai/chosen-by-anyone";
-    assert!(trusted.may_trust(id));
-    // Some providers let anyone register a client under such an ID.
-    assert!(!trusted.trusts(id, &described(&["https://attacker.example/cb"])));
-    assert!(!trusted.trusts(id, &described(&["https://claude.ai/cb", "evil-app://cb"])));
-    assert!(!trusted.trusts(id, &described(&["https://claude.ai@attacker.example/cb"])));
-    assert!(!trusted.trusts(id, &described(&["*"])));
-    // A provider that does not tell them lets the app wait.
-    assert!(!trusted.trusts(id, &described(&[])));
-    assert!(!trusted.trusts(id, &AgentClientInfo::from_client_id(id)));
-}
-
-#[test]
-fn trusted_hosts_are_bare_host_names() {
+fn the_vendors_own_apps_are_trusted() {
+    let trusted = TrustedAgentCallbacks::vendors();
     assert_eq!(
-        TrustedAgentHosts::parse([" Chat.Example ", "claude.ai"])
-            .unwrap()
-            .hosts(),
-        ["chat.example", "claude.ai"]
+        trusted.addresses().len(),
+        TrustedAgentCallbacks::VENDORS.len()
+    );
+    for addresses in [
+        &["https://claude.ai/api/mcp/auth_callback"][..],
+        &[
+            "https://claude.ai/api/mcp/auth_callback",
+            "https://claude.com/api/mcp/auth_callback",
+        ],
+        &["https://chatgpt.com/connector_platform_oauth_redirect"],
+        &["https://chatgpt.com/connector/oauth/abc123"],
+        &["https://callback.mistral.ai/v1/integrations_auth/oauth2_callback"],
+    ] {
+        assert!(trusted.trusts(&described(addresses)), "{addresses:?}");
+    }
+}
+
+#[test]
+fn every_return_address_must_be_a_vendors_own() {
+    let trusted = TrustedAgentCallbacks::vendors();
+    for addresses in [
+        // A third party's GPT action, or anyone's host.
+        &["https://chatgpt.com/aip/g-123/oauth/callback"][..],
+        &["https://attacker.example/cb"],
+        &["https://claude.ai/api/mcp/auth_callback", "evil-app://cb"],
+        &["https://chatgpt.com/connector/oauth/../../aip/g-1/oauth/callback"],
+        &["https://claude.ai/api/mcp/auth_callback/more"],
+        &["https://claude.ai/api/mcp/auth_callback?x=1"],
+        &["https://claude.ai/api/mcp/auth_callback*"],
+        &["https://chatgpt.com/connector/oauth/*"],
+        &["http://claude.ai/api/mcp/auth_callback"],
+        &["https://me@claude.ai/api/mcp/auth_callback"],
+        &["https://evil.claude.ai/api/mcp/auth_callback"],
+        // A provider that does not tell them lets the app wait.
+        &[],
+    ] {
+        assert!(!trusted.trusts(&described(addresses)), "{addresses:?}");
+    }
+    assert!(
+        !TrustedAgentCallbacks::default()
+            .trusts(&described(&["https://claude.ai/api/mcp/auth_callback"]))
+    );
+}
+
+#[test]
+fn trusted_callbacks_are_plain_https_addresses() {
+    let trusted =
+        TrustedAgentCallbacks::parse([" https://chat.example/cb ", "https://a.example/x/"])
+            .unwrap();
+    assert_eq!(
+        trusted.addresses(),
+        ["https://chat.example/cb", "https://a.example/x/"]
     );
     for wrong in [
-        "https://claude.ai",
-        "claude.ai/",
-        "claude.ai:443",
+        "claude.ai",
+        "http://a.example/cb",
+        "https://a.example/cb?x=1",
         "",
-        "a b",
-        "1.2.3.4",
+        "https://a.example/*",
     ] {
         assert_eq!(
-            TrustedAgentHosts::parse([wrong]),
-            Err(InvalidAgentHost(wrong.trim().to_owned())),
+            TrustedAgentCallbacks::parse([wrong]),
+            Err(InvalidAgentCallback(wrong.to_owned())),
             "{wrong}"
         );
     }

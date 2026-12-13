@@ -25,7 +25,7 @@ use application::use_cases::{
     UpdatePayment, UpdateProfile,
 };
 
-use domain::TrustedAgentHosts;
+use domain::TrustedAgentCallbacks;
 
 use crate::rate_limiter::RateLimiter;
 use crate::rate_limiter::UserRateLimiter;
@@ -406,7 +406,7 @@ impl AgentUseCases {
         expenses: &Arc<dyn ExpenseRepository>,
         payments: &Arc<dyn PaymentRepository>,
         limits: Limits,
-        trusted: TrustedAgentHosts,
+        trusted: TrustedAgentCallbacks,
     ) -> Self {
         let max_clients = limits.ai_clients_per_user;
         Self {
