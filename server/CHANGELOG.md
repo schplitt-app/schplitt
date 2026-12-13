@@ -7,6 +7,8 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.12] - 2026-12-13
+
 ### Changed
 
 - Claude, ChatGPT and Le Chat no longer wait for the user's approval in
