@@ -35,18 +35,12 @@ Limits accepted for good belong in the ADRs, not here.
 
 ## AI agents (ADR 0012)
 
-- **Try the real AI apps.** Registration, consent and the tools were
-  tried against Keycloak 26.8.2 with a client ID metadata document of
-  our own; Claude and ChatGPT (through DCR) work on schplitt.de
-  (2026-12-13). Whether Gemini's and Le Chat's documents and return
-  addresses fit the client policy `ai-apps` shows only with the apps
-  against a public server; adjust the domains then. Le Chat returns to
-  `callback.mistral.ai`, which the policy does not list.
-- **Check the vendors' callbacks.** `TrustedAgentCallbacks::VENDORS`
-  comes from documentation and integrators' reports, not from the
-  clients on schplitt.de. Once connected, compare it with the return
-  addresses Keycloak has for Claude's, ChatGPT's and Le Chat's clients;
-  an app that still waits after signing in shows a mismatch.
+- **Try Gemini.** Registration, consent and the tools were tried
+  against Keycloak 26.8.2 with a client ID metadata document of our
+  own. Claude, ChatGPT and Le Chat work on schplitt.de and are approved
+  by their callbacks alone (2026-12-14). Whether Gemini's document and
+  return address fit the client policy `ai-apps` shows only with the
+  app against a public server; adjust the domains then.
 - **Approve only what still waits.** A trusted app is approved with an
   unconditional status update right after the server saw it waiting; a
   refusal by the user in the milliseconds between is overwritten. A
