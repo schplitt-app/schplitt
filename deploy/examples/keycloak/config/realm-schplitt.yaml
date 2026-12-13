@@ -112,7 +112,8 @@ defaultOptionalClientScopes: [offline_access, address, phone, microprofile-jwt, 
 # (KC_FEATURES in compose.yaml), without which the import fails. Only the
 # vendors' domains below may register; both their documents and their
 # return addresses must be on them. Users still sign in and consent;
-# Schplitt lets these apps in then (TRUSTED_AI_APPS, ADR 0012).
+# Schplitt lets the vendors' own apps in then, by their return addresses
+# (TRUSTED_AI_APP_CALLBACKS, ADR 0012).
 clientProfiles:
   profiles:
     - name: ai-apps

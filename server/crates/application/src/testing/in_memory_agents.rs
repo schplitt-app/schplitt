@@ -294,18 +294,23 @@ pub struct FixedAgentDirectory {
 }
 
 impl FixedAgentDirectory {
-    /// Tells about the client from now on: it returns to `origin`.
+    /// Tells about the client from now on: it returns to `return_address`,
+    /// whose host is its origin.
     ///
     /// # Panics
     ///
-    /// If another thread panicked while holding the lock.
-    pub fn add(&self, client_id: &str, name: &str, origin: &str) {
+    /// If another thread panicked while holding the lock, or if
+    /// `return_address` has no host.
+    pub fn add(&self, client_id: &str, name: &str, return_address: &str) {
+        let origin = AgentClientInfo::from_client_id(return_address)
+            .origin
+            .expect("a return address with a host");
         self.clients.lock().unwrap().insert(
             client_id.to_owned(),
             AgentClientInfo {
                 name: name.to_owned(),
-                origin: Some(origin.to_owned()),
-                return_addresses: vec![format!("https://{origin}/callback")],
+                origin: Some(origin),
+                return_addresses: vec![return_address.to_owned()],
             },
         );
     }

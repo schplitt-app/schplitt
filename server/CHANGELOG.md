@@ -9,15 +9,14 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ### Changed
 
-- Claude, Gemini and Le Chat no longer wait for the user's approval in
+- Claude, ChatGPT and Le Chat no longer wait for the user's approval in
   Schplitt after signing in and agreeing at the provider (ADR 0012): AI
-  apps whose client ID is a client ID metadata document on a trusted host
-  and whose return addresses are all there too (asked at Keycloak, so it
-  needs `KEYCLOAK_ACCOUNTS_CLIENT_SECRET`) are approved at once, or on a
-  later call once `MAX_AI_CLIENTS_PER_USER` allows.
-  `TRUSTED_AI_APPS` lists the hosts (default `claude.ai`, `claude.com`,
-  `gemini.google.com`, `chat.mistral.ai`; `none` for none). Apps that
-  registered themselves still wait.
+  apps whose return addresses are all known callbacks of a vendor's own
+  app (asked at Keycloak, so it needs `KEYCLOAK_ACCOUNTS_CLIENT_SECRET`)
+  are approved at once, however they registered, or on a later call once
+  `MAX_AI_CLIENTS_PER_USER` allows. `TRUSTED_AI_APP_CALLBACKS` lists the
+  callbacks (default Claude's, ChatGPT's and Le Chat's; `none` for
+  none). Other apps, Gemini included, still wait.
 
 ## [0.1.0-rc.11] - 2026-12-13
 

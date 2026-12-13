@@ -43,7 +43,7 @@ use async_trait::async_trait;
 use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::http::{Request, Response, header};
-use domain::{Currency, Transport, TrustedAgentHosts, User, UserId};
+use domain::{Currency, Transport, TrustedAgentCallbacks, User, UserId};
 use serde_json::Value;
 use tower::ServiceExt;
 
@@ -195,7 +195,11 @@ fn agent_use_cases(
     agents.approved(user_id("alice"), AGENT_CLIENT, "Claude");
     agents.approved(user_id("bob"), AGENT_CLIENT, "Claude");
     let directory = FixedAgentDirectory::default();
-    directory.add(NEW_AGENT_CLIENT, "Helpful Assistant", "assistant.example");
+    directory.add(
+        NEW_AGENT_CLIENT,
+        "Helpful Assistant",
+        "https://assistant.example/callback",
+    );
     let agent_port: Arc<dyn AgentRepository> = agents.clone();
     let directory: Arc<dyn AgentClientDirectory> = Arc::new(directory);
     let group_port: Arc<dyn GroupRepository> = groups.clone();
@@ -208,7 +212,7 @@ fn agent_use_cases(
         &expense_port,
         &payment_port,
         limits,
-        TrustedAgentHosts::vendors(),
+        TrustedAgentCallbacks::vendors(),
     )
 }
 
