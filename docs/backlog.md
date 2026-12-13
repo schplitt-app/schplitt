@@ -40,7 +40,9 @@ Limits accepted for good belong in the ADRs, not here.
   own. Claude, ChatGPT and Le Chat work on schplitt.de and are approved
   by their callbacks alone (2026-12-14). Whether Gemini's document and
   return address fit the client policy `ai-apps` shows only with the
-  app against a public server; adjust the domains then.
+  app against a public server; adjust the domains then. Gemini offers
+  custom apps only in the US and in English (December 2026): from
+  Germany its connectors page has no way to add one.
 - **Approve only what still waits.** A trusted app is approved with an
   unconditional status update right after the server saw it waiting; a
   refusal by the user in the milliseconds between is overwritten. A
