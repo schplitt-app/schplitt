@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use domain::{AgentAppStatus, UserId};
+use domain::{AgentAppStatus, TrustedAgentHosts, UserId};
 use uuid::Uuid;
 
 use super::*;
@@ -19,14 +19,26 @@ fn bob() -> UserId {
     UserId::from_uuid(Uuid::from_u128(2))
 }
 
+/// No trusted hosts: every app waits for the user.
 fn setup() -> (
+    Arc<InMemoryAgents>,
+    Arc<FixedAgentDirectory>,
+    AuthorizeAgentApp,
+) {
+    setup_trusting(TrustedAgentHosts::default(), 3)
+}
+
+fn setup_trusting(
+    trusted: TrustedAgentHosts,
+    max_clients: usize,
+) -> (
     Arc<InMemoryAgents>,
     Arc<FixedAgentDirectory>,
     AuthorizeAgentApp,
 ) {
     let agents = Arc::new(InMemoryAgents::default());
     let directory = Arc::new(FixedAgentDirectory::default());
-    let authorize = AuthorizeAgentApp::new(agents.clone(), directory.clone());
+    let authorize = AuthorizeAgentApp::new(agents.clone(), directory.clone(), trusted, max_clients);
     (agents, directory, authorize)
 }
 
@@ -122,4 +134,76 @@ async fn approved_apps_and_keys_share_the_limit() {
     decide.execute(alice(), claude.id, true).await.unwrap();
     decide.execute(alice(), claude.id, false).await.unwrap();
     decide.execute(alice(), helper.id, true).await.unwrap();
+}
+
+#[tokio::test]
+async fn apps_from_trusted_hosts_are_approved_at_once() {
+    let (agents, directory, authorize) = setup_trusting(TrustedAgentHosts::vendors(), 3);
+    directory.add(CLAUDE, "Claude", "claude.ai");
+    directory.add(REGISTERED, "Claude", "claude.ai");
+
+    let claude = authorize.execute(alice(), CLAUDE).await.unwrap();
+    assert_eq!(claude.status, AgentAppStatus::Approved);
+    assert!(agents.last_used(claude.id).is_some());
+
+    // One that registered itself waits, whatever it calls itself.
+    let helper = authorize.execute(alice(), REGISTERED).await.unwrap();
+    assert_eq!(helper.status, AgentAppStatus::Pending);
+
+    // A refused one stays refused; a removed one is approved again.
+    let decide = DecideAgentApp::new(agents.clone(), 3);
+    decide.execute(alice(), claude.id, false).await.unwrap();
+    assert_eq!(
+        authorize.execute(alice(), CLAUDE).await.unwrap().status,
+        AgentAppStatus::Rejected
+    );
+    RemoveAgentApp::new(agents.clone())
+        .execute(alice(), claude.id)
+        .await
+        .unwrap();
+    assert_eq!(
+        authorize.execute(alice(), CLAUDE).await.unwrap().status,
+        AgentAppStatus::Approved
+    );
+}
+
+#[tokio::test]
+async fn a_vendor_client_id_returning_elsewhere_waits() {
+    let (_, directory, authorize) = setup_trusting(TrustedAgentHosts::vendors(), 3);
+    // Registered by anyone under an ID of their choosing.
+    directory.add(CLAUDE, "Claude", "attacker.example");
+    assert_eq!(
+        authorize.execute(alice(), CLAUDE).await.unwrap().status,
+        AgentAppStatus::Pending
+    );
+
+    // Without the provider's word, too.
+    let (_, _, authorize) = setup_trusting(TrustedAgentHosts::vendors(), 3);
+    assert_eq!(
+        authorize.execute(alice(), CLAUDE).await.unwrap().status,
+        AgentAppStatus::Pending
+    );
+}
+
+#[tokio::test]
+async fn a_waiting_trusted_app_gets_in_once_the_limit_allows() {
+    let (agents, directory, authorize) = setup_trusting(TrustedAgentHosts::vendors(), 1);
+    directory.add(CLAUDE, "Claude", "claude.ai");
+    let name = domain::AgentKeyName::parse("Ollama").unwrap();
+    let key = crate::use_cases::CreateAgentKey::new(agents.clone(), 1)
+        .execute(alice(), &name, 30)
+        .await
+        .unwrap();
+
+    let claude = authorize.execute(alice(), CLAUDE).await.unwrap();
+    assert_eq!(claude.status, AgentAppStatus::Pending);
+
+    crate::use_cases::RevokeAgentKey::new(agents.clone())
+        .execute(alice(), key.0.id)
+        .await
+        .unwrap();
+    assert_eq!(
+        authorize.execute(alice(), CLAUDE).await.unwrap().status,
+        AgentAppStatus::Approved
+    );
 }

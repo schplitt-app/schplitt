@@ -198,6 +198,9 @@ pub struct AgentApp {
 pub struct AgentClientInfo {
     pub name: String,
     pub origin: Option<String>,
+    /// The return addresses the provider has for the client, where it
+    /// sends the user with a code; empty if it does not tell.
+    pub return_addresses: Vec<String>,
 }
 
 impl AgentClientInfo {
@@ -212,7 +215,107 @@ impl AgentClientInfo {
         Self {
             name: host.clone().unwrap_or_else(|| shorten(client_id, 200)),
             origin: host,
+            return_addresses: Vec::new(),
         }
+    }
+}
+
+/// The hosts whose AI apps count as approved as soon as they sign in
+/// (ADR 0012): apps whose client ID is the HTTPS address of a client ID
+/// metadata document on one of them, and whose return addresses the
+/// provider knows and are all there too. The provider fetches such a
+/// document from its address, so only that vendor can name the client.
+/// The return addresses are checked as well because some providers let
+/// anyone register a client with an ID of their choosing. Other apps wait
+/// for the user.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TrustedAgentHosts(Vec<String>);
+
+/// Not a bare host such as `claude.ai`.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{0:?} is not a host name such as claude.ai")]
+pub struct InvalidAgentHost(pub String);
+
+impl TrustedAgentHosts {
+    /// Claude's, Gemini's and Le Chat's, as the Keycloak example lets them
+    /// register.
+    pub const VENDORS: [&str; 4] = [
+        "claude.ai",
+        "claude.com",
+        "gemini.google.com",
+        "chat.mistral.ai",
+    ];
+
+    /// # Errors
+    ///
+    /// [`InvalidAgentHost`] for anything but a host name: no scheme, path,
+    /// port or empty entry.
+    pub fn parse<I, S>(hosts: I) -> Result<Self, InvalidAgentHost>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<str>,
+    {
+        hosts
+            .into_iter()
+            .map(|host| {
+                let input = host.as_ref().trim();
+                let host = input.to_ascii_lowercase();
+                let bare = !host.is_empty()
+                    && host
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.')
+                    && matches!(url::Host::parse(&host), Ok(url::Host::Domain(_)));
+                if bare {
+                    Ok(host)
+                } else {
+                    Err(InvalidAgentHost(input.to_owned()))
+                }
+            })
+            .collect::<Result<_, _>>()
+            .map(Self)
+    }
+
+    #[must_use]
+    pub fn vendors() -> Self {
+        Self(Self::VENDORS.iter().map(|&host| host.to_owned()).collect())
+    }
+
+    #[must_use]
+    pub fn hosts(&self) -> &[String] {
+        &self.0
+    }
+
+    /// Whether `address` is an HTTPS address on one of the hosts itself,
+    /// not on a host below it.
+    fn holds(&self, address: &str) -> bool {
+        let Ok(url) = url::Url::parse(address) else {
+            return false;
+        };
+        url.scheme() == "https"
+            && url.username().is_empty()
+            && url.password().is_none()
+            && url
+                .host_str()
+                .is_some_and(|host| self.0.iter().any(|trusted| trusted == host))
+    }
+
+    /// Whether the client ID may be a metadata document on one of the
+    /// hosts, before asking the provider about the client.
+    #[must_use]
+    pub fn may_trust(&self, client_id: &str) -> bool {
+        self.holds(client_id)
+    }
+
+    /// Whether the app with this client ID, as the provider describes it,
+    /// is one of the hosts' own.
+    #[must_use]
+    pub fn trusts(&self, client_id: &str, info: &AgentClientInfo) -> bool {
+        self.holds(client_id)
+            && !info.return_addresses.is_empty()
+            && info
+                .return_addresses
+                .iter()
+                .all(|address| self.holds(address))
     }
 }
 

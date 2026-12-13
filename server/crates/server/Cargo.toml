@@ -14,6 +14,7 @@ anyhow = "1.0.104"
 api = { path = "../api" }
 application = { path = "../application" }
 axum = "0.8.9"
+domain = { path = "../domain" }
 dotenvy = "0.15.7"
 infrastructure = { path = "../infrastructure" }
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net", "signal", "time"] }

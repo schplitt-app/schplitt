@@ -105,3 +105,72 @@ fn the_log_names_an_app_as_the_user_approved_it() {
     let long = acting_name(&app(&"é".repeat(300), None));
     assert_eq!(long.chars().count(), ActingAgent::MAX_NAME_CHARS);
 }
+
+fn described(addresses: &[&str]) -> AgentClientInfo {
+    AgentClientInfo {
+        name: "Claude".to_owned(),
+        origin: Some("claude.ai".to_owned()),
+        return_addresses: addresses.iter().map(|&a| a.to_owned()).collect(),
+    }
+}
+
+#[test]
+fn only_metadata_documents_on_trusted_hosts_are_trusted() {
+    let trusted = TrustedAgentHosts::vendors();
+    let claude = described(&["https://claude.ai/api/mcp/auth_callback"]);
+    assert!(trusted.trusts("https://claude.ai/oauth/mcp-oauth-client-metadata", &claude));
+    assert!(trusted.trusts(
+        "https://CHAT.MISTRAL.AI/client.json",
+        &described(&["https://claude.com/cb"])
+    ));
+    // Not on the host itself, not over HTTPS, or not an address at all.
+    for client_id in [
+        "https://evil.claude.ai/client.json",
+        "https://claude.ai.example/client.json",
+        "http://claude.ai/client.json",
+        "https://me@claude.ai/client.json",
+        "06871b85-6396-4a2e-8983-e41e45767ac9",
+    ] {
+        assert!(!trusted.trusts(client_id, &claude), "{client_id}");
+    }
+    assert!(!TrustedAgentHosts::default().trusts("https://claude.ai/client.json", &claude));
+}
+
+#[test]
+fn every_return_address_must_be_on_a_trusted_host() {
+    let trusted = TrustedAgentHosts::vendors();
+    let id = "https://claude.ai/chosen-by-anyone";
+    assert!(trusted.may_trust(id));
+    // Some providers let anyone register a client under such an ID.
+    assert!(!trusted.trusts(id, &described(&["https://attacker.example/cb"])));
+    assert!(!trusted.trusts(id, &described(&["https://claude.ai/cb", "evil-app://cb"])));
+    assert!(!trusted.trusts(id, &described(&["https://claude.ai@attacker.example/cb"])));
+    assert!(!trusted.trusts(id, &described(&["*"])));
+    // A provider that does not tell them lets the app wait.
+    assert!(!trusted.trusts(id, &described(&[])));
+    assert!(!trusted.trusts(id, &AgentClientInfo::from_client_id(id)));
+}
+
+#[test]
+fn trusted_hosts_are_bare_host_names() {
+    assert_eq!(
+        TrustedAgentHosts::parse([" Chat.Example ", "claude.ai"])
+            .unwrap()
+            .hosts(),
+        ["chat.example", "claude.ai"]
+    );
+    for wrong in [
+        "https://claude.ai",
+        "claude.ai/",
+        "claude.ai:443",
+        "",
+        "a b",
+        "1.2.3.4",
+    ] {
+        assert_eq!(
+            TrustedAgentHosts::parse([wrong]),
+            Err(InvalidAgentHost(wrong.trim().to_owned())),
+            "{wrong}"
+        );
+    }
+}

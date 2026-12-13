@@ -154,7 +154,8 @@ waits until someone needs an assistant without a vendor account.
 ### Approving AI apps
 
 Any AI app may connect, so the user decides which ones get in, in
-Schplitt itself, not at the provider:
+Schplitt itself, not at the provider, except for apps whose vendor is
+known:
 
 - The first call of an app (by its client ID at the provider) records it
   as pending for the user (`agent_apps`). Its tools then answer 403
@@ -162,6 +163,28 @@ Schplitt itself, not at the provider:
   approve it in Schplitt's settings. `initialize` and `tools/list` work
   meanwhile, so the app can say that. Refused apps get
   `agent_app_rejected`; removed ones are asked about again.
+- An app whose client ID is the HTTPS address of a client ID metadata
+  document on a trusted host (`TRUSTED_AI_APPS`, by default `claude.ai`,
+  `claude.com`, `gemini.google.com`, `chat.mistral.ai`: those of the
+  Keycloak policy below) is approved on that first call instead, as far
+  as the limit allows; past it, it waits, and gets in on a later call
+  once a place is free. The provider fetches the document from that
+  address and sends tokens only where it says, so only the vendor can
+  be behind such a client ID. The client ID alone is not enough:
+  Keycloak's own registration endpoint (`clients-registrations/default`)
+  lets anyone register a client with an ID of their choosing, such as
+  `https://claude.ai/x`, returning to their own host (tried on
+  2026-12-13). So every return address the provider has for the client
+  must be an HTTPS address on a trusted host too; a provider that does
+  not tell them (no `KEYCLOAK_ACCOUNTS_CLIENT_SECRET`, or not Keycloak)
+  lets the app wait. Keycloak keeps CIMD clients with their document's
+  return addresses, so it tells. Users then
+  agree once, at the provider, instead of there and again in Schplitt;
+  approving them too was a step without new information, since the
+  origin is the vendor. Apps that registered themselves still wait, as
+  their name and return addresses are anyone's. A refused trusted app
+  stays refused; one the user removed is approved again when it signs
+  in again.
 - The settings (`GET/PATCH /me/ai`, `/me/ai/apps/…`) show the app's
   name, which anyone can choose, and its origin: the host of its client
   ID metadata document, or the hosts of the return addresses it
@@ -291,6 +314,14 @@ Schplitt itself, not at the provider:
   those days someone can still fill the limit; new apps then cannot
   register until the clients are gone. Users must not approve apps they did not connect
   themselves; the settings say so and show the origin.
+- Trusted vendors' apps get in with the provider's consent alone. Someone
+  who gets a user to sign in through an authorization link they started
+  for their own account at that vendor (consent phishing) would reach
+  the user's data without a second step in Schplitt; the consent screen
+  and the vendor's own binding of the flow to its session are the only
+  checks then. Accepted for fewer steps (Thomas, 2026-12-13);
+  `TRUSTED_AI_APPS=none` brings the second step back. The approved app
+  shows in the settings and the activity log names it.
 - The privacy policy must say that users who connect an AI app share
   their group data with that app's vendor.
 
