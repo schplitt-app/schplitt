@@ -42,7 +42,8 @@ Limits accepted for good belong in the ADRs, not here.
   against a public server; adjust the domains then, and with them
   `TrustedAgentHosts::VENDORS` (`TRUSTED_AI_APPS`). Gemini's and Le
   Chat's return addresses must be on those hosts too, or they keep
-  waiting for the user's approval.
+  waiting for the user's approval. ChatGPT works through DCR
+  (2026-12-13) and waits for approval as well.
 - **Approve only what still waits.** A trusted app is approved with an
   unconditional status update right after the server saw it waiting; a
   refusal by the user in the milliseconds between is overwritten. A

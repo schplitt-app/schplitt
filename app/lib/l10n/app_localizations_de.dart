@@ -2330,7 +2330,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aiAppsIntro =>
-      'Mit Claude, Gemini, Le Chat oder anderen KI-Apps nutzt du Schplitt auch per Chat, etwa „Trag 42 € Pizza ein, gezahlt von mir, für alle“ oder „Wer schuldet mir was?“. Die KI liest deine Gruppen und Salden und trägt Ausgaben und Zahlungen ein oder ändert sie, so weit du es hier erlaubst; löschen kann sie nichts.';
+      'Mit Claude, ChatGPT, Gemini, Le Chat oder anderen KI-Apps nutzt du Schplitt auch per Chat, etwa „Trag 42 € Pizza ein, gezahlt von mir, für alle“ oder „Wer schuldet mir was?“. Die KI liest deine Gruppen und Salden und trägt Ausgaben und Zahlungen ein oder ändert sie, so weit du es hier erlaubst; löschen kann sie nichts.';
 
   @override
   String get aiAppsAddress => 'Adresse für die KI-App';
@@ -2340,7 +2340,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aiAppsSteps =>
-      'Füge die Adresse in der KI-App als eigenen Connector hinzu: bei Claude unter Einstellungen → Connectors, auch hier am Handy; bei Gemini unter Apps; bei Le Chat im Browser unter Connectors; bei Apps wie Conduit dort, wo sie MCP-Server verwalten. Melde dich dort mit deinem Schplitt-Konto an und stimme zu. Apps, die dein Server kennt, etwa Claude, Gemini und Le Chat, sind damit verbunden; andere lässt du danach hier unter „Wartet auf dich“ zu.';
+      'Füge die Adresse in der KI-App als eigenen Connector hinzu: bei Claude unter Einstellungen → Connectors, auch hier am Handy; bei ChatGPT im Browser unter Einstellungen → Apps, sobald dort der Entwicklermodus an ist; bei Gemini unter Apps; bei Le Chat im Browser unter Connectors; bei Apps wie Conduit dort, wo sie MCP-Server verwalten. Melde dich dort mit deinem Schplitt-Konto an und stimme zu. Apps, die dein Server kennt, etwa Claude, Gemini und Le Chat, sind damit verbunden; andere lässt du danach hier unter „Wartet auf dich“ zu.';
 
   @override
   String get aiAppsPrivacy =>

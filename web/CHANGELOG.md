@@ -17,6 +17,7 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
 
 - The steps say that Claude, Gemini and Le Chat are connected once you
   signed in and agreed; only other apps wait under "Waiting for you".
+  They also name ChatGPT and where to add the address there.
 
 ## [0.1.0-rc.6] - 2026-12-13
 

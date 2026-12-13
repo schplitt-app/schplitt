@@ -2318,7 +2318,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiAppsIntro =>
-      'With Claude, Gemini, Le Chat or other AI apps you use Schplitt by chat too, such as “Add 42 € pizza, paid by me, for everyone” or “Who owes me what?”. The AI reads your groups and balances and records or changes expenses and payments, as far as you allow here; it cannot delete anything.';
+      'With Claude, ChatGPT, Gemini, Le Chat or other AI apps you use Schplitt by chat too, such as “Add 42 € pizza, paid by me, for everyone” or “Who owes me what?”. The AI reads your groups and balances and records or changes expenses and payments, as far as you allow here; it cannot delete anything.';
 
   @override
   String get aiAppsAddress => 'Address for the AI app';
@@ -2328,7 +2328,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiAppsSteps =>
-      'Add the address as a custom connector in the AI app: in Claude under Settings → Connectors, on this phone too; in Gemini under Apps; in Le Chat in the browser under Connectors; in apps such as Conduit where they manage MCP servers. Sign in there with your Schplitt account and agree. Apps your server knows, such as Claude, Gemini and Le Chat, are then connected; allow others here under “Waiting for you”.';
+      'Add the address as a custom connector in the AI app: in Claude under Settings → Connectors, on this phone too; in ChatGPT in the browser under Settings → Apps, once developer mode is on there; in Gemini under Apps; in Le Chat in the browser under Connectors; in apps such as Conduit where they manage MCP servers. Sign in there with your Schplitt account and agree. Apps your server knows, such as Claude, Gemini and Le Chat, are then connected; allow others here under “Waiting for you”.';
 
   @override
   String get aiAppsPrivacy =>

@@ -58,7 +58,10 @@ app; the app's model then calls Schplitt's tools.
   (`--features=resource-indicators`) are experimental. Without resource
   indicators, a client scope with an audience mapper puts the MCP URL in
   `aud`. Keycloak rejects ChatGPT's CIMD document without a custom
-  executor. Rauthy is still to check.
+  executor; ChatGPT then registers itself with DCR, which works with
+  open registration (tried on schplitt.de, 2026-12-13), so it waits for
+  the user's approval like other self-registered apps. Rauthy is still
+  to check.
 - **Cost and privacy:** the server calls no model and holds no API key.
   Data goes to the AI vendor the user picked, at the user's choice.
 - **Setup for users:** once per AI app, paste the address and sign in
