@@ -15,7 +15,8 @@ import 'package:schplitt_api/schplitt_api.dart';
 
 /// "AI apps" (ADR 0012): the address to add in an AI app, the user's own
 /// level, the apps that signed in, which reach nothing until the user
-/// allows them, and keys for apps without a sign-in. Needs the server.
+/// allows them unless the server trusts their host, and keys for apps
+/// without a sign-in. Needs the server.
 class AiAppsPage extends ConsumerStatefulWidget {
   const AiAppsPage({super.key});
 
@@ -27,6 +28,37 @@ class _AiAppsPageState extends ConsumerState<AiAppsPage> {
   /// The level while the user drags the slider; `null` shows the stored.
   AgentAccessDto? _dragging;
   bool _busy = false;
+
+  /// An app shows up once it called Schplitt after signing in, often while
+  /// this page waits in the background: look again every few seconds while
+  /// the app is in front, and when it comes back.
+  static const _refreshEvery = Duration(seconds: 10);
+  late final Timer _refreshTimer;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshTimer = Timer.periodic(_refreshEvery, (_) => _refresh());
+    _lifecycle = AppLifecycleListener(onResume: _refresh);
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer.cancel();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  /// Reloads the settings unless the user is changing them.
+  void _refresh() {
+    final inFront =
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+        mounted &&
+        (ModalRoute.of(context)?.isCurrent ?? true);
+    if (!inFront || _busy || _dragging != null) return;
+    ref.invalidate(agentSettingsProvider);
+  }
 
   AgentSettingsEditor get _editor => ref.read(agentSettingsEditorProvider);
 
@@ -49,6 +81,21 @@ class _AiAppsPageState extends ConsumerState<AiAppsPage> {
           _dragging = null;
         });
       }
+    }
+  }
+
+  /// Pulled down: reloads and tells when that failed, as the page keeps
+  /// what it showed.
+  Future<void> _pullToRefresh() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    try {
+      ref.invalidate(agentSettingsProvider);
+      await ref.read(agentSettingsProvider.future);
+    } on Exception catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(apiFailureMessage(l10n, error))),
+      );
     }
   }
 
@@ -88,10 +135,12 @@ class _AiAppsPageState extends ConsumerState<AiAppsPage> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.aiAppsTitle)),
       body: switch (settings) {
-        AsyncValue(:final error?) when !settings.isLoading => ErrorView(
-          error: error,
-          onRetry: () => ref.invalidate(agentSettingsProvider),
-        ),
+        // A later look that fails keeps what the page shows.
+        AsyncValue(:final error?, hasValue: false) when !settings.isLoading =>
+          ErrorView(
+            error: error,
+            onRetry: () => ref.invalidate(agentSettingsProvider),
+          ),
         AsyncValue(hasValue: true, value: null) => Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
@@ -139,159 +188,163 @@ class _AiAppsPageState extends ConsumerState<AiAppsPage> {
       ),
     );
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-      children: [
-        Text(l10n.aiAppsIntro),
-        if (endpoint != null) ...[
-          const SizedBox(height: 16),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(l10n.aiAppsAddress),
-            subtitle: SelectableText(endpoint.toString()),
-            trailing: IconButton(
-              icon: const Icon(Icons.copy),
-              tooltip: l10n.aiAppsCopy,
-              onPressed: () =>
-                  _copy(endpoint.toString(), l10n.aiAppsCopiedShort),
+    return RefreshIndicator(
+      onRefresh: _pullToRefresh,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          Text(l10n.aiAppsIntro),
+          if (endpoint != null) ...[
+            const SizedBox(height: 16),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.aiAppsAddress),
+              subtitle: SelectableText(endpoint.toString()),
+              trailing: IconButton(
+                icon: const Icon(Icons.copy),
+                tooltip: l10n.aiAppsCopy,
+                onPressed: () =>
+                    _copy(endpoint.toString(), l10n.aiAppsCopiedShort),
+              ),
             ),
+            Text(l10n.aiAppsSteps),
+            const SizedBox(height: 8),
+            hint(l10n.aiAppsPrivacy),
+          ],
+          const SizedBox(height: 24),
+          AgentAccessSlider(
+            title: l10n.aiAccessTitle,
+            hint: l10n.aiAccessHint,
+            value: _dragging ?? settings.access,
+            onChanged: _busy
+                ? null
+                : (level) => setState(() => _dragging = level),
+            onChangeEnd: (level) {
+              if (level != settings.access) {
+                unawaited(_run(() => _editor.setAccess(level)));
+              } else {
+                setState(() => _dragging = null);
+              }
+            },
           ),
-          Text(l10n.aiAppsSteps),
-          const SizedBox(height: 8),
-          hint(l10n.aiAppsPrivacy),
-        ],
-        const SizedBox(height: 24),
-        AgentAccessSlider(
-          title: l10n.aiAccessTitle,
-          hint: l10n.aiAccessHint,
-          value: _dragging ?? settings.access,
-          onChanged: _busy
-              ? null
-              : (level) => setState(() => _dragging = level),
-          onChangeEnd: (level) {
-            if (level != settings.access) {
-              unawaited(_run(() => _editor.setAccess(level)));
-            } else {
-              setState(() => _dragging = null);
-            }
-          },
-        ),
-        const SizedBox(height: 16),
-        hint(l10n.aiClientsLimit(used, settings.maxClients)),
-        if (pending.isNotEmpty) ...[
-          heading(l10n.aiAppsPending),
-          hint(l10n.aiAppsPendingHint),
-          for (final app in pending)
-            Card(
-              margin: const EdgeInsets.only(top: 12),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
+          const SizedBox(height: 16),
+          hint(l10n.aiClientsLimit(used, settings.maxClients)),
+          if (pending.isNotEmpty) ...[
+            heading(l10n.aiAppsPending),
+            hint(l10n.aiAppsPendingHint),
+            for (final app in pending)
+              Card(
+                margin: const EdgeInsets.only(top: 12),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(app.name, style: theme.textTheme.titleSmall),
+                      Text(
+                        app.origin == null
+                            ? l10n.aiAppOriginUnknown
+                            : l10n.aiAppOrigin(app.origin!),
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          FilledButton(
+                            onPressed: _busy
+                                ? null
+                                : () => _run(
+                                    () => _editor.decide(app, approve: true),
+                                  ),
+                            child: Text(l10n.aiAppApprove),
+                          ),
+                          OutlinedButton(
+                            onPressed: _busy
+                                ? null
+                                : () => _run(
+                                    () => _editor.decide(app, approve: false),
+                                  ),
+                            child: Text(l10n.aiAppReject),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+          if (decided.isNotEmpty) ...[
+            heading(l10n.aiAppsConnected),
+            for (final app in decided)
+              Padding(
+                padding: const EdgeInsets.only(top: 8, bottom: 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(app.name, style: theme.textTheme.titleSmall),
+                    Text(_appName(app), style: theme.textTheme.bodyLarge),
                     Text(
-                      app.origin == null
-                          ? l10n.aiAppOriginUnknown
-                          : l10n.aiAppOrigin(app.origin!),
+                      app.status == AgentAppStatusDto.approved
+                          ? l10n.aiAppApproved
+                          : l10n.aiAppRejected,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        FilledButton(
-                          onPressed: _busy
-                              ? null
-                              : () => _run(
-                                  () => _editor.decide(app, approve: true),
-                                ),
-                          child: Text(l10n.aiAppApprove),
-                        ),
+                        if (app.status == AgentAppStatusDto.rejected)
+                          OutlinedButton(
+                            onPressed: _busy
+                                ? null
+                                : () => _run(
+                                    () => _editor.decide(app, approve: true),
+                                  ),
+                            child: Text(l10n.aiAppApprove),
+                          ),
                         OutlinedButton(
                           onPressed: _busy
                               ? null
-                              : () => _run(
-                                  () => _editor.decide(app, approve: false),
-                                ),
-                          child: Text(l10n.aiAppReject),
+                              : () => _run(() => _editor.remove(app)),
+                          child: Text(l10n.aiAppRemove),
                         ),
                       ],
                     ),
                   ],
                 ),
               ),
-            ),
-        ],
-        if (decided.isNotEmpty) ...[
-          heading(l10n.aiAppsConnected),
-          for (final app in decided)
-            Padding(
-              padding: const EdgeInsets.only(top: 8, bottom: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(_appName(app), style: theme.textTheme.bodyLarge),
-                  Text(
-                    app.status == AgentAppStatusDto.approved
-                        ? l10n.aiAppApproved
-                        : l10n.aiAppRejected,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      if (app.status == AgentAppStatusDto.rejected)
-                        OutlinedButton(
-                          onPressed: _busy
-                              ? null
-                              : () => _run(
-                                  () => _editor.decide(app, approve: true),
-                                ),
-                          child: Text(l10n.aiAppApprove),
-                        ),
-                      OutlinedButton(
-                        onPressed: _busy
-                            ? null
-                            : () => _run(() => _editor.remove(app)),
-                        child: Text(l10n.aiAppRemove),
-                      ),
-                    ],
-                  ),
-                ],
+          ],
+          heading(l10n.aiKeysTitle),
+          hint(l10n.aiKeysHint),
+          for (final key in settings.keys)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(key.name),
+              subtitle: Text(
+                l10n.aiKeyExpires(dates.format(key.expiresAt.toLocal())),
+              ),
+              trailing: TextButton(
+                onPressed: _busy
+                    ? null
+                    : () => _run(() => _editor.revokeKey(key)),
+                child: Text(l10n.aiKeyRevoke),
               ),
             ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton.icon(
+              onPressed: _busy ? null : _createKey,
+              icon: const Icon(Icons.key_outlined),
+              label: Text(l10n.aiKeyCreate),
+            ),
+          ),
         ],
-        heading(l10n.aiKeysTitle),
-        hint(l10n.aiKeysHint),
-        for (final key in settings.keys)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(key.name),
-            subtitle: Text(
-              l10n.aiKeyExpires(dates.format(key.expiresAt.toLocal())),
-            ),
-            trailing: TextButton(
-              onPressed: _busy
-                  ? null
-                  : () => _run(() => _editor.revokeKey(key)),
-              child: Text(l10n.aiKeyRevoke),
-            ),
-          ),
-        const SizedBox(height: 8),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: OutlinedButton.icon(
-            onPressed: _busy ? null : _createKey,
-            icon: const Icon(Icons.key_outlined),
-            label: Text(l10n.aiKeyCreate),
-          ),
-        ),
-      ],
+      ),
     );
   }
 
