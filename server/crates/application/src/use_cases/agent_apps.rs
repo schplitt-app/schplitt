@@ -3,23 +3,38 @@
 
 use std::sync::Arc;
 
-use domain::{AgentApp, AgentAppId, AgentAppStatus, AgentClientInfo, UserId};
+use domain::{AgentApp, AgentAppId, AgentAppStatus, AgentClientInfo, TrustedAgentHosts, UserId};
 
 use crate::ports::{AgentClientDirectory, AgentRepository, RepositoryError};
 use crate::use_cases::AgentError;
 
 /// An app calls the MCP endpoint for the user: the app as the user decided
-/// about it, recorded as pending the first time, with what the provider
-/// tells about it.
+/// about it, recorded the first time with what the provider tells about it.
+/// It then waits for the user, unless it is a trusted host's own (see
+/// [`TrustedAgentHosts`]): such an app is approved at once, or later once
+/// the user's limit allows, since signing in and agreeing at the provider
+/// was the user's decision.
 pub struct AuthorizeAgentApp {
     agents: Arc<dyn AgentRepository>,
     directory: Arc<dyn AgentClientDirectory>,
+    trusted: TrustedAgentHosts,
+    max_clients: usize,
 }
 
 impl AuthorizeAgentApp {
     #[must_use]
-    pub fn new(agents: Arc<dyn AgentRepository>, directory: Arc<dyn AgentClientDirectory>) -> Self {
-        Self { agents, directory }
+    pub fn new(
+        agents: Arc<dyn AgentRepository>,
+        directory: Arc<dyn AgentClientDirectory>,
+        trusted: TrustedAgentHosts,
+        max_clients: usize,
+    ) -> Self {
+        Self {
+            agents,
+            directory,
+            trusted,
+            max_clients,
+        }
     }
 
     /// # Errors
@@ -30,17 +45,46 @@ impl AuthorizeAgentApp {
         user: UserId,
         client_id: &str,
     ) -> Result<AgentApp, RepositoryError> {
-        if let Some(app) = self.agents.find_app(user, client_id).await? {
-            if app.status == AgentAppStatus::Approved {
+        let (app, info) = match self.agents.find_app(user, client_id).await? {
+            Some(app) if app.status == AgentAppStatus::Approved => {
                 self.agents.app_used(app.id).await?;
+                return Ok(app);
             }
+            // Only the provider can tell whether a waiting app is trusted.
+            Some(app)
+                if app.status == AgentAppStatus::Rejected || !self.trusted.may_trust(client_id) =>
+            {
+                return Ok(app);
+            }
+            Some(app) => match self.directory.describe(client_id).await {
+                Some(info) => (app, info),
+                None => return Ok(app),
+            },
+            None => {
+                let info = match self.directory.describe(client_id).await {
+                    Some(info) => info,
+                    None => AgentClientInfo::from_client_id(client_id),
+                };
+                (self.agents.add_app(user, client_id, &info).await?, info)
+            }
+        };
+        // Another call may have added it first, and the user decided.
+        if app.status != AgentAppStatus::Pending
+            || !self.trusted.trusts(client_id, &info)
+            || clients_in_use(self.agents.as_ref(), user).await? >= self.max_clients
+        {
             return Ok(app);
         }
-        let info = match self.directory.describe(client_id).await {
-            Some(info) => info,
-            None => AgentClientInfo::from_client_id(client_id),
+        let Some(approved) = self
+            .agents
+            .set_status(user, app.id, AgentAppStatus::Approved)
+            .await?
+        else {
+            // Removed in the meantime: it is asked about again.
+            return Ok(app);
         };
-        self.agents.add_app(user, client_id, &info).await
+        self.agents.app_used(approved.id).await?;
+        Ok(approved)
     }
 }
 

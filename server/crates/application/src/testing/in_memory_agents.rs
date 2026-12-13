@@ -294,7 +294,7 @@ pub struct FixedAgentDirectory {
 }
 
 impl FixedAgentDirectory {
-    /// Tells about the client from now on.
+    /// Tells about the client from now on: it returns to `origin`.
     ///
     /// # Panics
     ///
@@ -305,6 +305,7 @@ impl FixedAgentDirectory {
             AgentClientInfo {
                 name: name.to_owned(),
                 origin: Some(origin.to_owned()),
+                return_addresses: vec![format!("https://{origin}/callback")],
             },
         );
     }

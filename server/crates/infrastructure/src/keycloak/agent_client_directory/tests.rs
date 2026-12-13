@@ -15,6 +15,7 @@ fn names_the_hosts_the_tokens_go_to() {
     );
     assert_eq!(info.name, "Helper");
     assert_eq!(info.origin.as_deref(), Some("helper.example, localhost"));
+    assert_eq!(info.return_addresses.len(), 3);
 }
 
 #[test]

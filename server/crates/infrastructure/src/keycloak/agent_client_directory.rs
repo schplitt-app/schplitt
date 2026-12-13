@@ -79,6 +79,7 @@ fn describe(client_id: &str, name: Option<&str>, redirect_uris: &[String]) -> Ag
             .filter(|name| !name.is_empty())
             .map_or(fallback.name, |name| shorten(name, 200)),
         origin,
+        return_addresses: redirect_uris.to_vec(),
     }
 }
 

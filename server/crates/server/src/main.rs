@@ -111,6 +111,9 @@ struct Config {
     smtp: Option<SmtpConfig>,
     /// The MCP endpoint for AI agents (ADR 0012); `None` with `MCP=off`.
     agents: Option<AgentTokenConfig>,
+    /// The hosts whose AI apps are approved as soon as they sign in
+    /// (`TRUSTED_AI_APPS`).
+    trusted_ai_apps: domain::TrustedAgentHosts,
     /// After how long clients AI apps registered themselves at Keycloak,
     /// and nobody connected, are deleted; `None` keeps them.
     unused_ai_clients: Option<Duration>,
@@ -253,6 +256,7 @@ impl Config {
             account_approval: account_approval()?,
             smtp,
             agents,
+            trusted_ai_apps: trusted_ai_apps()?,
             unused_ai_clients: unused_ai_clients()?,
         })
     }
@@ -268,6 +272,20 @@ fn agents(issuer: &str, web: &WebConfig) -> anyhow::Result<Option<AgentTokenConf
         })),
         "off" => Ok(None),
         other => anyhow::bail!("MCP must be on or off, not {other:?}"),
+    }
+}
+
+/// `TRUSTED_AI_APPS`: comma-separated hosts whose AI apps sign in with a
+/// client ID metadata document there and are approved at once (ADR 0012);
+/// unset or empty for Claude's, Gemini's and Le Chat's, `none` for no host.
+fn trusted_ai_apps() -> anyhow::Result<domain::TrustedAgentHosts> {
+    match optional("TRUSTED_AI_APPS") {
+        None => Ok(domain::TrustedAgentHosts::vendors()),
+        Some(value) if value.trim().eq_ignore_ascii_case("none") => {
+            Ok(domain::TrustedAgentHosts::default())
+        }
+        Some(value) => domain::TrustedAgentHosts::parse(value.split(','))
+            .context("TRUSTED_AI_APPS lists host names such as claude.ai, or is none"),
     }
 }
 
@@ -636,6 +654,7 @@ async fn run() -> anyhow::Result<()> {
             &expenses,
             &payments,
             config.limits,
+            config.trusted_ai_apps.clone(),
         ),
         agent_write_limiter: agent_write_limiter.clone(),
     };

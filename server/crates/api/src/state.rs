@@ -25,6 +25,8 @@ use application::use_cases::{
     UpdatePayment, UpdateProfile,
 };
 
+use domain::TrustedAgentHosts;
+
 use crate::rate_limiter::RateLimiter;
 use crate::rate_limiter::UserRateLimiter;
 use crate::routes::asset_links::AndroidApp;
@@ -404,6 +406,7 @@ impl AgentUseCases {
         expenses: &Arc<dyn ExpenseRepository>,
         payments: &Arc<dyn PaymentRepository>,
         limits: Limits,
+        trusted: TrustedAgentHosts,
     ) -> Self {
         let max_clients = limits.ai_clients_per_user;
         Self {
@@ -415,7 +418,12 @@ impl AgentUseCases {
                 expenses.clone(),
                 payments.clone(),
             )),
-            authorize_app: Arc::new(AuthorizeAgentApp::new(agents.clone(), directory.clone())),
+            authorize_app: Arc::new(AuthorizeAgentApp::new(
+                agents.clone(),
+                directory.clone(),
+                trusted,
+                max_clients,
+            )),
             list_apps: Arc::new(ListAgentApps::new(agents.clone())),
             decide_app: Arc::new(DecideAgentApp::new(agents.clone(), max_clients)),
             remove_app: Arc::new(RemoveAgentApp::new(agents.clone())),

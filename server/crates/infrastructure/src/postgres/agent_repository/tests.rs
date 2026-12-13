@@ -8,6 +8,7 @@ fn info(name: &str, origin: &str) -> AgentClientInfo {
     AgentClientInfo {
         name: name.to_owned(),
         origin: Some(origin.to_owned()),
+        return_addresses: Vec::new(),
     }
 }
 

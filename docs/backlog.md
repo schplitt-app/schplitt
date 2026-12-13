@@ -39,7 +39,16 @@ Limits accepted for good belong in the ADRs, not here.
   tried against Keycloak 26.8.2 with a client ID metadata document of
   our own. Whether Claude's, Gemini's and Le Chat's documents and return
   addresses fit the client policy `ai-apps` shows only with the apps
-  against a public server; adjust the domains then.
+  against a public server; adjust the domains then, and with them
+  `TrustedAgentHosts::VENDORS` (`TRUSTED_AI_APPS`). Gemini's and Le
+  Chat's return addresses must be on those hosts too, or they keep
+  waiting for the user's approval.
+- **Approve only what still waits.** A trusted app is approved with an
+  unconditional status update right after the server saw it waiting; a
+  refusal by the user in the milliseconds between is overwritten. A
+  conditional update (`WHERE status = 'pending'`) in the repository
+  would close it; waited because the window is tiny and the user can
+  refuse again. (code review)
 - **Run the iOS app actions.** App Intents and shortcuts are only built
   on CI; try them on an iPhone once there is one, and translate their
   titles and dialogs (they need a strings catalog in the Xcode project).

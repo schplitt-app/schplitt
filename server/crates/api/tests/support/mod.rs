@@ -43,7 +43,7 @@ use async_trait::async_trait;
 use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::http::{Request, Response, header};
-use domain::{Currency, Transport, User, UserId};
+use domain::{Currency, Transport, TrustedAgentHosts, User, UserId};
 use serde_json::Value;
 use tower::ServiceExt;
 
@@ -208,6 +208,7 @@ fn agent_use_cases(
         &expense_port,
         &payment_port,
         limits,
+        TrustedAgentHosts::vendors(),
     )
 }
 
