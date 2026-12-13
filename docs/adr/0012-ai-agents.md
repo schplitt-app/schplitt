@@ -41,7 +41,8 @@ app; the app's model then calls Schplitt's tools.
   plans, also in the mobile app; [Le Chat connectors]), Gemini (a custom
   app with the MCP URL, added on the web and then usable in the mobile
   app; personal Google account with activity history on, not for work or
-  school accounts; [Gemini custom apps]). ChatGPT has full
+  school accounts; as of December 2026 only in the US and in English, so
+  not in Germany; [Gemini custom apps]). ChatGPT has full
   MCP connectors only in developer mode on the web and in business plans
   ([ChatGPT developer mode]). Open clients can use it with a local model.
 - **Reachability:** these apps call the server from the vendor's cloud,
