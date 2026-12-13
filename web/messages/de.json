@@ -7,7 +7,7 @@
 	"ai_apps_copied": "Kopiert",
 	"ai_apps_copy_failed": "Kopieren ging nicht. Markiere die Adresse und kopiere sie selbst.",
 	"ai_apps_step_add": "Füge die Adresse in der KI-App als eigenen Connector hinzu: bei Claude unter Einstellungen → Connectors, auch in der Handy-App; bei Gemini unter Apps; bei Le Chat im Browser unter Connectors; bei Apps wie Conduit dort, wo sie MCP-Server verwalten.",
-	"ai_apps_step_sign_in": "Melde dich dort mit deinem Schplitt-Konto an und stimme zu. Lass die App danach hier unter „Wartet auf dich“ zu.",
+	"ai_apps_step_sign_in": "Melde dich dort mit deinem Schplitt-Konto an und stimme zu. Apps, die dein Server kennt, etwa Claude, Gemini und Le Chat, sind damit verbunden; andere lässt du danach hier unter „Wartet auf dich“ zu.",
 	"ai_apps_step_phone": "Hast du sie im Browser hinzugefügt, nutzt du Schplitt danach auch in der Handy-App der KI.",
 	"ai_apps_privacy": "Was du der KI-App zeigst, geht an ihren Anbieter. Die Verbindung trennst du hier, in der KI-App oder bei deinem Konto unter „Anwendungen“.",
 	"ai_access_title": "Was deine KI-Apps dürfen",

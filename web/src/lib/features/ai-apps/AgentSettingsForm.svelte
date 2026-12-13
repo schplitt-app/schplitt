@@ -26,11 +26,16 @@
 
 	let { settings: initial }: { settings: AgentSettings } = $props();
 
+	/** How often the page looks for apps that just signed in. */
+	const REFRESH_MS = 10_000;
+
 	const dates = new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium' });
 
 	let settings = $state(untrack(() => initial));
 	let access = $state(untrack(() => initial.access));
 	let busy = $state(false);
+	/** Counts the user's changes, so that a look started before one is dropped. */
+	let changes = 0;
 	let error: string | null = $state(null);
 
 	let keyName = $state('');
@@ -54,6 +59,7 @@
 	async function run(change: () => Promise<unknown>) {
 		if (busy) return;
 		busy = true;
+		changes += 1;
 		error = null;
 		try {
 			await change();
@@ -65,6 +71,39 @@
 			busy = false;
 		}
 	}
+
+	/**
+	 * An app shows up once it called Schplitt after signing in, often while
+	 * this page is open in another tab or app: look again every few seconds
+	 * while the page is visible, and when it comes back into view.
+	 */
+	async function refresh() {
+		// Not while the user moves the slider or a change runs.
+		if (busy || access !== settings.access || document.visibilityState !== 'visible') return;
+		const seen = changes;
+		try {
+			const latest = await getAgentSettings();
+			// A change the user made meanwhile brought a newer result.
+			if (latest && seen === changes) {
+				settings = latest;
+				access = latest.access;
+			}
+		} catch {
+			// The next look or the user's next change shows what is wrong.
+		}
+	}
+
+	$effect(() => {
+		const timer = setInterval(refresh, REFRESH_MS);
+		const onVisible = () => void refresh();
+		document.addEventListener('visibilitychange', onVisible);
+		window.addEventListener('focus', onVisible);
+		return () => {
+			clearInterval(timer);
+			document.removeEventListener('visibilitychange', onVisible);
+			window.removeEventListener('focus', onVisible);
+		};
+	});
 
 	function changeAccess(level: AgentSettings['access']) {
 		void run(() => setAgentAccess(level));
