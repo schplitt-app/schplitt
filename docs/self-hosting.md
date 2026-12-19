@@ -109,8 +109,9 @@ the Keycloak version in its `compose.yaml`.
 people add one in Schplitt's settings, on the web and in the app, set
 `OIDC_ADD_PASSKEY_PARAMS=kc_action=webauthn-register-passwordless` in
 `deploy/.env`. Keycloak may ask them to sign in again first, if they last
-did a while ago. They rename and delete passkeys on Keycloak's account
-page, which the settings link to. A passkey belongs to the host name of
+did a while ago. The settings list the passkeys and delete them; this
+needs `KEYCLOAK_ACCOUNTS_CLIENT_SECRET`, without which they link to
+Keycloak's account page. A passkey belongs to the host name of
 `KEYCLOAK_URL`: changing it makes all passkeys useless, so people then
 need their password, Google or a reset by e-mail.
 

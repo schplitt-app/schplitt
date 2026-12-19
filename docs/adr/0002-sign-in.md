@@ -45,7 +45,14 @@ with any OpenID Connect provider, from Keycloak to small ones like Rauthy.
   signed in at the provider with another account, which then got the
   passkey, and the user is told so. The result comes from Keycloak's
   `kc_action_status`; another provider's would need support here.
-- Renaming and deleting passkeys happens on the provider's account page.
+- `GET /api/v1/me/passkeys` lists the user's passkeys (name and date) from
+  Keycloak's admin API, with the service account that deletes accounts
+  (ADR 0004). Deleting goes through the provider too, like adding
+  (`kc_action=delete_credential:<id>`): it asks first, may want a fresh
+  sign-in, and refuses passkeys of others, so a stolen Schplitt session
+  alone deletes none. Without access to the admin API, and for a passkey
+  that went to another account, the settings link to the provider's
+  account page instead.
 - Accounts still start with a password or Google, the way back in when a
   device is lost.
 
