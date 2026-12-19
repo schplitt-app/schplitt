@@ -7,6 +7,15 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Added
+
+- Passkeys (ADR 0002): with `OIDC_ADD_PASSKEY_PARAMS` (Keycloak:
+  `kc_action=webauthn-register-passwordless`) people can add a passkey
+  from Schplitt. `GET /api/v1/auth/add-passkey` sends the browser to the
+  provider, `GET /api/v1/auth-config` names the parameters for the app.
+- The Keycloak example offers passkeys on its login page. Run
+  `docker compose up -d` there to apply the realm.
+
 ## [0.1.0-rc.12] - 2026-12-13
 
 ### Changed

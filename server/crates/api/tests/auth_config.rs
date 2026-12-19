@@ -27,3 +27,15 @@ async fn tells_anyone_where_the_app_signs_in() {
         })
     );
 }
+
+#[tokio::test]
+async fn names_the_parameters_for_adding_a_passkey_if_set_up() {
+    let fakes = Fakes::with_passkeys();
+    let request = Request::get("/api/v1/auth-config")
+        .body(Body::empty())
+        .unwrap();
+
+    let body = json_body(fakes.send(request).await).await;
+
+    assert_eq!(body["addPasskeyParameters"], json!({ "kc_action": "add" }));
+}

@@ -70,6 +70,19 @@ pub trait SessionRepository: Send + Sync {
     /// [`RepositoryError`] if the storage fails.
     async fn find_user(&self, token: &str) -> Result<Option<User>, RepositoryError>;
 
+    /// Whether the session has not ended and its user is `subject` at
+    /// `issuer`.
+    ///
+    /// # Errors
+    ///
+    /// [`RepositoryError`] if the storage fails.
+    async fn is_of_identity(
+        &self,
+        token: &str,
+        issuer: &str,
+        subject: &str,
+    ) -> Result<bool, RepositoryError>;
+
     /// Ends a session and returns its ID token; `None` if there was none.
     ///
     /// # Errors

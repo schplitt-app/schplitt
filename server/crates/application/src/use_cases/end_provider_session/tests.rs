@@ -7,8 +7,8 @@ use domain::{User, UserId};
 
 use super::*;
 use crate::ports::{
-    AuthorizationRequest, PendingLogin, ProviderLogin, ProviderLogout, RepositoryError,
-    SessionToken,
+    AuthorizationParameters, AuthorizationRequest, PendingLogin, ProviderLogin, ProviderLogout,
+    RepositoryError, SessionToken,
 };
 
 /// Accepts the token "alice-sid-1" for Alice's provider session "sid-1",
@@ -17,7 +17,10 @@ struct FakeProvider;
 
 #[async_trait]
 impl IdentityProvider for FakeProvider {
-    async fn authorization_request(&self) -> Result<AuthorizationRequest, LoginError> {
+    async fn authorization_request(
+        &self,
+        _extra: Option<&AuthorizationParameters>,
+    ) -> Result<AuthorizationRequest, LoginError> {
         unreachable!("not used by EndProviderSession")
     }
 
@@ -64,6 +67,15 @@ impl SessionRepository for FakeSessions {
     }
 
     async fn find_user(&self, _token: &str) -> Result<Option<User>, RepositoryError> {
+        unreachable!("not used by EndProviderSession")
+    }
+
+    async fn is_of_identity(
+        &self,
+        _token: &str,
+        _issuer: &str,
+        _subject: &str,
+    ) -> Result<bool, RepositoryError> {
         unreachable!("not used by EndProviderSession")
     }
 

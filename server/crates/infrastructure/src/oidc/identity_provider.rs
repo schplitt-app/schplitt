@@ -8,8 +8,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use application::ports::{
-    AuthError, AuthorizationRequest, IdentityProvider, LoginError, PendingLogin, ProviderLogin,
-    ProviderLogout, VerifiedIdentity,
+    AuthError, AuthorizationParameters, AuthorizationRequest, IdentityProvider, LoginError,
+    PendingLogin, ProviderLogin, ProviderLogout, VerifiedIdentity,
 };
 use async_trait::async_trait;
 use chrono::Utc;
@@ -319,10 +319,13 @@ fn identity(claims: &CoreIdTokenClaims) -> Result<VerifiedIdentity, LoginError> 
 
 #[async_trait]
 impl IdentityProvider for OidcIdentityProvider {
-    async fn authorization_request(&self) -> Result<AuthorizationRequest, LoginError> {
+    async fn authorization_request(
+        &self,
+        extra: Option<&AuthorizationParameters>,
+    ) -> Result<AuthorizationRequest, LoginError> {
         let discovered = self.discovered(false).await?;
         let (code_challenge, code_verifier) = PkceCodeChallenge::new_random_sha256();
-        let (url, state, nonce) = discovered
+        let mut request = discovered
             .client
             .authorize_url(
                 CoreAuthenticationFlow::AuthorizationCode,
@@ -332,8 +335,11 @@ impl IdentityProvider for OidcIdentityProvider {
             // `openid` is always requested; these fill in name and address.
             .add_scope(Scope::new("profile".to_owned()))
             .add_scope(Scope::new("email".to_owned()))
-            .set_pkce_challenge(code_challenge)
-            .url();
+            .set_pkce_challenge(code_challenge);
+        for (name, value) in extra.map_or_default(AuthorizationParameters::pairs) {
+            request = request.add_extra_param(name.as_str(), value.as_str());
+        }
+        let (url, state, nonce) = request.url();
         Ok(AuthorizationRequest {
             url: url.into(),
             pending: PendingLogin {

@@ -15,6 +15,83 @@ pub struct AuthorizationRequest {
     pub pending: PendingLogin,
 }
 
+/// Parameters the provider needs in the authorization request on top of
+/// the OIDC ones, such as Keycloak's `kc_action=webauthn-register-passwordless`
+/// that lets the user add a passkey (`OIDC_ADD_PASSKEY_PARAMS`, ADR 0002).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AuthorizationParameters(Vec<(String, String)>);
+
+/// `OIDC_ADD_PASSKEY_PARAMS` is not `name=value` pairs joined by `&`, or
+/// names a parameter of OIDC itself.
+#[derive(Debug, thiserror::Error)]
+#[error(
+    "expected name=value pairs joined by & (letters, digits and -._~: only), \
+     without OIDC's own parameters such as state or prompt; got {0:?}"
+)]
+pub struct InvalidAuthorizationParameters(String);
+
+impl AuthorizationParameters {
+    /// Parameters the sign-in sets itself, as overriding them could send
+    /// the code elsewhere or weaken the request, and those `AppAuth` takes
+    /// only through fields of its own: it crashes the Android app if they
+    /// come as additional parameters.
+    const RESERVED: &[&str] = &[
+        "response_type",
+        "response_mode",
+        "client_id",
+        "redirect_uri",
+        "scope",
+        "state",
+        "nonce",
+        "code_challenge",
+        "code_challenge_method",
+        "resource",
+        "request",
+        "request_uri",
+        "prompt",
+        "login_hint",
+        "display",
+        "ui_locales",
+        "claims",
+        "claims_locales",
+    ];
+
+    /// Reads `name=value&name=value`. Names and values take only
+    /// characters that need no escaping in a URL, so nothing is decoded.
+    ///
+    /// # Errors
+    ///
+    /// [`InvalidAuthorizationParameters`] for anything else, an empty
+    /// list, or a reserved name.
+    pub fn parse(value: &str) -> Result<Self, InvalidAuthorizationParameters> {
+        let invalid = || InvalidAuthorizationParameters(value.to_owned());
+        let plain = |part: &str| {
+            !part.is_empty()
+                && part
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"-._~:".contains(&b))
+        };
+        let pairs = value
+            .trim()
+            .split('&')
+            .map(|pair| {
+                let (name, value) = pair.split_once('=').ok_or_else(invalid)?;
+                if !plain(name) || !plain(value) || Self::RESERVED.contains(&name) {
+                    return Err(invalid());
+                }
+                Ok((name.to_owned(), value.to_owned()))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(Self(pairs))
+    }
+
+    /// The pairs in the order given.
+    #[must_use]
+    pub fn pairs(&self) -> &[(String, String)] {
+        &self.0
+    }
+}
+
 /// The secrets of one sign-in attempt. The browser that started it keeps
 /// them in a short-lived httpOnly cookie, which binds the callback to that
 /// browser.
@@ -79,13 +156,17 @@ pub enum LoginError {
 
 #[async_trait]
 pub trait IdentityProvider: Send + Sync {
-    /// Starts a sign-in attempt with fresh random secrets.
+    /// Starts a sign-in attempt with fresh random secrets; `extra` goes
+    /// into the request as well.
     ///
     /// # Errors
     ///
     /// [`LoginError::ProviderUnavailable`] if the provider's endpoints
     /// cannot be discovered.
-    async fn authorization_request(&self) -> Result<AuthorizationRequest, LoginError>;
+    async fn authorization_request(
+        &self,
+        extra: Option<&AuthorizationParameters>,
+    ) -> Result<AuthorizationRequest, LoginError>;
 
     /// Exchanges the code from the callback for an ID token and verifies it.
     ///
@@ -115,3 +196,6 @@ pub trait IdentityProvider: Send + Sync {
     /// keys cannot be fetched.
     async fn verify_logout_token(&self, token: &str) -> Result<ProviderLogout, LoginError>;
 }
+
+#[cfg(test)]
+mod tests;

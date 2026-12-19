@@ -123,6 +123,7 @@ fn api() -> OpenApiRouter<AppState> {
         // Browser redirects for the web app, not for API clients.
         // CALLBACK_PATH must match the callback route.
         .route("/auth/login", get(web_session::start_login))
+        .route("/auth/add-passkey", get(web_session::start_adding_passkey))
         .route("/auth/callback", get(web_session::finish_login))
         .route("/auth/logout", post(web_session::logout))
         // Called by the identity provider; registered there (realm file).
