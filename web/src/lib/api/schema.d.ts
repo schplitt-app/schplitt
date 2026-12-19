@@ -74,6 +74,23 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/me/passkeys': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** The signed-in user's passkeys at the identity provider, oldest first. */
+		get: operations['listPasskeys'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/me/ai': {
 		parameters: {
 			query?: never;
@@ -1865,6 +1882,25 @@ export interface components {
 			 */
 			problem?: components['schemas']['Problem'];
 		};
+		PasskeyResponse: {
+			/** Format: uuid */
+			id: string;
+			/** @description The name the user gave it; `null` if none. */
+			name: string | null;
+			/**
+			 * Format: date-time
+			 * @description `null` if the provider does not say.
+			 */
+			createdAt: string | null;
+			/**
+			 * @description Parameters to add to an authorization request in which the provider
+			 *     asks the user whether to delete this passkey. The web app opens
+			 *     `/api/v1/auth/delete-passkey?id=<id>` instead.
+			 */
+			deletionParameters: {
+				[key: string]: string;
+			};
+		};
 		/** @description A member who paid for an expense. */
 		PayerRequest: {
 			/** Format: uuid */
@@ -2687,6 +2723,53 @@ export interface operations {
 			};
 			/** @description Not signed in */
 			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	listPasskeys: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The user's passkeys */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PasskeyResponse'][];
+				};
+			};
+			/** @description Not signed in */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description This server cannot look into accounts at the identity provider */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description The identity provider does not answer */
+			503: {
 				headers: {
 					[name: string]: unknown;
 				};

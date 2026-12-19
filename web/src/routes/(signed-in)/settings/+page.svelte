@@ -68,7 +68,7 @@
 	<section class="mt-12 border-t border-line pt-8" aria-labelledby="passkeys-title">
 		<h2 id="passkeys-title" class="text-xl font-bold">{m.passkey_title()}</h2>
 		<div class="mt-1">
-			<Passkeys options={data.passkeys} />
+			<Passkeys options={data.passkeys} passkeys={data.passkeyList} />
 		</div>
 	</section>
 {/if}
