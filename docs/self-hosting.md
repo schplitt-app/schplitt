@@ -105,6 +105,15 @@ font and name, and German that says "du".
 `deploy/examples/keycloak/check-theme.sh` tells whether it still covers
 the Keycloak version in its `compose.yaml`.
 
+**Passkeys**: the login page offers them next to the password. To let
+people add one in Schplitt's settings, on the web and in the app, set
+`OIDC_ADD_PASSKEY_PARAMS=kc_action=webauthn-register-passwordless` in
+`deploy/.env`. Keycloak may ask them to sign in again first, if they last
+did a while ago. They rename and delete passkeys on Keycloak's account
+page, which the settings link to. A passkey belongs to the host name of
+`KEYCLOAK_URL`: changing it makes all passkeys useless, so people then
+need their password, Google or a reset by e-mail.
+
 **Sign-in with Google** is off by default. To offer it, create a project
 in the [Google Cloud Console](https://console.cloud.google.com/), set up
 its OAuth consent screen (external, scopes `openid`, `email` and

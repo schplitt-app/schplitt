@@ -63,6 +63,12 @@ Limits accepted for good belong in the ADRs, not here.
   realm's client policy after each Keycloak update until they are
   stable.
 
+## Sign-in (ADR 0002)
+
+- **Keycloak's account page in Schplitt's look.** "Manage passkeys" leads
+  there; it has Keycloak's own design and formal German. Would need an
+  account theme next to the login theme.
+
 ## Dependency updates (ADR 0010)
 
 - **Alpine version in the Dockerfile.** The build stages use

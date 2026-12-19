@@ -54,6 +54,17 @@ failureFactor: 10
 waitIncrementSeconds: 60
 maxFailureWaitSeconds: 900
 
+# Passkeys (ADR 0002): the login page offers them next to the password.
+# People add one in Schplitt's settings (OIDC_ADD_PASSKEY_PARAMS in
+# deploy/.env) or on Keycloak's account page. The passkey is stored on
+# the device with the account's name, so nobody types their address, and
+# the device checks who uses it, so it stands for password and second
+# factor.
+webAuthnPolicyPasswordlessPasskeysEnabled: true
+webAuthnPolicyPasswordlessRpEntityName: Schplitt
+webAuthnPolicyPasswordlessRequireResidentKey: "Yes"
+webAuthnPolicyPasswordlessUserVerificationRequirement: required
+
 sslRequired: external
 
 internationalizationEnabled: true

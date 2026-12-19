@@ -85,7 +85,8 @@ The server applies pending migrations at startup. Debug builds read `.env`.
 Required: `DATABASE_URL`, `PUBLIC_URL`, `OIDC_ISSUER`,
 `OIDC_WEB_CLIENT_SECRET`. Optional: `BIND_ADDR` (default `0.0.0.0:8080`),
 `STATIC_DIR` (default `../web/build`), `RUST_LOG` (default `info`),
-`OIDC_AUDIENCE`, `OIDC_APP_CLIENT_ID`, `OIDC_APP_SCOPES`, `OIDC_WEB_CLIENT_ID`.
+`OIDC_AUDIENCE`, `OIDC_APP_CLIENT_ID`, `OIDC_APP_SCOPES`, `OIDC_WEB_CLIENT_ID`,
+`OIDC_ADD_PASSKEY_PARAMS`.
 
 ## Web with hot reload
 
