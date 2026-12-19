@@ -7,7 +7,7 @@ import 'package:schplitt/core/push/device_registration.dart';
 import 'package:schplitt/core/push/push_platform.dart';
 import 'package:schplitt/core/settings/server_url.dart';
 import 'package:schplitt/features/notifications/data/notification_settings.dart';
-import 'package:schplitt/features/notifications/presentation/notification_settings_card.dart';
+import 'package:schplitt/features/notifications/presentation/notification_settings_page.dart';
 import 'package:schplitt_api/schplitt_api.dart';
 
 import '../../helpers/fake_http.dart';
@@ -33,10 +33,10 @@ void main() {
     );
   });
 
-  Future<void> pumpCard(WidgetTester tester) async {
+  Future<void> pumpSettings(WidgetTester tester) async {
     final tokens = InMemoryTokenStore(sessionExpiringAt(DateTime.utc(2100)));
     await tester.pumpApp(
-      const SingleChildScrollView(child: NotificationSettingsCard()),
+      const NotificationSettingsPage(),
       overrides: [
         apiProvider.overrideWithValue(fakeApi(http)),
         serverUrlStoreProvider.overrideWithValue(
@@ -55,7 +55,7 @@ void main() {
     tester,
   ) async {
     platform.unavailable = PushUnavailable.distributor;
-    await pumpCard(tester);
+    await pumpSettings(tester);
 
     expect(find.textContaining('ntfy'), findsOneWidget);
     await tester.tap(find.text('App finden'));
@@ -68,7 +68,7 @@ void main() {
     tester,
   ) async {
     platform.unavailable = PushUnavailable.distributor;
-    await pumpCard(tester);
+    await pumpSettings(tester);
 
     expect(find.text('Nutzen'), findsNothing);
   });
@@ -79,7 +79,7 @@ void main() {
     platform
       ..unavailable = PushUnavailable.distributor
       ..google = GooglePush.offered;
-    await pumpCard(tester);
+    await pumpSettings(tester);
 
     await tester.tap(find.text('Nutzen'));
     await tester.pumpAndSettle();
@@ -105,7 +105,7 @@ void main() {
 
   testWidgets('chooses the app that delivers, then registers', (tester) async {
     platform.apps = ['ntfy', 'Sunup'];
-    await pumpCard(tester);
+    await pumpSettings(tester);
 
     expect(find.text('Keine Zustell-App gewählt'), findsOneWidget);
     await tester.tap(find.text('Auswählen'));
@@ -126,7 +126,7 @@ void main() {
     platform
       ..apps = ['ntfy']
       ..service = 'ntfy';
-    await pumpCard(tester);
+    await pumpSettings(tester);
 
     expect(find.text('ntfy'), findsOneWidget);
     expect(find.text('Ändern'), findsNothing);
@@ -136,7 +136,7 @@ void main() {
     platform
       ..apps = ['ntfy', 'Sunup']
       ..service = 'ntfy';
-    await pumpCard(tester);
+    await pumpSettings(tester);
 
     await tester.tap(find.text('Ändern'));
     await tester.pumpAndSettle();
@@ -154,7 +154,7 @@ void main() {
       ..apps = ['ntfy']
       ..service = 'ntfy'
       ..google = GooglePush.offered;
-    await pumpCard(tester);
+    await pumpSettings(tester);
 
     Future<void> change(String name) async {
       await tester.tap(find.text('Ändern'));
@@ -190,7 +190,7 @@ void main() {
 
   testWidgets('shows no such choice with FCM', (tester) async {
     platform.transport = 'fcm';
-    await pumpCard(tester);
+    await pumpSettings(tester);
 
     expect(find.text('Auswählen'), findsNothing);
     expect(find.text('Ändern'), findsNothing);
@@ -226,7 +226,7 @@ void main() {
     final store = InMemoryPushDeviceStore()..deviceId = 'd1';
     final tokens = InMemoryTokenStore(sessionExpiringAt(DateTime.utc(2100)));
     await tester.pumpApp(
-      const SingleChildScrollView(child: NotificationSettingsCard()),
+      const NotificationSettingsPage(),
       overrides: [
         apiProvider.overrideWithValue(fakeApi(http)),
         pushPlatformProvider.overrideWithValue(platform),

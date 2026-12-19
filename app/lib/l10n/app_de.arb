@@ -85,14 +85,12 @@
   "passkeyOtherAccount": "Der Passkey gehört jetzt zu einem anderen Konto, weil dein Browser beim Anmeldedienst noch damit angemeldet ist. Lösche ihn unter „Passkeys verwalten“, melde dich dort ab und füge ihn neu hinzu.",
   "passkeyFailed": "Der Passkey konnte nicht hinzugefügt werden. Versuche es noch einmal.",
   "accountServer": "Server",
-  "profileEdit": "Profil bearbeiten",
   "profileName": "Name",
   "profileNameHint": "So sehen dich die anderen.",
   "profileCurrency": "Standardwährung",
   "profileCurrencyHint": "Vorschlag für neue Gruppen.",
   "profileCurrencyInvalid": "Wähle eine Währung aus der Liste.",
   "profileSaved": "Profil gespeichert",
-  "deviceTitle": "Auf diesem Gerät",
   "deviceHint": "Gilt nur für dieses Gerät.",
   "appearance": "Darstellung",
   "themeSystem": "System",
@@ -308,7 +306,6 @@
     }
   },
   "signOutAnyway": "Trotzdem abmelden",
-  "accountDelete": "Konto löschen …",
   "accountDeleteTitle": "Konto löschen",
   "accountDeleteBlocked": "Du bist der einzige Admin dieser Gruppen. Mach dort zuerst jemand anderen zum Admin:",
   "accountDeletePlaceholders": "In deinen Gruppen bleibst du als Person ohne Konto mit deinem Namen. Ausgaben, Zahlungen und Salden bleiben erhalten.",
@@ -588,7 +585,7 @@
   "tabEntries": "Ausgaben",
   "tabBalances": "Salden",
   "tabMembers": "Mitglieder",
-  "groupSettings": "Einstellungen",
+  "groupSettings": "Gruppeneinstellungen",
   "myBalanceGets": "Du bekommst {amount}",
   "@myBalanceGets": {
     "placeholders": {
@@ -681,7 +678,6 @@
   "permissionEditAllHint": "Sonst nur, was sie selbst erfasst oder bezahlt haben.",
   "settingsSaved": "Gespeichert",
   "settingsOnline": "Änderungen an Gruppe und Mitgliedern brauchen eine Verbindung zum Server.",
-  "leaveTitle": "Gruppe verlassen",
   "leaveHint": "Deine Ausgaben, Zahlungen und dein Saldo bleiben. Mit einer neuen Einladung kommst du zurück.",
   "leaveSubmit": "Gruppe verlassen",
   "leaveConfirmTitle": "„{group}“ verlassen?",
@@ -693,7 +689,6 @@
     }
   },
   "leaveConfirmQuestion": "Du siehst die Gruppe dann nicht mehr. Ein offener Saldo bleibt.",
-  "groupDeleteTitle": "Gruppe löschen",
   "groupDeleteHint": "Löscht die Gruppe mit allen Ausgaben, Zahlungen und Belegen, für alle Mitglieder.",
   "groupDeleteSubmit": "Gruppe löschen",
   "groupDeleteConfirmTitle": "„{group}“ löschen?",
@@ -1300,7 +1295,6 @@
   "groupMuteTitle": "Stummschalten",
   "groupMuteHint": "Keine Benachrichtigungen aus dieser Gruppe, auf all deinen Geräten. Gilt nur für dich.",
   "categoriesTitle": "Kategorien",
-  "categoriesTileHint": "Eigene Kategorien der Gruppe, auch offline",
   "categoriesHint": "Die üblichen Kategorien hat jede Gruppe. Ergänzt eigene, etwa „Skipass“.",
   "categoriesNone": "Die Gruppe hat noch keine eigenen Kategorien.",
   "categoriesRightsHint": "Umbenennen und löschen dürfen Admins und wer die Kategorie angelegt hat; alle, wenn Mitglieder alle Einträge bearbeiten dürfen.",
@@ -1811,5 +1805,36 @@
       }
     }
   },
-  "aiAppsNotOffered": "Dieser Server bietet keinen Zugang für KI-Apps."
+  "aiAppsNotOffered": "Dieser Server bietet keinen Zugang für KI-Apps.",
+  "settingsGeneral": "Allgemein",
+  "settingsRights": "Rechte",
+  "settingsRightsSummary": "Was Mitglieder und KI-Apps dürfen",
+  "settingsAtOnce": "Änderungen gelten sofort.",
+  "permissionAllowed": "Erlaubt",
+  "permissionNotAllowed": "Nicht erlaubt",
+  "exportSummary": "Tabelle (CSV) oder Bericht (PDF)",
+  "profileTitle": "Profil",
+  "themeTitle": "Design",
+  "passkeysTitle": "Passkeys",
+  "passkeysSummary": "Ohne Passwort anmelden",
+  "notificationsSummary": "Worüber dich dieses Gerät informiert",
+  "notificationsSummaryOff": "Kommen auf diesem Gerät nicht an",
+  "categoriesSummary": "Eigene Kategorien: {count}",
+  "@categoriesSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiAppsSummaryPending": "Wartet auf dich: {count}",
+  "@aiAppsSummaryPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileEmail": "E-Mail",
+  "profileEmailHint": "Kommt von deinem Anmeldekonto."
 }

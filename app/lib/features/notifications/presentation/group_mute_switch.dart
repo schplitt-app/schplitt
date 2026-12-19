@@ -5,8 +5,7 @@ import 'package:schplitt/features/members/presentation/members_tab.dart';
 import 'package:schplitt/features/notifications/data/notification_settings.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
 
-/// Mutes and unmutes the group for the user (ADR 0008); saved at once,
-/// apart from the other group settings.
+/// Mutes and unmutes the group for the user (ADR 0008); applies at once.
 class GroupMuteSwitch extends ConsumerStatefulWidget {
   const GroupMuteSwitch({required this.groupId, super.key});
 
@@ -37,7 +36,7 @@ class _GroupMuteSwitchState extends ConsumerState<GroupMuteSwitch> {
     final muted = ref.watch(groupMutedProvider(widget.groupId));
     if (muted case AsyncValue(:final error?, hasValue: false)) {
       return ListTile(
-        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.notifications_off_outlined),
         title: Text(l10n.groupMuteTitle),
         subtitle: Text(apiFailureMessage(l10n, error)),
         trailing: IconButton(
@@ -49,7 +48,7 @@ class _GroupMuteSwitchState extends ConsumerState<GroupMuteSwitch> {
     }
     final value = _pending ?? muted.value;
     return SwitchListTile(
-      contentPadding: EdgeInsets.zero,
+      secondary: const Icon(Icons.notifications_off_outlined),
       title: Text(l10n.groupMuteTitle),
       subtitle: Text(l10n.groupMuteHint),
       value: value ?? false,

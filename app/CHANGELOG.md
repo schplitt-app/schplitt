@@ -7,6 +7,20 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Changed
+
+- The account and the group settings are cards now, one per topic, each
+  with what is set. A card opens a page of its own: profile, payment
+  details, appearance, notifications, passkeys and AI apps, and for a
+  group general, categories, permissions and export.
+- What members and AI apps may do in a group applies at once, without
+  "Save", like muting the group. Only names, currencies and payment
+  details are still saved.
+- Members without admin rights see the group's settings as plain values
+  instead of greyed-out fields.
+- The notifications card tells when none can arrive on this device.
+- "Settings" of a group is now called "Group settings".
+
 ## [0.1.0-rc.13] - 2026-12-19
 
 ### Added

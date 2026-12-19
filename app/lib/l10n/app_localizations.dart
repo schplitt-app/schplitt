@@ -461,12 +461,6 @@ abstract class AppLocalizations {
   /// **'Server'**
   String get accountServer;
 
-  /// No description provided for @profileEdit.
-  ///
-  /// In de, this message translates to:
-  /// **'Profil bearbeiten'**
-  String get profileEdit;
-
   /// No description provided for @profileName.
   ///
   /// In de, this message translates to:
@@ -502,12 +496,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Profil gespeichert'**
   String get profileSaved;
-
-  /// No description provided for @deviceTitle.
-  ///
-  /// In de, this message translates to:
-  /// **'Auf diesem Gerät'**
-  String get deviceTitle;
 
   /// No description provided for @deviceHint.
   ///
@@ -1000,12 +988,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Trotzdem abmelden'**
   String get signOutAnyway;
-
-  /// No description provided for @accountDelete.
-  ///
-  /// In de, this message translates to:
-  /// **'Konto löschen …'**
-  String get accountDelete;
 
   /// No description provided for @accountDeleteTitle.
   ///
@@ -1556,7 +1538,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupSettings.
   ///
   /// In de, this message translates to:
-  /// **'Einstellungen'**
+  /// **'Gruppeneinstellungen'**
   String get groupSettings;
 
   /// No description provided for @myBalanceGets.
@@ -1823,12 +1805,6 @@ abstract class AppLocalizations {
   /// **'Änderungen an Gruppe und Mitgliedern brauchen eine Verbindung zum Server.'**
   String get settingsOnline;
 
-  /// No description provided for @leaveTitle.
-  ///
-  /// In de, this message translates to:
-  /// **'Gruppe verlassen'**
-  String get leaveTitle;
-
   /// No description provided for @leaveHint.
   ///
   /// In de, this message translates to:
@@ -1852,12 +1828,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Du siehst die Gruppe dann nicht mehr. Ein offener Saldo bleibt.'**
   String get leaveConfirmQuestion;
-
-  /// No description provided for @groupDeleteTitle.
-  ///
-  /// In de, this message translates to:
-  /// **'Gruppe löschen'**
-  String get groupDeleteTitle;
 
   /// No description provided for @groupDeleteHint.
   ///
@@ -2956,12 +2926,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Kategorien'**
   String get categoriesTitle;
-
-  /// No description provided for @categoriesTileHint.
-  ///
-  /// In de, this message translates to:
-  /// **'Eigene Kategorien der Gruppe, auch offline'**
-  String get categoriesTileHint;
 
   /// No description provided for @categoriesHint.
   ///
@@ -4114,6 +4078,108 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Dieser Server bietet keinen Zugang für KI-Apps.'**
   String get aiAppsNotOffered;
+
+  /// No description provided for @settingsGeneral.
+  ///
+  /// In de, this message translates to:
+  /// **'Allgemein'**
+  String get settingsGeneral;
+
+  /// No description provided for @settingsRights.
+  ///
+  /// In de, this message translates to:
+  /// **'Rechte'**
+  String get settingsRights;
+
+  /// No description provided for @settingsRightsSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'Was Mitglieder und KI-Apps dürfen'**
+  String get settingsRightsSummary;
+
+  /// No description provided for @settingsAtOnce.
+  ///
+  /// In de, this message translates to:
+  /// **'Änderungen gelten sofort.'**
+  String get settingsAtOnce;
+
+  /// No description provided for @permissionAllowed.
+  ///
+  /// In de, this message translates to:
+  /// **'Erlaubt'**
+  String get permissionAllowed;
+
+  /// No description provided for @permissionNotAllowed.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht erlaubt'**
+  String get permissionNotAllowed;
+
+  /// No description provided for @exportSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'Tabelle (CSV) oder Bericht (PDF)'**
+  String get exportSummary;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Profil'**
+  String get profileTitle;
+
+  /// No description provided for @themeTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Design'**
+  String get themeTitle;
+
+  /// No description provided for @passkeysTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Passkeys'**
+  String get passkeysTitle;
+
+  /// No description provided for @passkeysSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'Ohne Passwort anmelden'**
+  String get passkeysSummary;
+
+  /// No description provided for @notificationsSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'Worüber dich dieses Gerät informiert'**
+  String get notificationsSummary;
+
+  /// No description provided for @notificationsSummaryOff.
+  ///
+  /// In de, this message translates to:
+  /// **'Kommen auf diesem Gerät nicht an'**
+  String get notificationsSummaryOff;
+
+  /// No description provided for @categoriesSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'Eigene Kategorien: {count}'**
+  String categoriesSummary(int count);
+
+  /// No description provided for @aiAppsSummaryPending.
+  ///
+  /// In de, this message translates to:
+  /// **'Wartet auf dich: {count}'**
+  String aiAppsSummaryPending(int count);
+
+  /// No description provided for @profileEmail.
+  ///
+  /// In de, this message translates to:
+  /// **'E-Mail'**
+  String get profileEmail;
+
+  /// No description provided for @profileEmailHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Kommt von deinem Anmeldekonto.'**
+  String get profileEmailHint;
 }
 
 class _AppLocalizationsDelegate

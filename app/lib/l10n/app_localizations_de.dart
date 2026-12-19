@@ -221,9 +221,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accountServer => 'Server';
 
   @override
-  String get profileEdit => 'Profil bearbeiten';
-
-  @override
   String get profileName => 'Name';
 
   @override
@@ -240,9 +237,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get profileSaved => 'Profil gespeichert';
-
-  @override
-  String get deviceTitle => 'Auf diesem Gerät';
 
   @override
   String get deviceHint => 'Gilt nur für dieses Gerät.';
@@ -544,9 +538,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get signOutAnyway => 'Trotzdem abmelden';
-
-  @override
-  String get accountDelete => 'Konto löschen …';
 
   @override
   String get accountDeleteTitle => 'Konto löschen';
@@ -895,7 +886,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get tabMembers => 'Mitglieder';
 
   @override
-  String get groupSettings => 'Einstellungen';
+  String get groupSettings => 'Gruppeneinstellungen';
 
   @override
   String myBalanceGets(String amount) {
@@ -1051,9 +1042,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Änderungen an Gruppe und Mitgliedern brauchen eine Verbindung zum Server.';
 
   @override
-  String get leaveTitle => 'Gruppe verlassen';
-
-  @override
   String get leaveHint =>
       'Deine Ausgaben, Zahlungen und dein Saldo bleiben. Mit einer neuen Einladung kommst du zurück.';
 
@@ -1068,9 +1056,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get leaveConfirmQuestion =>
       'Du siehst die Gruppe dann nicht mehr. Ein offener Saldo bleibt.';
-
-  @override
-  String get groupDeleteTitle => 'Gruppe löschen';
 
   @override
   String get groupDeleteHint =>
@@ -1776,9 +1761,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get categoriesTitle => 'Kategorien';
-
-  @override
-  String get categoriesTileHint => 'Eigene Kategorien der Gruppe, auch offline';
 
   @override
   String get categoriesHint =>
@@ -2490,4 +2472,59 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get aiAppsNotOffered =>
       'Dieser Server bietet keinen Zugang für KI-Apps.';
+
+  @override
+  String get settingsGeneral => 'Allgemein';
+
+  @override
+  String get settingsRights => 'Rechte';
+
+  @override
+  String get settingsRightsSummary => 'Was Mitglieder und KI-Apps dürfen';
+
+  @override
+  String get settingsAtOnce => 'Änderungen gelten sofort.';
+
+  @override
+  String get permissionAllowed => 'Erlaubt';
+
+  @override
+  String get permissionNotAllowed => 'Nicht erlaubt';
+
+  @override
+  String get exportSummary => 'Tabelle (CSV) oder Bericht (PDF)';
+
+  @override
+  String get profileTitle => 'Profil';
+
+  @override
+  String get themeTitle => 'Design';
+
+  @override
+  String get passkeysTitle => 'Passkeys';
+
+  @override
+  String get passkeysSummary => 'Ohne Passwort anmelden';
+
+  @override
+  String get notificationsSummary => 'Worüber dich dieses Gerät informiert';
+
+  @override
+  String get notificationsSummaryOff => 'Kommen auf diesem Gerät nicht an';
+
+  @override
+  String categoriesSummary(int count) {
+    return 'Eigene Kategorien: $count';
+  }
+
+  @override
+  String aiAppsSummaryPending(int count) {
+    return 'Wartet auf dich: $count';
+  }
+
+  @override
+  String get profileEmail => 'E-Mail';
+
+  @override
+  String get profileEmailHint => 'Kommt von deinem Anmeldekonto.';
 }

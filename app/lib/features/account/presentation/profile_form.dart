@@ -4,6 +4,7 @@ import 'package:schplitt/core/api/api_failure.dart';
 import 'package:schplitt/core/format/names.dart';
 import 'package:schplitt/core/layout/adaptive_shell.dart';
 import 'package:schplitt/core/widgets/currency_menu.dart';
+import 'package:schplitt/core/widgets/settings_cards.dart';
 import 'package:schplitt/features/account/data/account_repository.dart';
 import 'package:schplitt/features/groups/data/groups_repository.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
@@ -11,30 +12,8 @@ import 'package:schplitt_api/schplitt_api.dart';
 
 /// Opens [ProfileForm]: a bottom sheet on phones, a dialog on wide
 /// screens. Completes with `true` once the profile is saved.
-Future<bool?> showProfileForm(BuildContext context, MeResponse me) {
-  final form = ProfileForm(me: me);
-  if (isWide(context)) {
-    return showDialog<bool>(
-      context: context,
-      builder: (context) => Dialog(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: form,
-        ),
-      ),
-    );
-  }
-  return showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (context) => Padding(
-      // Stays above the keyboard.
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: form,
-    ),
-  );
-}
+Future<bool?> showProfileForm(BuildContext context, MeResponse me) =>
+    openSettingsPage<bool>(context, ProfileForm(me: me));
 
 /// The user's name and default currency (ADR 0004).
 class ProfileForm extends ConsumerStatefulWidget {
@@ -108,62 +87,67 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
     final theme = Theme.of(context);
     final codes = [...?ref.watch(minorUnitsProvider).value?.keys]..sort();
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l10n.profileEdit, style: theme.textTheme.titleLarge),
-            const SizedBox(height: 20),
-            TextFormField(
-              controller: _name,
-              enabled: !_saving,
-              maxLength: nameMax,
-              textCapitalization: TextCapitalization.words,
-              autofillHints: const [AutofillHints.name],
-              decoration: InputDecoration(
-                labelText: l10n.profileName,
-                helperText: l10n.profileNameHint,
-              ),
-              validator: (value) =>
-                  isValidName(value ?? '') ? null : l10n.groupNameInvalid,
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.profileTitle),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: FilledButton(
+              onPressed: _saving ? null : () => _submit(codes),
+              child: Text(l10n.save),
             ),
-            const SizedBox(height: 12),
-            CurrencyMenu(
-              controller: _currencyField,
-              currency: _currency,
-              codes: codes,
-              errorText: _currencyError,
-              enabled: !_saving,
-              label: l10n.profileCurrency,
-              helperText: l10n.profileCurrencyHint,
-              onSelected: (code) => setState(() => _currency = code),
-            ),
-            if (_error case final error?) ...[
-              const SizedBox(height: 16),
-              Text(error, style: TextStyle(color: theme.colorScheme.error)),
-            ],
-            const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+          ),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: ReadableWidth(
+          child: Form(
+            key: _formKey,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
               children: [
-                TextButton(
-                  onPressed: _saving
-                      ? null
-                      : () => Navigator.of(context).pop(false),
-                  child: Text(l10n.cancel),
+                TextFormField(
+                  controller: _name,
+                  enabled: !_saving,
+                  maxLength: nameMax,
+                  textCapitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.name],
+                  decoration: InputDecoration(
+                    labelText: l10n.profileName,
+                    helperText: l10n.profileNameHint,
+                  ),
+                  validator: (value) =>
+                      isValidName(value ?? '') ? null : l10n.groupNameInvalid,
                 ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: _saving ? null : () => _submit(codes),
-                  child: Text(l10n.save),
+                const SizedBox(height: 12),
+                CurrencyMenu(
+                  controller: _currencyField,
+                  currency: _currency,
+                  codes: codes,
+                  errorText: _currencyError,
+                  enabled: !_saving,
+                  label: l10n.profileCurrency,
+                  helperText: l10n.profileCurrencyHint,
+                  onSelected: (code) => setState(() => _currency = code),
+                ),
+                if (_error case final error?) ...[
+                  const SizedBox(height: 16),
+                  Text(error, style: TextStyle(color: theme.colorScheme.error)),
+                ],
+                const SizedBox(height: 16),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.profileEmail),
+                  subtitle: Text(
+                    '${widget.me.email ?? l10n.accountEmailNone}\n'
+                    '${l10n.profileEmailHint}',
+                  ),
                 ),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );

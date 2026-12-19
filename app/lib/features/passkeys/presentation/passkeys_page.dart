@@ -4,21 +4,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:schplitt/core/auth/auth_controller.dart';
 import 'package:schplitt/core/auth/auth_session.dart';
 import 'package:schplitt/core/auth/authenticator.dart';
+import 'package:schplitt/core/widgets/settings_cards.dart';
 import 'package:schplitt/features/legal/presentation/legal_links_view.dart';
 import 'package:schplitt/features/passkeys/data/passkey_options.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
 import 'package:schplitt_api/schplitt_api.dart';
 
 /// The user's passkeys at the identity provider, which adds and deletes
-/// them (ADR 0002). Shown only when the server offers it.
-class PasskeysTile extends ConsumerStatefulWidget {
-  const PasskeysTile({super.key});
+/// them (ADR 0002). Opened only when the server offers it.
+class PasskeysPage extends ConsumerStatefulWidget {
+  const PasskeysPage({super.key});
 
   @override
-  ConsumerState<PasskeysTile> createState() => _PasskeysTileState();
+  ConsumerState<PasskeysPage> createState() => _PasskeysPageState();
 }
 
-class _PasskeysTileState extends ConsumerState<PasskeysTile> {
+class _PasskeysPageState extends ConsumerState<PasskeysPage> {
   /// The provider's page is open.
   bool _busy = false;
 
@@ -94,18 +95,18 @@ class _PasskeysTileState extends ConsumerState<PasskeysTile> {
   @override
   Widget build(BuildContext context) {
     final options = ref.watch(passkeyOptionsProvider).value;
-    if (options == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final passkeys = ref.watch(passkeysProvider);
     final dates = DateFormat.yMMMd(Localizations.localeOf(context).toString());
-    return Column(
+    return SettingsTopicPage(
+      title: l10n.passkeysTitle,
+      hint: l10n.passkeysHint,
       children: [
         ListTile(
-          leading: const Icon(Icons.fingerprint),
+          leading: const Icon(Icons.add),
           title: Text(l10n.passkeyAdd),
-          subtitle: Text(l10n.passkeysHint),
-          enabled: !_busy,
-          onTap: () => _add(options),
+          enabled: !_busy && options != null,
+          onTap: options == null ? null : () => _add(options),
         ),
         for (final passkey in passkeys.value ?? const <PasskeyResponse>[])
           _PasskeyTile(
@@ -118,7 +119,7 @@ class _PasskeysTileState extends ConsumerState<PasskeysTile> {
           ),
         // The list makes the provider's page needless, except for a
         // passkey on another account.
-        if (options.manageUrl case final page?
+        if (options?.manageUrl case final page?
             when _otherAccount || (passkeys.hasValue && passkeys.value == null))
           ListTile(
             leading: const Icon(Icons.key_outlined),

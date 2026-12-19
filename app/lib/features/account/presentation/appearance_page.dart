@@ -2,12 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schplitt/core/settings/device_settings.dart';
 import 'package:schplitt/core/theme/accent_palette.dart';
+import 'package:schplitt/core/widgets/settings_cards.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
 
 /// Light or dark, the primary colour and the language of this device
 /// (ADR 0004).
-class DeviceSettingsCard extends ConsumerWidget {
-  const DeviceSettingsCard({super.key});
+class AppearancePage extends ConsumerWidget {
+  const AppearancePage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,75 +22,80 @@ class DeviceSettingsCard extends ConsumerWidget {
       child: Text(text, style: theme.textTheme.titleSmall),
     );
 
-    return Card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.phone_android_outlined),
-            title: Text(l10n.deviceTitle, style: theme.textTheme.titleMedium),
-            subtitle: Text(l10n.deviceHint),
+    return SettingsTopicPage(
+      title: l10n.appearance,
+      hint: l10n.deviceHint,
+      children: [
+        heading(l10n.themeTitle),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: SegmentedButton<ThemeMode>(
+            segments: [
+              ButtonSegment(
+                value: ThemeMode.system,
+                label: Text(l10n.themeSystem),
+              ),
+              ButtonSegment(
+                value: ThemeMode.light,
+                label: Text(l10n.themeLight),
+              ),
+              ButtonSegment(value: ThemeMode.dark, label: Text(l10n.themeDark)),
+            ],
+            selected: {settings.themeMode},
+            showSelectedIcon: false,
+            onSelectionChanged: (selection) =>
+                controller.setThemeMode(selection.single),
           ),
-          heading(l10n.appearance),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SegmentedButton<ThemeMode>(
-              segments: [
-                ButtonSegment(
-                  value: ThemeMode.system,
-                  label: Text(l10n.themeSystem),
+        ),
+        heading(l10n.accentTitle),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Wrap(
+            children: [
+              for (final accent in Accent.values)
+                _Swatch(
+                  accent: accent,
+                  label: accentLabel(l10n, accent),
+                  selected: accent == settings.accent,
+                  onTap: () => controller.setAccent(accent),
                 ),
-                ButtonSegment(
-                  value: ThemeMode.light,
-                  label: Text(l10n.themeLight),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.dark,
-                  label: Text(l10n.themeDark),
-                ),
-              ],
-              selected: {settings.themeMode},
-              showSelectedIcon: false,
-              onSelectionChanged: (selection) =>
-                  controller.setThemeMode(selection.single),
-            ),
+            ],
           ),
-          heading(l10n.accentTitle),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Wrap(
-              children: [
-                for (final accent in Accent.values)
-                  _Swatch(
-                    accent: accent,
-                    label: accentLabel(l10n, accent),
-                    selected: accent == settings.accent,
-                    onTap: () => controller.setAccent(accent),
-                  ),
-              ],
-            ),
+        ),
+        heading(l10n.language),
+        RadioGroup<String?>(
+          groupValue: settings.language,
+          onChanged: controller.setLanguage,
+          child: Column(
+            children: [
+              for (final (code, label) in [
+                (null, l10n.languageAuto),
+                ('de', l10n.languageGerman),
+                ('en', l10n.languageEnglish),
+              ])
+                RadioListTile<String?>(value: code, title: Text(label)),
+            ],
           ),
-          heading(l10n.language),
-          RadioGroup<String?>(
-            groupValue: settings.language,
-            onChanged: controller.setLanguage,
-            child: Column(
-              children: [
-                for (final (code, label) in [
-                  (null, l10n.languageAuto),
-                  ('de', l10n.languageGerman),
-                  ('en', l10n.languageEnglish),
-                ])
-                  RadioListTile<String?>(value: code, title: Text(label)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
+
+/// The name of [mode] in the app's language.
+String themeLabel(AppLocalizations l10n, ThemeMode mode) => switch (mode) {
+  ThemeMode.system => l10n.themeSystem,
+  ThemeMode.light => l10n.themeLight,
+  ThemeMode.dark => l10n.themeDark,
+};
+
+/// The name of the language [code] in that language; `null` follows the
+/// device.
+String languageLabel(AppLocalizations l10n, String? code) => switch (code) {
+  'de' => l10n.languageGerman,
+  'en' => l10n.languageEnglish,
+  _ => l10n.languageAuto,
+};
 
 /// The name of [accent] in the app's language.
 String accentLabel(AppLocalizations l10n, Accent accent) => switch (accent) {
