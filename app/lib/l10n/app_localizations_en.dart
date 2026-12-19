@@ -166,7 +166,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passkeysHint =>
-      'Sign in with your fingerprint, face or device PIN instead of a password.';
+      'Sign in with your fingerprint, face or device PIN instead of a password. For your security, you may have to sign in again when you add or delete one.';
 
   @override
   String get passkeyAdd => 'Add passkey';

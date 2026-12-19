@@ -61,7 +61,7 @@
   "groupCreateSubmit": "Gruppe anlegen",
   "accountTitle": "Konto",
   "accountEmailNone": "Keine bestätigte E-Mail-Adresse",
-  "passkeysHint": "Melde dich mit Fingerabdruck, Gesicht oder der PIN deines Geräts an statt mit einem Passwort.",
+  "passkeysHint": "Melde dich mit Fingerabdruck, Gesicht oder der PIN deines Geräts an statt mit einem Passwort. Zur Sicherheit musst du dich beim Hinzufügen und Löschen eventuell noch einmal anmelden.",
   "passkeyAdd": "Passkey hinzufügen",
   "passkeysManage": "Passkeys verwalten",
   "passkeyUnnamed": "Passkey ohne Namen",

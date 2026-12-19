@@ -4,20 +4,23 @@ import 'package:flutter/foundation.dart';
 
 /// The user [idToken] is for (`sub`), if it names one. Not verified: it only
 /// tells accounts apart.
-String? subjectOf(String? idToken) {
+String? subjectOf(String? idToken) => _claimOf(idToken, 'sub');
+
+/// A text claim of [idToken], not verified; `null` if it has none.
+String? _claimOf(String? idToken, String name) {
   final parts = idToken?.split('.');
   if (parts == null || parts.length != 3) return null;
   try {
     final payload = utf8.decode(
       base64Url.decode(base64Url.normalize(parts[1])),
     );
-    if (jsonDecode(payload) case {'sub': final String subject}) {
-      return subject;
-    }
+    final claims = jsonDecode(payload);
+    if (claims is! Map<String, dynamic>) return null;
+    final value = claims[name];
+    return value is String ? value : null;
   } on FormatException {
     return null;
   }
-  return null;
 }
 
 /// The tokens of a signed-in user and where they came from.
@@ -71,6 +74,11 @@ class AuthSession {
   /// The user's ID at the provider (`sub` of the ID token), if there is
   /// an ID token to read it from.
   String? get subject => subjectOf(idToken);
+
+  /// What the user signs in with at the provider, to fill in its sign-in
+  /// page (`login_hint`), if the ID token tells.
+  String? get loginHint =>
+      _claimOf(idToken, 'preferred_username') ?? _claimOf(idToken, 'email');
 
   /// Whether the access token expires within [margin] of [now].
   bool expiresWithin(Duration margin, DateTime now) =>

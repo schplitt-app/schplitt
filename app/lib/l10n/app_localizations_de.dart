@@ -170,7 +170,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get passkeysHint =>
-      'Melde dich mit Fingerabdruck, Gesicht oder der PIN deines Geräts an statt mit einem Passwort.';
+      'Melde dich mit Fingerabdruck, Gesicht oder der PIN deines Geräts an statt mit einem Passwort. Zur Sicherheit musst du dich beim Hinzufügen und Löschen eventuell noch einmal anmelden.';
 
   @override
   String get passkeyAdd => 'Passkey hinzufügen';

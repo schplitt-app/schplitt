@@ -62,11 +62,12 @@ AuthSession sessionExpiringAt(
   idToken: idToken,
 );
 
-/// An unsigned ID token for [subject]; the app only reads `sub` from it.
-String idTokenFor(String subject) {
+/// An unsigned ID token for [subject], who signs in with [username].
+String idTokenFor(String subject, {String? username}) {
   String part(Map<String, Object?> json) =>
       base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
-  return '${part({'alg': 'none'})}.${part({'sub': subject})}.signature';
+  final claims = part({'sub': subject, 'preferred_username': ?username});
+  return '${part({'alg': 'none'})}.$claims.signature';
 }
 
 /// Answers refreshes with numbered tokens, or with [refreshError].
