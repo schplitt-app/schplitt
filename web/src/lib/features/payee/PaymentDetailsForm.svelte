@@ -3,6 +3,7 @@
 	import { untrack } from 'svelte';
 
 	import { errorMessage } from '#lib/api/error-message.js';
+	import FormFooter from '#lib/features/settings/FormFooter.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
 	import {
@@ -17,11 +18,13 @@
 
 	let {
 		details,
-		onsaved
+		onsaved,
+		oncancel
 	}: {
 		/** What the user saved, as `GET /me` sent it. */
 		details: PaymentDetails;
 		onsaved: () => Promise<void>;
+		oncancel: () => void;
 	} = $props();
 
 	let paypalMe = $state(untrack(() => details.paypalMe ?? ''));
@@ -31,7 +34,6 @@
 	let touched = $state(false);
 	let saving = $state(false);
 	let error: string | null = $state(null);
-	let saved = $state(false);
 
 	const blank = (text: string) => text.trim() === '';
 	const paypalName = $derived(blank(paypalMe) ? null : paypalMeName(paypalMe));
@@ -50,21 +52,13 @@
 		if (paypalInvalid || ibanInvalid || holderInvalid || weroInvalid || saving) return;
 		saving = true;
 		error = null;
-		saved = false;
 		try {
-			const user = await savePaymentDetails({
+			await savePaymentDetails({
 				paypalMe: blank(paypalMe) ? null : paypalMe,
 				iban: blank(iban) ? null : iban,
 				accountHolder: blank(accountHolder) ? null : accountHolder,
 				wero: blank(wero) ? null : wero
 			});
-			const stored = user.paymentDetails;
-			// As the server keeps them: the name only, the IBAN in groups.
-			paypalMe = stored?.paypalMe ?? '';
-			iban = stored?.iban ? formatIban(stored.iban) : '';
-			accountHolder = stored?.accountHolder ?? '';
-			wero = stored?.wero ?? '';
-			saved = true;
 			await onsaved();
 		} catch (cause) {
 			error = errorMessage(cause);
@@ -74,7 +68,7 @@
 	}
 </script>
 
-<form class="flex flex-col gap-5" onsubmit={submit} oninput={() => (saved = false)} novalidate>
+<form class="flex flex-col gap-5" onsubmit={submit} novalidate>
 	<div class="flex flex-col gap-1.5">
 		<label for="payee-paypal" class="font-semibold">{m.payee_paypal()}</label>
 		<input
@@ -158,14 +152,5 @@
 		</p>
 	</div>
 
-	{#if error}
-		<p role="alert" class="rounded-lg border border-danger/40 px-4 py-3 text-danger">{error}</p>
-	{/if}
-
-	<div class="flex items-center justify-end gap-4">
-		<p class="text-muted" aria-live="polite">{saved ? m.settings_saved() : ''}</p>
-		<button type="submit" class="btn-primary" disabled={saving} aria-label={m.payee_save_label()}
-			>{m.save()}</button
-		>
-	</div>
+	<FormFooter {error} {saving} saveLabel={m.payee_save_label()} {oncancel} />
 </form>

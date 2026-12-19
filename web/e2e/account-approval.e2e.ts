@@ -87,6 +87,6 @@ test('others see no menu entry for approving accounts', async ({ page }) => {
 	await page.route('/api/v1/groups', (route) => route.fulfill({ json: [] }));
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Konto von Alice' }).click();
-	await expect(page.getByRole('menuitem', { name: 'Profil und Einstellungen' })).toBeVisible();
+	await expect(page.getByRole('menuitem', { name: 'Konto', exact: true })).toBeVisible();
 	await expect(page.getByRole('menuitem', { name: 'Konten freigeben' })).toHaveCount(0);
 });

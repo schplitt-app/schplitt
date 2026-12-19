@@ -7,6 +7,18 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Changed
+
+- The account settings and the group settings are cards now, one per
+  topic, each with what is set. A card opens its topic in a dialog,
+  instead of one long page; the browser's back button closes it.
+- What members and AI apps may do in a group applies at once, without
+  "Save". Only names, currencies and payment details are still saved.
+- Members without admin rights see the group's settings as plain values
+  instead of greyed-out fields.
+- "Profile and settings" is now called "Account", as in the app, and the
+  settings of a group "Group settings". You can sign out there too.
+
 ## [0.1.0-rc.8] - 2026-12-19
 
 ### Added

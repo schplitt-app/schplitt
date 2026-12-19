@@ -54,9 +54,9 @@ test('downloads every entry as CSV, page by page', async ({ page }) => {
 		},
 		{ balances: exact }
 	);
-	await page.goto(`/groups/${rome.id}/settings`);
+	await page.goto(`/groups/${rome.id}/settings#export`);
 
-	const exportSection = page.getByRole('region', { name: 'Exportieren' });
+	const exportSection = page.getByRole('dialog', { name: 'Exportieren' });
 	const [download] = await Promise.all([
 		page.waitForEvent('download'),
 		exportSection.getByRole('button', { name: 'Tabelle (CSV)' }).click()
@@ -78,7 +78,7 @@ test('downloads every entry as CSV, page by page', async ({ page }) => {
 test('shows a report to print or save as PDF', async ({ page }) => {
 	await signIn(page);
 	await serveGroup(page, rome, [payback, groceries, dinner], { balances });
-	await page.goto(`/groups/${rome.id}/settings`);
+	await page.goto(`/groups/${rome.id}/settings#export`);
 
 	await page.getByRole('link', { name: 'Bericht (PDF)' }).click();
 	await expect(page).toHaveURL(`/groups/${rome.id}/report`);

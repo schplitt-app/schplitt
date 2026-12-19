@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 
+	import Trash from '@lucide/svelte/icons/trash-2';
+
 	import { ApiError } from '#lib/api/client.js';
 	import { errorMessage } from '#lib/api/error-message.js';
 	import { ACCOUNT_DELETED } from '#lib/features/session/current-user.js';
 	import FormDialog from '#lib/features/shell/FormDialog.svelte';
+	import SettingsCard from '#lib/features/settings/SettingsCard.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
 	import {
@@ -62,12 +65,9 @@
 	}
 </script>
 
-<p class="max-w-prose text-muted">{m.account_delete_hint()}</p>
-<button type="button" class="btn mt-4 bg-danger text-paper hover:bg-danger/90" onclick={start}>
-	{m.account_delete()}
-</button>
+<SettingsCard icon={Trash} title={m.account_delete_title()} danger onclick={start} />
 
-<FormDialog bind:open title={m.account_delete_title()}>
+<FormDialog bind:open title={m.account_delete_title()} description={m.account_delete_hint()}>
 	{#if loadError}
 		<p role="alert" class="mt-4 rounded-lg border border-danger/40 px-4 py-3 text-danger">
 			{loadError}

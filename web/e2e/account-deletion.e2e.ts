@@ -26,7 +26,7 @@ test('deletes the account after typing the word', async ({ page }) => {
 	);
 	await page.goto('/settings');
 
-	await page.getByRole('button', { name: 'Konto löschen …' }).click();
+	await page.getByRole('button', { name: 'Konto löschen' }).click();
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByText('werden gelöscht: Rom.')).toBeVisible();
 	await expect(dialog.getByText('Dein Anmeldekonto wird ebenfalls gelöscht.')).toBeVisible();
@@ -53,7 +53,7 @@ test('names the groups that need another admin first', async ({ page }) => {
 	);
 	await page.goto('/settings');
 
-	await page.getByRole('button', { name: 'Konto löschen …' }).click();
+	await page.getByRole('button', { name: 'Konto löschen' }).click();
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByText('Du bist der einzige Admin dieser Gruppen.')).toBeVisible();
 	await expect(dialog.getByRole('link', { name: 'Rom' })).toHaveAttribute(

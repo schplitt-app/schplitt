@@ -40,7 +40,7 @@ test('shows the address for AI apps when the server offers it', async ({ page })
 	await serveEndpoint(page);
 	// A server before the AI settings.
 	await page.route(SETTINGS, (route) => problem(route, 404));
-	await page.goto('/settings');
+	await page.goto('/settings#ai-apps');
 
 	await expect(page.getByRole('heading', { name: 'KI-Apps', exact: true })).toBeVisible();
 	await expect(page.getByLabel('Adresse für die KI-App')).toHaveValue(
@@ -54,10 +54,11 @@ test('shows the address for AI apps when the server offers it', async ({ page })
 test('leaves the section out when the server offers no MCP endpoint', async ({ page }) => {
 	await signIn(page);
 	await page.route(METADATA, (route) => route.fulfill({ status: 404, json: {} }));
-	await page.goto('/settings');
+	await page.goto('/settings#ai-apps');
 
-	await expect(page.getByRole('heading', { name: 'Zahlungsinfos' })).toBeVisible();
-	await expect(page.getByRole('heading', { name: 'KI-Apps', exact: true })).toBeHidden();
+	await expect(page.getByRole('link', { name: 'Zahlungsinfos' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'KI-Apps' })).toHaveCount(0);
+	await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('lets the user allow an AI app that signed in', async ({ page }) => {
@@ -73,7 +74,7 @@ test('lets the user allow an AI app that signed in', async ({ page }) => {
 		app = { ...pendingApp, status: 'approved' };
 		return route.fulfill({ json: app });
 	});
-	await page.goto('/settings');
+	await page.goto('/settings#ai-apps');
 
 	await expect(page.getByRole('heading', { name: 'Wartet auf dich' })).toBeVisible();
 	await expect(page.getByText('Gehört zu claude.ai')).toBeVisible();
@@ -83,6 +84,13 @@ test('lets the user allow an AI app that signed in', async ({ page }) => {
 	await expect(page.getByText('Zugelassen', { exact: true })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Wartet auf dich' })).toBeHidden();
 	expect(approved).toBe(true);
+
+	// The card and the modal opened again show it too.
+	await page.keyboard.press('Escape');
+	const card = page.getByRole('link', { name: 'KI-Apps' });
+	await expect(card).toContainText('Auch eigene Einträge ändern');
+	await card.click();
+	await expect(page.getByText('Zugelassen', { exact: true })).toBeVisible();
 });
 
 test('changes what the AI apps may do', async ({ page }) => {
@@ -97,7 +105,7 @@ test('changes what the AI apps may do', async ({ page }) => {
 		}
 		return route.fulfill({ json: { access, apps: [], keys: [], maxClients: 3 } });
 	});
-	await page.goto('/settings');
+	await page.goto('/settings#ai-apps');
 
 	const slider = page.getByLabel('Was deine KI-Apps dürfen');
 	await expect(slider).toHaveValue('3');
@@ -127,7 +135,7 @@ test('creates a key and shows it once', async ({ page }) => {
 		keys = [key];
 		return route.fulfill({ status: 201, json: { key, token: 'schplitt_agent_secret' } });
 	});
-	await page.goto('/settings');
+	await page.goto('/settings#ai-apps');
 
 	await page.getByLabel('Name des Schlüssels').fill('Ollama');
 	await page.getByLabel('Gültig (Tage)').fill('30');

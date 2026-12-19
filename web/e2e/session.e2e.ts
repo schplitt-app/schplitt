@@ -56,13 +56,13 @@ test('signs out through a form post from the account menu', async ({ page }) => 
 	await expect.poll(() => signedOut).toBe(true);
 });
 
-test('opens the profile and settings from the account menu', async ({ page }) => {
+test('opens the account settings from the account menu', async ({ page }) => {
 	await signIn(page);
 	await page.route('/api/v1/groups', (route) => route.fulfill({ json: [] }));
 	await page.goto('/');
 
 	await page.getByRole('button', { name: 'Konto von Alice' }).click();
-	await page.getByRole('menuitem', { name: 'Profil und Einstellungen' }).click();
+	await page.getByRole('menuitem', { name: 'Konto', exact: true }).click();
 	await expect(page).toHaveURL('/settings');
-	await expect(page.getByRole('heading', { name: 'Profil und Einstellungen' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Konto', exact: true })).toBeVisible();
 });
