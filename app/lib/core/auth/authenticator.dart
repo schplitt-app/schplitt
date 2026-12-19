@@ -55,6 +55,14 @@ abstract interface class Authenticator {
   /// [PasskeyOfOtherAccountException] or [SignInFailedException].
   Future<void> addPasskey(AuthSession session, Map<String, String> parameters);
 
+  /// Sends the user to the provider of [session] to delete a passkey, with
+  /// its [parameters] (`deletionParameters`); the provider asks first.
+  /// Throws [SignInCancelledException] or [SignInFailedException].
+  Future<void> deletePasskey(
+    AuthSession session,
+    Map<String, String> parameters,
+  );
+
   /// New tokens for [session]. Throws [SessionEndedException] if the
   /// provider refuses; other errors mean it could not be asked.
   Future<AuthSession> refresh(AuthSession session);
@@ -121,10 +129,30 @@ class AppAuthAuthenticator implements Authenticator {
     AuthSession session,
     Map<String, String> parameters,
   ) async {
+    // The tokens only tell whose account it was: the browser may be signed
+    // in with another, which must not replace the session.
+    final added = subjectOf(await _changePasskeys(session, parameters));
+    if (added == null) throw const SignInFailedException(unavailable: false);
+    if (added != session.subject) throw const PasskeyOfOtherAccountException();
+  }
+
+  @override
+  Future<void> deletePasskey(
+    AuthSession session,
+    Map<String, String> parameters,
+  ) async {
+    // The provider deletes only passkeys of whoever is signed in there.
+    await _changePasskeys(session, parameters);
+  }
+
+  /// Has the provider do what [parameters] ask for and returns the ID
+  /// token of whoever was signed in there.
+  Future<String?> _changePasskeys(
+    AuthSession session,
+    Map<String, String> parameters,
+  ) async {
     final AuthorizationTokenResponse response;
     try {
-      // The tokens only tell whose account it was: the browser may be
-      // signed in with another, which must not replace the session.
       response = await _appAuth.authorizeAndExchangeCode(
         AuthorizationTokenRequest(
           session.clientId,
@@ -143,20 +171,12 @@ class AppAuthAuthenticator implements Authenticator {
       );
     }
     // Keycloak says how it went.
-    switch (response.authorizationAdditionalParameters?['kc_action_status']) {
-      case 'success':
-        final added = subjectOf(response.idToken);
-        if (added == null) {
-          throw const SignInFailedException(unavailable: false);
-        }
-        if (added != session.subject) {
-          throw const PasskeyOfOtherAccountException();
-        }
-      case 'cancelled':
-        throw const SignInCancelledException();
-      default:
-        throw const SignInFailedException(unavailable: false);
-    }
+    return switch (response
+        .authorizationAdditionalParameters?['kc_action_status']) {
+      'success' => response.idToken,
+      'cancelled' => throw const SignInCancelledException(),
+      _ => throw const SignInFailedException(unavailable: false),
+    };
   }
 
   @override

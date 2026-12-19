@@ -10,8 +10,8 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 ### Added
 
 - Account → "Add passkey": sign in with fingerprint, face or device PIN
-  instead of a password, and a link to manage passkeys; only on servers
-  that offer it.
+  instead of a password. Below it you see your passkeys and delete them;
+  only on servers that offer it.
 
 ## [0.1.0-rc.12] - 2026-12-13
 

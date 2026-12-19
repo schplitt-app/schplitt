@@ -56,6 +56,22 @@
   "passkeysHint": "Sign in with your fingerprint, face or device PIN instead of a password.",
   "passkeyAdd": "Add passkey",
   "passkeysManage": "Manage passkeys",
+  "passkeyUnnamed": "Passkey without a name",
+  "passkeySince": "Added on {date}",
+  "@passkeySince": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "passkeyDelete": "Delete {name}",
+  "@passkeyDelete": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "passkeyDeleted": "Passkey deleted. Remove it from your device’s passwords too, or it keeps suggesting it.",
+  "passkeyKept": "No passkey was deleted.",
+  "passkeyDeleteFailed": "The passkey could not be deleted. Your browser may be signed in to the sign-in service with another account. Check under “Manage passkeys” and sign out there.",
   "passkeyAdded": "Passkey added. You can sign in with it from now on.",
   "passkeyCancelled": "No passkey was added.",
   "passkeyOtherAccount": "The passkey now belongs to another account, because your browser is still signed in to the sign-in service with it. Delete it under “Manage passkeys”, sign out there and add it again.",

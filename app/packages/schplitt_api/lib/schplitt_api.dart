@@ -111,6 +111,7 @@ export 'package:schplitt_api/src/model/mutation_request_one_of7.dart';
 export 'package:schplitt_api/src/model/mutation_request_one_of8.dart';
 export 'package:schplitt_api/src/model/mutation_request_one_of9.dart';
 export 'package:schplitt_api/src/model/mutation_result_response.dart';
+export 'package:schplitt_api/src/model/passkey_response.dart';
 export 'package:schplitt_api/src/model/payer_request.dart';
 export 'package:schplitt_api/src/model/payer_response.dart';
 export 'package:schplitt_api/src/model/payment_details_request.dart';

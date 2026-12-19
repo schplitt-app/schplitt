@@ -179,6 +179,30 @@ class AppLocalizationsDe extends AppLocalizations {
   String get passkeysManage => 'Passkeys verwalten';
 
   @override
+  String get passkeyUnnamed => 'Passkey ohne Namen';
+
+  @override
+  String passkeySince(String date) {
+    return 'Hinzugefügt am $date';
+  }
+
+  @override
+  String passkeyDelete(String name) {
+    return '$name löschen';
+  }
+
+  @override
+  String get passkeyDeleted =>
+      'Passkey gelöscht. Entferne ihn auch in den Passwörtern deines Geräts, sonst schlägt es ihn weiter vor.';
+
+  @override
+  String get passkeyKept => 'Es wurde kein Passkey gelöscht.';
+
+  @override
+  String get passkeyDeleteFailed =>
+      'Der Passkey konnte nicht gelöscht werden. Vielleicht ist dein Browser beim Anmeldedienst mit einem anderen Konto angemeldet. Prüfe das unter „Passkeys verwalten“ und melde dich dort ab.';
+
+  @override
   String get passkeyAdded =>
       'Passkey hinzugefügt. Du kannst dich ab jetzt damit anmelden.';
 
