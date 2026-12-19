@@ -228,6 +228,60 @@
         }
       }
     },
+    "/api/v1/me/passkeys": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "The signed-in user's passkeys at the identity provider, oldest first.",
+        "operationId": "listPasskeys",
+        "responses": {
+          "200": {
+            "description": "The user's passkeys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PasskeyResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This server cannot look into accounts at the identity provider",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The identity provider does not answer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/ai": {
       "get": {
         "tags": [
@@ -6889,6 +6943,46 @@
           "problem": {
             "$ref": "#/components/schemas/Problem",
             "description": "For `failed`: what the operation would answer online, with the\nsame `status` and `code`."
+          }
+        }
+      },
+      "PasskeyResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "deletionParameters"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name the user gave it; `null` if none."
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "`null` if the provider does not say."
+          },
+          "deletionParameters": {
+            "type": "object",
+            "description": "Parameters to add to an authorization request in which the provider\nasks the user whether to delete this passkey. The web app opens\n`/api/v1/auth/delete-passkey?id=<id>` instead.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
           }
         }
       },

@@ -6,7 +6,7 @@ use async_trait::async_trait;
 use crate::ports::ProviderIdentity;
 
 #[derive(Debug, thiserror::Error)]
-#[error("cannot delete the account at the identity provider: {0}")]
+#[error("the identity provider does not manage the account: {0}")]
 pub struct ProviderAccountError(pub String);
 
 #[async_trait]

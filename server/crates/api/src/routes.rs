@@ -19,6 +19,7 @@ pub mod legal_links;
 pub mod mcp;
 pub mod me;
 pub mod member;
+pub mod passkey;
 pub mod payment;
 pub mod payment_details;
 pub mod push_config;
@@ -50,6 +51,7 @@ fn api() -> OpenApiRouter<AppState> {
         .routes(routes!(legal_links::get_legal_links))
         .routes(routes!(me::get_me, me::update_me, me::delete_me))
         .routes(routes!(me::get_account_deletion))
+        .routes(routes!(passkey::list_passkeys))
         .routes(routes!(
             agent_settings::get_agent_settings,
             agent_settings::update_agent_settings
@@ -124,6 +126,10 @@ fn api() -> OpenApiRouter<AppState> {
         // CALLBACK_PATH must match the callback route.
         .route("/auth/login", get(web_session::start_login))
         .route("/auth/add-passkey", get(web_session::start_adding_passkey))
+        .route(
+            "/auth/delete-passkey",
+            get(web_session::start_deleting_passkey),
+        )
         .route("/auth/callback", get(web_session::finish_login))
         .route("/auth/logout", post(web_session::logout))
         // Called by the identity provider; registered there (realm file).

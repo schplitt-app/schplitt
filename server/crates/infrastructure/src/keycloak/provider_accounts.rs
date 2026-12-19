@@ -35,7 +35,7 @@ impl fmt::Debug for KeycloakAccountsConfig {
 }
 
 pub struct KeycloakAccounts {
-    issuer: String,
+    pub(super) issuer: String,
     token_url: Url,
     /// `…/admin/realms/<realm>/users`.
     users_url: Url,
@@ -101,6 +101,20 @@ impl KeycloakAccounts {
         })
     }
 
+    /// The user in the admin API, or what is below them at `path`.
+    pub(super) fn user_url(
+        &self,
+        identity: &ProviderIdentity,
+        path: &[&str],
+    ) -> Result<Url, ProviderAccountError> {
+        let mut url = self.users_url.clone();
+        url.path_segments_mut()
+            .map_err(|()| ProviderAccountError("the users URL cannot have a path".into()))?
+            .push(&identity.subject)
+            .extend(path);
+        Ok(url)
+    }
+
     /// An access token of the service account (client credentials grant).
     pub(super) async fn token(&self) -> Result<String, ProviderAccountError> {
         let body = url::form_urlencoded::Serializer::new(String::new())
@@ -128,7 +142,7 @@ impl KeycloakAccounts {
 }
 
 /// Without the error's URL, which names the user.
-fn unreachable_provider(error: reqwest::Error) -> ProviderAccountError {
+pub(super) fn unreachable_provider(error: reqwest::Error) -> ProviderAccountError {
     ProviderAccountError(error.without_url().to_string())
 }
 
@@ -140,10 +154,7 @@ impl ProviderAccounts for KeycloakAccounts {
 
     async fn delete(&self, identity: &ProviderIdentity) -> Result<(), ProviderAccountError> {
         let token = self.token().await?;
-        let mut url = self.users_url.clone();
-        url.path_segments_mut()
-            .map_err(|()| ProviderAccountError("the users URL cannot have a path".into()))?
-            .push(&identity.subject);
+        let url = self.user_url(identity, &[])?;
         let response = self
             .http
             .delete(url)

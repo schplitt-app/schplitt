@@ -477,3 +477,45 @@ async fn coming_back_from_adding_a_passkey_tells_the_result_and_starts_no_sessio
         );
     }
 }
+
+#[tokio::test]
+async fn deleting_a_passkey_goes_through_the_provider_and_back() {
+    const ID: &str = "00000000-0000-0000-0000-000000000001";
+    let fakes = Fakes::new();
+    let response = fakes
+        .send(get_with_cookie(
+            &format!("/api/v1/auth/delete-passkey?id={ID}"),
+            None,
+        ))
+        .await;
+    assert_eq!(
+        header_of(&response, header::LOCATION),
+        format!("https://auth.example/auth?state=s1&kc_action=delete:{ID}")
+    );
+    assert!(
+        set_cookies(&response)[0].starts_with(&format!("{LOGIN_COOKIE}=n1.v1.delete-passkey;"))
+    );
+
+    for (query, result) in [
+        ("code=good&kc_action_status=success", "deleted"),
+        ("code=good&kc_action_status=cancelled", "kept"),
+        ("code=good&kc_action_status=error", "delete_failed"),
+        ("error=server_error", "delete_failed"),
+    ] {
+        let response = fakes
+            .send(get_with_cookie(
+                &format!("/api/v1/auth/callback?state=s1&{query}"),
+                Some(&format!("{LOGIN_COOKIE}=n1.v1.delete-passkey")),
+            ))
+            .await;
+        assert_eq!(
+            header_of(&response, header::LOCATION),
+            format!("/settings?passkey={result}#passkeys-title"),
+            "{query}"
+        );
+        assert_eq!(set_cookies(&response).len(), 1, "{query}");
+    }
+
+    let odd = get_with_cookie("/api/v1/auth/delete-passkey?id=x%26y", None);
+    assert_eq!(fakes.send(odd).await.status(), StatusCode::BAD_REQUEST);
+}
