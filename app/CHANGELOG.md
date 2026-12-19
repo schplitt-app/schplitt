@@ -7,6 +7,8 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.14] - 2026-12-19
+
 ### Changed
 
 - The account and the group settings are cards now, one per topic, each
