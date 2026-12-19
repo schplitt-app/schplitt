@@ -7,6 +7,8 @@
 		title,
 		summary,
 		href,
+		modal = false,
+		current = false,
 		danger = false,
 		onclick
 	}: {
@@ -14,15 +16,20 @@
 		title: string;
 		/** What is set now, or what the card is for. */
 		summary?: string;
-		/** The hash of the modal it opens; without, the card is a button. */
-		href?: `#${string}`;
+		/** The address of the topic it opens; without, the card is a button. */
+		href?: string;
+		/** The topic opens in a modal. */
+		modal?: boolean;
+		/** The topic is the one shown next to the cards. */
+		current?: boolean;
 		danger?: boolean;
-		onclick?: () => void;
+		onclick?: (event: MouseEvent) => void;
 	} = $props();
 
 	const id = $props.id();
 	const look =
-		'flex h-full min-h-18 w-full cursor-pointer items-center gap-4 rounded-2xl border border-line bg-surface px-4 py-3 text-left hover:bg-sunken';
+		'flex h-full min-h-18 w-full cursor-pointer items-center gap-4 rounded-2xl border px-4 py-3 text-left hover:bg-sunken';
+	const colours = $derived(current ? 'border-accent bg-sunken' : 'border-line bg-surface');
 </script>
 
 {#snippet content()}
@@ -46,13 +53,14 @@
 {/snippet}
 
 {#if href}
-	<!-- A hash of this page, so there is no route to resolve. -->
+	<!-- An address of this page, so there is no route to resolve. -->
 	<!-- eslint-disable svelte/no-navigation-without-resolve -->
 	<a
 		{href}
 		{onclick}
-		class={look}
-		aria-haspopup="dialog"
+		class={[look, colours]}
+		aria-haspopup={modal ? 'dialog' : undefined}
+		aria-current={current ? 'true' : undefined}
 		aria-labelledby="{id}-title"
 		aria-describedby={summary ? `${id}-summary` : undefined}>{@render content()}</a
 	>
@@ -61,7 +69,7 @@
 	<button
 		type="button"
 		{onclick}
-		class={look}
+		class={[look, colours]}
 		aria-labelledby="{id}-title"
 		aria-describedby={summary ? `${id}-summary` : undefined}>{@render content()}</button
 	>

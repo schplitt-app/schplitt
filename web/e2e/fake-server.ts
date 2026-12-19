@@ -1,6 +1,6 @@
 // Answers the API as the server would; the preview server has none.
 
-import type { Page, Route } from '@playwright/test';
+import type { Locator, Page, Route } from '@playwright/test';
 
 import type { components } from '../src/lib/api/schema.js';
 
@@ -276,4 +276,9 @@ export async function serveGroup(
 			return route.fulfill({ json });
 		}
 	);
+}
+
+/** An open settings topic: next to the cards on wide screens, else a modal. */
+export function settingsTopic(page: Page, name: string): Locator {
+	return page.getByRole('dialog', { name }).or(page.getByRole('region', { name }));
 }
