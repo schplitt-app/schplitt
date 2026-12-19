@@ -395,6 +395,42 @@ abstract class AppLocalizations {
   /// **'Passkeys verwalten'**
   String get passkeysManage;
 
+  /// No description provided for @passkeyUnnamed.
+  ///
+  /// In de, this message translates to:
+  /// **'Passkey ohne Namen'**
+  String get passkeyUnnamed;
+
+  /// No description provided for @passkeySince.
+  ///
+  /// In de, this message translates to:
+  /// **'Hinzugefügt am {date}'**
+  String passkeySince(String date);
+
+  /// No description provided for @passkeyDelete.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} löschen'**
+  String passkeyDelete(String name);
+
+  /// No description provided for @passkeyDeleted.
+  ///
+  /// In de, this message translates to:
+  /// **'Passkey gelöscht. Entferne ihn auch in den Passwörtern deines Geräts, sonst schlägt es ihn weiter vor.'**
+  String get passkeyDeleted;
+
+  /// No description provided for @passkeyKept.
+  ///
+  /// In de, this message translates to:
+  /// **'Es wurde kein Passkey gelöscht.'**
+  String get passkeyKept;
+
+  /// No description provided for @passkeyDeleteFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Passkey konnte nicht gelöscht werden. Vielleicht ist dein Browser beim Anmeldedienst mit einem anderen Konto angemeldet. Prüfe das unter „Passkeys verwalten“ und melde dich dort ab.'**
+  String get passkeyDeleteFailed;
+
   /// No description provided for @passkeyAdded.
   ///
   /// In de, this message translates to:

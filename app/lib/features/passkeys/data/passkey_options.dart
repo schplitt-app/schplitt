@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:schplitt/core/api/api_client.dart';
 import 'package:schplitt/core/auth/auth_config_client.dart';
 import 'package:schplitt/core/settings/server_url.dart';
 import 'package:schplitt_api/schplitt_api.dart';
@@ -43,6 +44,21 @@ final FutureProvider<PasskeyOptions?> passkeyOptionsProvider =
       } on DioException {
         return null;
       } on NotSchplittServerException {
+        return null;
+      }
+    });
+
+/// The user's passkeys, oldest first, read from the server when shown;
+/// `null` if it cannot tell or does not answer.
+final FutureProvider<List<PasskeyResponse>?> passkeysProvider =
+    FutureProvider.autoDispose((ref) async {
+      try {
+        final response = await ref
+            .watch(apiProvider)
+            .getUsersApi()
+            .listPasskeys();
+        return response.data?.toList();
+      } on DioException {
         return null;
       }
     });

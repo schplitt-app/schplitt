@@ -37,6 +37,9 @@ void main() {
   late InMemoryTokenStore tokens;
   late Map<String, Object?> authConfig;
 
+  /// `null`: the server cannot tell.
+  List<Object?>? passkeys;
+
   setUp(() {
     db = memoryDatabase();
     addTearDown(db.close);
@@ -62,6 +65,7 @@ void main() {
       'providerAccount': false,
     };
     deleteAnswer = () => jsonResponse({'providerAccount': false});
+    passkeys = null;
     authConfig = {
       'issuer': 'https://auth.example/realms/schplitt',
       'clientId': 'schplitt-app',
@@ -73,6 +77,9 @@ void main() {
     http = FakeHttp(
       (options) => switch ((options.method, options.path)) {
         ('GET', '/api/v1/auth-config') => jsonResponse(authConfig),
+        ('GET', '/api/v1/me/passkeys') when passkeys != null => jsonResponse(
+          passkeys,
+        ),
         ('GET', '/api/v1/me') => jsonResponse(me),
         ('GET', '/api/v1/me/deletion') => jsonResponse(deletion),
         ('DELETE', '/api/v1/me') => deleteAnswer(),
@@ -154,6 +161,53 @@ void main() {
     await tester.tap(find.text('Passkey hinzufügen'));
     await tester.pumpAndSettle();
     expect(find.textContaining('konnte nicht hinzugefügt'), findsOneWidget);
+  });
+
+  testWidgets('lists the passkeys and deletes one at the provider', (
+    tester,
+  ) async {
+    authConfig['addPasskeyParameters'] = {'kc_action': 'add'};
+    passkeys = [
+      {
+        'id': groupId,
+        'name': 'Handy',
+        'createdAt': '2026-12-19T12:00:00Z',
+        'deletionParameters': {'kc_action': 'delete:1'},
+      },
+    ];
+    await pumpPage(tester);
+    expect(find.text('Handy'), findsOneWidget);
+    expect(find.text('Hinzugefügt am 19. Dez. 2026'), findsOneWidget);
+    expect(find.text('Passkeys verwalten'), findsNothing);
+
+    // Cancelled at the provider: it stays.
+    authenticator.passkeyError = const SignInCancelledException();
+    await tester.tap(find.byTooltip('Handy löschen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Es wurde kein Passkey gelöscht.'), findsOneWidget);
+    expect(find.text('Handy'), findsOneWidget);
+
+    ScaffoldMessenger.of(tester.element(find.byType(AccountPage)))
+        .clearSnackBars();
+    await tester.pumpAndSettle();
+    // Perhaps the browser is signed in with another account.
+    authenticator.passkeyError = const SignInFailedException(
+      unavailable: false,
+    );
+    await tester.tap(find.byTooltip('Handy löschen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Passkeys verwalten'), findsOneWidget);
+
+    ScaffoldMessenger.of(tester.element(find.byType(AccountPage)))
+        .clearSnackBars();
+    await tester.pumpAndSettle();
+    authenticator.passkeyError = null;
+    passkeys = [];
+    await tester.tap(find.byTooltip('Handy löschen'));
+    await tester.pumpAndSettle();
+    expect(authenticator.passkeyRequests.last, {'kc_action': 'delete:1'});
+    expect(find.textContaining('Passkey gelöscht.'), findsOneWidget);
+    expect(find.text('Handy'), findsNothing);
   });
 
   testWidgets('changes the name and syncs', (tester) async {

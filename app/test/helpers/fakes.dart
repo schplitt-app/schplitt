@@ -109,6 +109,12 @@ class FakeAuthenticator implements Authenticator {
   }
 
   @override
+  Future<void> deletePasskey(
+    AuthSession session,
+    Map<String, String> parameters,
+  ) => addPasskey(session, parameters);
+
+  @override
   Future<AuthSession> refresh(AuthSession session) async {
     refreshes++;
     // Let concurrent callers queue up behind this refresh.

@@ -175,6 +175,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passkeysManage => 'Manage passkeys';
 
   @override
+  String get passkeyUnnamed => 'Passkey without a name';
+
+  @override
+  String passkeySince(String date) {
+    return 'Added on $date';
+  }
+
+  @override
+  String passkeyDelete(String name) {
+    return 'Delete $name';
+  }
+
+  @override
+  String get passkeyDeleted =>
+      'Passkey deleted. Remove it from your device’s passwords too, or it keeps suggesting it.';
+
+  @override
+  String get passkeyKept => 'No passkey was deleted.';
+
+  @override
+  String get passkeyDeleteFailed =>
+      'The passkey could not be deleted. Your browser may be signed in to the sign-in service with another account. Check under “Manage passkeys” and sign out there.';
+
+  @override
   String get passkeyAdded =>
       'Passkey added. You can sign in with it from now on.';
 

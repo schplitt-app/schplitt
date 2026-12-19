@@ -108,6 +108,7 @@ Serializers _$serializers =
           ..add(MutationRequestOneOf9TypeEnum.serializer)
           ..add(MutationRequestOneOfTypeEnum.serializer)
           ..add(MutationResultResponse.serializer)
+          ..add(PasskeyResponse.serializer)
           ..add(PayerRequest.serializer)
           ..add(PayerResponse.serializer)
           ..add(PaymentDetailsRequest.serializer)
@@ -351,6 +352,13 @@ Serializers _$serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(TransportDto)]),
             () => ListBuilder<TransportDto>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltMap, const [
+              const FullType(String),
+              const FullType(String),
+            ]),
+            () => MapBuilder<String, String>(),
           ))
         .build();
 

@@ -64,6 +64,22 @@
   "passkeysHint": "Melde dich mit Fingerabdruck, Gesicht oder der PIN deines Geräts an statt mit einem Passwort.",
   "passkeyAdd": "Passkey hinzufügen",
   "passkeysManage": "Passkeys verwalten",
+  "passkeyUnnamed": "Passkey ohne Namen",
+  "passkeySince": "Hinzugefügt am {date}",
+  "@passkeySince": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "passkeyDelete": "{name} löschen",
+  "@passkeyDelete": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "passkeyDeleted": "Passkey gelöscht. Entferne ihn auch in den Passwörtern deines Geräts, sonst schlägt es ihn weiter vor.",
+  "passkeyKept": "Es wurde kein Passkey gelöscht.",
+  "passkeyDeleteFailed": "Der Passkey konnte nicht gelöscht werden. Vielleicht ist dein Browser beim Anmeldedienst mit einem anderen Konto angemeldet. Prüfe das unter „Passkeys verwalten“ und melde dich dort ab.",
   "passkeyAdded": "Passkey hinzugefügt. Du kannst dich ab jetzt damit anmelden.",
   "passkeyCancelled": "Es wurde kein Passkey hinzugefügt.",
   "passkeyOtherAccount": "Der Passkey gehört jetzt zu einem anderen Konto, weil dein Browser beim Anmeldedienst noch damit angemeldet ist. Lösche ihn unter „Passkeys verwalten“, melde dich dort ab und füge ihn neu hinzu.",

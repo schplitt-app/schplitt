@@ -1,12 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schplitt/core/auth/auth_controller.dart';
+import 'package:schplitt/core/auth/auth_session.dart';
 import 'package:schplitt/core/auth/authenticator.dart';
 import 'package:schplitt/features/legal/presentation/legal_links_view.dart';
 import 'package:schplitt/features/passkeys/data/passkey_options.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
+import 'package:schplitt_api/schplitt_api.dart';
 
-/// Adds a passkey at the identity provider and links to its page to manage
+/// The user's passkeys at the identity provider, which adds and deletes
 /// them (ADR 0002). Shown only when the server offers it.
 class PasskeysTile extends ConsumerStatefulWidget {
   const PasskeysTile({super.key});
@@ -17,31 +20,73 @@ class PasskeysTile extends ConsumerStatefulWidget {
 
 class _PasskeysTileState extends ConsumerState<PasskeysTile> {
   /// The provider's page is open.
-  bool _adding = false;
+  bool _busy = false;
 
-  Future<void> _add(PasskeyOptions options) async {
+  /// The browser is, or may be, signed in at the provider with another
+  /// account, which only the provider's own page shows.
+  bool _otherAccount = false;
+
+  Future<void> _add(PasskeyOptions options) {
+    final l10n = AppLocalizations.of(context);
+    return _change(
+      (authenticator, session) =>
+          authenticator.addPasskey(session, options.parameters),
+      done: l10n.passkeyAdded,
+      cancelled: l10n.passkeyCancelled,
+      failed: l10n.passkeyFailed,
+    );
+  }
+
+  Future<void> _delete(PasskeyResponse passkey) {
+    final l10n = AppLocalizations.of(context);
+    return _change(
+      (authenticator, session) => authenticator.deletePasskey(
+        session,
+        passkey.deletionParameters.toMap(),
+      ),
+      done: l10n.passkeyDeleted,
+      cancelled: l10n.passkeyKept,
+      failed: l10n.passkeyDeleteFailed,
+      deleting: true,
+    );
+  }
+
+  /// Opens the provider's page for [change] and says how it went.
+  Future<void> _change(
+    Future<void> Function(Authenticator, AuthSession) change, {
+    required String done,
+    required String cancelled,
+    required String failed,
+    bool deleting = false,
+  }) async {
     final session = ref.read(authControllerProvider);
     if (session == null) return;
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    setState(() => _adding = true);
+    setState(() {
+      _busy = true;
+      _otherAccount = false;
+    });
     String message;
     try {
-      await ref
-          .read(authenticatorProvider)
-          .addPasskey(session, options.parameters);
-      message = l10n.passkeyAdded;
+      await change(ref.read(authenticatorProvider), session);
+      message = done;
     } on SignInCancelledException {
-      message = l10n.passkeyCancelled;
+      message = cancelled;
     } on PasskeyOfOtherAccountException {
+      _otherAccount = true;
       message = l10n.passkeyOtherAccount;
     } on SignInFailedException catch (error) {
-      message = error.unavailable ? l10n.signInUnavailable : l10n.passkeyFailed;
+      _otherAccount = deleting && !error.unavailable;
+      message = error.unavailable ? l10n.signInUnavailable : failed;
     } on Exception {
       // AppAuth reports some failures without details.
-      message = l10n.passkeyFailed;
+      message = failed;
     } finally {
-      if (mounted) setState(() => _adding = false);
+      if (mounted) {
+        setState(() => _busy = false);
+        ref.invalidate(passkeysProvider);
+      }
     }
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
@@ -51,16 +96,30 @@ class _PasskeysTileState extends ConsumerState<PasskeysTile> {
     final options = ref.watch(passkeyOptionsProvider).value;
     if (options == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
+    final passkeys = ref.watch(passkeysProvider);
+    final dates = DateFormat.yMMMd(Localizations.localeOf(context).toString());
     return Column(
       children: [
         ListTile(
           leading: const Icon(Icons.fingerprint),
           title: Text(l10n.passkeyAdd),
           subtitle: Text(l10n.passkeysHint),
-          enabled: !_adding,
+          enabled: !_busy,
           onTap: () => _add(options),
         ),
-        if (options.manageUrl case final page?)
+        for (final passkey in passkeys.value ?? const <PasskeyResponse>[])
+          _PasskeyTile(
+            name: passkey.name ?? l10n.passkeyUnnamed,
+            added: switch (passkey.createdAt) {
+              final date? => l10n.passkeySince(dates.format(date.toLocal())),
+              null => null,
+            },
+            onDelete: _busy ? null : () => _delete(passkey),
+          ),
+        // The list makes the provider's page needless, except for a
+        // passkey on another account.
+        if (options.manageUrl case final page?
+            when _otherAccount || (passkeys.hasValue && passkeys.value == null))
           ListTile(
             leading: const Icon(Icons.key_outlined),
             title: Text(l10n.passkeysManage),
@@ -70,4 +129,31 @@ class _PasskeysTileState extends ConsumerState<PasskeysTile> {
       ],
     );
   }
+}
+
+class _PasskeyTile extends StatelessWidget {
+  const _PasskeyTile({
+    required this.name,
+    required this.added,
+    required this.onDelete,
+  });
+
+  final String name;
+  final String? added;
+  final VoidCallback? onDelete;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: const Icon(Icons.key_outlined),
+    title: Text(name),
+    subtitle: switch (added) {
+      final added? => Text(added),
+      null => null,
+    },
+    trailing: IconButton(
+      icon: const Icon(Icons.delete_outline),
+      tooltip: AppLocalizations.of(context).passkeyDelete(name),
+      onPressed: onDelete,
+    ),
+  );
 }
