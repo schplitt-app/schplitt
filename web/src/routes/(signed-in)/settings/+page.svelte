@@ -5,6 +5,7 @@
 	import ConnectAiApp from '#lib/features/ai-apps/ConnectAiApp.svelte';
 	import DeviceSettings from '#lib/features/appearance/DeviceSettings.svelte';
 	import LegalLinks from '#lib/features/legal/LegalLinks.svelte';
+	import Passkeys from '#lib/features/passkeys/Passkeys.svelte';
 	import PaymentDetailsForm from '#lib/features/payee/PaymentDetailsForm.svelte';
 	import { NO_PAYMENT_DETAILS } from '#lib/features/payee/payee.js';
 	import DeleteAccount from '#lib/features/profile/DeleteAccount.svelte';
@@ -60,6 +61,15 @@
 				<AgentSettingsForm settings={data.agentSettings} />
 			</div>
 		{/if}
+	</section>
+{/if}
+
+{#if data.user && data.passkeys}
+	<section class="mt-12 border-t border-line pt-8" aria-labelledby="passkeys-title">
+		<h2 id="passkeys-title" class="text-xl font-bold">{m.passkey_title()}</h2>
+		<div class="mt-1">
+			<Passkeys options={data.passkeys} />
+		</div>
 	</section>
 {/if}
 
