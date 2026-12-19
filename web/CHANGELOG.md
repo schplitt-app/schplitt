@@ -10,8 +10,8 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
 ### Added
 
 - Settings → "Passkeys": add a passkey to sign in with fingerprint, face
-  or device PIN instead of a password, and a link to manage passkeys; only
-  on servers that offer it.
+  or device PIN instead of a password, see your passkeys and delete them;
+  only on servers that offer it.
 
 ## [0.1.0-rc.7] - 2026-12-13
 
