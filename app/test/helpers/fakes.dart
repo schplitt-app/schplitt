@@ -95,6 +95,19 @@ class FakeAuthenticator implements Authenticator {
     );
   }
 
+  /// The parameters of each request to add a passkey.
+  final passkeyRequests = <Map<String, String>>[];
+  Exception? passkeyError;
+
+  @override
+  Future<void> addPasskey(
+    AuthSession session,
+    Map<String, String> parameters,
+  ) async {
+    passkeyRequests.add(parameters);
+    if (passkeyError case final error?) throw error;
+  }
+
   @override
   Future<AuthSession> refresh(AuthSession session) async {
     refreshes++;

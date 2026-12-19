@@ -16,6 +16,7 @@ part 'auth_config_response.g.dart';
 /// * [clientId] - The app's public client at the issuer.
 /// * [scopes] - The scopes to request. `offline_access` keeps the app signed in while it is not used.
 /// * [resourceIndicator] - Whether to send the server's own URL, as the app knows it, as `resource` (RFC 8707) when signing in, for providers that put it into the access token's `aud` that way (ADR 0002). The app checks `aud` either way (ADR 0002).
+/// * [addPasskeyParameters] - Parameters to add to an authorization request that lets the user add a passkey at the provider. Left out if this server has not set that up; clients then do not offer it.
 @BuiltValue()
 abstract class AuthConfigResponse
     implements Built<AuthConfigResponse, AuthConfigResponseBuilder> {
@@ -34,6 +35,10 @@ abstract class AuthConfigResponse
   /// Whether to send the server's own URL, as the app knows it, as `resource` (RFC 8707) when signing in, for providers that put it into the access token's `aud` that way (ADR 0002). The app checks `aud` either way (ADR 0002).
   @BuiltValueField(wireName: r'resourceIndicator')
   bool get resourceIndicator;
+
+  /// Parameters to add to an authorization request that lets the user add a passkey at the provider. Left out if this server has not set that up; clients then do not offer it.
+  @BuiltValueField(wireName: r'addPasskeyParameters')
+  BuiltMap<String, String>? get addPasskeyParameters;
 
   AuthConfigResponse._();
 
@@ -81,6 +86,16 @@ class _$AuthConfigResponseSerializer
       object.resourceIndicator,
       specifiedType: const FullType(bool),
     );
+    if (object.addPasskeyParameters != null) {
+      yield r'addPasskeyParameters';
+      yield serializers.serialize(
+        object.addPasskeyParameters,
+        specifiedType: const FullType.nullable(BuiltMap, [
+          FullType(String),
+          FullType(String),
+        ]),
+      );
+    }
   }
 
   @override
@@ -135,6 +150,17 @@ class _$AuthConfigResponseSerializer
             specifiedType: const FullType(bool),
           ) as bool;
           result.resourceIndicator = valueDes;
+          break;
+        case r'addPasskeyParameters':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BuiltMap, [
+              FullType(String),
+              FullType(String),
+            ]),
+          ) as BuiltMap<String, String>?;
+          if (valueDes == null) continue;
+          result.addPasskeyParameters.replace(valueDes);
           break;
         default:
           unhandled.add(key);

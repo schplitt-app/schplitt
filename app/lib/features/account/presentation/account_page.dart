@@ -16,6 +16,7 @@ import 'package:schplitt/features/ai_apps/presentation/connect_ai_app_tile.dart'
 import 'package:schplitt/features/auth/presentation/guest_mode.dart';
 import 'package:schplitt/features/legal/presentation/legal_links_view.dart';
 import 'package:schplitt/features/notifications/presentation/notification_settings_card.dart';
+import 'package:schplitt/features/passkeys/presentation/passkeys_tile.dart';
 import 'package:schplitt/features/payee/presentation/payment_details_form.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
 import 'package:schplitt_api/schplitt_api.dart';
@@ -157,6 +158,7 @@ class AccountPage extends ConsumerWidget {
                         onTap: () => _editPayee(context, value),
                       ),
                     const ConnectAiAppTile(),
+                    const PasskeysTile(),
                     const Divider(indent: 16, endIndent: 16),
                     ListTile(
                       leading: const Icon(Icons.dns_outlined),

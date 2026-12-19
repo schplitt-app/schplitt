@@ -2,6 +2,24 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+/// The user [idToken] is for (`sub`), if it names one. Not verified: it only
+/// tells accounts apart.
+String? subjectOf(String? idToken) {
+  final parts = idToken?.split('.');
+  if (parts == null || parts.length != 3) return null;
+  try {
+    final payload = utf8.decode(
+      base64Url.decode(base64Url.normalize(parts[1])),
+    );
+    if (jsonDecode(payload) case {'sub': final String subject}) {
+      return subject;
+    }
+  } on FormatException {
+    return null;
+  }
+  return null;
+}
+
 /// The tokens of a signed-in user and where they came from.
 @immutable
 class AuthSession {
@@ -51,23 +69,8 @@ class AuthSession {
   final String? idToken;
 
   /// The user's ID at the provider (`sub` of the ID token), if there is
-  /// an ID token to read it from. Not verified: it only tells apart who
-  /// used the app before.
-  String? get subject {
-    final parts = idToken?.split('.');
-    if (parts == null || parts.length != 3) return null;
-    try {
-      final payload = utf8.decode(
-        base64Url.decode(base64Url.normalize(parts[1])),
-      );
-      if (jsonDecode(payload) case {'sub': final String subject}) {
-        return subject;
-      }
-    } on FormatException {
-      return null;
-    }
-    return null;
-  }
+  /// an ID token to read it from.
+  String? get subject => subjectOf(idToken);
 
   /// Whether the access token expires within [margin] of [now].
   bool expiresWithin(Duration margin, DateTime now) =>
