@@ -7,6 +7,13 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.14] - 2026-12-19
+
+### Changed
+
+- The image contains the web app 0.1.0-rc.9, with the account and group
+  settings as cards. The server itself is unchanged.
+
 ## [0.1.0-rc.13] - 2026-12-19
 
 ### Added
