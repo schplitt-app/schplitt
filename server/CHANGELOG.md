@@ -7,6 +7,8 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.13] - 2026-12-19
+
 ### Added
 
 - Passkeys (ADR 0002): with `OIDC_ADD_PASSKEY_PARAMS` (Keycloak:
