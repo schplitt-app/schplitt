@@ -151,9 +151,11 @@ test.describe('on a wide screen', () => {
 		);
 
 		await page.getByRole('link', { name: 'Einstellungen' }).click();
-		await expect(page).toHaveTitle('Einstellungen – Rom 2027 – Schplitt');
+		await expect(page).toHaveTitle('Gruppeneinstellungen – Rom 2027 – Schplitt');
 		// Their own heading instead of the group's and its tabs.
-		await expect(page.getByRole('heading', { level: 1, name: 'Einstellungen' })).toBeVisible();
+		await expect(
+			page.getByRole('heading', { level: 1, name: 'Gruppeneinstellungen' })
+		).toBeVisible();
 		await expect(page.getByRole('navigation', { name: 'Bereiche der Gruppe' })).toBeHidden();
 		// The members stay next to every page of the group.
 		await expect(members.getByRole('listitem')).toHaveCount(3);

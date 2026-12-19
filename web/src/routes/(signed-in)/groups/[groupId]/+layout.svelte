@@ -82,7 +82,7 @@
 
 		<header class="mt-2 flex items-start justify-between gap-4 print:hidden">
 			<h1
-				class="min-w-0 text-4xl leading-none font-extrabold tracking-tight break-words [font-stretch:75%] sm:text-5xl"
+				class="min-w-0 text-4xl leading-none font-extrabold tracking-tight break-words hyphens-auto [font-stretch:75%] sm:text-5xl"
 			>
 				{subpage}
 			</h1>

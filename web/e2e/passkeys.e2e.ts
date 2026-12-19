@@ -22,7 +22,7 @@ test('offers passkeys only on servers that have set them up', async ({ page }) =
 	await signIn(page);
 	await page.goto('/settings');
 	await expect(page.getByRole('heading', { name: 'Konto', exact: true })).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Passkey hinzufügen' })).toHaveCount(0);
+	await expect(page.getByRole('link', { name: 'Passkeys' })).toHaveCount(0);
 
 	await offerPasskeys(page);
 	await page.route('/api/v1/me/passkeys', (route) => problem(route, 404, 'not_found'));
@@ -42,6 +42,11 @@ test('offers passkeys only on servers that have set them up', async ({ page }) =
 
 	await page.goto('/settings?passkey=other_account');
 	await expect(page.getByRole('alert')).toContainText('gehört jetzt zu einem anderen Konto');
+
+	// Closing it takes the result out of the address.
+	await page.getByRole('button', { name: 'Schließen' }).click();
+	await expect(page.getByRole('dialog')).toBeHidden();
+	await expect(page).toHaveURL('/settings');
 });
 
 test('lists the passkeys and deletes them at the provider', async ({ page }) => {
@@ -59,7 +64,7 @@ test('lists the passkeys and deletes them at the provider', async ({ page }) => 
 	);
 	await page.goto('/settings?passkey=deleted#passkeys-title');
 
-	const section = page.getByRole('region', { name: 'Passkeys' });
+	const section = page.getByRole('dialog', { name: 'Passkeys' });
 	await expect(section.getByRole('status')).toContainText('Passkey gelöscht.');
 	await expect(section.getByRole('listitem')).toHaveCount(2);
 	await expect(section.getByRole('listitem').first()).toContainText('Hinzugefügt am 19.12.2026');
@@ -79,6 +84,7 @@ test('lists the passkeys and deletes them at the provider', async ({ page }) => 
 	// The settings do not wait for the provider.
 	await page.route('/api/v1/me/passkeys', () => {});
 	await page.goto('/settings');
+	await page.getByRole('link', { name: 'Passkeys' }).click();
 	await expect(page.getByRole('link', { name: 'Passkey hinzufügen' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Passkeys verwalten' })).toHaveCount(0);
 });

@@ -24,15 +24,15 @@
 		type CreatedAgentKey
 	} from './ai-access.js';
 
-	let { settings: initial }: { settings: AgentSettings } = $props();
+	/** Bound, so what changes here is still there when the form opens again. */
+	let { settings = $bindable() }: { settings: AgentSettings } = $props();
 
 	/** How often the page looks for apps that just signed in. */
 	const REFRESH_MS = 10_000;
 
 	const dates = new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium' });
 
-	let settings = $state(untrack(() => initial));
-	let access = $state(untrack(() => initial.access));
+	let access = $state(untrack(() => settings.access));
 	let busy = $state(false);
 	/** Counts the user's changes, so that a look started before one is dropped. */
 	let changes = 0;
