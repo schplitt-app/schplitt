@@ -53,6 +53,11 @@ with any OpenID Connect provider, from Keycloak to small ones like Rauthy.
   alone deletes none. Without access to the admin API, and for a passkey
   that went to another account, the settings link to the provider's
   account page instead.
+- In the app the user signs in once more before adding or deleting a
+  passkey, with the address filled in (`login_hint`): Keycloak keeps no
+  browser session for a sign-in with `offline_access`. This stays, as
+  leaving it out would let the server sign in anyone at the provider, or
+  need an extension of Keycloak.
 - Accounts still start with a password or Google, the way back in when a
   device is lost.
 

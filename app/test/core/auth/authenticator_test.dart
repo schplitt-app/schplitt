@@ -84,7 +84,7 @@ void main() {
     );
     final session = sessionExpiringAt(
       DateTime.utc(2100),
-      idToken: idTokenFor('alice'),
+      idToken: idTokenFor('alice', username: 'alice@example.com'),
     );
     appAuth.idToken = idTokenFor('alice');
     Future<void> add() => authenticator.addPasskey(session, {'kc_action': 'x'});
@@ -94,6 +94,7 @@ void main() {
     expect(appAuth.request?.issuer, session.issuer);
     expect(appAuth.request?.clientId, session.clientId);
     expect(appAuth.request?.scopes, ['openid']);
+    expect(appAuth.request?.loginHint, 'alice@example.com');
     expect(appAuth.request?.additionalParameters, {'kc_action': 'x'});
 
     appAuth.idToken = idTokenFor('bob');

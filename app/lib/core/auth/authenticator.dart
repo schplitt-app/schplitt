@@ -159,6 +159,9 @@ class AppAuthAuthenticator implements Authenticator {
           redirectUrl,
           issuer: session.issuer,
           scopes: const ['openid'],
+          // Signing in with offline_access leaves no session in the
+          // browser at Keycloak, so it asks the user to sign in again.
+          loginHint: session.loginHint,
           additionalParameters: {...parameters},
           allowInsecureConnections: _allowInsecure,
         ),

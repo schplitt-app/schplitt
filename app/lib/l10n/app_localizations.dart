@@ -380,7 +380,7 @@ abstract class AppLocalizations {
   /// No description provided for @passkeysHint.
   ///
   /// In de, this message translates to:
-  /// **'Melde dich mit Fingerabdruck, Gesicht oder der PIN deines Geräts an statt mit einem Passwort.'**
+  /// **'Melde dich mit Fingerabdruck, Gesicht oder der PIN deines Geräts an statt mit einem Passwort. Zur Sicherheit musst du dich beim Hinzufügen und Löschen eventuell noch einmal anmelden.'**
   String get passkeysHint;
 
   /// No description provided for @passkeyAdd.
