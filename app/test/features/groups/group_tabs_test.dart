@@ -28,6 +28,7 @@ void main() {
   late AppDatabase db;
   late SyncStore store;
   late FakeReminders reminders;
+  late ResponseBody Function(RequestOptions) answer;
 
   /// Alice paid 90 € for three; Carla paid Alice back 10 €.
   Future<void> seed({String myRole = 'owner', bool placeholder = false}) async {
@@ -62,6 +63,7 @@ void main() {
     db = memoryDatabase();
     store = SyncStore(db);
     reminders = FakeReminders();
+    answer = (_) => throw StateError('offline');
   });
   tearDown(() => db.close());
 
@@ -80,7 +82,7 @@ void main() {
         remindersRepositoryProvider.overrideWithValue(reminders),
         receiptFilesProvider.overrideWithValue(noReceiptFiles()),
         groupAdminProvider.overrideWith((ref) {
-          final api = fakeApi(FakeHttp((_) => throw StateError('offline')));
+          final api = fakeApi(FakeHttp((options) => answer(options)));
           return GroupAdmin(
             db,
             store,
@@ -303,29 +305,110 @@ void main() {
     expect(find.byTooltip('Aktionen für Dario'), findsNothing);
   });
 
+  Future<void> openSettings(WidgetTester tester, [String? topic]) async {
+    await tester.tap(find.byTooltip('Gruppeneinstellungen'));
+    await tester.pumpAndSettle();
+    if (topic == null) return;
+    await tester.tap(find.text(topic));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('settings are read-only for members', (tester) async {
     await seed(myRole: 'member');
     await pumpGroup(tester);
+    await openSettings(tester);
 
-    await tester.tap(find.byTooltip('Einstellungen'));
+    // Categories and leaving are for every member.
+    expect(find.text('Kategorien'), findsOne);
+    expect(find.text('Gruppe verlassen'), findsOne);
+    expect(find.text('Gruppe löschen'), findsNothing);
+
+    await tester.tap(find.text('Allgemein'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nur Admins ändern diese Einstellungen.'), findsOne);
+    expect(find.text('Rom 2027'), findsOne);
+    expect(find.byType(TextFormField), findsNothing);
+    expect(find.text('Speichern'), findsNothing);
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
-    expect(find.text('Nur Admins ändern diese Einstellungen.'), findsOne);
+    await tester.tap(find.text('Rechte'));
+    await tester.pumpAndSettle();
+    expect(find.text('Erlaubt'), findsOne);
+    expect(find.text('Nicht erlaubt'), findsNWidgets(2));
+    expect(find.byType(Switch), findsNothing);
+  });
+
+  testWidgets('a change to the rights applies at once', (tester) async {
+    await seed();
+    final changes = <Object?>[];
+    answer = (options) {
+      if (options.method == 'PATCH') changes.add(options.data);
+      return jsonResponse({
+        ...groupJson(),
+        'version': 2,
+        'permissions': {
+          'membersCanInvite': false,
+          'membersCanManageMembers': false,
+          'membersCanEditAllEntries': false,
+        },
+      });
+    };
+    await pumpGroup(tester);
+    await openSettings(tester, 'Rechte');
     expect(find.text('Speichern'), findsNothing);
-    // Categories are for every member.
-    expect(find.text('Kategorien'), findsOne);
-    await tester.scrollUntilVisible(
-      find.byIcon(Icons.logout),
-      200,
-      scrollable: find
-          .ancestor(
-            of: find.text('Kategorien'),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    expect(find.text('Gruppe verlassen'), findsWidgets);
-    expect(find.text('Gruppe löschen'), findsNothing);
+
+    await tester.tap(find.text('Leute einladen'));
+    await tester.pumpAndSettle();
+
+    expect(changes, [
+      {
+        'version': 1,
+        'permissions': {
+          'membersCanInvite': false,
+          'membersCanManageMembers': false,
+          'membersCanEditAllEntries': false,
+        },
+      },
+    ]);
+    // Stays as chosen, although the pull after it brought nothing.
+    final tile = find.widgetWithText(SwitchListTile, 'Leute einladen');
+    expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+  });
+
+  testWidgets('a refused change to the rights goes back', (tester) async {
+    await seed();
+    answer = (_) => jsonResponse({'code': 'internal'}, status: 500);
+    await pumpGroup(tester);
+    await openSettings(tester, 'Rechte');
+
+    await tester.tap(find.text('Leute einladen'));
+    await tester.pumpAndSettle();
+
+    final tile = find.widgetWithText(SwitchListTile, 'Leute einladen');
+    expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+    expect(tester.widget<SwitchListTile>(tile).onChanged, isNotNull);
+    expect(find.byType(SnackBar), findsOne);
+  });
+
+  testWidgets('owners rename the group on its own page', (tester) async {
+    await seed();
+    Object? sent;
+    answer = (options) {
+      if (options.method == 'PATCH') sent = options.data;
+      return jsonResponse({...groupJson(name: 'Rom 2028'), 'version': 2});
+    };
+    await pumpGroup(tester);
+    await openSettings(tester, 'Allgemein');
+
+    await tester.enterText(find.byType(TextFormField).first, 'Rom 2028 ');
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+
+    expect(sent, {'version': 1, 'name': 'Rom 2028'});
+    expect(find.text('Gespeichert'), findsOne);
+    // Back on the settings.
+    expect(find.text('Gruppe löschen'), findsOne);
   });
 
   testWidgets('statistics add up the group, or one member', (tester) async {

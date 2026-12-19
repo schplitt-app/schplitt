@@ -7,6 +7,7 @@ import 'package:schplitt/core/format/names.dart';
 import 'package:schplitt/core/layout/adaptive_shell.dart';
 import 'package:schplitt/core/sync/sync_controller.dart';
 import 'package:schplitt/core/widgets/name_dialog.dart';
+import 'package:schplitt/core/widgets/settings_cards.dart';
 import 'package:schplitt/features/activity/presentation/activity_page.dart';
 import 'package:schplitt/features/balances/data/balances_provider.dart';
 import 'package:schplitt/features/balances/presentation/balances_tab.dart';
@@ -186,8 +187,10 @@ class _GroupPageState extends ConsumerState<GroupPage>
             IconButton(
               tooltip: l10n.groupSettings,
               icon: const Icon(Icons.settings_outlined),
-              onPressed: () =>
-                  showEntryForm(context, GroupSettingsPage(group: groupRow)),
+              onPressed: () => openSettingsPage<void>(
+                context,
+                GroupSettingsPage(group: groupRow),
+              ),
             ),
           ],
           const SizedBox(width: 8),

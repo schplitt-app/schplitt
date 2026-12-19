@@ -16,32 +16,75 @@ test.use({ locale: 'de-DE' });
 
 const settingsPath = `/groups/${rome.id}/settings`;
 
-test('lets owners rename the group and change what members may do', async ({ page }) => {
+test('lets owners rename the group', async ({ page }) => {
 	await signIn(page);
-	await serveGroup(page, rome);
+	let group = rome;
 	let sent: unknown;
+	await serveGroup(page, rome);
 	await page.route(`/api/v1/groups/${rome.id}`, (route) => {
-		if (route.request().method() !== 'PATCH') return route.fallback();
-		sent = route.request().postDataJSON();
-		return route.fulfill({ json: { ...rome, name: 'Rom 2028', version: 2 } });
+		if (route.request().method() === 'PATCH') {
+			sent = route.request().postDataJSON();
+			group = { ...rome, name: 'Rom 2028', version: 2 };
+		}
+		return route.fulfill({ json: group });
 	});
 	await page.goto(settingsPath);
-	await expect(page).toHaveTitle('Einstellungen – Rom 2027 – Schplitt');
+	await expect(page).toHaveTitle('Gruppeneinstellungen – Rom 2027 – Schplitt');
 
+	const card = page.getByRole('link', { name: 'Allgemein' });
+	await card.click();
 	await page.getByLabel('Name').fill('Rom 2028 ');
-	await page.getByLabel('Leute einladen').uncheck();
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 
-	await expect(page.getByText('Gespeichert')).toBeVisible();
-	expect(sent).toEqual({
-		name: 'Rom 2028',
-		permissions: {
-			membersCanInvite: false,
-			membersCanManageMembers: true,
-			membersCanEditAllEntries: true
-		},
-		version: 1
+	await expect(page.getByRole('dialog')).toBeHidden();
+	await expect(card).toContainText('Rom 2028 · EUR');
+	expect(sent).toEqual({ name: 'Rom 2028', version: 1 });
+});
+
+test('applies each change to what members may do at once', async ({ page }) => {
+	await signIn(page);
+	let group = rome;
+	const sent: unknown[] = [];
+	await serveGroup(page, rome);
+	await page.route(`/api/v1/groups/${rome.id}`, async (route) => {
+		if (route.request().method() === 'PATCH') {
+			const { permissions, version } = route.request().postDataJSON();
+			sent.push({ permissions, version });
+			// Slow, so the second change is made while the first is on its way.
+			await new Promise((resolve) => setTimeout(resolve, 200));
+			group = { ...group, permissions, version: group.version + 1 };
+		}
+		return route.fulfill({ json: group });
 	});
+	await page.goto(`${settingsPath}#permissions`);
+
+	await page.getByLabel('Leute einladen').uncheck();
+	await page.getByLabel('Alle Einträge bearbeiten').uncheck();
+	await expect(page.getByText('Gespeichert')).toBeVisible();
+
+	const first = { ...ALL_ALLOWED, membersCanInvite: false };
+	expect(sent).toEqual([
+		{ permissions: first, version: 1 },
+		{ permissions: { ...first, membersCanEditAllEntries: false }, version: 2 }
+	]);
+	await expect(page.getByLabel('Leute einladen')).not.toBeChecked();
+	await expect(page.getByLabel('Alle Einträge bearbeiten')).not.toBeChecked();
+	await expect(page.getByLabel('Mitglieder verwalten')).toBeChecked();
+});
+
+test('takes a change back that the server refused', async ({ page }) => {
+	await signIn(page);
+	await serveGroup(page, rome);
+	await page.route(`/api/v1/groups/${rome.id}`, (route) =>
+		route.request().method() === 'PATCH' ? problem(route, 500) : route.fallback()
+	);
+	await page.goto(`${settingsPath}#permissions`);
+
+	// Not uncheck(), which would insist on the box staying empty.
+	await page.getByLabel('Leute einladen').click();
+	await expect(page.getByRole('alert')).toContainText('Fehler');
+	await expect(page.getByLabel('Leute einladen')).toBeChecked();
+	await expect(page.getByText('Gespeichert')).toHaveCount(0);
 });
 
 test('lets owners limit what AI apps may do in the group', async ({ page }) => {
@@ -53,23 +96,22 @@ test('lets owners limit what AI apps may do in the group', async ({ page }) => {
 		sent = route.request().postDataJSON();
 		return route.fulfill({ json: { ...rome, aiAccess: 'read', version: 2 } });
 	});
-	await page.goto(settingsPath);
+	await page.goto(`${settingsPath}#permissions`);
 
 	const slider = page.getByLabel('Was KI-Apps in der Gruppe dürfen');
 	await expect(slider).toHaveAttribute('aria-valuetext', 'Auch Einträge anderer ändern');
 	await slider.fill('1');
-	await expect(slider).toHaveAttribute('aria-valuetext', 'Nur lesen');
-	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 
 	await expect(page.getByText('Gespeichert')).toBeVisible();
 	expect(sent).toEqual({ aiAccess: 'read', version: 1 });
+	await expect(slider).toHaveAttribute('aria-valuetext', 'Nur lesen');
 	await expect(slider).toHaveValue('1');
 });
 
 test('hides the AI setting for servers that do not know it', async ({ page }) => {
 	await signIn(page);
 	await serveGroup(page, rome);
-	await page.goto(settingsPath);
+	await page.goto(`${settingsPath}#permissions`);
 	await expect(page.getByLabel('Leute einladen')).toBeVisible();
 	await expect(page.getByLabel('Was KI-Apps in der Gruppe dürfen')).toHaveCount(0);
 });
@@ -82,7 +124,7 @@ test('explains why the currency cannot change any more', async ({ page }) => {
 			? problem(route, 409, 'base_currency_locked')
 			: route.fallback()
 	);
-	await page.goto(settingsPath);
+	await page.goto(`${settingsPath}#general`);
 
 	await page.getByLabel('Währung der Gruppe').selectOption('CHF');
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
@@ -93,12 +135,20 @@ test('shows members the settings without letting them change them', async ({ pag
 	await signIn(page);
 	await serveGroup(page, { ...rome, me: BRUNO });
 	await page.goto(settingsPath);
-
-	await expect(page.getByText('Nur Admins ändern diese Einstellungen.')).toBeVisible();
-	await expect(page.getByLabel('Name')).toBeDisabled();
-	await expect(page.getByRole('button', { name: 'Speichern', exact: true })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Gruppe löschen' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Gruppe verlassen' })).toBeVisible();
+
+	const dialog = page.getByRole('dialog');
+	await page.getByRole('link', { name: 'Allgemein' }).click();
+	await expect(dialog).toContainText('Nur Admins ändern diese Einstellungen.');
+	await expect(dialog).toContainText('Rom 2027');
+	await expect(dialog.getByRole('textbox')).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+
+	await page.getByRole('link', { name: 'Rechte' }).click();
+	await expect(dialog.getByText('Erlaubt', { exact: true })).toHaveCount(3);
+	await expect(dialog.getByRole('checkbox')).toHaveCount(0);
 });
 
 test('leaves the group after asking', async ({ page }) => {
@@ -150,9 +200,9 @@ test('adds a category of the group’s own, refusing a name it has', async ({ pa
 		listed = [...listed, added];
 		return route.fulfill({ status: 201, json: added });
 	});
-	await page.goto(settingsPath);
+	await page.goto(`${settingsPath}#categories`);
 
-	const own = page.getByRole('region', { name: 'Kategorien' }).getByRole('listitem');
+	const own = page.getByRole('dialog', { name: 'Kategorien' }).getByRole('listitem');
 	await expect(own).toHaveText(['Skipass']);
 	await page.getByRole('button', { name: 'Neue Kategorie' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Kategorie hinzufügen' });
@@ -180,7 +230,7 @@ test('renames and deletes a category after asking', async ({ page }) => {
 			? route.fulfill({ status: 204 })
 			: route.fulfill({ json: { ...categories[2], name: 'Liftpass', version: 2 } });
 	});
-	await page.goto(settingsPath);
+	await page.goto(`${settingsPath}#categories`);
 
 	await page.getByRole('button', { name: 'Aktionen für Skipass' }).click();
 	await page.getByRole('menuitem', { name: 'Umbenennen' }).click();
@@ -202,7 +252,7 @@ test('lets members change only the categories they added', async ({ page }) => {
 	await signIn(page);
 	const noEditing = { ...ALL_ALLOWED, membersCanEditAllEntries: false };
 	await serveGroup(page, { ...rome, me: CARLA, permissions: noEditing });
-	await page.goto(settingsPath);
+	await page.goto(`${settingsPath}#categories`);
 	await expect(page.getByText('Skipass', { exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Aktionen für Skipass' })).toHaveCount(0);
 	// Adding is for everyone.

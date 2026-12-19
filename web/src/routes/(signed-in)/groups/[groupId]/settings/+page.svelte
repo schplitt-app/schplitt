@@ -1,27 +1,41 @@
 <script lang="ts">
 	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import Download from '@lucide/svelte/icons/download';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Plus from '@lucide/svelte/icons/plus';
+	import Settings from '@lucide/svelte/icons/settings';
+	import ShieldCheck from '@lucide/svelte/icons/shield-check';
+	import Tag from '@lucide/svelte/icons/tag';
 	import Trash from '@lucide/svelte/icons/trash-2';
 
-	import { deleteCategory, type Category } from '#lib/features/categories/categories.js';
+	import {
+		deleteCategory,
+		ownCategories,
+		type Category
+	} from '#lib/features/categories/categories.js';
 	import CategoryForm from '#lib/features/categories/CategoryForm.svelte';
 	import GroupCategories from '#lib/features/categories/GroupCategories.svelte';
+	import { currencyLabel } from '#lib/features/currencies/currencies.js';
 	import GroupExport from '#lib/features/export/GroupExport.svelte';
-
 	import { accessOf } from '#lib/features/groups/access.js';
-	import GroupSettingsForm from '#lib/features/groups/GroupSettingsForm.svelte';
+	import GroupGeneralForm from '#lib/features/groups/GroupGeneralForm.svelte';
+	import GroupPermissions from '#lib/features/groups/GroupPermissions.svelte';
 	import { deleteGroup, removeMember } from '#lib/features/groups/groups.js';
+	import { SettingsModal } from '#lib/features/settings/settings-modal.svelte.js';
+	import SettingsCard from '#lib/features/settings/SettingsCard.svelte';
+	import SettingsTopic from '#lib/features/settings/SettingsTopic.svelte';
 	import ConfirmDialog from '#lib/features/shell/ConfirmDialog.svelte';
 	import FormDialog from '#lib/features/shell/FormDialog.svelte';
 	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	const access = $derived(data.group ? accessOf(data.group) : null);
+	const modal = new SettingsModal();
 	let leaveOpen = $state(false);
 	let deleteOpen = $state(false);
 	/** The category the form renames; a new one without. */
@@ -46,6 +60,11 @@
 		await deleteCategory(data.group.id, deleting);
 		// The group's layout loads the categories.
 		await invalidate('app:group');
+	}
+
+	async function generalSaved() {
+		await invalidate('app:group');
+		modal.close();
 	}
 
 	async function leave() {
@@ -74,83 +93,120 @@
 {#if data.group && access}
 	{@const group = data.group}
 
-	<section class="mt-8" aria-labelledby="settings-title">
-		<h2 id="settings-title" class="text-xl font-bold">{m.settings_title()}</h2>
-		<div class="mt-4">
-			{#key `${group.id}-${access.canChangeSettings}`}
-				<GroupSettingsForm
+	<ul class="mt-8 grid gap-3 sm:grid-cols-2">
+		<li>
+			<SettingsTopic
+				id="general"
+				{modal}
+				icon={Settings}
+				title={m.settings_general()}
+				summary="{group.name} · {group.baseCurrency}"
+			>
+				{#if access.canChangeSettings}
+					<GroupGeneralForm
+						{group}
+						currencies={data.currencies}
+						onsaved={generalSaved}
+						oncancel={() => modal.close()}
+					/>
+				{:else}
+					<p class="rounded-lg bg-sunken px-4 py-3 text-sm">{m.settings_read_only()}</p>
+					<dl class="mt-4 divide-y divide-line">
+						<div class="py-3">
+							<dt class="text-sm text-muted">{m.group_name()}</dt>
+							<dd class="break-words">{group.name}</dd>
+						</div>
+						<div class="py-3">
+							<dt class="text-sm text-muted">{m.group_base_currency()}</dt>
+							<dd>{currencyLabel(group.baseCurrency, getLocale())}</dd>
+						</div>
+					</dl>
+				{/if}
+			</SettingsTopic>
+		</li>
+		<li>
+			<SettingsTopic
+				id="categories"
+				{modal}
+				icon={Tag}
+				title={m.categories_title()}
+				summary={m.categories_summary({
+					count: ownCategories(data.categories, getLocale()).length
+				})}
+				description={m.categories_hint()}
+			>
+				<GroupCategories
 					{group}
-					currencies={data.currencies}
-					editable={access.canChangeSettings}
-					onsaved={() => invalidate('app:group')}
+					{access}
+					categories={data.categories}
+					onrename={openCategoryForm}
+					ondelete={(category) => {
+						deleting = category;
+						categoryDeleteOpen = true;
+					}}
 				/>
-			{/key}
-		</div>
-	</section>
-
-	<section class="mt-12 border-t border-line pt-8" aria-labelledby="categories-title">
-		<div class="flex flex-wrap items-center justify-between gap-3">
-			<h2 id="categories-title" class="text-xl font-bold">{m.categories_title()}</h2>
-			<button
-				type="button"
-				class="btn-quiet border border-line"
-				onclick={() => openCategoryForm(null)}
+				<button
+					type="button"
+					class="btn-quiet mt-4 border border-line"
+					onclick={() => openCategoryForm(null)}
+				>
+					<Plus class="size-5" aria-hidden="true" />
+					{m.category_add()}
+				</button>
+				<p class="mt-4 text-sm text-muted">{m.categories_rights_hint()}</p>
+			</SettingsTopic>
+		</li>
+		<li>
+			<SettingsTopic
+				id="permissions"
+				{modal}
+				icon={ShieldCheck}
+				title={m.settings_rights()}
+				summary={m.settings_rights_summary()}
 			>
-				<Plus class="size-5" aria-hidden="true" />
-				{m.category_add()}
-			</button>
-		</div>
-		<p class="mt-1 max-w-prose text-muted">{m.categories_hint()}</p>
-		<div class="mt-4">
-			<GroupCategories
-				{group}
-				{access}
-				categories={data.categories}
-				onrename={openCategoryForm}
-				ondelete={(category) => {
-					deleting = category;
-					categoryDeleteOpen = true;
-				}}
+				<GroupPermissions
+					{group}
+					editable={access.canChangeSettings}
+					onchanged={() => invalidate('app:group')}
+				/>
+			</SettingsTopic>
+		</li>
+		<li>
+			<SettingsTopic
+				id="export"
+				{modal}
+				icon={Download}
+				title={m.export_title()}
+				summary={m.export_summary()}
+				description={m.export_hint()}
+			>
+				<GroupExport {group} categories={data.categories} currencies={data.currencies} />
+			</SettingsTopic>
+		</li>
+	</ul>
+
+	<ul class="mt-8 grid gap-3 border-t border-line pt-8 sm:grid-cols-2">
+		<li>
+			<SettingsCard
+				icon={LogOut}
+				title={m.leave_submit()}
+				summary={m.leave_hint()}
+				danger
+				onclick={() => (leaveOpen = true)}
 			/>
-		</div>
-		<p class="mt-3 max-w-prose text-sm text-muted">{m.categories_rights_hint()}</p>
-	</section>
-
-	<section class="mt-12 border-t border-line pt-8" aria-labelledby="export-title">
-		<h2 id="export-title" class="text-xl font-bold">{m.export_title()}</h2>
-		<p class="mt-1 max-w-prose text-muted">{m.export_hint()}</p>
-		<div class="mt-4">
-			<GroupExport {group} categories={data.categories} currencies={data.currencies} />
-		</div>
-	</section>
-
-	<section class="mt-12 border-t border-line pt-8" aria-labelledby="leave-title">
-		<h2 id="leave-title" class="text-xl font-bold">{m.leave_title()}</h2>
-		<p class="mt-1 max-w-prose text-muted">{m.leave_hint()}</p>
-		<button
-			type="button"
-			class="btn-quiet mt-4 border border-line text-danger"
-			onclick={() => (leaveOpen = true)}
-		>
-			<LogOut class="size-5" aria-hidden="true" />
-			{m.leave_submit()}
-		</button>
-	</section>
-
-	{#if access.canChangeSettings}
-		<section class="mt-10" aria-labelledby="delete-title">
-			<h2 id="delete-title" class="text-xl font-bold">{m.group_delete_title()}</h2>
-			<p class="mt-1 max-w-prose text-muted">{m.group_delete_hint()}</p>
-			<button
-				type="button"
-				class="btn-quiet mt-4 border border-line text-danger"
-				onclick={() => (deleteOpen = true)}
-			>
-				<Trash class="size-5" aria-hidden="true" />
-				{m.group_delete_submit()}
-			</button>
-		</section>
-	{/if}
+		</li>
+		{#if access.canChangeSettings}
+			<li>
+				<SettingsCard
+					icon={Trash}
+					title={m.group_delete_submit()}
+					summary={m.group_delete_hint()}
+					danger
+					onclick={() => (deleteOpen = true)}
+				/>
+			</li>
+		{/if}
+	</ul>
 
 	<FormDialog
 		bind:open={categoryFormOpen}

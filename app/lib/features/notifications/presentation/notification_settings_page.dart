@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:schplitt/core/api/api_failure.dart';
 import 'package:schplitt/core/push/device_registration.dart';
 import 'package:schplitt/core/push/push_platform.dart';
+import 'package:schplitt/core/widgets/settings_cards.dart';
 import 'package:schplitt/features/members/presentation/members_tab.dart';
 import 'package:schplitt/features/notifications/data/notification_settings.dart';
 import 'package:schplitt/features/notifications/presentation/google_push_dialog.dart';
@@ -14,16 +15,16 @@ import 'package:schplitt_api/schplitt_api.dart';
 
 /// This device's notification settings (ADR 0008), and why notifications
 /// cannot arrive if they cannot.
-class NotificationSettingsCard extends ConsumerStatefulWidget {
-  const NotificationSettingsCard({super.key});
+class NotificationSettingsPage extends ConsumerStatefulWidget {
+  const NotificationSettingsPage({super.key});
 
   @override
-  ConsumerState<NotificationSettingsCard> createState() =>
-      _NotificationSettingsCardState();
+  ConsumerState<NotificationSettingsPage> createState() =>
+      _NotificationSettingsPageState();
 }
 
-class _NotificationSettingsCardState
-    extends ConsumerState<NotificationSettingsCard> {
+class _NotificationSettingsPageState
+    extends ConsumerState<NotificationSettingsPage> {
   late final AppLifecycleListener _lifecycle;
 
   /// The settings while a change is on its way.
@@ -224,24 +225,10 @@ class _NotificationSettingsCardState
       ];
     }
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.notifications_outlined),
-              title: Text(
-                l10n.notificationsTitle,
-                style: theme.textTheme.titleMedium,
-              ),
-              subtitle: Text(l10n.notificationsHint),
-            ),
-            ...children,
-          ],
-        ),
-      ),
+    return SettingsTopicPage(
+      title: l10n.notificationsTitle,
+      hint: l10n.notificationsHint,
+      children: children,
     );
   }
 

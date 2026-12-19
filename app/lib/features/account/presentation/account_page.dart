@@ -3,26 +3,30 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schplitt/core/auth/auth_controller.dart';
 import 'package:schplitt/core/layout/adaptive_shell.dart';
+import 'package:schplitt/core/push/push_platform.dart';
 import 'package:schplitt/core/router.dart';
 import 'package:schplitt/core/settings/device_settings.dart';
 import 'package:schplitt/core/settings/server_url.dart';
 import 'package:schplitt/core/sync/sync_store.dart';
 import 'package:schplitt/core/widgets/error_view.dart';
+import 'package:schplitt/core/widgets/settings_cards.dart';
 import 'package:schplitt/features/account/data/account_repository.dart';
+import 'package:schplitt/features/account/presentation/appearance_page.dart';
 import 'package:schplitt/features/account/presentation/delete_account_form.dart';
-import 'package:schplitt/features/account/presentation/device_settings_card.dart';
 import 'package:schplitt/features/account/presentation/profile_form.dart';
-import 'package:schplitt/features/ai_apps/presentation/connect_ai_app_tile.dart';
+import 'package:schplitt/features/ai_apps/presentation/ai_apps_card.dart';
 import 'package:schplitt/features/auth/presentation/guest_mode.dart';
 import 'package:schplitt/features/legal/presentation/legal_links_view.dart';
-import 'package:schplitt/features/notifications/presentation/notification_settings_card.dart';
-import 'package:schplitt/features/passkeys/presentation/passkeys_tile.dart';
+import 'package:schplitt/features/notifications/data/notification_settings.dart';
+import 'package:schplitt/features/notifications/presentation/notification_settings_page.dart';
+import 'package:schplitt/features/passkeys/data/passkey_options.dart';
+import 'package:schplitt/features/passkeys/presentation/passkeys_page.dart';
 import 'package:schplitt/features/payee/presentation/payment_details_form.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
 import 'package:schplitt_api/schplitt_api.dart';
 
-/// Who is signed in, on which server, the profile and this device's
-/// settings, signing out and deleting the account.
+/// The account and this device's settings as cards, each opening a page of
+/// its own, the server, signing out and deleting the account.
 class AccountPage extends ConsumerWidget {
   const AccountPage({super.key});
 
@@ -120,80 +124,64 @@ class AccountPage extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Card(
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.person_outline),
-                      title: Text(
-                        value?.displayName ?? l10n.loading,
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      subtitle: value == null
-                          ? null
-                          : Text(value.email ?? l10n.accountEmailNone),
-                      trailing: value == null
-                          ? null
-                          : IconButton(
-                              icon: const Icon(Icons.edit_outlined),
-                              tooltip: l10n.profileEdit,
-                              onPressed: () => _editProfile(context, value),
-                            ),
-                    ),
-                    if (value != null)
-                      ListTile(
-                        leading: const Icon(Icons.payments_outlined),
-                        title: Text(l10n.profileCurrency),
-                        subtitle: Text(value.defaultCurrency),
-                        onTap: () => _editProfile(context, value),
-                      ),
-                    // Servers before 0.1.0-rc.10 send none and could not
-                    // save them.
-                    if (value?.paymentDetails != null)
-                      ListTile(
-                        leading: const Icon(Icons.account_balance_outlined),
-                        title: Text(l10n.payeeTitle),
-                        subtitle: Text(_payeeSummary(l10n, value!)),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _editPayee(context, value),
-                      ),
-                    const ConnectAiAppTile(),
-                    const PasskeysTile(),
-                    const Divider(indent: 16, endIndent: 16),
-                    ListTile(
-                      leading: const Icon(Icons.dns_outlined),
-                      title: Text(l10n.accountServer),
-                      subtitle: Text(server?.toString() ?? ''),
-                    ),
-                  ],
+              SettingsCard(
+                icon: Icons.person_outline,
+                title: l10n.profileTitle,
+                summary: value == null
+                    ? l10n.loading
+                    : '${value.displayName} · ${value.defaultCurrency}',
+                onTap: value == null
+                    ? null
+                    : () => _editProfile(context, value),
+              ),
+              // Servers before 0.1.0-rc.10 send none and could not save
+              // them.
+              if (value?.paymentDetails != null)
+                SettingsCard(
+                  icon: Icons.account_balance_outlined,
+                  title: l10n.payeeTitle,
+                  summary: _payeeSummary(l10n, value!),
+                  onTap: () => _editPayee(context, value),
+                ),
+              if (ref.watch(deviceSettingsProvider).guestMode)
+                const SettingsFrame(child: _GuestNameTile()),
+              const _AppearanceCard(),
+              const _NotificationsCard(),
+              if (ref.watch(passkeyOptionsProvider).value != null)
+                SettingsCard(
+                  icon: Icons.fingerprint,
+                  title: l10n.passkeysTitle,
+                  summary: l10n.passkeysSummary,
+                  onTap: () =>
+                      openSettingsPage<void>(context, const PasskeysPage()),
+                ),
+              const AiAppsCard(),
+              SettingsFrame(
+                child: ListTile(
+                  leading: const Icon(Icons.dns_outlined),
+                  title: Text(
+                    l10n.accountServer,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  subtitle: Text(server?.toString() ?? ''),
                 ),
               ),
-              if (ref.watch(deviceSettingsProvider).guestMode) ...[
-                const SizedBox(height: 16),
-                const Card(child: _GuestNameTile()),
-              ],
-              const SizedBox(height: 16),
-              const DeviceSettingsCard(),
-              const SizedBox(height: 16),
-              const NotificationSettingsCard(),
-              const SizedBox(height: 16),
               const LegalLinksCard(),
-              const SizedBox(height: 24),
-              OutlinedButton.icon(
-                onPressed: () => _signOut(context, ref),
-                icon: const Icon(Icons.logout),
-                label: Text(l10n.signOut),
+              const SettingsDivider(),
+              SettingsCard(
+                icon: Icons.logout,
+                title: l10n.signOut,
+                opensPage: false,
+                onTap: () => _signOut(context, ref),
               ),
-              const SizedBox(height: 8),
-              TextButton.icon(
-                onPressed: value == null
+              SettingsCard(
+                icon: Icons.delete_forever_outlined,
+                title: l10n.accountDeleteTitle,
+                opensPage: false,
+                danger: true,
+                onTap: value == null
                     ? null
                     : () => _deleteAccount(context, ref),
-                style: TextButton.styleFrom(
-                  foregroundColor: theme.colorScheme.error,
-                ),
-                icon: const Icon(Icons.delete_forever_outlined),
-                label: Text(l10n.accountDelete),
               ),
             ],
           ),
@@ -249,11 +237,55 @@ class _GuestAccountPage extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-            const DeviceSettingsCard(),
+            const SizedBox(height: 12),
+            const _AppearanceCard(),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Light or dark, colour and language of this device, with their page.
+class _AppearanceCard extends ConsumerWidget {
+  const _AppearanceCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final settings = ref.watch(deviceSettingsProvider);
+    return SettingsCard(
+      icon: Icons.palette_outlined,
+      title: l10n.appearance,
+      summary: [
+        themeLabel(l10n, settings.themeMode),
+        accentLabel(l10n, settings.accent),
+        languageLabel(l10n, settings.language),
+      ].join(' · '),
+      onTap: () => openSettingsPage<void>(context, const AppearancePage()),
+    );
+  }
+}
+
+/// This device's notifications, saying so if none can arrive.
+class _NotificationsCard extends ConsumerWidget {
+  const _NotificationsCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final status = ref.watch(pushStatusProvider).value;
+    final arrive =
+        status == null ||
+        (status.available && status.permission == PushPermission.granted);
+    return SettingsCard(
+      icon: Icons.notifications_outlined,
+      title: l10n.notificationsTitle,
+      summary: arrive
+          ? l10n.notificationsSummary
+          : l10n.notificationsSummaryOff,
+      onTap: () =>
+          openSettingsPage<void>(context, const NotificationSettingsPage()),
     );
   }
 }

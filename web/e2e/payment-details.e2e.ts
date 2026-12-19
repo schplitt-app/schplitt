@@ -8,14 +8,12 @@ const NONE = { paypalMe: null, paypalMeLink: null, iban: null, accountHolder: nu
 
 test('saves the own payment details, with a link to check', async ({ page }) => {
 	let sent: unknown = null;
+	let me = { ...alice, paymentDetails: NONE } as typeof alice;
 	await signIn(page);
 	await page.route('/api/v1/me', (route) => {
-		if (route.request().method() !== 'PATCH') {
-			return route.fulfill({ json: { ...alice, paymentDetails: NONE } });
-		}
-		sent = route.request().postDataJSON();
-		return route.fulfill({
-			json: {
+		if (route.request().method() === 'PATCH') {
+			sent = route.request().postDataJSON();
+			me = {
 				...alice,
 				paymentDetails: {
 					paypalMe: 'AliceA1',
@@ -24,10 +22,11 @@ test('saves the own payment details, with a link to check', async ({ page }) => 
 					accountHolder: null,
 					wero: '+491701234567'
 				}
-			}
-		});
+			};
+		}
+		return route.fulfill({ json: me });
 	});
-	await page.goto('/settings');
+	await page.goto('/settings#payment-details');
 
 	await page.getByLabel('PayPal.Me-Name').fill('https://www.paypal.me/AliceA1/5EUR');
 	await expect(page.getByRole('link', { name: /paypal\.me\/AliceA1/ })).toHaveAttribute(
@@ -45,7 +44,7 @@ test('saves the own payment details, with a link to check', async ({ page }) => 
 	await page.getByLabel('IBAN').fill('de89 3704 0044 0532 0130 00');
 	await page.getByLabel('Wero').fill('+49 170 1234567');
 	await page.getByRole('button', { name: 'Zahlungsinfos speichern' }).click();
-	await expect(page.getByText('Gespeichert')).toBeVisible();
+	await expect(page.getByRole('dialog')).toBeHidden();
 	expect(sent).toEqual({
 		paymentDetails: {
 			paypalMe: 'https://www.paypal.me/AliceA1/5EUR',
@@ -55,6 +54,9 @@ test('saves the own payment details, with a link to check', async ({ page }) => 
 		}
 	});
 	// As the server keeps them.
+	const card = page.getByRole('link', { name: 'Zahlungsinfos' });
+	await expect(card).toContainText('PayPal.Me · IBAN · Wero');
+	await card.click();
 	await expect(page.getByLabel('PayPal.Me-Name')).toHaveValue('AliceA1');
 	await expect(page.getByLabel('IBAN')).toHaveValue('DE89 3704 0044 0532 0130 00');
 });

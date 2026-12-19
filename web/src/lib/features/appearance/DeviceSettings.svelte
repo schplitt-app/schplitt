@@ -1,29 +1,11 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
-	import { locales, type Locale } from '#lib/paraglide/runtime.js';
+	import { locales } from '#lib/paraglide/runtime.js';
 
-	import { ACCENTS, accent, type Accent } from './accent.svelte.js';
+	import { ACCENTS, accent } from './accent.svelte.js';
+	import { accentLabels, languageLabel, themeLabels } from './labels.js';
 	import { chooseLanguage, storedLanguage, type Language } from './language.js';
-	import { THEMES, theme, type Theme } from './theme.svelte.js';
-
-	const themeLabels: Record<Theme, () => string> = {
-		system: m.theme_system,
-		light: m.theme_light,
-		dark: m.theme_dark
-	};
-	const accentLabels: Record<Accent, () => string> = {
-		jade: m.accent_jade,
-		ocean: m.accent_ocean,
-		indigo: m.accent_indigo,
-		plum: m.accent_plum,
-		rust: m.accent_rust,
-		ochre: m.accent_ochre,
-		slate: m.accent_slate
-	};
-	// Each language in its own name, so it can be found without reading the other.
-	function localeName(locale: Locale): string {
-		return new Intl.DisplayNames(locale, { type: 'language' }).of(locale) ?? locale;
-	}
+	import { THEMES, theme } from './theme.svelte.js';
 
 	const language = storedLanguage();
 	const languages: Language[] = ['auto', ...locales];
@@ -37,7 +19,7 @@
 
 <div class="flex flex-col gap-8">
 	<fieldset class="flex flex-col gap-2">
-		<legend class="mb-1 font-semibold">{m.menu_appearance()}</legend>
+		<legend class="mb-1 font-semibold">{m.theme_title()}</legend>
 		{#each THEMES as option (option)}
 			<label class="flex min-h-11 items-center gap-3">
 				<input
@@ -88,7 +70,7 @@
 					bind:group={selectedLanguage}
 					onchange={changeLanguage}
 				/>
-				{option === 'auto' ? m.language_auto() : localeName(option)}
+				{languageLabel(option)}
 			</label>
 		{/each}
 	</fieldset>

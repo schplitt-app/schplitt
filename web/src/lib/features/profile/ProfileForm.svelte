@@ -4,6 +4,7 @@
 	import { errorMessage } from '#lib/api/error-message.js';
 	import { currencyLabel, type Currency } from '#lib/features/currencies/currencies.js';
 	import type { CurrentUser } from '#lib/features/session/current-user.js';
+	import FormFooter from '#lib/features/settings/FormFooter.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 
@@ -12,23 +13,24 @@
 	let {
 		user,
 		currencies,
-		onsaved
+		onsaved,
+		oncancel
 	}: {
 		user: CurrentUser;
 		currencies: Currency[];
 		onsaved: () => Promise<void>;
+		oncancel: () => void;
 	} = $props();
 
 	const locale = getLocale();
 
-	// The profile the fields started from; after saving, the one the server sent back.
-	let base = $state(untrack(() => user));
-	let displayName = $state(untrack(() => user.displayName));
-	let defaultCurrency = $state(untrack(() => user.defaultCurrency));
+	/** The profile the fields started from. */
+	const base = untrack(() => user);
+	let displayName = $state(base.displayName);
+	let defaultCurrency = $state(base.defaultCurrency);
 	let touched = $state(false);
 	let saving = $state(false);
 	let error: string | null = $state(null);
-	let saved = $state(false);
 
 	const nameInvalid = $derived(touched && !isValidDisplayName(displayName));
 
@@ -45,11 +47,8 @@
 		};
 		saving = true;
 		error = null;
-		saved = false;
 		try {
-			base = await updateProfile(change);
-			displayName = base.displayName;
-			saved = true;
+			await updateProfile(change);
 			await onsaved();
 		} catch (cause) {
 			error = errorMessage(cause);
@@ -59,7 +58,7 @@
 	}
 </script>
 
-<form class="flex flex-col gap-5" onsubmit={submit} oninput={() => (saved = false)} novalidate>
+<form class="flex flex-col gap-5" onsubmit={submit} novalidate>
 	<div class="flex flex-col gap-1.5">
 		<label for="profile-name" class="font-semibold">{m.profile_name()}</label>
 		<input
@@ -104,12 +103,5 @@
 		<p id="profile-currency-hint" class="text-sm text-muted">{m.profile_currency_hint()}</p>
 	</div>
 
-	{#if error}
-		<p role="alert" class="rounded-lg border border-danger/40 px-4 py-3 text-danger">{error}</p>
-	{/if}
-
-	<div class="flex items-center justify-end gap-4">
-		<p class="text-muted" aria-live="polite">{saved ? m.settings_saved() : ''}</p>
-		<button type="submit" class="btn-primary" disabled={saving}>{m.save()}</button>
-	</div>
+	<FormFooter {error} {saving} {oncancel} />
 </form>

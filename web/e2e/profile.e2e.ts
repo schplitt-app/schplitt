@@ -16,20 +16,19 @@ test('changes name and default currency', async ({ page }) => {
 		}
 		return route.fulfill({ json: me });
 	});
-	await page.goto('/settings');
+	await page.goto('/settings#profile');
 
 	await page.getByLabel('Name', { exact: true }).fill('  Ali ');
 	await page.getByLabel('Standardwährung').selectOption('CHF');
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 
-	await expect(page.getByText('Gespeichert')).toBeVisible();
+	// Saved, the modal closes and the card shows what is set now.
+	await expect(page.getByRole('dialog')).toBeHidden();
+	await expect(page).toHaveURL('/settings');
+	await expect(page.getByRole('link', { name: 'Profil' })).toContainText('Ali · CHF');
 	expect(sent).toEqual({ displayName: 'Ali', defaultCurrency: 'CHF' });
 	// The account menu shows the new name.
 	await expect(page.getByRole('button', { name: 'Konto von Ali' })).toBeVisible();
-
-	// Typing again is not saved yet.
-	await page.getByLabel('Name', { exact: true }).fill('Alina');
-	await expect(page.getByText('Gespeichert')).toBeHidden();
 });
 
 test('sends only what changed', async ({ page }) => {
@@ -39,11 +38,11 @@ test('sends only what changed', async ({ page }) => {
 		if (route.request().method() === 'PATCH') sent = route.request().postDataJSON();
 		return route.fulfill({ json: sent ? { ...alice, defaultCurrency: 'JPY' } : alice });
 	});
-	await page.goto('/settings');
+	await page.goto('/settings#profile');
 
 	await page.getByLabel('Standardwährung').selectOption('JPY');
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-	await expect(page.getByText('Gespeichert')).toBeVisible();
+	await expect(page.getByRole('dialog')).toBeHidden();
 	expect(sent).toEqual({ defaultCurrency: 'JPY' });
 });
 
@@ -54,7 +53,7 @@ test('refuses an empty name without asking the server', async ({ page }) => {
 		if (route.request().method() === 'PATCH') patched = true;
 		return route.fulfill({ json: alice });
 	});
-	await page.goto('/settings');
+	await page.goto('/settings#profile');
 
 	await page.getByLabel('Name', { exact: true }).fill('   ');
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
@@ -67,7 +66,7 @@ test('shows why saving failed', async ({ page }) => {
 	await page.route('/api/v1/me', (route) =>
 		route.request().method() === 'PATCH' ? problem(route, 500) : route.fulfill({ json: alice })
 	);
-	await page.goto('/settings');
+	await page.goto('/settings#profile');
 
 	await page.getByLabel('Name', { exact: true }).fill('Ali');
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
@@ -76,7 +75,7 @@ test('shows why saving failed', async ({ page }) => {
 
 test('remembers the chosen appearance and colour', async ({ page }) => {
 	await signIn(page);
-	await page.goto('/settings');
+	await page.goto('/settings#appearance');
 
 	await page.getByRole('radio', { name: 'Dunkel' }).check();
 	await page.getByRole('radio', { name: 'Ozean' }).check();
@@ -94,15 +93,55 @@ test('remembers the chosen appearance and colour', async ({ page }) => {
 
 test('switches the language and back to the browser’s', async ({ page }) => {
 	await signIn(page);
-	await page.goto('/settings');
+	await page.goto('/settings#appearance');
 	await expect(page.getByRole('radio', { name: 'Automatisch (wie der Browser)' })).toBeChecked();
 
 	// Choosing reloads the page.
 	await page.getByRole('radio', { name: 'English' }).click();
-	await expect(page.getByRole('heading', { name: 'Profile and settings' })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Appearance' })).toBeVisible();
 	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
 	await page.getByRole('radio', { name: 'Automatic (as the browser)' }).click();
-	await expect(page.getByRole('heading', { name: 'Profil und Einstellungen' })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Darstellung' })).toBeVisible();
 	await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+});
+
+test('opens each topic in a modal, which the back button closes', async ({ page }) => {
+	await signIn(page);
+	await page.goto('/settings');
+	const card = page.getByRole('link', { name: 'Darstellung' });
+	const dialog = page.getByRole('dialog', { name: 'Darstellung' });
+	await expect(card).toContainText('Wie das System · Jade');
+
+	await card.click();
+	await expect(page).toHaveURL('/settings#appearance');
+	await expect(dialog).toBeVisible();
+	await page.goBack();
+	await expect(dialog).toBeHidden();
+	await expect(page).toHaveURL('/settings');
+
+	// Closed by its button, it leaves nothing behind in the history.
+	const entries = await page.evaluate(() => history.length);
+	await card.click();
+	await dialog.getByRole('button', { name: 'Schließen' }).click();
+	await expect(dialog).toBeHidden();
+	await expect(page).toHaveURL('/settings');
+	await card.click();
+	// The focus moves in a frame later; before that, Escape can get lost.
+	await expect(dialog.getByRole('button', { name: 'Schließen' })).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	await expect(page).toHaveURL('/settings');
+	expect(await page.evaluate(() => history.length)).toBe(entries);
+});
+
+test('drops what was typed when the modal closes without saving', async ({ page }) => {
+	await signIn(page);
+	await page.goto('/settings#profile');
+	await page.getByLabel('Name', { exact: true }).fill('Ali');
+	await page.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(page.getByRole('dialog')).toBeHidden();
+	await expect(page).toHaveURL('/settings');
+	await page.getByRole('link', { name: 'Profil' }).click();
+	await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Alice');
 });
