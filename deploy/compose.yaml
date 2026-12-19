@@ -49,6 +49,7 @@ services:
       OIDC_APP_CLIENT_ID: ${OIDC_APP_CLIENT_ID:-schplitt-app}
       OIDC_APP_SCOPES: ${OIDC_APP_SCOPES:-openid profile email offline_access}
       OIDC_RESOURCE_INDICATOR: ${OIDC_RESOURCE_INDICATOR:-off}
+      OIDC_ADD_PASSKEY_PARAMS: ${OIDC_ADD_PASSKEY_PARAMS:-}
       # Only with Keycloak: deleting a Schplitt account deletes it there too.
       KEYCLOAK_ACCOUNTS_CLIENT_ID: ${KEYCLOAK_ACCOUNTS_CLIENT_ID:-schplitt-accounts}
       KEYCLOAK_ACCOUNTS_CLIENT_SECRET: ${KEYCLOAK_ACCOUNTS_CLIENT_SECRET:-}

@@ -33,6 +33,22 @@ with any OpenID Connect provider, from Keycloak to small ones like Rauthy.
   business (Keycloak: identity brokering, `GOOGLE_SIGN_IN` in the
   example). Schplitt sees only the provider's account.
 
+### Passkeys
+
+- Passkeys belong to the provider, like passwords. Schplitt only sends the
+  user there to add one: `OIDC_ADD_PASSKEY_PARAMS` holds the parameters
+  the provider needs in the authorization request (Keycloak:
+  `kc_action=webauthn-register-passwordless`). Empty, nothing is offered.
+- Web: `GET /api/v1/auth/add-passkey` starts the attempt. App: it reads the
+  parameters from `GET /api/v1/auth-config`. Both **keep the session** and
+  use the returned ID token only to compare accounts: the browser may be
+  signed in at the provider with another account, which then got the
+  passkey, and the user is told so. The result comes from Keycloak's
+  `kc_action_status`; another provider's would need support here.
+- Renaming and deleting passkeys happens on the provider's account page.
+- Accounts still start with a password or Google, the way back in when a
+  device is lost.
+
 ### Audience
 
 A hostile server can name another deployment's provider and replay the
