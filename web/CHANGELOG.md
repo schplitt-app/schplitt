@@ -7,6 +7,8 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.9] - 2026-12-19
+
 ### Changed
 
 - The account settings and the group settings are cards now, one per
