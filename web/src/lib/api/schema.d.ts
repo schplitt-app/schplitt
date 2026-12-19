@@ -1088,6 +1088,17 @@ export interface components {
 			 *     `aud` either way (ADR 0002).
 			 */
 			resourceIndicator: boolean;
+			/**
+			 * @description Parameters to add to an authorization request that lets the user
+			 *     add a passkey at the provider. Left out if this server has not set
+			 *     that up; clients then do not offer it.
+			 * @example {
+			 *       "kc_action": "webauthn-register-passwordless"
+			 *     }
+			 */
+			addPasskeyParameters?: {
+				[key: string]: string;
+			} | null;
 		};
 		/** @description One member's net balance. */
 		BalanceResponse: {
