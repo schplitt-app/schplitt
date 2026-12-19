@@ -44,7 +44,7 @@ test('offers passkeys only on servers that have set them up', async ({ page }) =
 	await expect(page.getByRole('alert')).toContainText('gehört jetzt zu einem anderen Konto');
 
 	// Closing the modal takes the result out of the address.
-	await page.setViewportSize({ width: 1100, height: 800 });
+	await page.setViewportSize({ width: 1023, height: 800 });
 	await page.getByRole('button', { name: 'Schließen' }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();
 	await expect(page).toHaveURL('/settings');

@@ -2,7 +2,7 @@ import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import { MediaQuery } from 'svelte/reactivity';
 
-import { WIDEST_QUERY } from '#lib/features/groups/last-group.js';
+import { WIDE_QUERY } from '#lib/features/groups/last-group.js';
 
 /**
  * Which topic of a settings page is open: next to the cards on wide
@@ -11,7 +11,7 @@ import { WIDEST_QUERY } from '#lib/features/groups/last-group.js';
  */
 export class OpenTopic {
 	readonly #topic: () => string | null;
-	readonly #wide = new MediaQuery(WIDEST_QUERY);
+	readonly #wide = new MediaQuery(WIDE_QUERY);
 	/** Opened from the page itself, whose entry is the one before in the history. */
 	#fromPage = false;
 	#closing = false;
@@ -35,7 +35,10 @@ export class OpenTopic {
 		return this.#topic();
 	}
 
-	/** Wide enough to show the topic next to the cards. */
+	/**
+	 * Wide enough to show the topic next to the cards: from the width that
+	 * also shows the groups on the left, so the page has two layouts only.
+	 */
 	get wide(): boolean {
 		return this.#wide.current;
 	}

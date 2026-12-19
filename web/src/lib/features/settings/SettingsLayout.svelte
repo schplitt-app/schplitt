@@ -50,10 +50,10 @@
 	});
 </script>
 
-<!-- The topics of a settings page as cards. From 1280 px the open one is next
-to them, below that in a modal. -->
+<!-- The topics of a settings page as cards. From 1024 px, where the
+groups are on the left too, the open one is next to them, below that in a modal. -->
 <div
-	class="mt-8 max-w-3xl xl:grid xl:max-w-none xl:grid-cols-[20rem_minmax(0,42rem)] xl:items-start xl:gap-10"
+	class="mt-8 max-w-3xl lg:grid lg:max-w-none lg:grid-cols-[clamp(15rem,24vw,20rem)_minmax(0,42rem)] lg:items-start lg:gap-6"
 >
 	<div>
 		<ul class="grid gap-3">
