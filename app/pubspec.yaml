@@ -4,7 +4,7 @@ publish_to: none
 
 # The number after the + is Android's version code: one higher with every
 # release (docs/releasing.md). F-Droid reads both from this line.
-version: 0.1.0-rc.12+40000006
+version: 0.1.0-rc.13+40000007
 
 environment:
   sdk: ^3.13.7
