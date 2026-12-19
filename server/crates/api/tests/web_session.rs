@@ -397,3 +397,83 @@ async fn backchannel_logout_refuses_invalid_tokens_and_reports_an_outage() {
     assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
     assert!(fakes.sessions.by_token.lock().unwrap().contains_key(&token));
 }
+
+#[tokio::test]
+async fn adding_a_passkey_sends_the_browser_to_the_provider() {
+    let fakes = Fakes::with_passkeys();
+    let response = fakes
+        .send(get_with_cookie("/api/v1/auth/add-passkey", None))
+        .await;
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    assert_eq!(
+        header_of(&response, header::LOCATION),
+        "https://auth.example/auth?state=s1&kc_action=add"
+    );
+    assert_eq!(
+        set_cookies(&response),
+        [format!(
+            "{LOGIN_COOKIE}=n1.v1.add-passkey; HttpOnly; SameSite=Lax; Secure; Path=/; Max-Age=1800"
+        )]
+    );
+}
+
+#[tokio::test]
+async fn adding_a_passkey_fails_if_not_set_up_or_the_provider_is_down() {
+    let down = Fakes::with_passkeys();
+    down.provider.down.store(true, Ordering::SeqCst);
+    for fakes in [Fakes::new(), down] {
+        let response = fakes
+            .send(get_with_cookie("/api/v1/auth/add-passkey", None))
+            .await;
+        assert_eq!(
+            header_of(&response, header::LOCATION),
+            "/settings?passkey=failed#passkeys-title"
+        );
+        assert_eq!(set_cookies(&response), Vec::<String>::new());
+    }
+}
+
+#[tokio::test]
+async fn coming_back_from_adding_a_passkey_tells_the_result_and_starts_no_session() {
+    for (query, result) in [
+        ("code=good&kc_action_status=success", "added"),
+        ("code=bob&kc_action_status=success", "other_account"),
+        ("code=forged&kc_action_status=success", "failed"),
+        ("kc_action_status=success", "failed"),
+        ("code=good&kc_action_status=cancelled", "cancelled"),
+        ("code=good&kc_action_status=error", "failed"),
+        ("code=good", "failed"),
+        ("error=access_denied", "cancelled"),
+        ("error=server_error", "failed"),
+    ] {
+        let fakes = Fakes::with_passkeys();
+        let session = fakes.sessions.sign_in_alice().await;
+        let response = fakes
+            .send(get_with_cookie(
+                &format!("/api/v1/auth/callback?state=s1&{query}"),
+                Some(&format!(
+                    "{LOGIN_COOKIE}=n1.v1.add-passkey; {SESSION_COOKIE}={session}"
+                )),
+            ))
+            .await;
+        assert_eq!(
+            header_of(&response, header::LOCATION),
+            format!("/settings?passkey={result}#passkeys-title"),
+            "{query}"
+        );
+        assert!(
+            set_cookies(&response)
+                .iter()
+                .all(|cookie| !cookie.starts_with(SESSION_COOKIE)),
+            "{query}"
+        );
+        assert!(
+            fakes
+                .sessions
+                .by_token
+                .lock()
+                .unwrap()
+                .contains_key(&session)
+        );
+    }
+}

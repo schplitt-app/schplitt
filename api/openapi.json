@@ -5157,6 +5157,22 @@
           "resourceIndicator": {
             "type": "boolean",
             "description": "Whether to send the server's own URL, as the app knows it, as\n`resource` (RFC 8707) when signing in, for providers that put it\ninto the access token's `aud` that way (ADR 0002). The app checks\n`aud` either way (ADR 0002)."
+          },
+          "addPasskeyParameters": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Parameters to add to an authorization request that lets the user\nadd a passkey at the provider. Left out if this server has not set\nthat up; clients then do not offer it.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            },
+            "example": {
+              "kc_action": "webauthn-register-passwordless"
+            }
           }
         }
       },

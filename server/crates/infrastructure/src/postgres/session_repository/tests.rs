@@ -62,6 +62,28 @@ async fn last_seen_xmin(pool: &PgPool) -> String {
 }
 
 #[sqlx::test(migrator = "MIGRATOR")]
+async fn tells_whose_session_it_is(pool: PgPool) {
+    let issuer = "https://auth.example/realms/schplitt";
+    let alice = alice(&pool).await;
+    let sessions = sessions(&pool);
+    let token = sessions.create(alice.id, "id-token").await.unwrap();
+    let is = async |token: &str, issuer: &str, subject: &str| {
+        sessions
+            .is_of_identity(token, issuer, subject)
+            .await
+            .unwrap()
+    };
+
+    assert!(is(token.as_str(), issuer, "alice").await);
+    assert!(!is(token.as_str(), issuer, "bob").await);
+    assert!(!is(token.as_str(), "https://other.example", "alice").await);
+    assert!(!is("unknown", issuer, "alice").await);
+
+    age(&pool, &token, Column::LastSeenAt, "8 days").await;
+    assert!(!is(token.as_str(), issuer, "alice").await);
+}
+
+#[sqlx::test(migrator = "MIGRATOR")]
 async fn finds_the_user_and_stores_only_a_hash(pool: PgPool) {
     let alice = alice(&pool).await;
     let token = sessions(&pool).create(alice.id, "id-token").await.unwrap();

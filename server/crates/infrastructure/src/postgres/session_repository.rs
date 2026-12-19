@@ -109,6 +109,29 @@ impl SessionRepository for PgSessionRepository {
         row.user.try_into().map(Some)
     }
 
+    async fn is_of_identity(
+        &self,
+        token: &str,
+        issuer: &str,
+        subject: &str,
+    ) -> Result<bool, RepositoryError> {
+        sqlx::query_scalar(
+            "SELECT EXISTS (
+                 SELECT FROM web_sessions s JOIN users u ON u.id = s.user_id
+                 WHERE s.token_hash = $1
+                   AND s.expires_at > now()
+                   AND s.last_seen_at > now() - $2 * interval '1 second'
+                   AND u.issuer = $3 AND u.subject = $4)",
+        )
+        .bind(sha256(token).as_slice())
+        .bind(seconds(self.lifetime.idle_timeout))
+        .bind(issuer)
+        .bind(subject)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(storage)
+    }
+
     async fn delete(&self, token: &str) -> Result<Option<String>, RepositoryError> {
         sqlx::query_scalar("DELETE FROM web_sessions WHERE token_hash = $1 RETURNING id_token")
             .bind(sha256(token).as_slice())

@@ -12,8 +12,8 @@ use super::*;
 use crate::policies::AccountApproval;
 use crate::ports::UpsertedUser;
 use crate::ports::{
-    AuthorizationRequest, NewUser, ProviderLogin, ProviderLogout, RepositoryError, UserRepository,
-    VerifiedIdentity,
+    AuthorizationParameters, AuthorizationRequest, NewUser, ProviderLogin, ProviderLogout,
+    RepositoryError, UserRepository, VerifiedIdentity,
 };
 use crate::testing::RecordingAccountMailer;
 
@@ -25,7 +25,10 @@ struct FakeProvider {
 
 #[async_trait]
 impl IdentityProvider for FakeProvider {
-    async fn authorization_request(&self) -> Result<AuthorizationRequest, LoginError> {
+    async fn authorization_request(
+        &self,
+        _extra: Option<&AuthorizationParameters>,
+    ) -> Result<AuthorizationRequest, LoginError> {
         unreachable!("not used by FinishLogin")
     }
 
@@ -101,6 +104,15 @@ impl SessionRepository for FakeSessions {
     }
 
     async fn find_user(&self, _token: &str) -> Result<Option<User>, RepositoryError> {
+        unreachable!("not used by FinishLogin")
+    }
+
+    async fn is_of_identity(
+        &self,
+        _token: &str,
+        _issuer: &str,
+        _subject: &str,
+    ) -> Result<bool, RepositoryError> {
         unreachable!("not used by FinishLogin")
     }
 

@@ -22,6 +22,13 @@ pub const CALLBACK_PATH: &str = "/api/v1/auth/callback";
 
 /// Time the user has to sign in at the provider.
 const LOGIN_COOKIE_MAX_AGE: Duration = Duration::from_mins(10);
+/// Time the user has to add a passkey, which may take signing in and
+/// setting up a screen lock first; as long as Keycloak allows.
+const ADD_PASSKEY_COOKIE_MAX_AGE: Duration = Duration::from_mins(30);
+/// Stands in the login cookie in place of the path to return to while the
+/// user adds a passkey. Paths start with a slash, so the two cannot be
+/// mixed up.
+const ADD_PASSKEY_ATTEMPT: &str = "add-passkey";
 /// Longest `return_to` path that is kept.
 const MAX_RETURN_PATH_LEN: usize = 512;
 
@@ -55,12 +62,47 @@ pub async fn start_login(
     redirect(&request.url, jar.add(attempt))
 }
 
+/// `GET /api/v1/auth/add-passkey`: sends the browser to the provider to
+/// add a passkey (`OIDC_ADD_PASSKEY_PARAMS`, ADR 0002). The provider asks
+/// the user to sign in and to confirm. The way back is the sign-in's
+/// callback, which starts no session for this attempt.
+pub async fn start_adding_passkey(State(state): State<AppState>, jar: CookieJar) -> Response {
+    let request = match state.start_login.add_passkey().await {
+        Ok(Some(request)) => request,
+        Ok(None) => {
+            tracing::info!("adding passkeys is not set up (OIDC_ADD_PASSKEY_PARAMS)");
+            return passkey_result("failed", jar);
+        }
+        Err(error) => {
+            tracing::warn!(%error, "cannot send the user to add a passkey");
+            return passkey_result("failed", jar);
+        }
+    };
+    let Some(cookie) = state.web.login_cookie(&request.pending.state) else {
+        tracing::error!("the sign-in state does not fit into a cookie name");
+        return passkey_result("failed", jar);
+    };
+    let attempt = cookie.with_value(
+        encode(&request.pending, ADD_PASSKEY_ATTEMPT),
+        ADD_PASSKEY_COOKIE_MAX_AGE,
+    );
+    redirect(&request.url, jar.add(attempt))
+}
+
+/// Back to the settings, which tell the user how adding a passkey went.
+fn passkey_result(result: &str, jar: CookieJar) -> Response {
+    redirect(&format!("/settings?passkey={result}#passkeys-title"), jar)
+}
+
 #[derive(Deserialize)]
 pub struct CallbackQuery {
     code: Option<String>,
     state: Option<String>,
     /// Set instead of `code` when the provider did not sign the user in.
     error: Option<String>,
+    /// How adding a passkey ended at Keycloak: `success`, `cancelled` or
+    /// `error`.
+    kc_action_status: Option<String>,
 }
 
 /// `GET /api/v1/auth/callback`: the provider sends the browser back here.
@@ -85,6 +127,14 @@ pub async fn finish_login(
         Some(cookie) => jar.remove(cookie.removal()),
         None => jar,
     };
+    let attempt = attempt
+        .as_deref()
+        .zip(query.state.as_deref())
+        .and_then(|(value, returned)| decode(returned, value));
+    if let Some((pending, ADD_PASSKEY_ATTEMPT)) = &attempt {
+        let result = finish_adding_passkey(&state, &headers, &query, pending).await;
+        return passkey_result(result, jar);
+    }
     if let Some(error) = query.error {
         tracing::info!(%error, "the identity provider did not sign the user in");
         let reason = if error == "access_denied" {
@@ -94,10 +144,6 @@ pub async fn finish_login(
         };
         return redirect(&format!("/?login_error={reason}"), jar);
     }
-    let attempt = attempt
-        .as_deref()
-        .zip(query.state.as_deref())
-        .and_then(|(value, returned)| decode(returned, value));
     let (Some((pending, return_to)), Some(code), Some(returned_state)) =
         (attempt, query.code, query.state.as_deref())
     else {
@@ -117,6 +163,44 @@ pub async fn finish_login(
     };
     let session = session_cookie.with_value(token.as_str(), state.session_lifetime.max_age);
     redirect(return_to, jar.add(session))
+}
+
+/// How adding a passkey went, for the settings. The session stays as it
+/// is, whoever signed in at the provider.
+async fn finish_adding_passkey(
+    state: &AppState,
+    headers: &HeaderMap,
+    query: &CallbackQuery,
+    pending: &PendingLogin,
+) -> &'static str {
+    let code = match (
+        query.error.as_deref(),
+        query.kc_action_status.as_deref(),
+        query.code.as_deref(),
+    ) {
+        (None, Some("success"), Some(code)) => code,
+        (Some("access_denied"), ..) | (None, Some("cancelled"), _) => return "cancelled",
+        (error, status, _) => {
+            tracing::info!(?error, ?status, "the provider added no passkey");
+            return "failed";
+        }
+    };
+    let Some(session) = state.web.session_cookie().read(headers) else {
+        tracing::info!("nobody is signed in any more to compare the passkey's account with");
+        return "failed";
+    };
+    match state
+        .finish_adding_passkey
+        .execute(code, pending, &session)
+        .await
+    {
+        Ok(true) => "added",
+        Ok(false) => "other_account",
+        Err(error) => {
+            tracing::warn!(%error, "cannot tell whose account the passkey was added to");
+            "failed"
+        }
+    }
 }
 
 /// `POST /api/v1/auth/logout`: ends the session and sends the browser on
@@ -244,7 +328,7 @@ fn decode<'v>(state: &str, value: &'v str) -> Option<(PendingLogin, &'v str)> {
         nonce: next()?.to_owned(),
         code_verifier: next()?.to_owned(),
     };
-    let return_to = next().filter(|path| is_local_path(path))?;
+    let return_to = next().filter(|path| *path == ADD_PASSKEY_ATTEMPT || is_local_path(path))?;
     Some((pending, return_to))
 }
 

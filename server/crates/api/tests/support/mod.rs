@@ -20,12 +20,12 @@ use api::{
 use application::policies::AccountApproval;
 use application::ports::{
     AgentClientDirectory, AgentIdentity, AgentRepository, AgentTokenVerifier, AuthError,
-    AuthorizationRequest, BalanceRepository, CategoryRepository, DeviceRepository, EntryRepository,
-    ExpenseRepository, GroupRepository, IdentityProvider, InviteRepository, LoginError,
-    MutedGroupRepository, NewUser, PaymentRepository, PendingLogin, ProviderLogin, ProviderLogout,
-    ReceiptRepository, ReceiptStorage, ReferenceRateRepository, ReminderRepository,
-    RepositoryError, SessionLifetime, SessionRepository, SessionToken, StatisticsRepository,
-    TokenVerifier, UpsertedUser, UserRepository, VerifiedIdentity,
+    AuthorizationParameters, AuthorizationRequest, BalanceRepository, CategoryRepository,
+    DeviceRepository, EntryRepository, ExpenseRepository, GroupRepository, IdentityProvider,
+    InviteRepository, LoginError, MutedGroupRepository, NewUser, PaymentRepository, PendingLogin,
+    ProviderLogin, ProviderLogout, ReceiptRepository, ReceiptStorage, ReferenceRateRepository,
+    ReminderRepository, RepositoryError, SessionLifetime, SessionRepository, SessionToken,
+    StatisticsRepository, TokenVerifier, UpsertedUser, UserRepository, VerifiedIdentity,
 };
 use application::testing::{
     FixedAgentDirectory, FixedThumbnailMaker, InMemoryActivities, InMemoryAgents,
@@ -34,9 +34,9 @@ use application::testing::{
     RecordingAccountMailer, RecordingProviderAccounts,
 };
 use application::use_cases::{
-    ApproveAccount, AuthenticateSession, DeleteAccount, EndProviderSession, FinishLogin,
-    GetBalances, GetExchangeRate, GetPayeeDetails, GetStatistics, IdentifyUser, Limits,
-    ListActivities, ListEntries, ListPendingAccounts, Logout, RejectAccount, StartLogin,
+    ApproveAccount, AuthenticateSession, DeleteAccount, EndProviderSession, FinishAddingPasskey,
+    FinishLogin, GetBalances, GetExchangeRate, GetPayeeDetails, GetStatistics, IdentifyUser,
+    Limits, ListActivities, ListEntries, ListPendingAccounts, Logout, RejectAccount, StartLogin,
     UpdatePayeeDetails, UpdateProfile,
 };
 use async_trait::async_trait;
@@ -246,7 +246,8 @@ impl UserRepository for FakeUsers {
     }
 }
 
-/// Starts attempts with state `s1`, accepts the code "good", reports the
+/// Starts attempts with state `s1`, accepts the codes "good" (Alice) and
+/// "bob", reports the
 /// code "down" and every call while `down` is set as an outage.
 #[derive(Default)]
 pub struct FakeProvider {
@@ -255,12 +256,19 @@ pub struct FakeProvider {
 
 #[async_trait]
 impl IdentityProvider for FakeProvider {
-    async fn authorization_request(&self) -> Result<AuthorizationRequest, LoginError> {
+    async fn authorization_request(
+        &self,
+        extra: Option<&AuthorizationParameters>,
+    ) -> Result<AuthorizationRequest, LoginError> {
         if self.down.load(Ordering::SeqCst) {
             return Err(LoginError::ProviderUnavailable("test".to_owned()));
         }
+        let mut url = "https://auth.example/auth?state=s1".to_owned();
+        for (name, value) in extra.map_or_default(AuthorizationParameters::pairs) {
+            url = format!("{url}&{name}={value}");
+        }
         Ok(AuthorizationRequest {
-            url: "https://auth.example/auth?state=s1".to_owned(),
+            url,
             pending: PendingLogin {
                 state: "s1".to_owned(),
                 nonce: "n1".to_owned(),
@@ -278,6 +286,13 @@ impl IdentityProvider for FakeProvider {
             "good" => Ok(ProviderLogin {
                 identity: alice(),
                 id_token: "id-token-of-alice".to_owned(),
+            }),
+            "bob" => Ok(ProviderLogin {
+                identity: VerifiedIdentity {
+                    subject: "bob".to_owned(),
+                    ..alice()
+                },
+                id_token: "id-token-of-bob".to_owned(),
             }),
             "down" => Err(LoginError::ProviderUnavailable("test".to_owned())),
             _ => Err(LoginError::Rejected("test".to_owned())),
@@ -376,6 +391,16 @@ impl SessionRepository for FakeSessions {
             .map(|(user, _)| user.clone()))
     }
 
+    /// All sessions here are Alice's.
+    async fn is_of_identity(
+        &self,
+        token: &str,
+        _issuer: &str,
+        subject: &str,
+    ) -> Result<bool, RepositoryError> {
+        Ok(subject == "alice" && self.by_token.lock().unwrap().contains_key(token))
+    }
+
     async fn delete(&self, token: &str) -> Result<Option<String>, RepositoryError> {
         if self.broken.load(Ordering::SeqCst) {
             return Err(RepositoryError("test".into()));
@@ -453,7 +478,41 @@ fn app_sign_in() -> AppSignInConfig {
         client_id: "schplitt-app".to_owned(),
         scopes: vec!["openid".to_owned(), "offline_access".to_owned()],
         resource_indicator: false,
+        add_passkey: None,
     }
+}
+
+impl Fakes {
+    /// A server whose provider lets users add passkeys.
+    pub fn with_passkeys() -> Self {
+        let mut fakes = Self::new();
+        let parameters = AuthorizationParameters::parse("kc_action=add").unwrap();
+        fakes.state.start_login = Arc::new(StartLogin::new(
+            fakes.provider.clone(),
+            Some(parameters.clone()),
+        ));
+        fakes.state.app_sign_in.add_passkey = Some(parameters);
+        fakes
+    }
+}
+
+fn finish_login(
+    provider: &Arc<FakeProvider>,
+    identify_user: Arc<IdentifyUser>,
+    sessions: &Arc<FakeSessions>,
+) -> Arc<FinishLogin> {
+    Arc::new(FinishLogin::new(
+        provider.clone(),
+        identify_user,
+        sessions.clone(),
+    ))
+}
+
+fn finish_adding_passkey(
+    provider: &Arc<FakeProvider>,
+    sessions: &Arc<FakeSessions>,
+) -> Arc<FinishAddingPasskey> {
+    Arc::new(FinishAddingPasskey::new(provider.clone(), sessions.clone()))
 }
 
 /// Identifies users in [`FakeUsers`].
@@ -575,12 +634,9 @@ impl Fakes {
             delete_account: delete_account.clone(),
             account_review: account_review(&pending_accounts, delete_account, &approval, &mailer),
             account_approval: approval,
-            start_login: Arc::new(StartLogin::new(provider.clone())),
-            finish_login: Arc::new(FinishLogin::new(
-                provider.clone(),
-                identify_user,
-                sessions.clone(),
-            )),
+            start_login: Arc::new(StartLogin::new(provider.clone(), None)),
+            finish_adding_passkey: finish_adding_passkey(&provider, &sessions),
+            finish_login: finish_login(&provider, identify_user, &sessions),
             authenticate_session: Arc::new(AuthenticateSession::new(sessions.clone())),
             logout: Arc::new(Logout::new(provider.clone(), sessions.clone())),
             end_provider_session: Arc::new(EndProviderSession::new(

@@ -4,7 +4,9 @@ use std::collections::HashMap;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use application::ports::{IdentityProvider, LoginError, PendingLogin, ProviderLogout};
+use application::ports::{
+    AuthorizationParameters, IdentityProvider, LoginError, PendingLogin, ProviderLogout,
+};
 use axum::http::StatusCode;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -42,7 +44,7 @@ fn rejected<T: std::fmt::Debug>(result: Result<T, LoginError>) -> String {
 async fn sends_the_browser_to_the_provider_with_pkce() {
     let provider = Provider::start(vec![KEYS[0].jwk()]).await;
     let client = provider.identity_provider();
-    let request = client.authorization_request().await.unwrap();
+    let request = client.authorization_request(None).await.unwrap();
 
     assert!(
         request
@@ -67,10 +69,24 @@ async fn sends_the_browser_to_the_provider_with_pkce() {
     );
     assert!(!params.contains_key("code_verifier"));
 
-    let next = client.authorization_request().await.unwrap();
+    let next = client.authorization_request(None).await.unwrap();
     assert_ne!(next.pending.state, request.pending.state);
     assert_ne!(next.pending.nonce, request.pending.nonce);
     assert_ne!(next.pending.code_verifier, request.pending.code_verifier);
+}
+
+#[tokio::test]
+async fn adds_the_provider_parameters_it_is_given() {
+    let provider = Provider::start(vec![KEYS[0].jwk()]).await;
+    let client = provider.identity_provider();
+    let extra = AuthorizationParameters::parse("kc_action=webauthn-register-passwordless").unwrap();
+
+    let request = client.authorization_request(Some(&extra)).await.unwrap();
+
+    let params = query(&request.url);
+    assert_eq!(params["kc_action"], "webauthn-register-passwordless");
+    assert_eq!(params["state"], request.pending.state);
+    assert_eq!(params["scope"], "openid profile email");
 }
 
 #[tokio::test]
@@ -150,23 +166,23 @@ async fn retries_discovery_after_an_outage() {
     let provider = Provider::start(vec![KEYS[0].jwk()]).await;
     let client = provider.identity_provider();
     provider.down.store(true, Ordering::SeqCst);
-    match client.authorization_request().await {
+    match client.authorization_request(None).await {
         Err(LoginError::ProviderUnavailable(reason)) => assert!(reason.contains("503"), "{reason}"),
         other => panic!("expected an outage, got {other:?}"),
     }
     provider.down.store(false, Ordering::SeqCst);
-    assert!(client.authorization_request().await.is_ok());
+    assert!(client.authorization_request(None).await.is_ok());
 }
 
 #[tokio::test]
 async fn keeps_old_endpoints_while_rediscovery_fails() {
     let provider = Provider::start(vec![KEYS[0].jwk()]).await;
     let mut client = provider.identity_provider();
-    client.authorization_request().await.unwrap();
+    client.authorization_request(None).await.unwrap();
     client.discovery_max_age = Duration::ZERO;
     provider.down.store(true, Ordering::SeqCst);
     let before = provider.requests();
-    assert!(client.authorization_request().await.is_ok());
+    assert!(client.authorization_request(None).await.is_ok());
     assert_eq!(provider.requests(), before + 1, "no rediscovery was tried");
 }
 
@@ -205,7 +221,7 @@ async fn tolerates_a_clock_running_slightly_ahead() {
 async fn reports_an_outage_while_fetching_rotated_keys() {
     let provider = Provider::start(vec![KEYS[0].jwk()]).await;
     let client = provider.identity_provider();
-    client.authorization_request().await.unwrap();
+    client.authorization_request(None).await.unwrap();
     provider.issue_id_token(&KEYS[1].sign(&provider.id_token_claims("nonce-1")));
     provider.down.store(true, Ordering::SeqCst);
     assert!(matches!(
@@ -218,7 +234,7 @@ async fn reports_an_outage_while_fetching_rotated_keys() {
 async fn accepts_keys_the_provider_rotated_in() {
     let provider = Provider::start(vec![KEYS[0].jwk()]).await;
     let client = provider.identity_provider();
-    client.authorization_request().await.unwrap();
+    client.authorization_request(None).await.unwrap();
     *provider.keys.lock().unwrap() = vec![KEYS[1].jwk()];
     provider.issue_id_token(&KEYS[1].sign(&provider.id_token_claims("nonce-1")));
 

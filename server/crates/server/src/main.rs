@@ -27,19 +27,20 @@ use api::{
 };
 use application::policies::AccountApproval;
 use application::ports::{
-    AccountMailer, AgentClientDirectory, AgentRepository, BalanceRepository, CategoryRepository,
-    DeviceRepository, EntryRepository, ExpenseRepository, FetchRange, GroupRepository,
-    InviteRepository, MutedGroupRepository, PayeeRepository, PaymentRepository, ProviderAccounts,
-    ReceiptRepository, ReceiptStorage, ReferenceRateRepository, ReminderRepository,
-    SessionLifetime, StatisticsRepository, UnknownAgentClients,
+    AccountMailer, AgentClientDirectory, AgentRepository, AuthorizationParameters,
+    BalanceRepository, CategoryRepository, DeviceRepository, EntryRepository, ExpenseRepository,
+    FetchRange, GroupRepository, InviteRepository, MutedGroupRepository, PayeeRepository,
+    PaymentRepository, ProviderAccounts, ReceiptRepository, ReceiptStorage,
+    ReferenceRateRepository, ReminderRepository, SessionLifetime, StatisticsRepository,
+    UnknownAgentClients,
 };
 use application::use_cases::{
     ApproveAccount, AuthenticateSession, DEFAULT_MAX_RECEIPT_BYTES,
-    DEFAULT_RECEIPT_UPLOADS_PER_HOUR, DeleteAccount, EndProviderSession, FinishLogin, GetBalances,
-    GetExchangeRate, GetPayeeDetails, GetStatistics, IdentifyUser, Limits, ListActivities,
-    ListEntries, ListPendingAccounts, Logout, PruneAgentClients, PurgeReceipts,
-    RefreshReferenceRates, RejectAccount, SendNotifications, StartLogin, SweepReceiptFiles,
-    UpdatePayeeDetails, UpdateProfile,
+    DEFAULT_RECEIPT_UPLOADS_PER_HOUR, DeleteAccount, EndProviderSession, FinishAddingPasskey,
+    FinishLogin, GetBalances, GetExchangeRate, GetPayeeDetails, GetStatistics, IdentifyUser,
+    Limits, ListActivities, ListEntries, ListPendingAccounts, Logout, PruneAgentClients,
+    PurgeReceipts, RefreshReferenceRates, RejectAccount, SendNotifications, StartLogin,
+    SweepReceiptFiles, UpdatePayeeDetails, UpdateProfile,
 };
 use axum::http::{HeaderValue, header};
 use infrastructure::ecb::EcbReferenceRateSource;
@@ -184,6 +185,10 @@ impl Config {
                 "off" => false,
                 other => anyhow::bail!("OIDC_RESOURCE_INDICATOR must be on or off, not {other:?}"),
             },
+            add_passkey: optional("OIDC_ADD_PASSKEY_PARAMS")
+                .map(|value| AuthorizationParameters::parse(&value))
+                .transpose()
+                .context("OIDC_ADD_PASSKEY_PARAMS")?,
         };
         let android_app = AndroidApp::new(
             &env_or("ANDROID_APP_PACKAGE", "de.schepel.schplitt"),
@@ -600,6 +605,10 @@ async fn run() -> anyhow::Result<()> {
     };
     let state = api::AppState {
         web: config.web,
+        start_login: Arc::new(StartLogin::new(
+            provider.clone(),
+            config.app_sign_in.add_passkey.clone(),
+        )),
         app_sign_in: config.app_sign_in,
         android_app: config.android_app,
         legal_links: config.legal_links,
@@ -613,7 +622,10 @@ async fn run() -> anyhow::Result<()> {
         delete_account,
         account_approval: approval,
         account_review,
-        start_login: Arc::new(StartLogin::new(provider.clone())),
+        finish_adding_passkey: Arc::new(FinishAddingPasskey::new(
+            provider.clone(),
+            sessions.clone(),
+        )),
         finish_login: Arc::new(FinishLogin::new(
             provider.clone(),
             identify_user,

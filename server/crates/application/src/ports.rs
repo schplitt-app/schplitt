@@ -57,7 +57,8 @@ pub use entry_repository::{EntryPage, EntryRepository};
 pub use expense_repository::{ExpensePage, ExpenseRepository};
 pub use group_repository::{GroupRepository, GroupSummary, GroupWithMembers, NewGroup, WriteError};
 pub use identity_provider::{
-    AuthorizationRequest, IdentityProvider, LoginError, PendingLogin, ProviderLogin, ProviderLogout,
+    AuthorizationParameters, AuthorizationRequest, IdentityProvider,
+    InvalidAuthorizationParameters, LoginError, PendingLogin, ProviderLogin, ProviderLogout,
 };
 pub use invite_repository::{CreatedInvite, InviteRepository, InviteToken, JoinError, Membership};
 pub use muted_group_repository::MutedGroupRepository;
