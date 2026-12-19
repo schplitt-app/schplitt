@@ -10,8 +10,9 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
 ### Changed
 
 - The account settings and the group settings are cards now, one per
-  topic, each with what is set. A card opens its topic in a dialog,
-  instead of one long page; the browser's back button closes it.
+  topic, each with what is set, instead of one long page. On wide
+  screens the chosen topic is shown next to the cards; on narrower ones a
+  card opens it in a dialog, which the browser's back button closes.
 - What members and AI apps may do in a group applies at once, without
   "Save". Only names, currencies and payment details are still saved.
 - Members without admin rights see the group's settings as plain values

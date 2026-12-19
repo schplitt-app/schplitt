@@ -11,6 +11,7 @@ import {
 	payback,
 	rome,
 	serveGroup,
+	settingsTopic,
 	signIn
 } from './fake-server.js';
 
@@ -56,7 +57,7 @@ test('downloads every entry as CSV, page by page', async ({ page }) => {
 	);
 	await page.goto(`/groups/${rome.id}/settings#export`);
 
-	const exportSection = page.getByRole('dialog', { name: 'Exportieren' });
+	const exportSection = settingsTopic(page, 'Exportieren');
 	const [download] = await Promise.all([
 		page.waitForEvent('download'),
 		exportSection.getByRole('button', { name: 'Tabelle (CSV)' }).click()

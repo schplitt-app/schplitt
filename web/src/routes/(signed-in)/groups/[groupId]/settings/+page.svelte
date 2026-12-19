@@ -22,9 +22,9 @@
 	import GroupGeneralForm from '#lib/features/groups/GroupGeneralForm.svelte';
 	import GroupPermissions from '#lib/features/groups/GroupPermissions.svelte';
 	import { deleteGroup, removeMember } from '#lib/features/groups/groups.js';
-	import { SettingsModal } from '#lib/features/settings/settings-modal.svelte.js';
+	import { OpenTopic } from '#lib/features/settings/open-topic.svelte.js';
 	import SettingsCard from '#lib/features/settings/SettingsCard.svelte';
-	import SettingsTopic from '#lib/features/settings/SettingsTopic.svelte';
+	import SettingsLayout from '#lib/features/settings/SettingsLayout.svelte';
 	import ConfirmDialog from '#lib/features/shell/ConfirmDialog.svelte';
 	import FormDialog from '#lib/features/shell/FormDialog.svelte';
 	import { m } from '#lib/paraglide/messages.js';
@@ -35,7 +35,7 @@
 	let { data }: PageProps = $props();
 
 	const access = $derived(data.group ? accessOf(data.group) : null);
-	const modal = new SettingsModal();
+	const open = new OpenTopic();
 	let leaveOpen = $state(false);
 	let deleteOpen = $state(false);
 	/** The category the form renames; a new one without. */
@@ -64,7 +64,7 @@
 
 	async function generalSaved() {
 		await invalidate('app:group');
-		modal.close();
+		open.saved();
 	}
 
 	async function leave() {
@@ -93,99 +93,64 @@
 {#if data.group && access}
 	{@const group = data.group}
 
-	<ul class="mt-8 grid gap-3 sm:grid-cols-2">
-		<li>
-			<SettingsTopic
-				id="general"
-				{modal}
-				icon={Settings}
-				title={m.settings_general()}
-				summary="{group.name} · {group.baseCurrency}"
-			>
-				{#if access.canChangeSettings}
-					<GroupGeneralForm
-						{group}
-						currencies={data.currencies}
-						onsaved={generalSaved}
-						oncancel={() => modal.close()}
-					/>
-				{:else}
-					<p class="rounded-lg bg-sunken px-4 py-3 text-sm">{m.settings_read_only()}</p>
-					<dl class="mt-4 divide-y divide-line">
-						<div class="py-3">
-							<dt class="text-sm text-muted">{m.group_name()}</dt>
-							<dd class="break-words">{group.name}</dd>
-						</div>
-						<div class="py-3">
-							<dt class="text-sm text-muted">{m.group_base_currency()}</dt>
-							<dd>{currencyLabel(group.baseCurrency, getLocale())}</dd>
-						</div>
-					</dl>
-				{/if}
-			</SettingsTopic>
-		</li>
-		<li>
-			<SettingsTopic
-				id="categories"
-				{modal}
-				icon={Tag}
-				title={m.categories_title()}
-				summary={m.categories_summary({
-					count: ownCategories(data.categories, getLocale()).length
-				})}
-				description={m.categories_hint()}
-			>
-				<GroupCategories
-					{group}
-					{access}
-					categories={data.categories}
-					onrename={openCategoryForm}
-					ondelete={(category) => {
-						deleting = category;
-						categoryDeleteOpen = true;
-					}}
-				/>
-				<button
-					type="button"
-					class="btn-quiet mt-4 border border-line"
-					onclick={() => openCategoryForm(null)}
-				>
-					<Plus class="size-5" aria-hidden="true" />
-					{m.category_add()}
-				</button>
-				<p class="mt-4 text-sm text-muted">{m.categories_rights_hint()}</p>
-			</SettingsTopic>
-		</li>
-		<li>
-			<SettingsTopic
-				id="permissions"
-				{modal}
-				icon={ShieldCheck}
-				title={m.settings_rights()}
-				summary={m.settings_rights_summary()}
-			>
-				<GroupPermissions
-					{group}
-					editable={access.canChangeSettings}
-					onchanged={() => invalidate('app:group')}
-				/>
-			</SettingsTopic>
-		</li>
-		<li>
-			<SettingsTopic
-				id="export"
-				{modal}
-				icon={Download}
-				title={m.export_title()}
-				summary={m.export_summary()}
-				description={m.export_hint()}
-			>
-				<GroupExport {group} categories={data.categories} currencies={data.currencies} />
-			</SettingsTopic>
-		</li>
-	</ul>
+	{#snippet general()}
+		{#if access.canChangeSettings}
+			<GroupGeneralForm
+				{group}
+				currencies={data.currencies}
+				onsaved={generalSaved}
+				oncancel={() => open.close()}
+			/>
+		{:else}
+			<p class="rounded-lg bg-sunken px-4 py-3 text-sm">{m.settings_read_only()}</p>
+			<dl class="mt-4 divide-y divide-line">
+				<div class="py-3">
+					<dt class="text-sm text-muted">{m.group_name()}</dt>
+					<dd class="break-words">{group.name}</dd>
+				</div>
+				<div class="py-3">
+					<dt class="text-sm text-muted">{m.group_base_currency()}</dt>
+					<dd>{currencyLabel(group.baseCurrency, getLocale())}</dd>
+				</div>
+			</dl>
+		{/if}
+	{/snippet}
 
-	<ul class="mt-8 grid gap-3 border-t border-line pt-8 sm:grid-cols-2">
+	{#snippet categories()}
+		<GroupCategories
+			{group}
+			{access}
+			categories={data.categories}
+			onrename={openCategoryForm}
+			ondelete={(category) => {
+				deleting = category;
+				categoryDeleteOpen = true;
+			}}
+		/>
+		<button
+			type="button"
+			class="btn-quiet mt-4 border border-line"
+			onclick={() => openCategoryForm(null)}
+		>
+			<Plus class="size-5" aria-hidden="true" />
+			{m.category_add()}
+		</button>
+		<p class="mt-4 text-sm text-muted">{m.categories_rights_hint()}</p>
+	{/snippet}
+
+	{#snippet permissions()}
+		<GroupPermissions
+			{group}
+			editable={access.canChangeSettings}
+			onchanged={() => invalidate('app:group')}
+		/>
+	{/snippet}
+
+	{#snippet exporting()}
+		<GroupExport {group} categories={data.categories} currencies={data.currencies} />
+	{/snippet}
+
+	{#snippet actions()}
 		<li>
 			<SettingsCard
 				icon={LogOut}
@@ -206,7 +171,46 @@
 				/>
 			</li>
 		{/if}
-	</ul>
+	{/snippet}
+
+	<SettingsLayout
+		{open}
+		topics={[
+			{
+				id: 'general',
+				icon: Settings,
+				title: m.settings_general(),
+				summary: `${group.name} · ${group.baseCurrency}`,
+				content: general
+			},
+			{
+				id: 'categories',
+				icon: Tag,
+				title: m.categories_title(),
+				summary: m.categories_summary({
+					count: ownCategories(data.categories, getLocale()).length
+				}),
+				description: m.categories_hint(),
+				content: categories
+			},
+			{
+				id: 'permissions',
+				icon: ShieldCheck,
+				title: m.settings_rights(),
+				summary: m.settings_rights_summary(),
+				content: permissions
+			},
+			{
+				id: 'export',
+				icon: Download,
+				title: m.export_title(),
+				summary: m.export_summary(),
+				description: m.export_hint(),
+				content: exporting
+			}
+		]}
+		{actions}
+	/>
 
 	<FormDialog
 		bind:open={categoryFormOpen}

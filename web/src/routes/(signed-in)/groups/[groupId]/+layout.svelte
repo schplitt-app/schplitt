@@ -20,8 +20,8 @@
 	});
 
 	// The entries get a third column from 1280 px and the statistics put
-	// their parts side by side; the other pages stay readable at one
-	// column's width.
+	// their parts side by side, as do the settings; the other pages stay
+	// readable at one column's width.
 	// The activity and the settings are a level below the tabs: their own
 	// heading instead of the group's, and the way back leads to the tab
 	// they were opened from.
@@ -64,7 +64,8 @@
 
 	const wide = $derived(
 		page.route.id === '/(signed-in)/groups/[groupId]' ||
-			page.route.id === '/(signed-in)/groups/[groupId]/statistics'
+			page.route.id === '/(signed-in)/groups/[groupId]/statistics' ||
+			page.route.id === '/(signed-in)/groups/[groupId]/settings'
 	);
 </script>
 

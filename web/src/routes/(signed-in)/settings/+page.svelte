@@ -24,16 +24,16 @@
 	import DeleteAccount from '#lib/features/profile/DeleteAccount.svelte';
 	import ProfileForm from '#lib/features/profile/ProfileForm.svelte';
 	import { LOGOUT_ACTION } from '#lib/features/session/current-user.js';
-	import { SettingsModal } from '#lib/features/settings/settings-modal.svelte.js';
+	import { OpenTopic } from '#lib/features/settings/open-topic.svelte.js';
 	import SettingsCard from '#lib/features/settings/SettingsCard.svelte';
-	import SettingsTopic from '#lib/features/settings/SettingsTopic.svelte';
+	import SettingsLayout, { type Topic } from '#lib/features/settings/SettingsLayout.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	const modal = new SettingsModal(() => {
+	const open = new OpenTopic(() => {
 		// Back from the identity provider, the server adds how it went and
 		// the hash `#passkeys-title`.
 		if (passkeyResult(page.url.searchParams)) return 'passkeys';
@@ -62,8 +62,63 @@
 
 	async function saved() {
 		await invalidate('app:session');
-		modal.close();
+		open.saved();
 	}
+
+	const topics = $derived.by(() => {
+		const list: Topic[] = [];
+		if (data.user) {
+			list.push(
+				{
+					id: 'profile',
+					icon: User,
+					title: m.profile_title(),
+					summary: `${data.user.displayName} · ${data.user.defaultCurrency}`,
+					content: profile
+				},
+				{
+					id: 'payment-details',
+					icon: Landmark,
+					title: m.payee_title(),
+					summary: payeeSummary,
+					description: m.payee_hint(),
+					content: paymentDetails
+				}
+			);
+		}
+		list.push({
+			id: 'appearance',
+			icon: Palette,
+			title: m.menu_appearance(),
+			summary: [
+				themeLabels[theme.current](),
+				accentLabels[accent.current](),
+				languageLabel(storedLanguage())
+			].join(' · '),
+			description: m.device_hint(),
+			content: appearance
+		});
+		if (data.user && data.passkeys) {
+			list.push({
+				id: 'passkeys',
+				icon: KeyRound,
+				title: m.passkey_title(),
+				summary: m.passkey_summary(),
+				content: passkeys
+			});
+		}
+		if (data.user && data.agentEndpoint) {
+			list.push({
+				id: 'ai-apps',
+				icon: Bot,
+				title: m.ai_apps_title(),
+				summary: aiSummary,
+				description: m.ai_apps_hint(),
+				content: aiApps
+			});
+		}
+		return list;
+	});
 </script>
 
 <svelte:head>
@@ -72,101 +127,54 @@
 
 <h1 class="text-3xl font-bold">{m.menu_settings()}</h1>
 
-<ul class="mt-8 grid max-w-3xl gap-3 sm:grid-cols-2">
+{#snippet profile()}
 	{#if data.user}
 		{@const user = data.user}
-		<li>
-			<SettingsTopic
-				id="profile"
-				{modal}
-				icon={User}
-				title={m.profile_title()}
-				summary="{user.displayName} · {user.defaultCurrency}"
-			>
-				<ProfileForm
-					{user}
-					currencies={data.currencies}
-					onsaved={saved}
-					oncancel={() => modal.close()}
-				/>
-			</SettingsTopic>
-		</li>
-		<li>
-			<SettingsTopic
-				id="payment-details"
-				{modal}
-				icon={Landmark}
-				title={m.payee_title()}
-				summary={payeeSummary}
-				description={m.payee_hint()}
-			>
-				<PaymentDetailsForm {details} onsaved={saved} oncancel={() => modal.close()} />
-			</SettingsTopic>
-		</li>
+		<ProfileForm
+			{user}
+			currencies={data.currencies}
+			onsaved={saved}
+			oncancel={() => open.close()}
+		/>
 	{/if}
+{/snippet}
+
+{#snippet paymentDetails()}
+	<PaymentDetailsForm {details} onsaved={saved} oncancel={() => open.close()} />
+{/snippet}
+
+{#snippet appearance()}
+	<DeviceSettings />
+{/snippet}
+
+{#snippet passkeys()}
+	{#if data.passkeys}
+		<Passkeys options={data.passkeys} passkeys={data.passkeyList} />
+	{/if}
+{/snippet}
+
+{#snippet aiApps()}
+	{#if data.agentEndpoint}
+		<ConnectAiApp endpoint={data.agentEndpoint} />
+	{/if}
+	{#if agentSettings}
+		<div class="mt-8">
+			<AgentSettingsForm bind:settings={agentSettings} />
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet actions()}
 	<li>
-		<SettingsTopic
-			id="appearance"
-			{modal}
-			icon={Palette}
-			title={m.menu_appearance()}
-			summary="{themeLabels[theme.current]()} · {accentLabels[accent.current]()} · {languageLabel(
-				storedLanguage()
-			)}"
-			description={m.device_hint()}
-		>
-			<DeviceSettings />
-		</SettingsTopic>
+		<SettingsCard icon={LogOut} title={m.sign_out()} onclick={() => logoutForm?.requestSubmit()} />
 	</li>
-	{#if data.user && data.passkeys}
-		{@const options = data.passkeys}
-		<li>
-			<SettingsTopic
-				id="passkeys"
-				{modal}
-				icon={KeyRound}
-				title={m.passkey_title()}
-				summary={m.passkey_summary()}
-			>
-				<Passkeys {options} passkeys={data.passkeyList} />
-			</SettingsTopic>
-		</li>
-	{/if}
-	{#if data.user && data.agentEndpoint}
-		{@const endpoint = data.agentEndpoint}
-		<li>
-			<SettingsTopic
-				id="ai-apps"
-				{modal}
-				icon={Bot}
-				title={m.ai_apps_title()}
-				summary={aiSummary}
-				description={m.ai_apps_hint()}
-			>
-				<ConnectAiApp {endpoint} />
-				{#if agentSettings}
-					<div class="mt-8">
-						<AgentSettingsForm bind:settings={agentSettings} />
-					</div>
-				{/if}
-			</SettingsTopic>
-		</li>
-	{/if}
-</ul>
+	<li><DeleteAccount /></li>
+{/snippet}
 
 {#if data.user}
 	<!-- A form post sends the Origin header the server checks (ADR 0002). -->
 	<form method="post" action={LOGOUT_ACTION} bind:this={logoutForm} hidden></form>
-	<ul class="mt-8 grid max-w-3xl gap-3 border-t border-line pt-8 sm:grid-cols-2">
-		<li>
-			<SettingsCard
-				icon={LogOut}
-				title={m.sign_out()}
-				onclick={() => logoutForm?.requestSubmit()}
-			/>
-		</li>
-		<li><DeleteAccount /></li>
-	</ul>
 {/if}
+<SettingsLayout {topics} {open} actions={data.user ? actions : undefined} />
 
 <LegalLinks links={data.legalLinks} class="mt-12 border-t border-line pt-8" />

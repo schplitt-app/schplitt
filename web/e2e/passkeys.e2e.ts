@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { problem, signIn } from './fake-server.js';
+import { problem, settingsTopic, signIn } from './fake-server.js';
 
 test.use({ locale: 'de-DE' });
 
@@ -43,7 +43,8 @@ test('offers passkeys only on servers that have set them up', async ({ page }) =
 	await page.goto('/settings?passkey=other_account');
 	await expect(page.getByRole('alert')).toContainText('gehört jetzt zu einem anderen Konto');
 
-	// Closing it takes the result out of the address.
+	// Closing the modal takes the result out of the address.
+	await page.setViewportSize({ width: 1100, height: 800 });
 	await page.getByRole('button', { name: 'Schließen' }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();
 	await expect(page).toHaveURL('/settings');
@@ -64,7 +65,7 @@ test('lists the passkeys and deletes them at the provider', async ({ page }) => 
 	);
 	await page.goto('/settings?passkey=deleted#passkeys-title');
 
-	const section = page.getByRole('dialog', { name: 'Passkeys' });
+	const section = settingsTopic(page, 'Passkeys');
 	await expect(section.getByRole('status')).toContainText('Passkey gelöscht.');
 	await expect(section.getByRole('listitem')).toHaveCount(2);
 	await expect(section.getByRole('listitem').first()).toContainText('Hinzugefügt am 19.12.2026');

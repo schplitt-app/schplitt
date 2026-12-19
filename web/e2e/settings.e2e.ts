@@ -8,6 +8,7 @@ import {
 	problem,
 	rome,
 	serveGroup,
+	settingsTopic,
 	SKI_PASS,
 	signIn
 } from './fake-server.js';
@@ -138,17 +139,16 @@ test('shows members the settings without letting them change them', async ({ pag
 	await expect(page.getByRole('button', { name: 'Gruppe löschen' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Gruppe verlassen' })).toBeVisible();
 
-	const dialog = page.getByRole('dialog');
-	await page.getByRole('link', { name: 'Allgemein' }).click();
-	await expect(dialog).toContainText('Nur Admins ändern diese Einstellungen.');
-	await expect(dialog).toContainText('Rom 2027');
-	await expect(dialog.getByRole('textbox')).toHaveCount(0);
-	await page.keyboard.press('Escape');
-	await expect(dialog).toBeHidden();
+	await page.goto(`${settingsPath}#general`);
+	const general = settingsTopic(page, 'Allgemein');
+	await expect(general).toContainText('Nur Admins ändern diese Einstellungen.');
+	await expect(general).toContainText('Rom 2027');
+	await expect(general.getByRole('textbox')).toHaveCount(0);
 
-	await page.getByRole('link', { name: 'Rechte' }).click();
-	await expect(dialog.getByText('Erlaubt', { exact: true })).toHaveCount(3);
-	await expect(dialog.getByRole('checkbox')).toHaveCount(0);
+	await page.goto(`${settingsPath}#permissions`);
+	const permissions = settingsTopic(page, 'Rechte');
+	await expect(permissions.getByText('Erlaubt', { exact: true })).toHaveCount(3);
+	await expect(permissions.getByRole('checkbox')).toHaveCount(0);
 });
 
 test('leaves the group after asking', async ({ page }) => {
@@ -202,7 +202,7 @@ test('adds a category of the group’s own, refusing a name it has', async ({ pa
 	});
 	await page.goto(`${settingsPath}#categories`);
 
-	const own = page.getByRole('dialog', { name: 'Kategorien' }).getByRole('listitem');
+	const own = settingsTopic(page, 'Kategorien').getByRole('listitem');
 	await expect(own).toHaveText(['Skipass']);
 	await page.getByRole('button', { name: 'Neue Kategorie' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Kategorie hinzufügen' });
