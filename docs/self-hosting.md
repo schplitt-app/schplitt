@@ -385,7 +385,7 @@ Claude, Gemini, Le Chat and other AI apps can use Schplitt for their
 users through the endpoint `<PUBLIC_URL>/mcp` (Model Context Protocol,
 ADR 0012): reading groups, entries and balances, and recording or
 changing expenses and payments, never deleting. Users find the address
-under Settings → "AI apps" and add it in the AI app once; they then sign
+under Account → "AI apps" and add it in the AI app once; they then sign
 in with their usual account and agree on a consent screen. The AI app
 calls your server from its vendor's cloud, so this works only on a
 server the internet reaches.
