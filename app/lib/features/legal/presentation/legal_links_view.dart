@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:schplitt/core/widgets/settings_cards.dart';
 import 'package:schplitt/features/legal/data/legal_links.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -27,7 +28,7 @@ class LegalLinksCard extends ConsumerWidget {
     final links = ref.watch(legalLinksProvider).value;
     if (links == null || links.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
-    return Card(
+    return SettingsFrame(
       child: Column(
         children: [
           if (links.privacyPolicy case final page?)

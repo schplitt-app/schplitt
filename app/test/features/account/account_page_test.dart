@@ -17,6 +17,7 @@ import 'package:schplitt/core/sync/sync_store.dart';
 import 'package:schplitt/core/theme/accent_palette.dart';
 import 'package:schplitt/features/account/presentation/account_page.dart';
 import 'package:schplitt/features/groups/data/groups_repository.dart';
+import 'package:schplitt/features/passkeys/presentation/passkeys_page.dart';
 
 import '../../helpers/fake_http.dart';
 import '../../helpers/fake_push.dart';
@@ -128,13 +129,15 @@ void main() {
     tester,
   ) async {
     await pumpPage(tester);
-    expect(find.text('Passkey hinzufügen'), findsNothing);
+    expect(find.text('Passkeys'), findsNothing);
     expect(find.text('Passkeys verwalten'), findsNothing);
   });
 
   testWidgets('adds a passkey and says how it went', (tester) async {
     authConfig['addPasskeyParameters'] = {'kc_action': 'add'};
     await pumpPage(tester);
+    await tester.tap(find.text('Passkeys'));
+    await tester.pumpAndSettle();
     expect(find.text('Passkeys verwalten'), findsOneWidget);
 
     await tester.tap(find.text('Passkey hinzufügen'));
@@ -145,7 +148,7 @@ void main() {
     expect(find.textContaining('Passkey hinzugefügt.'), findsOneWidget);
     expect(tokens.session?.accessToken, isNotNull);
 
-    ScaffoldMessenger.of(tester.element(find.byType(AccountPage)))
+    ScaffoldMessenger.of(tester.element(find.byType(PasskeysPage)))
         .clearSnackBars();
     await tester.pumpAndSettle();
     authenticator.passkeyError = const SignInCancelledException();
@@ -153,7 +156,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Es wurde kein Passkey hinzugefügt.'), findsOneWidget);
 
-    ScaffoldMessenger.of(tester.element(find.byType(AccountPage)))
+    ScaffoldMessenger.of(tester.element(find.byType(PasskeysPage)))
         .clearSnackBars();
     await tester.pumpAndSettle();
     // Not an exception of ours: still says that it failed.
@@ -176,6 +179,8 @@ void main() {
       },
     ];
     await pumpPage(tester);
+    await tester.tap(find.text('Passkeys'));
+    await tester.pumpAndSettle();
     expect(find.text('Handy'), findsOneWidget);
     expect(find.text('Hinzugefügt am 19. Dez. 2026'), findsOneWidget);
     expect(find.text('Passkeys verwalten'), findsNothing);
@@ -187,7 +192,7 @@ void main() {
     expect(find.text('Es wurde kein Passkey gelöscht.'), findsOneWidget);
     expect(find.text('Handy'), findsOneWidget);
 
-    ScaffoldMessenger.of(tester.element(find.byType(AccountPage)))
+    ScaffoldMessenger.of(tester.element(find.byType(PasskeysPage)))
         .clearSnackBars();
     await tester.pumpAndSettle();
     // Perhaps the browser is signed in with another account.
@@ -198,7 +203,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Passkeys verwalten'), findsOneWidget);
 
-    ScaffoldMessenger.of(tester.element(find.byType(AccountPage)))
+    ScaffoldMessenger.of(tester.element(find.byType(PasskeysPage)))
         .clearSnackBars();
     await tester.pumpAndSettle();
     authenticator.passkeyError = null;
@@ -212,9 +217,9 @@ void main() {
 
   testWidgets('changes the name and syncs', (tester) async {
     await pumpPage(tester);
-    expect(find.text('Alice'), findsOneWidget);
+    expect(find.text('Alice · EUR'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Profil bearbeiten'));
+    await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '  Ali ');
     await tester.tap(find.text('Speichern'));
@@ -224,14 +229,14 @@ void main() {
       {'displayName': 'Ali'},
     ]);
     expect(find.text('Profil gespeichert'), findsOneWidget);
-    expect(find.text('Ali'), findsOneWidget);
+    expect(find.text('Ali · EUR'), findsOneWidget);
     expect(sync.syncs, 1);
   });
 
   testWidgets('changes only the default currency', (tester) async {
     await pumpPage(tester);
 
-    await tester.tap(find.text('Standardwährung'));
+    await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(DropdownMenu<String>));
     await tester.pumpAndSettle();
@@ -243,14 +248,14 @@ void main() {
     expect(patches(), [
       {'defaultCurrency': 'CHF'},
     ]);
-    expect(find.text('CHF'), findsOneWidget);
+    expect(find.text('Alice · CHF'), findsOneWidget);
     expect(sync.syncs, 0);
   });
 
   testWidgets('takes a currency typed without picking it', (tester) async {
     await pumpPage(tester);
 
-    await tester.tap(find.byTooltip('Profil bearbeiten'));
+    await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.descendant(
@@ -270,7 +275,7 @@ void main() {
   testWidgets('refuses a currency it does not know', (tester) async {
     await pumpPage(tester);
 
-    await tester.tap(find.byTooltip('Profil bearbeiten'));
+    await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.descendant(
@@ -289,7 +294,7 @@ void main() {
   testWidgets('sends nothing without a change', (tester) async {
     await pumpPage(tester);
 
-    await tester.tap(find.byTooltip('Profil bearbeiten'));
+    await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Speichern'));
     await tester.pumpAndSettle();
@@ -304,7 +309,7 @@ void main() {
     patchAnswer = (_) => jsonResponse({'code': 'internal'}, status: 500);
     await pumpPage(tester);
 
-    await tester.tap(find.byTooltip('Profil bearbeiten'));
+    await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '   ');
     await tester.tap(find.text('Speichern'));
@@ -326,6 +331,8 @@ void main() {
   ) async {
     final settings = await pumpPage(tester);
 
+    await tester.tap(find.text('Darstellung'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Dunkel'));
     await tester.tap(find.bySemanticsLabel('Ozean'));
     await tester.tap(find.text('English'));
@@ -342,7 +349,7 @@ void main() {
   });
 
   Future<void> openDeletion(WidgetTester tester) async {
-    await tester.tap(find.text('Konto löschen …'));
+    await tester.tap(find.text('Konto löschen'));
     await tester.pumpAndSettle();
   }
 

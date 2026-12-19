@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schplitt/core/api/api_failure.dart';
 import 'package:schplitt/core/layout/adaptive_shell.dart';
+import 'package:schplitt/core/widgets/settings_cards.dart';
 import 'package:schplitt/features/payee/data/payee_repository.dart';
 import 'package:schplitt/features/payee/domain/payee_rules.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
@@ -13,9 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 Future<bool?> showPaymentDetailsForm(
   BuildContext context,
   PaymentDetailsResponse? details,
-) => Navigator.of(context).push(
-  MaterialPageRoute<bool>(builder: (_) => PaymentDetailsForm(details: details)),
-);
+) => openSettingsPage<bool>(context, PaymentDetailsForm(details: details));
 
 /// Where the user wants to be paid back (ADR 0011): a PayPal.Me name, an
 /// IBAN with an optional account holder and a Wero contact.

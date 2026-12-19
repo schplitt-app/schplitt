@@ -217,9 +217,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountServer => 'Server';
 
   @override
-  String get profileEdit => 'Edit profile';
-
-  @override
   String get profileName => 'Name';
 
   @override
@@ -236,9 +233,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileSaved => 'Profile saved';
-
-  @override
-  String get deviceTitle => 'On this device';
 
   @override
   String get deviceHint => 'Applies to this device only.';
@@ -539,9 +533,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signOutAnyway => 'Sign out anyway';
-
-  @override
-  String get accountDelete => 'Delete account …';
 
   @override
   String get accountDeleteTitle => 'Delete account';
@@ -886,7 +877,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabMembers => 'Members';
 
   @override
-  String get groupSettings => 'Settings';
+  String get groupSettings => 'Group settings';
 
   @override
   String myBalanceGets(String amount) {
@@ -1042,9 +1033,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Changes to the group and its members need a connection to the server.';
 
   @override
-  String get leaveTitle => 'Leave the group';
-
-  @override
   String get leaveHint =>
       'Your expenses, payments and balance stay. A new invite brings you back.';
 
@@ -1059,9 +1047,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get leaveConfirmQuestion =>
       'You will no longer see the group. An open balance stays.';
-
-  @override
-  String get groupDeleteTitle => 'Delete the group';
 
   @override
   String get groupDeleteHint =>
@@ -1764,9 +1749,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoriesTitle => 'Categories';
-
-  @override
-  String get categoriesTileHint => 'The group\'s own categories, also offline';
 
   @override
   String get categoriesHint =>
@@ -2476,4 +2458,59 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiAppsNotOffered => 'This server offers no access for AI apps.';
+
+  @override
+  String get settingsGeneral => 'General';
+
+  @override
+  String get settingsRights => 'Permissions';
+
+  @override
+  String get settingsRightsSummary => 'What members and AI apps may do';
+
+  @override
+  String get settingsAtOnce => 'Changes apply at once.';
+
+  @override
+  String get permissionAllowed => 'Allowed';
+
+  @override
+  String get permissionNotAllowed => 'Not allowed';
+
+  @override
+  String get exportSummary => 'Table (CSV) or report (PDF)';
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get themeTitle => 'Theme';
+
+  @override
+  String get passkeysTitle => 'Passkeys';
+
+  @override
+  String get passkeysSummary => 'Sign in without a password';
+
+  @override
+  String get notificationsSummary => 'What this device tells you about';
+
+  @override
+  String get notificationsSummaryOff => 'Do not arrive on this device';
+
+  @override
+  String categoriesSummary(int count) {
+    return 'Own categories: $count';
+  }
+
+  @override
+  String aiAppsSummaryPending(int count) {
+    return 'Waiting for you: $count';
+  }
+
+  @override
+  String get profileEmail => 'Email';
+
+  @override
+  String get profileEmailHint => 'Comes from your sign-in account.';
 }
