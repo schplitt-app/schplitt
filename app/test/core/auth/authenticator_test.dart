@@ -4,9 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:schplitt/core/auth/authenticator.dart';
 import 'package:schplitt_api/schplitt_api.dart';
 
+import '../../helpers/fakes.dart';
+
 /// Records the sign-in request and answers with a token.
 class RecordingAppAuth implements FlutterAppAuth {
   AuthorizationTokenRequest? request;
+
+  /// What the provider adds to its answer.
+  Map<String, dynamic>? answer;
+  String idToken = 'id';
 
   @override
   Future<AuthorizationTokenResponse> authorizeAndExchangeCode(
@@ -17,10 +23,10 @@ class RecordingAppAuth implements FlutterAppAuth {
       'access',
       'refresh',
       null,
-      'id',
+      idToken,
       'Bearer',
       null,
-      null,
+      answer,
       null,
     );
   }
@@ -67,5 +73,39 @@ void main() {
       'resource': 'https://schplitt.example',
     });
     expect(appAuth.request?.redirectUrl, 'de.schepel.schplitt://oauth');
+  });
+
+  test('adds a passkey at the provider and reports how it went', () async {
+    final appAuth = RecordingAppAuth();
+    final authenticator = AppAuthAuthenticator(
+      appAuth: appAuth,
+      dio: Dio(),
+      allowInsecureConnections: false,
+    );
+    final session = sessionExpiringAt(
+      DateTime.utc(2100),
+      idToken: idTokenFor('alice'),
+    );
+    appAuth.idToken = idTokenFor('alice');
+    Future<void> add() => authenticator.addPasskey(session, {'kc_action': 'x'});
+
+    appAuth.answer = {'kc_action_status': 'success'};
+    await add();
+    expect(appAuth.request?.issuer, session.issuer);
+    expect(appAuth.request?.clientId, session.clientId);
+    expect(appAuth.request?.scopes, ['openid']);
+    expect(appAuth.request?.additionalParameters, {'kc_action': 'x'});
+
+    appAuth.idToken = idTokenFor('bob');
+    await expectLater(add(), throwsA(isA<PasskeyOfOtherAccountException>()));
+    appAuth.idToken = 'unreadable';
+    await expectLater(add(), throwsA(isA<SignInFailedException>()));
+
+    appAuth.answer = {'kc_action_status': 'cancelled'};
+    await expectLater(add(), throwsA(isA<SignInCancelledException>()));
+    appAuth.answer = {'kc_action_status': 'error'};
+    await expectLater(add(), throwsA(isA<SignInFailedException>()));
+    appAuth.answer = null;
+    await expectLater(add(), throwsA(isA<SignInFailedException>()));
   });
 }

@@ -305,6 +305,10 @@ Serializers serializers =
             () => ListBuilder<ShareRequest>(),
           )
           ..addBuilderFactory(
+            const FullType(BuiltMap, [FullType(String), FullType(String)]),
+            () => MapBuilder<String, String>(),
+          )
+          ..addBuilderFactory(
             const FullType(BuiltList, [FullType(MonthSumResponse)]),
             () => ListBuilder<MonthSumResponse>(),
           )

@@ -15,6 +15,8 @@ class _$AuthConfigResponse extends AuthConfigResponse {
   final BuiltList<String> scopes;
   @override
   final bool resourceIndicator;
+  @override
+  final BuiltMap<String, String>? addPasskeyParameters;
 
   factory _$AuthConfigResponse([
     void Function(AuthConfigResponseBuilder)? updates,
@@ -25,6 +27,7 @@ class _$AuthConfigResponse extends AuthConfigResponse {
     required this.clientId,
     required this.scopes,
     required this.resourceIndicator,
+    this.addPasskeyParameters,
   }) : super._();
   @override
   AuthConfigResponse rebuild(
@@ -42,7 +45,8 @@ class _$AuthConfigResponse extends AuthConfigResponse {
         issuer == other.issuer &&
         clientId == other.clientId &&
         scopes == other.scopes &&
-        resourceIndicator == other.resourceIndicator;
+        resourceIndicator == other.resourceIndicator &&
+        addPasskeyParameters == other.addPasskeyParameters;
   }
 
   @override
@@ -52,6 +56,7 @@ class _$AuthConfigResponse extends AuthConfigResponse {
     _$hash = $jc(_$hash, clientId.hashCode);
     _$hash = $jc(_$hash, scopes.hashCode);
     _$hash = $jc(_$hash, resourceIndicator.hashCode);
+    _$hash = $jc(_$hash, addPasskeyParameters.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -62,7 +67,8 @@ class _$AuthConfigResponse extends AuthConfigResponse {
           ..add('issuer', issuer)
           ..add('clientId', clientId)
           ..add('scopes', scopes)
-          ..add('resourceIndicator', resourceIndicator))
+          ..add('resourceIndicator', resourceIndicator)
+          ..add('addPasskeyParameters', addPasskeyParameters))
         .toString();
   }
 }
@@ -88,6 +94,12 @@ class AuthConfigResponseBuilder
   set resourceIndicator(bool? resourceIndicator) =>
       _$this._resourceIndicator = resourceIndicator;
 
+  MapBuilder<String, String>? _addPasskeyParameters;
+  MapBuilder<String, String> get addPasskeyParameters =>
+      _$this._addPasskeyParameters ??= MapBuilder<String, String>();
+  set addPasskeyParameters(MapBuilder<String, String>? addPasskeyParameters) =>
+      _$this._addPasskeyParameters = addPasskeyParameters;
+
   AuthConfigResponseBuilder() {
     AuthConfigResponse._defaults(this);
   }
@@ -99,6 +111,7 @@ class AuthConfigResponseBuilder
       _clientId = $v.clientId;
       _scopes = $v.scopes.toBuilder();
       _resourceIndicator = $v.resourceIndicator;
+      _addPasskeyParameters = $v.addPasskeyParameters?.toBuilder();
       _$v = null;
     }
     return this;
@@ -139,12 +152,16 @@ class AuthConfigResponseBuilder
               r'AuthConfigResponse',
               'resourceIndicator',
             ),
+            addPasskeyParameters: _addPasskeyParameters?.build(),
           );
     } catch (_) {
       late String _$failedField;
       try {
         _$failedField = 'scopes';
         scopes.build();
+
+        _$failedField = 'addPasskeyParameters';
+        _addPasskeyParameters?.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
           r'AuthConfigResponse',

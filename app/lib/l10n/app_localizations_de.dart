@@ -169,6 +169,31 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accountEmailNone => 'Keine bestätigte E-Mail-Adresse';
 
   @override
+  String get passkeysHint =>
+      'Melde dich mit Fingerabdruck, Gesicht oder der PIN deines Geräts an statt mit einem Passwort.';
+
+  @override
+  String get passkeyAdd => 'Passkey hinzufügen';
+
+  @override
+  String get passkeysManage => 'Passkeys verwalten';
+
+  @override
+  String get passkeyAdded =>
+      'Passkey hinzugefügt. Du kannst dich ab jetzt damit anmelden.';
+
+  @override
+  String get passkeyCancelled => 'Es wurde kein Passkey hinzugefügt.';
+
+  @override
+  String get passkeyOtherAccount =>
+      'Der Passkey gehört jetzt zu einem anderen Konto, weil dein Browser beim Anmeldedienst noch damit angemeldet ist. Lösche ihn unter „Passkeys verwalten“, melde dich dort ab und füge ihn neu hinzu.';
+
+  @override
+  String get passkeyFailed =>
+      'Der Passkey konnte nicht hinzugefügt werden. Versuche es noch einmal.';
+
+  @override
   String get accountServer => 'Server';
 
   @override

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schplitt/core/api/api_client.dart';
+import 'package:schplitt/core/auth/auth_config_client.dart';
 import 'package:schplitt/core/auth/auth_controller.dart';
 import 'package:schplitt/core/auth/authenticator.dart';
 import 'package:schplitt/core/auth/token_store.dart';
@@ -34,6 +35,7 @@ void main() {
   late ResponseBody Function() deleteAnswer;
   late FakeAuthenticator authenticator;
   late InMemoryTokenStore tokens;
+  late Map<String, Object?> authConfig;
 
   setUp(() {
     db = memoryDatabase();
@@ -60,10 +62,17 @@ void main() {
       'providerAccount': false,
     };
     deleteAnswer = () => jsonResponse({'providerAccount': false});
+    authConfig = {
+      'issuer': 'https://auth.example/realms/schplitt',
+      'clientId': 'schplitt-app',
+      'scopes': ['openid'],
+      'resourceIndicator': false,
+    };
     authenticator = FakeAuthenticator();
     tokens = InMemoryTokenStore(sessionExpiringAt(DateTime.utc(2100)));
     http = FakeHttp(
       (options) => switch ((options.method, options.path)) {
+        ('GET', '/api/v1/auth-config') => jsonResponse(authConfig),
         ('GET', '/api/v1/me') => jsonResponse(me),
         ('GET', '/api/v1/me/deletion') => jsonResponse(deletion),
         ('DELETE', '/api/v1/me') => deleteAnswer(),
@@ -92,6 +101,7 @@ void main() {
         pushPlatformProvider.overrideWithValue(FakePushPlatform()),
         pushDeviceStoreProvider.overrideWithValue(InMemoryPushDeviceStore()),
         deviceSettingsStoreProvider.overrideWithValue(settings),
+        authConfigClientProvider.overrideWithValue(AuthConfigClient(http)),
         authenticatorProvider.overrideWithValue(authenticator),
         tokenStoreProvider.overrideWithValue(tokens),
         initialSessionProvider.overrideWithValue(tokens.session),
@@ -106,6 +116,45 @@ void main() {
     for (final request in http.requests)
       if (request.method == 'PATCH') request.data,
   ];
+
+  testWidgets('hides passkeys if the server does not offer them', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    expect(find.text('Passkey hinzufügen'), findsNothing);
+    expect(find.text('Passkeys verwalten'), findsNothing);
+  });
+
+  testWidgets('adds a passkey and says how it went', (tester) async {
+    authConfig['addPasskeyParameters'] = {'kc_action': 'add'};
+    await pumpPage(tester);
+    expect(find.text('Passkeys verwalten'), findsOneWidget);
+
+    await tester.tap(find.text('Passkey hinzufügen'));
+    await tester.pumpAndSettle();
+    expect(authenticator.passkeyRequests, [
+      {'kc_action': 'add'},
+    ]);
+    expect(find.textContaining('Passkey hinzugefügt.'), findsOneWidget);
+    expect(tokens.session?.accessToken, isNotNull);
+
+    ScaffoldMessenger.of(tester.element(find.byType(AccountPage)))
+        .clearSnackBars();
+    await tester.pumpAndSettle();
+    authenticator.passkeyError = const SignInCancelledException();
+    await tester.tap(find.text('Passkey hinzufügen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Es wurde kein Passkey hinzugefügt.'), findsOneWidget);
+
+    ScaffoldMessenger.of(tester.element(find.byType(AccountPage)))
+        .clearSnackBars();
+    await tester.pumpAndSettle();
+    // Not an exception of ours: still says that it failed.
+    authenticator.passkeyError = const FormatException();
+    await tester.tap(find.text('Passkey hinzufügen'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('konnte nicht hinzugefügt'), findsOneWidget);
+  });
 
   testWidgets('changes the name and syncs', (tester) async {
     await pumpPage(tester);

@@ -30,6 +30,12 @@ class SignInFailedException implements Exception {
   final bool unavailable;
 }
 
+/// The passkey went to another account: the browser was signed in to the
+/// provider with it.
+class PasskeyOfOtherAccountException implements Exception {
+  const PasskeyOfOtherAccountException();
+}
+
 /// The provider no longer accepts the refresh token: the user has to sign
 /// in again.
 class SessionEndedException implements Exception {
@@ -42,6 +48,12 @@ abstract interface class Authenticator {
   /// Signs in for [server]. Throws [SignInCancelledException] or
   /// [SignInFailedException].
   Future<AuthSession> signIn(AuthConfigResponse config, Uri server);
+
+  /// Sends the user to the provider of [session] to add a passkey, with
+  /// the server's [parameters] (`addPasskeyParameters`). Leaves [session]
+  /// as it is. Throws [SignInCancelledException],
+  /// [PasskeyOfOtherAccountException] or [SignInFailedException].
+  Future<void> addPasskey(AuthSession session, Map<String, String> parameters);
 
   /// New tokens for [session]. Throws [SessionEndedException] if the
   /// provider refuses; other errors mean it could not be asked.
@@ -101,6 +113,49 @@ class AppAuthAuthenticator implements Authenticator {
       throw SignInFailedException(
         unavailable: _isNetworkError(error.platformErrorDetails),
       );
+    }
+  }
+
+  @override
+  Future<void> addPasskey(
+    AuthSession session,
+    Map<String, String> parameters,
+  ) async {
+    final AuthorizationTokenResponse response;
+    try {
+      // The tokens only tell whose account it was: the browser may be
+      // signed in with another, which must not replace the session.
+      response = await _appAuth.authorizeAndExchangeCode(
+        AuthorizationTokenRequest(
+          session.clientId,
+          redirectUrl,
+          issuer: session.issuer,
+          scopes: const ['openid'],
+          additionalParameters: {...parameters},
+          allowInsecureConnections: _allowInsecure,
+        ),
+      );
+    } on FlutterAppAuthUserCancelledException {
+      throw const SignInCancelledException();
+    } on FlutterAppAuthPlatformException catch (error) {
+      throw SignInFailedException(
+        unavailable: _isNetworkError(error.platformErrorDetails),
+      );
+    }
+    // Keycloak says how it went.
+    switch (response.authorizationAdditionalParameters?['kc_action_status']) {
+      case 'success':
+        final added = subjectOf(response.idToken);
+        if (added == null) {
+          throw const SignInFailedException(unavailable: false);
+        }
+        if (added != session.subject) {
+          throw const PasskeyOfOtherAccountException();
+        }
+      case 'cancelled':
+        throw const SignInCancelledException();
+      default:
+        throw const SignInFailedException(unavailable: false);
     }
   }
 

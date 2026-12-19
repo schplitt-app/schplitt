@@ -377,6 +377,48 @@ abstract class AppLocalizations {
   /// **'Keine bestätigte E-Mail-Adresse'**
   String get accountEmailNone;
 
+  /// No description provided for @passkeysHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Melde dich mit Fingerabdruck, Gesicht oder der PIN deines Geräts an statt mit einem Passwort.'**
+  String get passkeysHint;
+
+  /// No description provided for @passkeyAdd.
+  ///
+  /// In de, this message translates to:
+  /// **'Passkey hinzufügen'**
+  String get passkeyAdd;
+
+  /// No description provided for @passkeysManage.
+  ///
+  /// In de, this message translates to:
+  /// **'Passkeys verwalten'**
+  String get passkeysManage;
+
+  /// No description provided for @passkeyAdded.
+  ///
+  /// In de, this message translates to:
+  /// **'Passkey hinzugefügt. Du kannst dich ab jetzt damit anmelden.'**
+  String get passkeyAdded;
+
+  /// No description provided for @passkeyCancelled.
+  ///
+  /// In de, this message translates to:
+  /// **'Es wurde kein Passkey hinzugefügt.'**
+  String get passkeyCancelled;
+
+  /// No description provided for @passkeyOtherAccount.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Passkey gehört jetzt zu einem anderen Konto, weil dein Browser beim Anmeldedienst noch damit angemeldet ist. Lösche ihn unter „Passkeys verwalten“, melde dich dort ab und füge ihn neu hinzu.'**
+  String get passkeyOtherAccount;
+
+  /// No description provided for @passkeyFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Passkey konnte nicht hinzugefügt werden. Versuche es noch einmal.'**
+  String get passkeyFailed;
+
   /// No description provided for @accountServer.
   ///
   /// In de, this message translates to:

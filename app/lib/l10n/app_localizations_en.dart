@@ -165,6 +165,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountEmailNone => 'No verified email address';
 
   @override
+  String get passkeysHint =>
+      'Sign in with your fingerprint, face or device PIN instead of a password.';
+
+  @override
+  String get passkeyAdd => 'Add passkey';
+
+  @override
+  String get passkeysManage => 'Manage passkeys';
+
+  @override
+  String get passkeyAdded =>
+      'Passkey added. You can sign in with it from now on.';
+
+  @override
+  String get passkeyCancelled => 'No passkey was added.';
+
+  @override
+  String get passkeyOtherAccount =>
+      'The passkey now belongs to another account, because your browser is still signed in to the sign-in service with it. Delete it under “Manage passkeys”, sign out there and add it again.';
+
+  @override
+  String get passkeyFailed =>
+      'The passkey could not be added. Please try again.';
+
+  @override
   String get accountServer => 'Server';
 
   @override

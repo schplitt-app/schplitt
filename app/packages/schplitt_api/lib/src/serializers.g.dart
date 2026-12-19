@@ -342,6 +342,13 @@ Serializers _$serializers =
             () => ListBuilder<String>(),
           )
           ..addBuilderFactory(
+            const FullType(BuiltMap, const [
+              const FullType(String),
+              const FullType(String),
+            ]),
+            () => MapBuilder<String, String>(),
+          )
+          ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(TransportDto)]),
             () => ListBuilder<TransportDto>(),
           ))
