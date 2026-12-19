@@ -29,15 +29,15 @@ use application::ports::{
 };
 use application::testing::{
     FixedAgentDirectory, FixedThumbnailMaker, InMemoryActivities, InMemoryAgents,
-    InMemoryDeviceRepository, InMemoryGroupRepository, InMemoryPayees, InMemoryPendingAccounts,
-    InMemoryProcessedMutations, InMemoryProfiles, InMemoryReceiptStorage, InMemoryReferenceRates,
-    RecordingAccountMailer, RecordingProviderAccounts,
+    InMemoryDeviceRepository, InMemoryGroupRepository, InMemoryPasskeys, InMemoryPayees,
+    InMemoryPendingAccounts, InMemoryProcessedMutations, InMemoryProfiles, InMemoryReceiptStorage,
+    InMemoryReferenceRates, RecordingAccountMailer, RecordingProviderAccounts,
 };
 use application::use_cases::{
     ApproveAccount, AuthenticateSession, DeleteAccount, EndProviderSession, FinishAddingPasskey,
     FinishLogin, GetBalances, GetExchangeRate, GetPayeeDetails, GetStatistics, IdentifyUser,
-    Limits, ListActivities, ListEntries, ListPendingAccounts, Logout, RejectAccount, StartLogin,
-    UpdatePayeeDetails, UpdateProfile,
+    Limits, ListActivities, ListEntries, ListPasskeys, ListPendingAccounts, Logout, RejectAccount,
+    StartLogin, UpdatePayeeDetails, UpdateProfile,
 };
 use async_trait::async_trait;
 use axum::Router;
@@ -448,6 +448,7 @@ pub struct Fakes {
     /// Accounts waiting for approval, for the admins' use cases.
     pub pending_accounts: Arc<InMemoryPendingAccounts>,
     pub mailer: Arc<RecordingAccountMailer>,
+    pub passkeys: Arc<InMemoryPasskeys>,
     /// What users let their AI agents do.
     pub agents: Arc<InMemoryAgents>,
 }
@@ -506,6 +507,13 @@ fn finish_login(
         identify_user,
         sessions.clone(),
     ))
+}
+
+fn list_passkeys(
+    accounts: &Arc<InMemoryGroupRepository>,
+    passkeys: &Arc<InMemoryPasskeys>,
+) -> Arc<ListPasskeys> {
+    Arc::new(ListPasskeys::new(accounts.clone(), Some(passkeys.clone())))
 }
 
 fn finish_adding_passkey(
@@ -621,6 +629,7 @@ impl Fakes {
         ));
         let payees = Arc::new(InMemoryPayees::default());
         let agents = Arc::new(InMemoryAgents::default());
+        let passkeys = Arc::new(InMemoryPasskeys::default());
         let state = AppState {
             web: WebConfig::new(PUBLIC_URL).unwrap(),
             verifier: Arc::new(FakeVerifier),
@@ -635,6 +644,7 @@ impl Fakes {
             account_review: account_review(&pending_accounts, delete_account, &approval, &mailer),
             account_approval: approval,
             start_login: Arc::new(StartLogin::new(provider.clone(), None)),
+            list_passkeys: list_passkeys(&groups, &passkeys),
             finish_adding_passkey: finish_adding_passkey(&provider, &sessions),
             finish_login: finish_login(&provider, identify_user, &sessions),
             authenticate_session: Arc::new(AuthenticateSession::new(sessions.clone())),
@@ -682,6 +692,7 @@ impl Fakes {
             provider_accounts,
             pending_accounts,
             mailer,
+            passkeys,
             agents,
         }
     }

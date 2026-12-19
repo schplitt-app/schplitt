@@ -6,13 +6,14 @@
 
 use std::time::Duration;
 
-use application::ports::{LoginError, PendingLogin};
+use application::ports::{AuthorizationRequest, LoginError, PendingLogin};
 use axum::extract::{Form, Query, State};
 use axum::http::header::{CACHE_CONTROL, LOCATION};
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum_extra::extract::CookieJar;
 use serde::Deserialize;
+use uuid::Uuid;
 
 use crate::problem_details::Problem;
 use crate::state::AppState;
@@ -22,13 +23,15 @@ pub const CALLBACK_PATH: &str = "/api/v1/auth/callback";
 
 /// Time the user has to sign in at the provider.
 const LOGIN_COOKIE_MAX_AGE: Duration = Duration::from_mins(10);
-/// Time the user has to add a passkey, which may take signing in and
+/// Time the user has to add or delete a passkey, which may take signing in and
 /// setting up a screen lock first; as long as Keycloak allows.
-const ADD_PASSKEY_COOKIE_MAX_AGE: Duration = Duration::from_mins(30);
+const PASSKEY_COOKIE_MAX_AGE: Duration = Duration::from_mins(30);
 /// Stands in the login cookie in place of the path to return to while the
 /// user adds a passkey. Paths start with a slash, so the two cannot be
 /// mixed up.
 const ADD_PASSKEY_ATTEMPT: &str = "add-passkey";
+/// The same while the user deletes one.
+const DELETE_PASSKEY_ATTEMPT: &str = "delete-passkey";
 /// Longest `return_to` path that is kept.
 const MAX_RETURN_PATH_LEN: usize = 512;
 
@@ -67,29 +70,68 @@ pub async fn start_login(
 /// the user to sign in and to confirm. The way back is the sign-in's
 /// callback, which starts no session for this attempt.
 pub async fn start_adding_passkey(State(state): State<AppState>, jar: CookieJar) -> Response {
-    let request = match state.start_login.add_passkey().await {
-        Ok(Some(request)) => request,
-        Ok(None) => {
-            tracing::info!("adding passkeys is not set up (OIDC_ADD_PASSKEY_PARAMS)");
-            return passkey_result("failed", jar);
-        }
+    let request = state.start_login.add_passkey().await;
+    let request = request.transpose().unwrap_or_else(|| {
+        Err(LoginError::Rejected(
+            "OIDC_ADD_PASSKEY_PARAMS is not set".to_owned(),
+        ))
+    });
+    start_passkey_attempt(&state, request, ADD_PASSKEY_ATTEMPT, "failed", jar)
+}
+
+#[derive(Deserialize)]
+pub struct DeletePasskeyQuery {
+    id: Uuid,
+}
+
+/// `GET /api/v1/auth/delete-passkey`: sends the browser to the provider,
+/// which asks whether to delete the passkey and refuses if it is not the
+/// user's. Comes back like `add-passkey`.
+pub async fn start_deleting_passkey(
+    State(state): State<AppState>,
+    Query(query): Query<DeletePasskeyQuery>,
+    jar: CookieJar,
+) -> Response {
+    let request = match state.list_passkeys.deletion(query.id) {
+        Some(parameters) => state.start_login.change_passkeys(&parameters).await,
+        None => Err(LoginError::Rejected(
+            "this server cannot look into accounts at the provider".to_owned(),
+        )),
+    };
+    start_passkey_attempt(
+        &state,
+        request,
+        DELETE_PASSKEY_ATTEMPT,
+        "delete_failed",
+        jar,
+    )
+}
+
+/// Sends the browser to the provider and remembers in the login cookie
+/// what for; back to the settings with `failed` if that does not work.
+fn start_passkey_attempt(
+    state: &AppState,
+    request: Result<AuthorizationRequest, LoginError>,
+    attempt: &str,
+    failed: &str,
+    jar: CookieJar,
+) -> Response {
+    let request = match request {
+        Ok(request) => request,
         Err(error) => {
-            tracing::warn!(%error, "cannot send the user to add a passkey");
-            return passkey_result("failed", jar);
+            tracing::warn!(%error, attempt, "cannot send the user to change passkeys");
+            return passkey_result(failed, jar);
         }
     };
     let Some(cookie) = state.web.login_cookie(&request.pending.state) else {
         tracing::error!("the sign-in state does not fit into a cookie name");
-        return passkey_result("failed", jar);
+        return passkey_result(failed, jar);
     };
-    let attempt = cookie.with_value(
-        encode(&request.pending, ADD_PASSKEY_ATTEMPT),
-        ADD_PASSKEY_COOKIE_MAX_AGE,
-    );
-    redirect(&request.url, jar.add(attempt))
+    let cookie = cookie.with_value(encode(&request.pending, attempt), PASSKEY_COOKIE_MAX_AGE);
+    redirect(&request.url, jar.add(cookie))
 }
 
-/// Back to the settings, which tell the user how adding a passkey went.
+/// Back to the settings, which tell the user how it went.
 fn passkey_result(result: &str, jar: CookieJar) -> Response {
     redirect(&format!("/settings?passkey={result}#passkeys-title"), jar)
 }
@@ -100,7 +142,7 @@ pub struct CallbackQuery {
     state: Option<String>,
     /// Set instead of `code` when the provider did not sign the user in.
     error: Option<String>,
-    /// How adding a passkey ended at Keycloak: `success`, `cancelled` or
+    /// How adding or deleting a passkey ended at Keycloak: `success`, `cancelled` or
     /// `error`.
     kc_action_status: Option<String>,
 }
@@ -135,6 +177,16 @@ pub async fn finish_login(
         let result = finish_adding_passkey(&state, &headers, &query, pending).await;
         return passkey_result(result, jar);
     }
+    if let Some((_, DELETE_PASSKEY_ATTEMPT)) = &attempt {
+        // The provider deletes only passkeys of whoever is signed in
+        // there, so there is no account to compare and no code to redeem.
+        let result = match passkey_outcome(&query) {
+            PasskeyOutcome::Done => "deleted",
+            PasskeyOutcome::Cancelled => "kept",
+            PasskeyOutcome::Failed => "delete_failed",
+        };
+        return passkey_result(result, jar);
+    }
     if let Some(error) = query.error {
         tracing::info!(%error, "the identity provider did not sign the user in");
         let reason = if error == "access_denied" {
@@ -165,6 +217,24 @@ pub async fn finish_login(
     redirect(return_to, jar.add(session))
 }
 
+/// What the provider did about a passkey.
+enum PasskeyOutcome {
+    Done,
+    Cancelled,
+    Failed,
+}
+
+fn passkey_outcome(query: &CallbackQuery) -> PasskeyOutcome {
+    match (query.error.as_deref(), query.kc_action_status.as_deref()) {
+        (None, Some("success")) => PasskeyOutcome::Done,
+        (Some("access_denied"), _) | (None, Some("cancelled")) => PasskeyOutcome::Cancelled,
+        (error, status) => {
+            tracing::info!(?error, ?status, "the provider changed no passkey");
+            PasskeyOutcome::Failed
+        }
+    }
+}
+
 /// How adding a passkey went, for the settings. The session stays as it
 /// is, whoever signed in at the provider.
 async fn finish_adding_passkey(
@@ -173,17 +243,10 @@ async fn finish_adding_passkey(
     query: &CallbackQuery,
     pending: &PendingLogin,
 ) -> &'static str {
-    let code = match (
-        query.error.as_deref(),
-        query.kc_action_status.as_deref(),
-        query.code.as_deref(),
-    ) {
-        (None, Some("success"), Some(code)) => code,
-        (Some("access_denied"), ..) | (None, Some("cancelled"), _) => return "cancelled",
-        (error, status, _) => {
-            tracing::info!(?error, ?status, "the provider added no passkey");
-            return "failed";
-        }
+    let code = match (passkey_outcome(query), &query.code) {
+        (PasskeyOutcome::Done, Some(code)) => code,
+        (PasskeyOutcome::Cancelled, _) => return "cancelled",
+        _ => return "failed",
     };
     let Some(session) = state.web.session_cookie().read(headers) else {
         tracing::info!("nobody is signed in any more to compare the passkey's account with");
@@ -328,7 +391,9 @@ fn decode<'v>(state: &str, value: &'v str) -> Option<(PendingLogin, &'v str)> {
         nonce: next()?.to_owned(),
         code_verifier: next()?.to_owned(),
     };
-    let return_to = next().filter(|path| *path == ADD_PASSKEY_ATTEMPT || is_local_path(path))?;
+    let return_to = next().filter(|path| {
+        [ADD_PASSKEY_ATTEMPT, DELETE_PASSKEY_ATTEMPT].contains(path) || is_local_path(path)
+    })?;
     Some((pending, return_to))
 }
 

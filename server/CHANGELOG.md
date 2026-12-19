@@ -13,6 +13,9 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
   `kc_action=webauthn-register-passwordless`) people can add a passkey
   from Schplitt. `GET /api/v1/auth/add-passkey` sends the browser to the
   provider, `GET /api/v1/auth-config` names the parameters for the app.
+  `GET /api/v1/me/passkeys` lists a user's passkeys at Keycloak (needs
+  `KEYCLOAK_ACCOUNTS_CLIENT_SECRET`), and
+  `GET /api/v1/auth/delete-passkey` sends the browser there to delete one.
 - The Keycloak example offers passkeys on its login page. Run
   `docker compose up -d` there to apply the realm.
 

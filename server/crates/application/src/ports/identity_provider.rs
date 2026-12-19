@@ -16,8 +16,9 @@ pub struct AuthorizationRequest {
 }
 
 /// Parameters the provider needs in the authorization request on top of
-/// the OIDC ones, such as Keycloak's `kc_action=webauthn-register-passwordless`
-/// that lets the user add a passkey (`OIDC_ADD_PASSKEY_PARAMS`, ADR 0002).
+/// the OIDC ones to let the user add or delete a passkey, such as
+/// Keycloak's `kc_action=webauthn-register-passwordless`
+/// (`OIDC_ADD_PASSKEY_PARAMS`, ADR 0002).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AuthorizationParameters(Vec<(String, String)>);
 
@@ -83,6 +84,12 @@ impl AuthorizationParameters {
             })
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Self(pairs))
+    }
+
+    /// One parameter whose name and value Schplitt itself chose.
+    #[must_use]
+    pub fn new(name: &str, value: &str) -> Self {
+        Self(vec![(name.to_owned(), value.to_owned())])
     }
 
     /// The pairs in the order given.

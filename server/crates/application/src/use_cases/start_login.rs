@@ -1,5 +1,5 @@
 //! Use case: start signing in to the web app at the identity provider, or
-//! send the browser there to add a passkey (ADR 0002).
+//! send the browser there to add or delete a passkey (ADR 0002).
 
 use std::sync::Arc;
 
@@ -41,9 +41,19 @@ impl StartLogin {
         let Some(parameters) = &self.add_passkey else {
             return Ok(None);
         };
-        self.provider
-            .authorization_request(Some(parameters))
-            .await
-            .map(Some)
+        self.change_passkeys(parameters).await.map(Some)
+    }
+
+    /// An attempt in which the provider does what `parameters` ask for,
+    /// such as deleting a passkey, once the user is signed in there.
+    ///
+    /// # Errors
+    ///
+    /// [`LoginError::ProviderUnavailable`] if the provider cannot be reached.
+    pub async fn change_passkeys(
+        &self,
+        parameters: &AuthorizationParameters,
+    ) -> Result<AuthorizationRequest, LoginError> {
+        self.provider.authorization_request(Some(parameters)).await
     }
 }

@@ -29,8 +29,8 @@ use application::policies::AccountApproval;
 use application::ports::{
     AccountMailer, AgentClientDirectory, AgentRepository, AuthorizationParameters,
     BalanceRepository, CategoryRepository, DeviceRepository, EntryRepository, ExpenseRepository,
-    FetchRange, GroupRepository, InviteRepository, MutedGroupRepository, PayeeRepository,
-    PaymentRepository, ProviderAccounts, ReceiptRepository, ReceiptStorage,
+    FetchRange, GroupRepository, InviteRepository, MutedGroupRepository, PasskeyDirectory,
+    PayeeRepository, PaymentRepository, ProviderAccounts, ReceiptRepository, ReceiptStorage,
     ReferenceRateRepository, ReminderRepository, SessionLifetime, StatisticsRepository,
     UnknownAgentClients,
 };
@@ -38,9 +38,9 @@ use application::use_cases::{
     ApproveAccount, AuthenticateSession, DEFAULT_MAX_RECEIPT_BYTES,
     DEFAULT_RECEIPT_UPLOADS_PER_HOUR, DeleteAccount, EndProviderSession, FinishAddingPasskey,
     FinishLogin, GetBalances, GetExchangeRate, GetPayeeDetails, GetStatistics, IdentifyUser,
-    Limits, ListActivities, ListEntries, ListPendingAccounts, Logout, PruneAgentClients,
-    PurgeReceipts, RefreshReferenceRates, RejectAccount, SendNotifications, StartLogin,
-    SweepReceiptFiles, UpdatePayeeDetails, UpdateProfile,
+    Limits, ListActivities, ListEntries, ListPasskeys, ListPendingAccounts, Logout,
+    PruneAgentClients, PurgeReceipts, RefreshReferenceRates, RejectAccount, SendNotifications,
+    StartLogin, SweepReceiptFiles, UpdatePayeeDetails, UpdateProfile,
 };
 use axum::http::{HeaderValue, header};
 use infrastructure::ecb::EcbReferenceRateSource;
@@ -554,6 +554,12 @@ async fn run() -> anyhow::Result<()> {
             .clone()
             .map(|accounts| accounts as Arc<dyn ProviderAccounts>),
     ));
+    let list_passkeys = Arc::new(ListPasskeys::new(
+        Arc::new(PgAccountRepository::new(database.clone())),
+        keycloak
+            .clone()
+            .map(|accounts| accounts as Arc<dyn PasskeyDirectory>),
+    ));
     let agents: Arc<dyn AgentRepository> = Arc::new(PgAgentRepository::new(database.clone()));
     let prune_agent_clients = match (&keycloak, &config.agents, config.unused_ai_clients) {
         (Some(accounts), Some(_), Some(grace)) => {
@@ -609,6 +615,7 @@ async fn run() -> anyhow::Result<()> {
             provider.clone(),
             config.app_sign_in.add_passkey.clone(),
         )),
+        list_passkeys,
         app_sign_in: config.app_sign_in,
         android_app: config.android_app,
         legal_links: config.legal_links,

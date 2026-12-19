@@ -1,9 +1,10 @@
 //! Keycloak's admin API, for what plain OIDC cannot do: deleting a user's
-//! account (ADR 0004), telling where an AI app's tokens go and deleting
+//! account (ADR 0004), listing a user's passkeys (ADR 0002), telling where an AI app's tokens go and deleting
 //! the clients of AI apps nobody connected (ADR 0012).
 
 mod agent_client_directory;
 mod agent_client_registry;
+mod passkey_directory;
 mod provider_accounts;
 
 pub use provider_accounts::{KeycloakAccounts, KeycloakAccountsConfig};
