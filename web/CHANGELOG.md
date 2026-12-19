@@ -7,6 +7,8 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.8] - 2026-12-19
+
 ### Added
 
 - Settings → "Passkeys": add a passkey to sign in with fingerprint, face
