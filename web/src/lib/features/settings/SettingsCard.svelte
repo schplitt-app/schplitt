@@ -47,7 +47,7 @@
 			<span id="{id}-summary" class="block text-sm break-words text-muted">{summary}</span>
 		{/if}
 	</span>
-	{#if href}
+	{#if modal}
 		<ChevronRight class="size-5 shrink-0 text-muted" aria-hidden="true" />
 	{/if}
 {/snippet}

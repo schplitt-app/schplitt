@@ -106,7 +106,7 @@ test('switches the language and back to the browser’s', async ({ page }) => {
 });
 
 test('opens each topic in a modal, which the back button closes', async ({ page }) => {
-	await page.setViewportSize({ width: 1100, height: 800 });
+	await page.setViewportSize({ width: 1023, height: 800 });
 	await signIn(page);
 	await page.goto('/settings');
 	const card = page.getByRole('link', { name: 'Darstellung' });
@@ -136,7 +136,7 @@ test('opens each topic in a modal, which the back button closes', async ({ page 
 });
 
 test('drops what was typed when the modal closes without saving', async ({ page }) => {
-	await page.setViewportSize({ width: 1100, height: 800 });
+	await page.setViewportSize({ width: 1023, height: 800 });
 	await signIn(page);
 	await page.goto('/settings#profile');
 	await page.getByLabel('Name', { exact: true }).fill('Ali');
@@ -148,7 +148,8 @@ test('drops what was typed when the modal closes without saving', async ({ page 
 });
 
 test.describe('on a wide screen', () => {
-	test.use({ viewport: { width: 1440, height: 900 } });
+	// The narrowest width with the groups on the left.
+	test.use({ viewport: { width: 1024, height: 800 } });
 
 	test('shows the topics next to the cards', async ({ page }) => {
 		await signIn(page);
@@ -175,7 +176,7 @@ test.describe('on a wide screen', () => {
 		expect(await page.evaluate(() => history.length)).toBe(entries);
 
 		// Made narrower, the open topic is a modal; closed, only cards are left.
-		await page.setViewportSize({ width: 1100, height: 800 });
+		await page.setViewportSize({ width: 1023, height: 800 });
 		const dialog = page.getByRole('dialog', { name: 'Darstellung' });
 		await expect(dialog).toBeVisible();
 		await dialog.getByRole('button', { name: 'Schließen' }).click();
