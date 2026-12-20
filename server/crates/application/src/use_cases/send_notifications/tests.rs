@@ -336,6 +336,27 @@ async fn an_unreachable_device_is_not_tried_again() {
 }
 
 #[tokio::test]
+async fn a_rejected_message_is_not_tried_again_but_its_device_stays() {
+    let setup = setup(&[Transport::Fcm]);
+    setup.register(user(2), device_id(2), &fcm("bob")).await;
+    setup.sender.answer("bob", PushOutcome::Rejected);
+    setup.feed.add(NotificationEvent {
+        notification: payment(),
+        actor: Some(user(1)),
+        participants: vec![user(2)],
+    });
+
+    let first = setup.send.execute().await.unwrap();
+    for _ in 0..100 {
+        setup.send.execute().await.unwrap();
+    }
+
+    assert_eq!((first.failed, first.retrying, first.removed), (1, 0, 0));
+    assert_eq!(setup.sent().len(), 1);
+    assert_eq!(setup.devices.all().len(), 1);
+}
+
+#[tokio::test]
 async fn a_device_gone_or_no_longer_interested_gets_no_retry() {
     let setup = setup(&[Transport::Fcm]);
     setup.register(user(2), device_id(2), &fcm("bob")).await;

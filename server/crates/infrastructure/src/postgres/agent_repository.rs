@@ -175,6 +175,27 @@ impl AgentRepository for PgAgentRepository {
         .transpose()
     }
 
+    async fn approve_pending(
+        &self,
+        user: UserId,
+        id: AgentAppId,
+    ) -> Result<Option<AgentApp>, RepositoryError> {
+        sqlx::query_as::<_, AppRow>(
+            "UPDATE agent_apps SET status = $3, updated_at = now()
+             WHERE user_id = $1 AND id = $2 AND status = $4
+             RETURNING id, client_id, name, origin, status, created_at, last_used_at",
+        )
+        .bind(user.as_uuid())
+        .bind(id.as_uuid())
+        .bind(AgentAppStatus::Approved.as_str())
+        .bind(AgentAppStatus::Pending.as_str())
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(storage)?
+        .map(TryInto::try_into)
+        .transpose()
+    }
+
     async fn remove_app(&self, user: UserId, id: AgentAppId) -> Result<bool, RepositoryError> {
         let result = sqlx::query("DELETE FROM agent_apps WHERE user_id = $1 AND id = $2")
             .bind(user.as_uuid())

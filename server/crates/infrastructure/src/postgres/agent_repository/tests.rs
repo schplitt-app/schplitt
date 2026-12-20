@@ -83,6 +83,30 @@ async fn apps_wait_until_their_user_decides(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "MIGRATOR")]
+async fn only_a_waiting_app_is_approved_without_the_user(pool: PgPool) {
+    let alice = user(&pool, "alice", "Alice").await;
+    let bob = user(&pool, "bob", "Bob").await;
+    let agents = PgAgentRepository::new(pool);
+    let helper = info("Helper", "helper.example");
+    let waiting = agents.add_app(alice.id, "1", &helper).await.unwrap();
+    let refused = agents.add_app(alice.id, "2", &helper).await.unwrap();
+    agents
+        .set_status(alice.id, refused.id, AgentAppStatus::Rejected)
+        .await
+        .unwrap();
+
+    let approve = async |user: UserId, id| agents.approve_pending(user, id).await.unwrap();
+    assert_eq!(approve(bob.id, waiting.id).await, None);
+    assert_eq!(approve(alice.id, refused.id).await, None);
+    assert_eq!(
+        approve(alice.id, waiting.id).await.unwrap().status,
+        AgentAppStatus::Approved
+    );
+    let refused = agents.find_app(alice.id, "2").await.unwrap().unwrap();
+    assert_eq!(refused.status, AgentAppStatus::Rejected);
+}
+
+#[sqlx::test(migrator = "MIGRATOR")]
 async fn keys_work_until_revoked_or_expired(pool: PgPool) {
     let alice = user(&pool, "alice", "Alice").await;
     let agents = PgAgentRepository::new(pool.clone());

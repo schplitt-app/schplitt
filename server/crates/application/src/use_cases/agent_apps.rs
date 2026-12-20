@@ -73,13 +73,10 @@ impl AuthorizeAgentApp {
         {
             return Ok(app);
         }
-        let Some(approved) = self
-            .agents
-            .set_status(user, app.id, AgentAppStatus::Approved)
-            .await?
-        else {
-            // Removed in the meantime: it is asked about again.
-            return Ok(app);
+        let Some(approved) = self.agents.approve_pending(user, app.id).await? else {
+            // The user decided in the meantime, or removed it: then it is
+            // asked about again.
+            return Ok(self.agents.find_app(user, client_id).await?.unwrap_or(app));
         };
         self.agents.app_used(approved.id).await?;
         Ok(approved)

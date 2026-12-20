@@ -44,6 +44,14 @@ pub trait AgentRepository: Send + Sync {
         status: AgentAppStatus,
     ) -> Result<Option<AgentApp>, RepositoryError>;
 
+    /// Approves the app if it still waits for the user, so that a decision
+    /// made meanwhile stands. `None` if it does not wait, or is gone.
+    async fn approve_pending(
+        &self,
+        user: UserId,
+        id: AgentAppId,
+    ) -> Result<Option<AgentApp>, RepositoryError>;
+
     /// Forgets the app; it has to be approved again when it signs in
     /// again. `false` if the user has no such app.
     async fn remove_app(&self, user: UserId, id: AgentAppId) -> Result<bool, RepositoryError>;

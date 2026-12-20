@@ -52,19 +52,6 @@ Limits accepted for good belong in the ADRs, not here.
   not available or a passkey went to another account. Other providers
   keep their own page. (Thomas)
 
-## Push notifications (ADR 0008)
-
-- **Retry only what may succeed.** Every `failed` outcome is tried again,
-  also those that cannot change: a Web Push endpoint that answers 400 or
-  403, or one at a private address. Such a message costs three more
-  attempts and warnings. A separate outcome for permanent failures would
-  skip them. (code review)
-- **Removed members and later edits.** A member taken off an expense is
-  added to every change of it in the same five-second window, so an edit
-  by someone else right after can notify them too. Matching the note to
-  its transaction would need the event's transaction, not the earliest
-  per author. (code review)
-
 ## Continuous integration (ADR 0010)
 
 - **Drop the ignored advisories.** `server/deny.toml` ignores rsa 0.9
@@ -91,12 +78,6 @@ Limits accepted for good belong in the ADRs, not here.
   app against a public server; adjust the domains then. Gemini offers
   custom apps only in the US and in English (December 2026): from
   Germany its connectors page has no way to add one.
-- **Approve only what still waits.** A trusted app is approved with an
-  unconditional status update right after the server saw it waiting; a
-  refusal by the user in the milliseconds between is overwritten. A
-  conditional update (`WHERE status = 'pending'`) in the repository
-  would close it; waited because the window is tiny and the user can
-  refuse again. (code review)
 - **Run the iOS app actions.** App Intents and shortcuts are only built
   on CI; try them on an iPhone once there is one, and translate their
   titles and dialogs (they need a strings catalog in the Xcode project).

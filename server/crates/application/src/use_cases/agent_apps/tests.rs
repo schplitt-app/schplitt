@@ -218,3 +218,40 @@ async fn a_waiting_trusted_app_gets_in_once_the_limit_allows() {
         AgentAppStatus::Approved
     );
 }
+
+/// Tells of Claude, but only after the user refused every app.
+struct RefusedMeanwhile(Arc<InMemoryAgents>);
+
+#[async_trait::async_trait]
+impl AgentClientDirectory for RefusedMeanwhile {
+    async fn describe(&self, _: &str) -> Option<AgentClientInfo> {
+        for app in self.0.apps(alice()).await.unwrap() {
+            self.0
+                .set_status(alice(), app.id, AgentAppStatus::Rejected)
+                .await
+                .unwrap();
+        }
+        let mut info = AgentClientInfo::from_client_id(CLAUDE);
+        info.return_addresses = vec![CLAUDE_CALLBACK.to_owned()];
+        Some(info)
+    }
+}
+
+#[tokio::test]
+async fn a_refusal_in_the_meantime_stands() {
+    let agents = Arc::new(InMemoryAgents::default());
+    let info = AgentClientInfo::from_client_id(CLAUDE);
+    agents.add_app(alice(), CLAUDE, &info).await.unwrap();
+    let authorize = AuthorizeAgentApp::new(
+        agents.clone(),
+        Arc::new(RefusedMeanwhile(agents.clone())),
+        TrustedAgentCallbacks::vendors(),
+        3,
+    );
+
+    let app = authorize.execute(alice(), CLAUDE).await.unwrap();
+
+    assert_eq!(app.status, AgentAppStatus::Rejected);
+    let kept = agents.find_app(alice(), CLAUDE).await.unwrap().unwrap();
+    assert_eq!(kept.status, AgentAppStatus::Rejected);
+}

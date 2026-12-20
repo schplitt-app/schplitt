@@ -63,7 +63,7 @@ const FORGET_OLD_HISTORY: &str = "DELETE FROM removed_participants WHERE tx >= $
 ///
 /// * changes of expenses and payments, once per entry, kind and author,
 ///   with the users the entry names, and for a changed expense those
-///   it named before the change;
+///   that author's changes took off it;
 /// * joins (entity `member`, the member who joined), with every member;
 /// * reminders (entity `reminder`, the member who sent it), with the
 ///   member reminded.
@@ -93,11 +93,11 @@ const EVENTS: &str = "
                          UNION ALL
                          SELECT member_id FROM removed_participants
                          WHERE l.entity = 'expense' AND l.event = 'changed'
-                           AND expense_id = l.entity_id
-                           AND tx >= $1::text::xid8 AND tx < $2::text::xid8)
+                           AND expense_id = l.entity_id AND tx = ANY (l.txs))
                ) AS participants
         FROM (
-            SELECT group_id, entity, entity_id, event, actor, min(tx) AS tx
+            SELECT group_id, entity, entity_id, event, actor, min(tx) AS tx,
+                   array_agg(tx) AS txs
             FROM change_log
             WHERE tx >= $1::text::xid8 AND tx < $2::text::xid8
               AND event IS NOT NULL AND entity IN ('expense', 'payment')

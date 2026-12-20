@@ -57,6 +57,23 @@ enum WebPushError {
     Http(reqwest::Error),
 }
 
+impl WebPushError {
+    /// Whether the same message would fail again, so that trying it once
+    /// more is of no use.
+    fn is_permanent(&self) -> bool {
+        match self {
+            Self::Endpoint(_)
+            | Self::PrivateAddress
+            | Self::NoKeys
+            | Self::Encryption(_)
+            | Self::Encoding(_) => true,
+            // A name that resolves to no public address may be a lookup
+            // that failed in part, so it is worth another attempt.
+            Self::Signing | Self::Http(_) => false,
+        }
+    }
+}
+
 impl WebPushClient {
     /// `subject` is a contact for operators of push services, such as the
     /// server's public URL; it is left out unless it is an HTTPS URL.
@@ -116,7 +133,11 @@ impl WebPushClient {
                     error = ?error,
                     "cannot send a Web Push message"
                 );
-                PushOutcome::Failed
+                if error.is_permanent() {
+                    PushOutcome::Rejected
+                } else {
+                    PushOutcome::Failed
+                }
             }
         }
     }
@@ -155,7 +176,7 @@ impl WebPushClient {
             .await
             .map_err(|error| WebPushError::Http(error.without_url()))?;
         let outcome = outcome(response.status());
-        if outcome == PushOutcome::Failed {
+        if matches!(outcome, PushOutcome::Failed | PushOutcome::Rejected) {
             tracing::warn!(
                 device = %message.device,
                 status = %response.status(),
@@ -167,12 +188,22 @@ impl WebPushClient {
 }
 
 /// RFC 8030: 201 Created means accepted; 404 and 410 mean the
-/// subscription is gone.
+/// subscription is gone. The codes for a message or signature the service
+/// does not take (RFC 8292 names 401 and 403) stay the same for the next
+/// attempt.
 fn outcome(status: StatusCode) -> PushOutcome {
     if status.is_success() {
         PushOutcome::Sent
     } else if status == StatusCode::NOT_FOUND || status == StatusCode::GONE {
         PushOutcome::Unreachable
+    } else if matches!(
+        status,
+        StatusCode::BAD_REQUEST
+            | StatusCode::UNAUTHORIZED
+            | StatusCode::FORBIDDEN
+            | StatusCode::PAYLOAD_TOO_LARGE
+    ) {
+        PushOutcome::Rejected
     } else {
         PushOutcome::Failed
     }

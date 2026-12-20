@@ -21,6 +21,10 @@ pub enum PushOutcome {
     Unreachable,
     /// The message did not arrive, maybe for now; the sender logged why.
     Failed,
+    /// The message did not arrive and would not the next time either, such
+    /// as one the push service refuses; the sender logged why. The device
+    /// stays, as a later message may fare better.
+    Rejected,
 }
 
 #[async_trait]
