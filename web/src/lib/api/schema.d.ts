@@ -415,7 +415,7 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
-		/** The categories the group's expenses can use. */
+		/** The categories the group's expenses can use; deleted ones are left out. */
 		get: operations['listCategories'];
 		put?: never;
 		/** Adds a category of the group's own; every member may. */
@@ -437,14 +437,34 @@ export interface paths {
 		put?: never;
 		post?: never;
 		/**
-		 * Deletes a category of the group's own.
-		 * @description Deletes a category of the group's own. Its expenses keep no category and get a new version.
+		 * Deletes a category, the group's own or a built-in one.
+		 * @description Deletes a category of the group's own, or a built-in one for this group. Its expenses keep no category and get a new version. Built-in ones can be restored; deleting them again succeeds, whatever the `version`.
 		 */
 		delete: operations['deleteCategory'];
 		options?: never;
 		head?: never;
 		/** Renames a category of the group's own. */
 		patch: operations['renameCategory'];
+		trace?: never;
+	};
+	'/api/v1/groups/{groupId}/categories/{categoryId}/restore': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Brings back a built-in category the group deleted.
+		 * @description Brings back a built-in category the group deleted. Expenses that lost it stay without one. Restoring a category that is not deleted succeeds too.
+		 */
+		post: operations['restoreCategory'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
 		trace?: never;
 	};
 	'/api/v1/groups/{groupId}/entries': {
@@ -1267,8 +1287,8 @@ export interface components {
 			/** Format: uuid */
 			id: string;
 			/**
-			 * @description Set for built-in categories, which every group has and nobody
-			 *     changes; clients show it in the user's language. Known keys:
+			 * @description Set for built-in categories, which every group has until it deletes
+			 *     them; clients show it in the user's language. Known keys:
 			 *     `groceries`, `restaurants`, `transport`, `accommodation`,
 			 *     `activities`, `shopping`, `household`, `rent`, `utilities`,
 			 *     `health`, `gifts`, `other`; clients show unknown keys as `other`.
@@ -1289,13 +1309,26 @@ export interface components {
 			createdBy?: string | null;
 			/**
 			 * Format: int64
-			 * @description Send it back when renaming or deleting the category.
+			 * @description Send it back when renaming or deleting the category; built-in ones
+			 *     always have the same.
 			 */
 			version: number;
 		};
-		/** @description One of the group's own categories. */
+		/**
+		 * @description One of the group's own categories, or a built-in one the group deleted
+		 *     (`deleted`) or restored (`created`).
+		 */
 		CategorySnapshotResponse: {
+			/**
+			 * @description For a built-in category its `key`, for clients that do not know
+			 *     that field.
+			 */
 			name: string;
+			/**
+			 * @description Set for built-in categories; show it in the user's language.
+			 * @example groceries
+			 */
+			key?: string;
 		};
 		/** @description What counted in one category. */
 		CategorySumResponse: {
@@ -1722,6 +1755,12 @@ export interface components {
 			permissions: components['schemas']['Permissions'];
 			aiAccess?: components['schemas']['AgentAccessDto'] | null;
 			/**
+			 * @description `true`: those who may edit all entries may also delete and restore
+			 *     built-in categories. Servers before 0.1.0-rc.15 leave it out and
+			 *     refuse that.
+			 */
+			builtInCategoriesDeletable?: boolean | null;
+			/**
 			 * Format: int64
 			 * @description Send it back when changing or deleting the group.
 			 */
@@ -2013,6 +2052,10 @@ export interface components {
 			| (components['schemas']['RemoveMemberMutation'] & {
 					/** @enum {string} */
 					type: 'removeMember';
+			  })
+			| (components['schemas']['RestoreCategoryMutation'] & {
+					/** @enum {string} */
+					type: 'restoreCategory';
 			  });
 		MutationResultResponse: {
 			/**
@@ -2420,6 +2463,18 @@ export interface components {
 			version: number;
 			/** @description 1 to 50 characters, unique in the group ignoring case. */
 			name: string;
+		};
+		/**
+		 * @description Brings back a built-in category the group deleted, as
+		 *     `restoreCategory`.
+		 */
+		RestoreCategoryMutation: {
+			/** Format: uuid */
+			id: string;
+			/** Format: uuid */
+			groupId: string;
+			/** Format: uuid */
+			categoryId: string;
 		};
 		ServerInfoResponse: {
 			/**
@@ -4236,15 +4291,6 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description `built_in_category` */
-			422: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/problem+json': components['schemas']['Problem'];
-				};
-			};
 		};
 	};
 	renameCategory: {
@@ -4312,6 +4358,58 @@ export interface operations {
 			};
 			/** @description `invalid_name` or `built_in_category` */
 			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	restoreCategory: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The group's ID */
+				groupId: string;
+				/** @description The built-in category's ID */
+				categoryId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The category */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CategoryResponse'];
+				};
+			};
+			/** @description Not signed in */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description The group lets members change only the categories they added */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description No such group or built-in category, or the user is not a member */
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};

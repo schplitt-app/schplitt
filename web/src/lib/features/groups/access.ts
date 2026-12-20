@@ -18,7 +18,7 @@ export interface Access {
 	canInvite: boolean;
 	/** Personal invites hand a placeholder over, so they need both rights. */
 	canInviteForPlaceholders: boolean;
-	/** Change and delete every entry and every category of the group's own. */
+	/** Change and delete every entry and every category; nobody renames built-in ones. */
 	canEditAllEntries: boolean;
 }
 
@@ -55,7 +55,7 @@ export function canRevoke(
 
 /**
  * Renaming and deleting a category of the group's own: those who may edit all
- * entries, and who added it (ADR 0005). Built-in ones nobody changes.
+ * entries, and who added it (ADR 0005). Built-in ones nobody renames.
  */
 export function canChangeCategory(
 	access: Access,
@@ -64,4 +64,15 @@ export function canChangeCategory(
 ): boolean {
 	if (category.key != null) return false;
 	return access.canEditAllEntries || category.createdBy === group.me;
+}
+
+/**
+ * Deleting and restoring built-in categories: those who may edit all entries,
+ * once the server knows how (ADR 0005).
+ */
+export function canChangeBuiltInCategories(
+	access: Access,
+	group: Pick<Group, 'builtInCategoriesDeletable'>
+): boolean {
+	return access.canEditAllEntries && group.builtInCategoriesDeletable === true;
 }

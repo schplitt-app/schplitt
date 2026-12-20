@@ -50,7 +50,7 @@ class AppDatabase extends _$AppDatabase {
   int _generation = 0;
 
   /// The schema this version of the app writes.
-  static const latestVersion = 6;
+  static const latestVersion = 7;
 
   @override
   int get schemaVersion => latestVersion;
@@ -62,6 +62,8 @@ class AppDatabase extends _$AppDatabase {
       await _addBundledCurrencies();
     },
     onUpgrade: (migrator, from, to) async {
+      // 7, but first: step 3 reads the outbox with all its columns.
+      if (from < 7) await migrator.addColumn(outbox, outbox.clearedIds);
       // 2: receipts waiting to be uploaded.
       if (from < 2) await migrator.createTable(receiptUploads);
       // 3: several payers per expense (ADR 0005).
@@ -76,6 +78,10 @@ class AppDatabase extends _$AppDatabase {
       }
       // The next pull fills it in where the server knows it.
       if (from < 6) await migrator.addColumn(groups, groups.aiAccess);
+      // So does this one.
+      if (from < 7) {
+        await migrator.addColumn(groups, groups.builtInCategoriesDeletable);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');

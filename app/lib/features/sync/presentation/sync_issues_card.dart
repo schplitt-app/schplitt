@@ -249,7 +249,8 @@ String _subject(AppLocalizations l10n, Mutation? mutation) {
     MutationType.deletePayment => l10n.syncIssuePayment,
     MutationType.addCategory ||
     MutationType.renameCategory => l10n.syncIssueCategory(field('name')),
-    MutationType.deleteCategory => l10n.syncIssueCategoryUnnamed,
+    MutationType.deleteCategory ||
+    MutationType.restoreCategory => l10n.syncIssueCategoryUnnamed,
     MutationType.addPlaceholder => l10n.syncIssuePlaceholder(
       field('displayName'),
     ),

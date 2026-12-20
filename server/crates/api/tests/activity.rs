@@ -74,10 +74,10 @@ fn trip(fakes: &Fakes) -> (String, MemberId) {
             agent: None,
             event: ActivityEvent::Changed,
             object: Uuid::from_u128(0xca7),
-            before: Some(Snapshot::Category(CategorySnapshot {
+            before: Some(Snapshot::Category(CategorySnapshot::Custom {
                 name: "Fuel".into(),
             })),
-            after: Snapshot::Category(CategorySnapshot {
+            after: Snapshot::Category(CategorySnapshot::Custom {
                 name: "Petrol".into(),
             }),
         },

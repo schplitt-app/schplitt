@@ -20,9 +20,9 @@ use application::use_cases::{
     ListAgentApps, ListAgentKeys, ListCategories, ListCredentials, ListEntries, ListExpenses,
     ListGroups, ListInvites, ListPayments, ListPendingAccounts, ListReceipts, ListReminders,
     Logout, PreviewInvite, PullChanges, RegisterDevice, RejectAccount, RemindToPay, RemoveAgentApp,
-    RemoveMember, RenameCategory, RevokeAgentKey, RevokeInvite, SetAgentAccess, StartLogin,
-    UpdateDeviceNotifications, UpdateExpense, UpdateGroup, UpdateGroupNotifications, UpdateMember,
-    UpdatePayeeDetails, UpdatePayment, UpdateProfile,
+    RemoveMember, RenameCategory, RestoreCategory, RevokeAgentKey, RevokeInvite, SetAgentAccess,
+    StartLogin, UpdateDeviceNotifications, UpdateExpense, UpdateGroup, UpdateGroupNotifications,
+    UpdateMember, UpdatePayeeDetails, UpdatePayment, UpdateProfile,
 };
 
 use domain::TrustedAgentCallbacks;
@@ -165,6 +165,7 @@ pub struct CategoryUseCases {
     pub add: Arc<AddCategory>,
     pub rename: Arc<RenameCategory>,
     pub delete: Arc<DeleteCategory>,
+    pub restore: Arc<RestoreCategory>,
 }
 
 impl CategoryUseCases {
@@ -178,6 +179,7 @@ impl CategoryUseCases {
             add: Arc::new(AddCategory::new(groups.clone(), categories.clone())),
             rename: Arc::new(RenameCategory::new(groups.clone(), categories.clone())),
             delete: Arc::new(DeleteCategory::new(groups.clone(), categories.clone())),
+            restore: Arc::new(RestoreCategory::new(groups.clone(), categories.clone())),
         }
     }
 }

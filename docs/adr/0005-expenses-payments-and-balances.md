@@ -35,12 +35,20 @@ each other without asking, members leave, and the app must work offline.
 
 - Twelve built-in categories with fixed IDs and keys like `groceries`,
   translated by the clients; unknown keys show as `other`. They cannot be
-  changed (422 `built_in_category`).
+  renamed (422 `built_in_category`).
+- A group may delete those it does not need and restore them later; other
+  groups keep them. Owners may, and everyone with *edit all entries*.
+  `built_in_category_deletions` keeps what a group deleted. A built-in
+  category is there or not, so deleting and restoring need no version and
+  succeed when repeated. The activity log shows restoring as `created`,
+  which older apps know.
 - Groups add their own (1–50 characters, unique ignoring case, 409
   `name_taken`). Every member may add; the creator and owners, or everyone
   with *edit all entries*, rename and delete.
-- Deleting a category removes it from its expenses in the same
-  transaction, which gives them a new version.
+- Deleting a category, built-in or not, removes it from its expenses in
+  the same transaction, which gives them a new version. Nobody is notified
+  about these expenses. Restoring a built-in one does not put it back on
+  them.
 
 ### Payments and balances
 

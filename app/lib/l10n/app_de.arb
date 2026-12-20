@@ -1294,9 +1294,9 @@
   "groupMuteTitle": "Stummschalten",
   "groupMuteHint": "Keine Benachrichtigungen aus dieser Gruppe, auf all deinen Geräten. Gilt nur für dich.",
   "categoriesTitle": "Kategorien",
-  "categoriesHint": "Die üblichen Kategorien hat jede Gruppe. Ergänzt eigene, etwa „Skipass“.",
-  "categoriesNone": "Die Gruppe hat noch keine eigenen Kategorien.",
-  "categoriesRightsHint": "Umbenennen und löschen dürfen Admins und wer die Kategorie angelegt hat; alle, wenn Mitglieder alle Einträge bearbeiten dürfen.",
+  "categoriesHint": "Die üblichen Kategorien hat jede Gruppe. Ergänzt eigene, etwa „Skipass“, und löscht, was ihr nicht braucht.",
+  "categoriesNone": "Die Gruppe hat keine Kategorien.",
+  "categoriesRightsHint": "Eigene Kategorien umbenennen und löschen dürfen Admins und wer sie angelegt hat, übliche löschen und wiederherstellen nur Admins. Alle dürfen es, wenn Mitglieder alle Einträge bearbeiten dürfen.",
   "categoryAdd": "Neue Kategorie",
   "categoryAddTitle": "Kategorie hinzufügen",
   "categoryAddSubmit": "Hinzufügen",
@@ -1321,6 +1321,17 @@
     }
   },
   "categoryDeleteQuestion": "Ihre Ausgaben verlieren die Kategorie. Das lässt sich nicht rückgängig machen.",
+  "categoryDeleteBuiltInQuestion": "Ihre Ausgaben verlieren die Kategorie. Du kannst sie wiederherstellen, diese Ausgaben bleiben aber ohne Kategorie.",
+  "categoriesDeletedTitle": "Gelöschte Kategorien",
+  "categoryRestore": "Wiederherstellen",
+  "categoryRestoreName": "{name} wiederherstellen",
+  "@categoryRestoreName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "exportTitle": "Exportieren",
   "exportHint": "Alle Ausgaben und Zahlungen als Tabelle für Excel oder LibreOffice oder als PDF-Bericht mit Salden. Auch offline.",
   "exportCsv": "Tabelle (CSV)",
@@ -1510,6 +1521,14 @@
   },
   "activityCategoryChanged": "Kategorie umbenannt: {name}",
   "@activityCategoryChanged": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "activityCategoryRestored": "Kategorie wiederhergestellt: {name}",
+  "@activityCategoryRestored": {
     "placeholders": {
       "name": {
         "type": "String"

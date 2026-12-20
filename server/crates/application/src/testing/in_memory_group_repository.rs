@@ -21,7 +21,9 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use async_trait::async_trait;
-use domain::{Group, GroupId, GroupPermissions, Member, MemberId, Name, Role, User, UserId};
+use domain::{
+    CategoryId, Group, GroupId, GroupPermissions, Member, MemberId, Name, Role, User, UserId,
+};
 use uuid::Uuid;
 
 use crate::ports::{
@@ -51,6 +53,8 @@ struct State {
     groups: Vec<StoredGroup>,
     invites: Vec<StoredInvite>,
     categories: Vec<category_repository::StoredCategory>,
+    /// Built-in categories a group deleted.
+    deleted_built_in: Vec<(GroupId, CategoryId)>,
     expenses: Vec<expense_repository::StoredExpense>,
     payments: Vec<payment_repository::StoredPayment>,
     receipts: Vec<receipt_repository::StoredReceiptRow>,

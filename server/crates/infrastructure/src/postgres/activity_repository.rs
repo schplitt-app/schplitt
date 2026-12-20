@@ -31,11 +31,13 @@ impl PgActivityRepository {
 }
 
 /// Visible rows, each with the snapshot of the object's row before it.
+/// Built-in categories have the same ID in every group.
 /// One row more than asked for says whether there is another page.
 const LIST_ACTIVITIES: &str = "
     SELECT a.id, a.created_at, a.actor, a.agent, a.agent_name, a.event, a.entity, a.entity_id, a.snapshot,
            (SELECT p.snapshot FROM activities p
             WHERE p.entity = a.entity AND p.entity_id = a.entity_id AND p.id < a.id
+              AND p.group_id = a.group_id
             ORDER BY p.id DESC LIMIT 1) AS before
     FROM activities a
     WHERE a.group_id = $1 AND a.event IS NOT NULL AND ($2::bigint IS NULL OR a.id < $2)
@@ -104,8 +106,10 @@ struct MemberJson {
 }
 
 #[derive(Deserialize)]
-struct CategoryJson {
-    name: String,
+#[serde(untagged)]
+enum CategoryJson {
+    BuiltIn { key: String },
+    Custom { name: String },
 }
 
 #[derive(Deserialize)]
@@ -201,10 +205,10 @@ fn snapshot(entity: &str, value: serde_json::Value) -> Result<Snapshot, Reposito
                 placeholder: m.placeholder,
             })
         }
-        "category" => {
-            let c: CategoryJson = json(value)?;
-            Snapshot::Category(CategorySnapshot { name: c.name })
-        }
+        "category" => Snapshot::Category(match json(value)? {
+            CategoryJson::BuiltIn { key } => CategorySnapshot::BuiltIn { key },
+            CategoryJson::Custom { name } => CategorySnapshot::Custom { name },
+        }),
         "expense" => {
             let e: ExpenseJson = json(value)?;
             Snapshot::Expense(ExpenseSnapshot {

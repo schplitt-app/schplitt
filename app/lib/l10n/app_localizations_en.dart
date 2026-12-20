@@ -1749,14 +1749,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoriesHint =>
-      'Every group has the usual categories. Add your own, such as \"Ski pass\".';
+      'Every group has the usual categories. Add your own, such as \"Ski pass\", and delete those you do not need.';
 
   @override
-  String get categoriesNone => 'The group has no categories of its own yet.';
+  String get categoriesNone => 'The group has no categories.';
 
   @override
   String get categoriesRightsHint =>
-      'Admins and whoever created a category may rename or delete it; everyone, if members may edit all entries.';
+      'Admins and whoever created a category may rename or delete it; only admins may delete and restore the usual ones. Everyone may, if members may edit all entries.';
 
   @override
   String get categoryAdd => 'New category';
@@ -1793,6 +1793,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get categoryDeleteQuestion =>
       'Its expenses lose the category. This cannot be undone.';
+
+  @override
+  String get categoryDeleteBuiltInQuestion =>
+      'Its expenses lose the category. You can restore it, but those expenses stay without one.';
+
+  @override
+  String get categoriesDeletedTitle => 'Deleted categories';
+
+  @override
+  String get categoryRestore => 'Restore';
+
+  @override
+  String categoryRestoreName(String name) {
+    return 'Restore $name';
+  }
 
   @override
   String get exportTitle => 'Export';
@@ -1974,6 +1989,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String activityCategoryChanged(String name) {
     return 'Category renamed: $name';
+  }
+
+  @override
+  String activityCategoryRestored(String name) {
+    return 'Category restored: $name';
   }
 
   @override

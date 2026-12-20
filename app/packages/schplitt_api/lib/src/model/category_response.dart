@@ -12,17 +12,17 @@ part 'category_response.g.dart';
 ///
 /// Properties:
 /// * [id]
-/// * [key] - Set for built-in categories, which every group has and nobody changes; clients show it in the user's language. Known keys: `groceries`, `restaurants`, `transport`, `accommodation`, `activities`, `shopping`, `household`, `rent`, `utilities`, `health`, `gifts`, `other`; clients show unknown keys as `other`.
+/// * [key] - Set for built-in categories, which every group has until it deletes them; clients show it in the user's language. Known keys: `groceries`, `restaurants`, `transport`, `accommodation`, `activities`, `shopping`, `household`, `rent`, `utilities`, `health`, `gifts`, `other`; clients show unknown keys as `other`.
 /// * [name] - Set for the group's own categories.
 /// * [createdBy] - The member who added a group's own category, also after they left; `null` for built-in categories and once the creator's account is deleted.
-/// * [version] - Send it back when renaming or deleting the category.
+/// * [version] - Send it back when renaming or deleting the category; built-in ones always have the same.
 @BuiltValue()
 abstract class CategoryResponse
     implements Built<CategoryResponse, CategoryResponseBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
-  /// Set for built-in categories, which every group has and nobody changes; clients show it in the user's language. Known keys: `groceries`, `restaurants`, `transport`, `accommodation`, `activities`, `shopping`, `household`, `rent`, `utilities`, `health`, `gifts`, `other`; clients show unknown keys as `other`.
+  /// Set for built-in categories, which every group has until it deletes them; clients show it in the user's language. Known keys: `groceries`, `restaurants`, `transport`, `accommodation`, `activities`, `shopping`, `household`, `rent`, `utilities`, `health`, `gifts`, `other`; clients show unknown keys as `other`.
   @BuiltValueField(wireName: r'key')
   String? get key;
 
@@ -34,7 +34,7 @@ abstract class CategoryResponse
   @BuiltValueField(wireName: r'createdBy')
   String? get createdBy;
 
-  /// Send it back when renaming or deleting the category.
+  /// Send it back when renaming or deleting the category; built-in ones always have the same.
   @BuiltValueField(wireName: r'version')
   int get version;
 

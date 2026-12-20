@@ -9,6 +9,7 @@ import 'package:schplitt/core/sync/mutation.dart';
 import 'package:schplitt/core/sync/sync_service.dart';
 import 'package:schplitt/core/sync/sync_store.dart';
 import 'package:schplitt/features/ai_apps/domain/agent_access.dart';
+import 'package:schplitt/features/categories/domain/categories.dart';
 import 'package:schplitt/features/entries/data/entry_writer.dart';
 import 'package:schplitt_api/schplitt_api.dart';
 
@@ -39,8 +40,11 @@ class GroupUploader {
     // Not while a sync runs: it may have listed the user's groups before
     // the server had this one, and would drop it once it is the server's.
     await _sync.exclusive(() async {
-      await _create(group);
-      await _queue(group);
+      final created = await _create(group);
+      await _queue(
+        group,
+        deletesBuiltIns: created.builtInCategoriesDeletable ?? false,
+      );
     });
     try {
       await _sync.syncAll();
@@ -49,9 +53,10 @@ class GroupUploader {
     }
   }
 
-  Future<void> _create(GroupRow group) async {
+  /// The group as the server has it.
+  Future<GroupResponse> _create(GroupRow group) async {
     try {
-      await _api.getGroupsApi().createGroup(
+      final created = await _api.getGroupsApi().createGroup(
         createGroupRequest: CreateGroupRequest(
           (b) => b
             ..id = group.id
@@ -74,12 +79,14 @@ class GroupUploader {
                 : AgentAccessDto.valueOf(group.aiAccess!),
         ),
       );
+      return created.requireData;
     } on DioException catch (error) {
       if (problemCodeOf(error) != 'id_taken') rethrow;
       // An earlier upload made it and its answer got lost, if the user is
       // in it; otherwise the ID belongs to someone else's group.
       try {
-        await _api.getGroupsApi().getGroup(groupId: group.id);
+        final made = await _api.getGroupsApi().getGroup(groupId: group.id);
+        return made.requireData;
       } on DioException catch (error) {
         if (error.response?.statusCode == 404) {
           throw const GroupIdTakenException();
@@ -96,7 +103,13 @@ class GroupUploader {
   /// so the group keeps the amounts the device showed: the server may
   /// have no ECB rate for an old day, and refusing an entry would delete
   /// it here with the next pull. Receipts follow through their queue.
-  Future<void> _queue(GroupRow group) => _db.transaction(() async {
+  /// Built-in categories deleted here are deleted there too; without
+  /// [deletesBuiltIns] the server cannot, and the next pull brings them
+  /// back.
+  Future<void> _queue(
+    GroupRow group, {
+    required bool deletesBuiltIns,
+  }) => _db.transaction(() async {
     final id = group.id;
     await (_db.update(_db.groups)..where((g) => g.id.equals(id))).write(
       const GroupsCompanion(local: Value(false), cursor: Value(null)),
@@ -117,8 +130,19 @@ class GroupUploader {
     }
     final categories = await (_db.select(
       _db.categories,
-    )..where((c) => c.groupId.equals(id) & c.key.isNull())).get();
-    for (final category in categories) {
+    )..where((c) => c.groupId.equals(id))).get();
+    if (deletesBuiltIns) {
+      for (final category in deletedBuiltInCategories(group, categories)) {
+        await _store.enqueue(
+          Mutation.deleteCategory(
+            groupId: id,
+            categoryId: category.id,
+            version: category.version,
+          ),
+        );
+      }
+    }
+    for (final category in categories.where((c) => c.key == null)) {
       await _store.enqueue(
         Mutation.addCategory(
           groupId: id,

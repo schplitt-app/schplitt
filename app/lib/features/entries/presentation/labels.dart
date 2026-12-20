@@ -62,23 +62,29 @@ List<CategoryRow> sortedCategories(
 }
 
 /// The category's name in the user's language.
-String categoryName(AppLocalizations l10n, CategoryRow? category) =>
-    switch (category?.key) {
-      null when category == null => l10n.categoryNone,
-      null => category!.name ?? '',
-      'groceries' => l10n.categoryGroceries,
-      'restaurants' => l10n.categoryRestaurants,
-      'transport' => l10n.categoryTransport,
-      'accommodation' => l10n.categoryAccommodation,
-      'activities' => l10n.categoryActivities,
-      'shopping' => l10n.categoryShopping,
-      'household' => l10n.categoryHousehold,
-      'rent' => l10n.categoryRent,
-      'utilities' => l10n.categoryUtilities,
-      'health' => l10n.categoryHealth,
-      'gifts' => l10n.categoryGifts,
-      _ => l10n.categoryOther,
-    };
+String categoryName(AppLocalizations l10n, CategoryRow? category) {
+  if (category == null) return l10n.categoryNone;
+  return switch (category.key) {
+    null => category.name ?? '',
+    final key => builtInCategoryName(l10n, key),
+  };
+}
+
+/// A built-in category's name in the user's language.
+String builtInCategoryName(AppLocalizations l10n, String key) => switch (key) {
+  'groceries' => l10n.categoryGroceries,
+  'restaurants' => l10n.categoryRestaurants,
+  'transport' => l10n.categoryTransport,
+  'accommodation' => l10n.categoryAccommodation,
+  'activities' => l10n.categoryActivities,
+  'shopping' => l10n.categoryShopping,
+  'household' => l10n.categoryHousehold,
+  'rent' => l10n.categoryRent,
+  'utilities' => l10n.categoryUtilities,
+  'health' => l10n.categoryHealth,
+  'gifts' => l10n.categoryGifts,
+  _ => l10n.categoryOther,
+};
 
 /// Names members as the user sees them: "Du" for the user, "(ausgetreten)"
 /// after those who left.

@@ -17,7 +17,7 @@ fn renamed(id: i64) -> Activity {
         event: ActivityEvent::Changed,
         object: uuid::Uuid::from_u128(1),
         before: None,
-        after: Snapshot::Category(CategorySnapshot {
+        after: Snapshot::Category(CategorySnapshot::Custom {
             name: format!("Name {id}"),
         }),
     }

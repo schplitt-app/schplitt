@@ -24,7 +24,7 @@ part 'snapshot_response.g.dart';
 /// An object's state, told apart by `type`.
 ///
 /// Properties:
-/// * [name]
+/// * [name] - For a built-in category its `key`, for clients that do not know that field.
 /// * [baseCurrency]
 /// * [membersCanInvite]
 /// * [membersCanManageMembers]
@@ -33,6 +33,7 @@ part 'snapshot_response.g.dart';
 /// * [type]
 /// * [role]
 /// * [placeholder]
+/// * [key] - Set for built-in categories; show it in the user's language.
 /// * [title]
 /// * [categoryId]
 /// * [spentOn]

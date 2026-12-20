@@ -77,9 +77,8 @@ impl fmt::Display for CategoryName {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CategoryKind {
-    /// Every group has it. Its key, such as `groceries`, never changes;
-    /// clients show it in the user's language. Nobody can rename or
-    /// delete it.
+    /// Every group has it until the group deletes it. Its key, such as `groceries`, never changes;
+    /// clients show it in the user's language. Nobody can rename it.
     BuiltIn { key: String },
     /// Added by a member of the group, with a name in their language.
     Custom { name: CategoryName },

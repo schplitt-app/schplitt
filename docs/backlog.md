@@ -10,13 +10,6 @@ Limits accepted for good belong in the ADRs, not here.
 - **Offline mode in the browser.** The web app needs a network: no
   service worker, no outbox. ADR 0007 decided so on purpose and only the
   app works offline; revise it first. (Thomas)
-- **Built-in categories in the group settings.** Show the twelve built-in
-  categories under "Categories" next to the group's own, and let a group
-  delete them. Today they are the same for every group and cannot be
-  changed (ADR 0005, 422 `built_in_category`), so this needs a choice per
-  group that the server, the web app and the app's sync all know. Open:
-  what happens to expenses that use a deleted one, and how to get it
-  back. (Thomas)
 
 ## Continuous integration (ADR 0010)
 

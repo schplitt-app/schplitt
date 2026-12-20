@@ -125,6 +125,7 @@ pub enum MutationRequest {
     DeleteReceipt(DeleteReceiptMutation),
     // New variants go last: the Dart client numbers them in this order.
     RemoveMember(RemoveMemberMutation),
+    RestoreCategory(RestoreCategoryMutation),
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -230,6 +231,16 @@ pub struct RemoveMemberMutation {
     pub member_id: Uuid,
     /// The version the removal is based on.
     pub version: i64,
+}
+
+/// Brings back a built-in category the group deleted, as
+/// `restoreCategory`.
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RestoreCategoryMutation {
+    pub id: Uuid,
+    pub group_id: Uuid,
+    pub category_id: Uuid,
 }
 
 /// Receipts are uploaded online (`uploadReceipt`), but may be deleted
@@ -489,6 +500,12 @@ fn remove_member(mutation: &RemoveMemberMutation) -> Change {
     }
 }
 
+fn restore_category(mutation: &RestoreCategoryMutation) -> Change {
+    Change::RestoreCategory {
+        id: CategoryId::from_uuid(mutation.category_id),
+    }
+}
+
 /// The mutation's ID, and the mutation if its fields parse.
 fn mutation(request: MutationRequest) -> (Uuid, Result<Mutation, Problem>) {
     let (id, group, change) = match request {
@@ -569,6 +586,7 @@ fn mutation(request: MutationRequest) -> (Uuid, Result<Mutation, Problem>) {
             }),
         ),
         MutationRequest::RemoveMember(m) => (m.id, m.group_id, Ok(remove_member(&m))),
+        MutationRequest::RestoreCategory(m) => (m.id, m.group_id, Ok(restore_category(&m))),
         MutationRequest::AddPlaceholder(m) => {
             let change = new_id(m.member_id).and_then(|id| {
                 Ok(Change::AddPlaceholder {

@@ -88,6 +88,7 @@ async fn creating_a_group_makes_the_user_its_owner() {
                 "membersCanEditAllEntries": true,
             },
             "aiAccess": "add",
+            "builtInCategoriesDeletable": true,
             "version": 1,
             "me": "00000000-0000-0000-0000-000000001002",
             "members": [{

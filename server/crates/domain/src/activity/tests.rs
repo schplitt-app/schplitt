@@ -218,7 +218,7 @@ fn groups_members_categories_and_payments_compare_their_fields() {
 
     // Different kinds have nothing in common.
     assert_eq!(
-        Snapshot::Payment(payment).changes_from(&Snapshot::Category(CategorySnapshot {
+        Snapshot::Payment(payment).changes_from(&Snapshot::Category(CategorySnapshot::Custom {
             name: "Fuel".into()
         })),
         NONE

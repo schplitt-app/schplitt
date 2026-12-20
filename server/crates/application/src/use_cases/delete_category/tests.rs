@@ -61,13 +61,32 @@ async fn in_a_strict_group_members_only_delete_their_own() {
 }
 
 #[tokio::test]
-async fn refuses_built_in_categories_and_outdated_versions() {
+async fn a_group_deletes_built_in_categories_for_itself() {
     let trip = Trip::trusting();
-    let built_in = delete(&trip)
-        .execute(trip.alice.id, trip.id, OTHER, 1)
-        .await;
-    assert!(matches!(built_in, Err(GroupError::BuiltInCategory)));
+    // Deleting it again, and from any version, succeeds.
+    for version in [1, 2] {
+        delete(&trip)
+            .execute(trip.bob.id, trip.id, OTHER, version)
+            .await
+            .unwrap();
+    }
+    let categories = trip.groups.list(trip.id).await.unwrap();
+    assert!(categories.iter().all(|category| category.id != OTHER));
 
+    let strict = Trip::strict();
+    let member = delete(&strict)
+        .execute(strict.bob.id, strict.id, OTHER, 1)
+        .await;
+    assert!(matches!(member, Err(GroupError::Forbidden)));
+    delete(&strict)
+        .execute(strict.alice.id, strict.id, OTHER, 1)
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn refuses_outdated_versions() {
+    let trip = Trip::trusting();
     let fuel = fuel_by(&trip, trip.bob.id).await;
     let outdated = delete(&trip).execute(trip.bob.id, trip.id, fuel, 3).await;
     assert!(matches!(outdated, Err(GroupError::VersionConflict)));

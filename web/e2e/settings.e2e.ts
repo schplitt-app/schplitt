@@ -1,10 +1,13 @@
 import { expect, test } from '@playwright/test';
 
+import { BUILT_IN_IDS } from '../src/lib/features/categories/built-in-ids.js';
+
 import {
 	ALL_ALLOWED,
 	BRUNO,
 	CARLA,
 	categories,
+	GROCERIES,
 	problem,
 	rome,
 	serveGroup,
@@ -203,7 +206,7 @@ test('adds a category of the group’s own, refusing a name it has', async ({ pa
 	await page.goto(`${settingsPath}#categories`);
 
 	const own = settingsTopic(page, 'Kategorien').getByRole('listitem');
-	await expect(own).toHaveText(['Skipass']);
+	await expect(own).toHaveText(['Lebensmittel', 'Restaurant & Café', 'Skipass']);
 	await page.getByRole('button', { name: 'Neue Kategorie' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Kategorie hinzufügen' });
 	await dialog.getByLabel('Name').fill('SKIPASS');
@@ -215,7 +218,7 @@ test('adds a category of the group’s own, refusing a name it has', async ({ pa
 	await dialog.getByRole('button', { name: 'Hinzufügen' }).click();
 	await expect(dialog).toBeHidden();
 	expect(sent).toEqual({ name: 'Putzmittel' });
-	await expect(own).toHaveText(['Putzmittel', 'Skipass']);
+	await expect(own).toHaveText(['Lebensmittel', 'Restaurant & Café', 'Putzmittel', 'Skipass']);
 });
 
 test('renames and deletes a category after asking', async ({ page }) => {
@@ -246,6 +249,66 @@ test('renames and deletes a category after asking', async ({ page }) => {
 	await confirm.getByRole('button', { name: 'Löschen' }).click();
 	await expect(confirm).toBeHidden();
 	expect(requests).toEqual(['PATCH  {"name":"Liftpass","version":1}', 'DELETE ?version=1']);
+});
+
+test('deletes a built-in category and brings it back', async ({ page }) => {
+	await signIn(page);
+	await serveGroup(page, { ...rome, builtInCategoriesDeletable: true });
+	// All of them but the one deleted.
+	const builtIn = Object.entries(BUILT_IN_IDS).map(([key, id]) => ({ id, key, version: 1 }));
+	let deleted = false;
+	const requests: string[] = [];
+	await page.route(`/api/v1/groups/${rome.id}/categories`, (route) =>
+		route.fulfill({ json: builtIn.filter(({ id }) => !deleted || id !== GROCERIES) })
+	);
+	await page.route(`/api/v1/groups/${rome.id}/categories/${GROCERIES}**`, (route) => {
+		const { pathname } = new URL(route.request().url());
+		requests.push(`${route.request().method()} ${pathname.split('/').at(-1)}`);
+		deleted = route.request().method() === 'DELETE';
+		return deleted ? route.fulfill({ status: 204 }) : route.fulfill({ json: builtIn[0] });
+	});
+	await page.goto(`${settingsPath}#categories`);
+	const topic = settingsTopic(page, 'Kategorien');
+	await expect(topic.getByText('Gelöschte Kategorien')).toHaveCount(0);
+
+	await page.getByRole('button', { name: 'Aktionen für Lebensmittel' }).click();
+	// Built-in categories keep their name.
+	await expect(page.getByRole('menuitem')).toHaveText(['Löschen']);
+	await page.getByRole('menuitem', { name: 'Löschen' }).click();
+	const confirm = page.getByRole('alertdialog', { name: '„Lebensmittel“ löschen?' });
+	await expect(confirm).toContainText('bleiben aber ohne Kategorie');
+	await confirm.getByRole('button', { name: 'Löschen' }).click();
+	await expect(confirm).toBeHidden();
+
+	const gone = topic.getByRole('list', { name: 'Gelöschte Kategorien' });
+	await expect(gone.getByRole('listitem')).toContainText(['Lebensmittel']);
+	await gone.getByRole('button', { name: 'Lebensmittel wiederherstellen' }).click();
+	await expect(gone).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Aktionen für Lebensmittel' })).toBeVisible();
+	expect(requests).toEqual([`DELETE ${GROCERIES}`, 'POST restore']);
+});
+
+test('offers no changes to built-in categories without the right or the server', async ({
+	page
+}) => {
+	await signIn(page);
+	// An older server.
+	await serveGroup(page, rome);
+	await page.goto(`${settingsPath}#categories`);
+	await expect(page.getByText('Lebensmittel', { exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Aktionen für Lebensmittel' })).toHaveCount(0);
+	await expect(page.getByText('Gelöschte Kategorien')).toHaveCount(0);
+
+	await serveGroup(page, {
+		...rome,
+		me: CARLA,
+		permissions: { ...ALL_ALLOWED, membersCanEditAllEntries: false },
+		builtInCategoriesDeletable: true
+	});
+	await page.reload();
+	await expect(page.getByText('Gelöschte Kategorien')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Aktionen für Lebensmittel' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /wiederherstellen/ })).toHaveCount(0);
 });
 
 test('lets members change only the categories they added', async ({ page }) => {

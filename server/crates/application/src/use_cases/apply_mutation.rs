@@ -16,8 +16,8 @@ use crate::ports::{
 };
 use crate::use_cases::{
     AddCategory, AddExpense, AddPayment, AddPlaceholder, DeleteCategory, DeleteExpense,
-    DeletePayment, DeleteReceipt, GroupError, RemoveMember, RenameCategory, UpdateExpense,
-    UpdatePayment,
+    DeletePayment, DeleteReceipt, GroupError, RemoveMember, RenameCategory, RestoreCategory,
+    UpdateExpense, UpdatePayment,
 };
 
 /// A change from a client's outbox. New expenses, payments, categories
@@ -71,6 +71,10 @@ pub enum Change {
         id: CategoryId,
         version: i64,
     },
+    /// Brings back a built-in category the group deleted.
+    RestoreCategory {
+        id: CategoryId,
+    },
     AddPlaceholder {
         id: MemberId,
         name: Name,
@@ -87,6 +91,20 @@ pub enum Change {
         id: ReceiptId,
         version: i64,
     },
+}
+
+impl Change {
+    /// The same expense without its category; `None` for other changes.
+    fn without_category(&self) -> Option<Self> {
+        let mut change = self.clone();
+        match &mut change {
+            Self::AddExpense { details, .. } | Self::UpdateExpense { details, .. } => {
+                details.category = None;
+                Some(change)
+            }
+            _ => None,
+        }
+    }
 }
 
 pub struct ApplyMutation {
@@ -131,6 +149,10 @@ impl ApplyMutation {
     /// it was applied, but before that was recorded. It is not checked
     /// again, as what it names may have changed since.
     ///
+    /// An expense whose category was deleted since it was recorded is saved
+    /// without one, as the deletion would have left it: refusing it would
+    /// cost the user the whole entry.
+    ///
     /// # Errors
     ///
     /// The error of the use case that makes the change; see
@@ -142,7 +164,13 @@ impl ApplyMutation {
         }
         let (group, change) = (mutation.group, &mutation.change);
         if !self.exists(user, group, change).await? {
-            match self.apply(user, group, change).await {
+            let mut applied = self.apply(user, group, change).await;
+            if matches!(applied, Err(GroupError::UnknownCategory))
+                && let Some(change) = change.without_category()
+            {
+                applied = self.apply(user, group, &change).await;
+            }
+            match applied {
                 Ok(()) => {}
                 Err(GroupError::IdTaken) if self.exists(user, group, change).await? => {}
                 Err(error) => return Err(error),
@@ -210,6 +238,11 @@ impl ApplyMutation {
             Change::DeleteCategory { id, version } => {
                 DeleteCategory::new(groups, categories)
                     .execute(user, group, *id, *version)
+                    .await?;
+            }
+            Change::RestoreCategory { id } => {
+                RestoreCategory::new(groups, categories)
+                    .execute(user, group, *id)
                     .await?;
             }
             Change::AddPlaceholder { id, name } => {

@@ -213,6 +213,12 @@ suite('describe', () => {
 		);
 		expect(renamed.headline).toBe('Kategorie umbenannt: „Petrol“');
 
+		const builtIn = { type: 'category' as const, name: 'groceries', key: 'groceries' };
+		const gone = describe(names, activity({ event: 'deleted', after: builtIn }));
+		expect(gone.headline).toBe('Kategorie gelöscht: „Lebensmittel“');
+		const restored = describe(names, activity({ event: 'created', after: builtIn }));
+		expect(restored.headline).toBe('Kategorie wiederhergestellt: „Lebensmittel“');
+
 		const settings = {
 			type: 'group' as const,
 			name: 'Rom',
