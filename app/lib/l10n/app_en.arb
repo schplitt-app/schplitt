@@ -55,7 +55,6 @@
   "accountEmailNone": "No verified email address",
   "passkeysHint": "Sign in with your fingerprint, face or device PIN instead of a password.",
   "passkeyAdd": "Add passkey",
-  "passkeysManage": "Manage passkeys",
   "passkeyUnnamed": "Passkey without a name",
   "passkeySince": "Added on {date}",
   "@passkeySince": {
@@ -71,10 +70,10 @@
   },
   "passkeyDeleted": "Passkey deleted. Remove it from your device’s passwords too, or it keeps suggesting it.",
   "passkeyKept": "No passkey was deleted.",
-  "passkeyDeleteFailed": "The passkey could not be deleted. Your browser may be signed in to the sign-in service with another account. Check under “Manage passkeys” and sign out there.",
+  "passkeyDeleteFailed": "The passkey could not be deleted. Your browser may be signed in to the sign-in service with another account. Tap “Sign out in the browser” and try again.",
   "passkeyAdded": "Passkey added. You can sign in with it from now on.",
   "passkeyCancelled": "No passkey was added.",
-  "passkeyOtherAccount": "The passkey now belongs to another account, because your browser is still signed in to the sign-in service with it. Delete it under “Manage passkeys”, sign out there and add it again.",
+  "passkeyOtherAccount": "The passkey now belongs to another account, because your browser is still signed in to the sign-in service with it. Tap “Sign out in the browser” and add it once more. To delete the other one, sign in to Schplitt with that account.",
   "passkeyFailed": "The passkey could not be added. Please try again.",
   "accountServer": "Server",
   "profileName": "Name",
@@ -733,8 +732,7 @@
   "securityAccountHint": "Change your password, email address and everything else about signing in at this server's sign-in service.",
   "securityHint": "To be safe, you may have to sign in again for each change.",
   "securityEmailClosed": "Did you enter a new address? Then open the link in the mail sent to it.",
-  "securityTotpUnknown": "Which apps are set up cannot be read right now.",
-  "securityTotpManage": "See the apps at the sign-in service",
+  "securityTotpUnknown": "Schplitt cannot read which apps are set up.",
   "securityBrowserSignOut": "Sign out in the browser",
   "securityBrowserSignOutHint": "Ends the sign-in with the other account. Your data in the app stays.",
   "securityOtherAccount": "The change applies to another account, because your browser is still signed in to the sign-in service with it. Tap “Sign out in the browser” and try again.",
@@ -779,5 +777,6 @@
       }
     }
   },
-  "securityOtherAccountNothing": "Nothing was changed, because your browser is signed in to the sign-in service with another account. Tap “Sign out in the browser” and try again."
+  "securityOtherAccountNothing": "Nothing was changed, because your browser is signed in to the sign-in service with another account. Tap “Sign out in the browser” and try again.",
+  "passkeysUnknown": "Schplitt cannot read which passkeys you have."
 }

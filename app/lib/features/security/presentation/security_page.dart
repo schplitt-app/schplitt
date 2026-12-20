@@ -33,7 +33,7 @@ class _SecurityPageState extends ConsumerState<SecurityPage> {
   bool _busy = false;
 
   /// The browser is, or may be, signed in at the provider with another
-  /// account, whose passkeys only the provider's own page shows.
+  /// account.
   bool _otherAccount = false;
 
   Future<void> _addPasskey(Map<String, String> parameters) {
@@ -148,6 +148,7 @@ class _SecurityPageState extends ConsumerState<SecurityPage> {
           : apiFailureMessage(l10n, error);
     } on Exception {
       // AppAuth reports some failures without details.
+      _otherAccount = deletesPasskey;
       message = failed ?? l10n.securityFailed;
     } finally {
       if (mounted) {
@@ -209,9 +210,8 @@ class _SecurityPageState extends ConsumerState<SecurityPage> {
         if (options.changePassword case final parameters?)
           ..._password(l10n, parameters),
         if (options.addPasskey case final parameters?)
-          ..._passkeys(l10n, parameters, options.credentialsPage),
-        if (options.addTotp case final parameters?)
-          ..._totp(l10n, parameters, options.credentialsPage),
+          ..._passkeys(l10n, parameters),
+        if (options.addTotp case final parameters?) ..._totp(l10n, parameters),
         ..._linked(l10n),
         if (options.changeEmail case final parameters?)
           ..._email(l10n, parameters),
@@ -254,7 +254,6 @@ class _SecurityPageState extends ConsumerState<SecurityPage> {
   List<Widget> _passkeys(
     AppLocalizations l10n,
     Map<String, String> parameters,
-    Uri? manage,
   ) {
     final passkeys = ref.watch(passkeysProvider);
     return [
@@ -272,24 +271,12 @@ class _SecurityPageState extends ConsumerState<SecurityPage> {
         enabled: !_busy,
         onTap: () => _addPasskey(parameters),
       ),
-      // The list makes the provider's page needless, except for a
-      // passkey on another account.
-      if (manage != null &&
-          (_otherAccount || (passkeys.hasValue && passkeys.value == null)))
-        ListTile(
-          leading: const Icon(Icons.key_outlined),
-          title: Text(l10n.passkeysManage),
-          trailing: const Icon(Icons.open_in_new),
-          onTap: () => openLegalPage(context, manage),
-        ),
+      if (passkeys.hasValue && passkeys.value == null)
+        _Unknown(l10n.passkeysUnknown),
     ];
   }
 
-  List<Widget> _totp(
-    AppLocalizations l10n,
-    Map<String, String> parameters,
-    Uri? manage,
-  ) {
+  List<Widget> _totp(AppLocalizations l10n, Map<String, String> parameters) {
     final methods = ref.watch(signInMethodsProvider);
     final apps = methods.value?.totpApps;
     return [
@@ -317,15 +304,7 @@ class _SecurityPageState extends ConsumerState<SecurityPage> {
         ),
       ),
       if (methods.hasValue && methods.value == null)
-        ListTile(
-          leading: const Icon(Icons.info_outline),
-          title: Text(
-            manage == null ? l10n.securityTotpUnknown : l10n.securityTotpManage,
-          ),
-          subtitle: manage == null ? null : Text(l10n.securityTotpUnknown),
-          trailing: manage == null ? null : const Icon(Icons.open_in_new),
-          onTap: manage == null ? null : () => openLegalPage(context, manage),
-        ),
+        _Unknown(l10n.securityTotpUnknown),
     ];
   }
 
@@ -426,6 +405,17 @@ class _Section extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Says that the server cannot read a list.
+class _Unknown extends StatelessWidget {
+  const _Unknown(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      ListTile(leading: const Icon(Icons.info_outline), title: Text(text));
 }
 
 /// A passkey or an authenticator app.

@@ -63,7 +63,6 @@
   "accountEmailNone": "Keine bestätigte E-Mail-Adresse",
   "passkeysHint": "Melde dich mit Fingerabdruck, Gesicht oder der PIN deines Geräts an statt mit einem Passwort.",
   "passkeyAdd": "Passkey hinzufügen",
-  "passkeysManage": "Passkeys verwalten",
   "passkeyUnnamed": "Passkey ohne Namen",
   "passkeySince": "Hinzugefügt am {date}",
   "@passkeySince": {
@@ -79,10 +78,10 @@
   },
   "passkeyDeleted": "Passkey gelöscht. Entferne ihn auch in den Passwörtern deines Geräts, sonst schlägt es ihn weiter vor.",
   "passkeyKept": "Es wurde kein Passkey gelöscht.",
-  "passkeyDeleteFailed": "Der Passkey konnte nicht gelöscht werden. Vielleicht ist dein Browser beim Anmeldedienst mit einem anderen Konto angemeldet. Prüfe das unter „Passkeys verwalten“ und melde dich dort ab.",
+  "passkeyDeleteFailed": "Der Passkey konnte nicht gelöscht werden. Vielleicht ist dein Browser beim Anmeldedienst mit einem anderen Konto angemeldet. Tippe auf „Im Browser abmelden“ und versuche es noch einmal.",
   "passkeyAdded": "Passkey hinzugefügt. Du kannst dich ab jetzt damit anmelden.",
   "passkeyCancelled": "Es wurde kein Passkey hinzugefügt.",
-  "passkeyOtherAccount": "Der Passkey gehört jetzt zu einem anderen Konto, weil dein Browser beim Anmeldedienst noch damit angemeldet ist. Lösche ihn unter „Passkeys verwalten“, melde dich dort ab und füge ihn neu hinzu.",
+  "passkeyOtherAccount": "Der Passkey gehört jetzt zu einem anderen Konto, weil dein Browser beim Anmeldedienst noch damit angemeldet ist. Tippe auf „Im Browser abmelden“ und füge ihn noch einmal hinzu. Löschen kannst du den anderen, wenn du dich mit jenem Konto bei Schplitt anmeldest.",
   "passkeyFailed": "Der Passkey konnte nicht hinzugefügt werden. Versuche es noch einmal.",
   "accountServer": "Server",
   "profileName": "Name",
@@ -1873,8 +1872,7 @@
   "securityAccountHint": "Passwort, E-Mail-Adresse und alles Weitere zur Anmeldung änderst du beim Anmeldedienst dieses Servers.",
   "securityHint": "Zur Sicherheit musst du dich bei jeder Änderung eventuell noch einmal anmelden.",
   "securityEmailClosed": "Hast du eine neue Adresse eingegeben? Dann öffne den Link in der Mail dorthin.",
-  "securityTotpUnknown": "Welche Apps eingerichtet sind, lässt sich gerade nicht abrufen.",
-  "securityTotpManage": "Apps beim Anmeldedienst ansehen",
+  "securityTotpUnknown": "Welche Apps eingerichtet sind, kann Schplitt nicht abrufen.",
   "securityBrowserSignOut": "Im Browser abmelden",
   "securityBrowserSignOutHint": "Beendet die Anmeldung mit dem anderen Konto. Deine Daten in der App bleiben.",
   "securityOtherAccount": "Die Änderung gilt für ein anderes Konto, weil dein Browser beim Anmeldedienst noch damit angemeldet ist. Tippe auf „Im Browser abmelden“ und versuche es noch einmal.",
@@ -1919,5 +1917,6 @@
       }
     }
   },
-  "securityOtherAccountNothing": "Es wurde nichts geändert, weil dein Browser beim Anmeldedienst mit einem anderen Konto angemeldet ist. Tippe auf „Im Browser abmelden“ und versuche es noch einmal."
+  "securityOtherAccountNothing": "Es wurde nichts geändert, weil dein Browser beim Anmeldedienst mit einem anderen Konto angemeldet ist. Tippe auf „Im Browser abmelden“ und versuche es noch einmal.",
+  "passkeysUnknown": "Welche Passkeys du hast, kann Schplitt nicht abrufen."
 }

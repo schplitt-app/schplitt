@@ -76,8 +76,6 @@ export interface SecurityOptions {
 	totp: boolean;
 	/** The provider's page for the rest, if the server names it. */
 	accountUrl: string | null;
-	/** Keycloak's page for passkeys and apps, for those the lists do not show. */
-	credentialsUrl: string | null;
 }
 
 /** What `config` offers; `null` if there is nothing. */
@@ -87,13 +85,7 @@ export function securityOptions(config: AuthConfig): SecurityOptions | null {
 		password: config.changePasswordParameters != null,
 		email: config.changeEmailParameters != null,
 		totp: config.addTotpParameters != null,
-		accountUrl: config.accountUrl ?? null,
-		// `kc_action` is Keycloak's, whose account page is below the issuer.
-		credentialsUrl: [config.addPasskeyParameters, config.addTotpParameters].some(
-			(parameters) => parameters && 'kc_action' in parameters
-		)
-			? `${config.issuer.replace(/\/$/, '')}/account/account-security/signing-in`
-			: null
+		accountUrl: config.accountUrl ?? null
 	};
 	return options.passkeys ||
 		options.password ||

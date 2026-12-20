@@ -176,9 +176,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get passkeyAdd => 'Passkey hinzufügen';
 
   @override
-  String get passkeysManage => 'Passkeys verwalten';
-
-  @override
   String get passkeyUnnamed => 'Passkey ohne Namen';
 
   @override
@@ -200,7 +197,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get passkeyDeleteFailed =>
-      'Der Passkey konnte nicht gelöscht werden. Vielleicht ist dein Browser beim Anmeldedienst mit einem anderen Konto angemeldet. Prüfe das unter „Passkeys verwalten“ und melde dich dort ab.';
+      'Der Passkey konnte nicht gelöscht werden. Vielleicht ist dein Browser beim Anmeldedienst mit einem anderen Konto angemeldet. Tippe auf „Im Browser abmelden“ und versuche es noch einmal.';
 
   @override
   String get passkeyAdded =>
@@ -211,7 +208,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get passkeyOtherAccount =>
-      'Der Passkey gehört jetzt zu einem anderen Konto, weil dein Browser beim Anmeldedienst noch damit angemeldet ist. Lösche ihn unter „Passkeys verwalten“, melde dich dort ab und füge ihn neu hinzu.';
+      'Der Passkey gehört jetzt zu einem anderen Konto, weil dein Browser beim Anmeldedienst noch damit angemeldet ist. Tippe auf „Im Browser abmelden“ und füge ihn noch einmal hinzu. Löschen kannst du den anderen, wenn du dich mit jenem Konto bei Schplitt anmeldest.';
 
   @override
   String get passkeyFailed =>
@@ -2647,10 +2644,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get securityTotpUnknown =>
-      'Welche Apps eingerichtet sind, lässt sich gerade nicht abrufen.';
-
-  @override
-  String get securityTotpManage => 'Apps beim Anmeldedienst ansehen';
+      'Welche Apps eingerichtet sind, kann Schplitt nicht abrufen.';
 
   @override
   String get securityBrowserSignOut => 'Im Browser abmelden';
@@ -2717,4 +2711,8 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get securityOtherAccountNothing =>
       'Es wurde nichts geändert, weil dein Browser beim Anmeldedienst mit einem anderen Konto angemeldet ist. Tippe auf „Im Browser abmelden“ und versuche es noch einmal.';
+
+  @override
+  String get passkeysUnknown =>
+      'Welche Passkeys du hast, kann Schplitt nicht abrufen.';
 }

@@ -18,16 +18,6 @@ Limits accepted for good belong in the ADRs, not here.
   what happens to expenses that use a deleted one, and how to get it
   back. (Thomas)
 
-## Account security (ADR 0002)
-
-- **Close Keycloak's account page.** `/realms/schplitt/account/` on the
-  sign-in server still has Keycloak's look: our theme covers only sign-in
-  and e-mails. "Security" in Schplitt's settings now offers what people
-  need there, so turn the page off in the example's realm. First replace
-  the link "Manage passkeys", which leads there when the list is not
-  available or a passkey went to another account. Other providers keep
-  their own page. (Thomas)
-
 ## Continuous integration (ADR 0010)
 
 - **Drop the ignored advisories.** `server/deny.toml` ignores rsa 0.9

@@ -17,14 +17,10 @@ class SecurityOptions {
     this.changeEmail,
     this.addTotp,
     this.accountPage,
-    this.credentialsPage,
   });
 
   /// What [config] offers; `null` if there is nothing.
   static SecurityOptions? of(AuthConfigResponse config) {
-    final issuer = config.issuer.endsWith('/')
-        ? config.issuer.substring(0, config.issuer.length - 1)
-        : config.issuer;
     final addPasskey = _parameters(config.addPasskeyParameters?.toMap());
     final addTotp = _parameters(config.addTotpParameters?.toMap());
     final options = SecurityOptions(
@@ -36,14 +32,6 @@ class SecurityOptions {
         final url? => Uri.tryParse(url),
         null => null,
       },
-      // `kc_action` is Keycloak's, whose account page is below the issuer.
-      credentialsPage:
-          [
-            addPasskey,
-            addTotp,
-          ].any((parameters) => parameters?.containsKey('kc_action') ?? false)
-          ? Uri.tryParse('$issuer/account/account-security/signing-in')
-          : null,
     );
     return options._isEmpty ? null : options;
   }
@@ -58,10 +46,6 @@ class SecurityOptions {
 
   /// The provider's page for the rest, if the server names it.
   final Uri? accountPage;
-
-  /// Keycloak's page for passkeys and authenticator apps, for those the
-  /// lists do not show.
-  final Uri? credentialsPage;
 
   bool get _isEmpty =>
       addPasskey == null &&

@@ -55,8 +55,12 @@ with any OpenID Connect provider, from Keycloak to small ones like Rauthy.
   through the provider too (`kc_action=delete_credential:<id>`): it asks
   first, may want a fresh sign-in, and refuses what belongs to others, so
   a stolen Schplitt session alone deletes none. Without access to the
-  admin API, and for a passkey that went to another account, the settings
-  link to the provider's account page instead.
+  admin API, the settings say that the lists cannot be read.
+- **Keycloak's account page is off** in the example (client
+  `account-console`): "Security" offers what people need there, in
+  Schplitt's look. The client `account` stays, as its roles let users link
+  accounts. What went to another account is deleted by signing in to
+  Schplitt with that one.
 - **A lost phone** is signed out by changing the password with Keycloak's
   "Sign out from other devices": it ends the app's `offline_access`
   sessions too, the app's own included when started there. Keycloak does

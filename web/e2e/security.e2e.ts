@@ -32,10 +32,7 @@ test('offers passkeys only on servers that have set them up', async ({ page }) =
 		'href',
 		'/api/v1/auth/add-passkey'
 	);
-	await expect(page.getByRole('link', { name: 'Passkeys verwalten' })).toHaveAttribute(
-		'href',
-		'https://auth.example/realms/schplitt/account/account-security/signing-in'
-	);
+	await expect(page.getByText('Welche Passkeys du hast, kann')).toBeVisible();
 
 	await page.goto('/settings?passkey=failed');
 	await expect(page.getByRole('alert')).toContainText('konnte nicht hinzugefügt werden');
@@ -74,12 +71,10 @@ test('lists the passkeys and deletes them at the provider', async ({ page }) => 
 		`/api/v1/auth/delete-passkey?id=${id}`
 	);
 	await expect(section.getByRole('link', { name: 'Passkey ohne Namen löschen' })).toBeVisible();
-	// The list replaces the provider's own page ...
-	await expect(page.getByRole('link', { name: 'Passkeys verwalten' })).toHaveCount(0);
-	// ... which is still the way to a passkey on another account.
+	// The way out if the browser is signed in there with another account.
 	for (const result of ['other_account', 'delete_failed']) {
 		await page.goto(`/settings?passkey=${result}`);
-		await expect(page.getByRole('link', { name: 'Passkeys verwalten' })).toBeVisible();
+		await expect(page.getByRole('alert')).toContainText('Melde dich in Schplitt ab, dann neu an');
 	}
 
 	// The settings do not wait for the provider.
@@ -87,7 +82,7 @@ test('lists the passkeys and deletes them at the provider', async ({ page }) => 
 	await page.goto('/settings');
 	await page.getByRole('link', { name: 'Sicherheit' }).click();
 	await expect(page.getByRole('link', { name: 'Passkey hinzufügen' })).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Passkeys verwalten' })).toHaveCount(0);
+	await expect(page.getByText('Welche Passkeys du hast')).toHaveCount(0);
 });
 
 /** A server that has set everything up. */
@@ -170,11 +165,7 @@ test('says so if the server cannot tell the authenticator apps', async ({ page }
 	await offerAll(page, {});
 	await page.route('/api/v1/me/sign-in-methods', (route) => problem(route, 503));
 	await page.goto('/settings#security');
-	await expect(page.getByText('lässt sich gerade nicht abrufen')).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Beim Anmeldedienst ansehen' })).toHaveAttribute(
-		'href',
-		/account-security\/signing-in$/
-	);
+	await expect(page.getByText('Welche Apps eingerichtet sind, kann')).toBeVisible();
 });
 
 function linked(provider: string, name: string, account: string | null, canUnlink: boolean) {

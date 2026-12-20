@@ -143,7 +143,7 @@ void main() {
   ) async {
     await pumpPage(tester);
     expect(find.text('Sicherheit'), findsNothing);
-    expect(find.text('Passkeys verwalten'), findsNothing);
+    expect(find.textContaining('Welche Passkeys du hast'), findsNothing);
   });
 
   testWidgets('adds a passkey and says how it went', (tester) async {
@@ -151,7 +151,7 @@ void main() {
     await pumpPage(tester);
     await tester.tap(find.text('Sicherheit'));
     await tester.pumpAndSettle();
-    expect(find.text('Passkeys verwalten'), findsOneWidget);
+    expect(find.textContaining('Welche Passkeys du hast'), findsOneWidget);
 
     await tester.tap(find.text('Passkey hinzufügen'));
     await tester.pumpAndSettle();
@@ -338,7 +338,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Handy'), findsOneWidget);
     expect(find.text('Hinzugefügt am 19. Dez. 2026'), findsOneWidget);
-    expect(find.text('Passkeys verwalten'), findsNothing);
+    expect(find.textContaining('Welche Passkeys du hast'), findsNothing);
 
     // Cancelled at the provider: it stays.
     authenticator.accountError = const SignInCancelledException();
@@ -351,16 +351,22 @@ void main() {
         .clearSnackBars();
     await tester.pumpAndSettle();
     // Perhaps the browser is signed in with another account.
-    authenticator.accountError = const SignInFailedException(
-      unavailable: false,
-    );
-    await tester.tap(find.byTooltip('Handy löschen'));
-    await tester.pumpAndSettle();
-    expect(find.text('Passkeys verwalten'), findsOneWidget);
-
-    ScaffoldMessenger.of(tester.element(find.byType(SecurityPage)))
-        .clearSnackBars();
-    await tester.pumpAndSettle();
+    for (final error in const [
+      SignInFailedException(unavailable: false),
+      // As AppAuth reports some failures.
+      FormatException(),
+    ]) {
+      authenticator.accountError = error;
+      await tester.tap(find.byTooltip('Handy löschen'));
+      await tester.pumpAndSettle();
+      expect(find.text('Im Browser abmelden'), findsOneWidget);
+      await tester.tap(find.text('Im Browser abmelden'));
+      await tester.pumpAndSettle();
+      expect(find.text('Im Browser abmelden'), findsNothing);
+      ScaffoldMessenger.of(tester.element(find.byType(SecurityPage)))
+          .clearSnackBars();
+      await tester.pumpAndSettle();
+    }
     authenticator.accountError = null;
     passkeys = [];
     await tester.tap(find.byTooltip('Handy löschen'));

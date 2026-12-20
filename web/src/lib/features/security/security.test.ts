@@ -22,8 +22,7 @@ describe('securityOptions', () => {
 			password: true,
 			email: false,
 			totp: false,
-			accountUrl: null,
-			credentialsUrl: null
+			accountUrl: null
 		});
 	});
 
@@ -33,19 +32,6 @@ describe('securityOptions', () => {
 			password: false,
 			accountUrl
 		});
-	});
-
-	it('links to the passkeys page of Keycloak only', () => {
-		const page = 'https://auth.example/realms/schplitt/account/account-security/signing-in';
-		const addPasskeyParameters = { kc_action: 'webauthn-register-passwordless' };
-		for (const issuer of [config.issuer, `${config.issuer}/`]) {
-			expect(securityOptions({ ...config, issuer, addPasskeyParameters })?.credentialsUrl).toBe(
-				page
-			);
-		}
-		expect(
-			securityOptions({ ...config, addPasskeyParameters: { action: 'add' } })?.credentialsUrl
-		).toBeNull();
 	});
 });
 

@@ -26,6 +26,13 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 - The Keycloak example lets people change their e-mail address if e-mail
   is set up. Run `docker compose up -d` there to apply the realm.
 
+### Changed
+
+- The Keycloak example turns Keycloak's own account page off: "Security" in
+  Schplitt's settings takes its place. Set the new `OIDC_*_PARAMS` and
+  update Schplitt and the app first (docs/self-hosting.md), or signed-in
+  people cannot change their password.
+
 ### Fixed
 
 - The Keycloak example no longer deletes login providers added in the

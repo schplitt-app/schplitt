@@ -3,17 +3,10 @@
 	import { m } from '#lib/paraglide/messages.js';
 
 	import CredentialList from './CredentialList.svelte';
-	import {
-		ADD_PASSKEY_URL,
-		deletePasskeyUrl,
-		type Passkey,
-		passkeyResult,
-		type SecurityOptions
-	} from './security.js';
+	import { ADD_PASSKEY_URL, deletePasskeyUrl, type Passkey, passkeyResult } from './security.js';
 	import SecurityResult from './SecurityResult.svelte';
 
-	let { options, passkeys }: { options: SecurityOptions; passkeys: Promise<Passkey[] | null> } =
-		$props();
+	let { passkeys }: { passkeys: Promise<Passkey[] | null> } = $props();
 
 	const result = $derived(passkeyResult(page.url.searchParams));
 	const messages = {
@@ -28,9 +21,6 @@
 	const failed = $derived(
 		result === 'failed' || result === 'other_account' || result === 'delete_failed'
 	);
-	// The list makes the provider's page needless, unless the browser is
-	// signed in there with another account.
-	const otherAccount = $derived(result === 'other_account' || result === 'delete_failed');
 </script>
 
 <p class="mt-1 max-w-prose text-muted">{m.passkey_hint()}</p>
@@ -39,8 +29,7 @@
 	<SecurityResult {failed} text={messages[result]()} />
 {/if}
 
-<!-- Full page loads: the server and the identity provider handle these
-     links, so resolve() for app routes does not apply. -->
+<!-- Full page loads: the server handles these links, so resolve() for app routes does not apply. -->
 <!-- eslint-disable svelte/no-navigation-without-resolve -->
 {#snippet content(list: Passkey[] | null | undefined)}
 	<CredentialList
@@ -49,16 +38,10 @@
 		deleteUrl={deletePasskeyUrl}
 	/>
 
-	<div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-		<a href={ADD_PASSKEY_URL} data-sveltekit-reload class="btn-quiet">{m.passkey_add()}</a>
-		{#if options.credentialsUrl && (otherAccount || list === null)}
-			<a
-				href={options.credentialsUrl}
-				rel="external"
-				class="text-sm text-muted underline hover:text-ink">{m.passkey_manage()}</a
-			>
-		{/if}
-	</div>
+	{#if list === null}
+		<p class="mt-4 max-w-prose">{m.passkey_unknown()}</p>
+	{/if}
+	<a href={ADD_PASSKEY_URL} data-sveltekit-reload class="btn-quiet mt-4">{m.passkey_add()}</a>
 {/snippet}
 {#await passkeys}
 	{@render content(undefined)}
