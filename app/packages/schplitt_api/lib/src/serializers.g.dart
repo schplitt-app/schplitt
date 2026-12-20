@@ -128,6 +128,7 @@ Serializers _$serializers =
           ..add(ReminderResponse.serializer)
           ..add(RemindersResponse.serializer)
           ..add(RenameCategoryRequest.serializer)
+          ..add(ServerInfoResponse.serializer)
           ..add(ShareRequest.serializer)
           ..add(ShareResponse.serializer)
           ..add(SnapshotPayerResponse.serializer)

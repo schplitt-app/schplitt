@@ -589,5 +589,19 @@
 	"payee_none": "Noch nichts hinterlegt",
 	"passkey_summary": "Ohne Passwort anmelden",
 	"ai_apps_summary_pending": "Wartet auf dich: {count}",
-	"theme_title": "Design"
+	"theme_title": "Design",
+	"about_title": "Über Schplitt",
+	"about_web_version": "Web-App",
+	"about_server_version": "Server",
+	"about_browser": "Browser",
+	"about_unknown": "unbekannt",
+	"about_copy": "Angaben kopieren",
+	"about_copied": "Kopiert",
+	"about_copy_failed": "Kopieren hat nicht geklappt. Markiere die Angaben und kopiere sie selbst.",
+	"about_copy_hint": "Hilft bei einer Fehlermeldung. Enthält keine persönlichen Daten.",
+	"about_licenses": "Lizenzen",
+	"about_license_own": "Schplitt ist freie Software. Der Quellcode ist öffentlich.",
+	"about_source": "Quellcode",
+	"about_packages": "Verwendete Pakete und Schriften",
+	"about_packages_failed": "Die Liste konnte nicht geladen werden."
 }

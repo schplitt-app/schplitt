@@ -26,6 +26,7 @@ import 'package:schplitt_api/src/api/legal_api.dart';
 import 'package:schplitt_api/src/api/members_api.dart';
 import 'package:schplitt_api/src/api/payments_api.dart';
 import 'package:schplitt_api/src/api/receipts_api.dart';
+import 'package:schplitt_api/src/api/server_api.dart';
 import 'package:schplitt_api/src/api/statistics_api.dart';
 import 'package:schplitt_api/src/api/sync_api.dart';
 import 'package:schplitt_api/src/api/users_api.dart';
@@ -246,6 +247,12 @@ class SchplittApi {
   /// by doing that all interceptors will not be executed
   ReceiptsApi getReceiptsApi() {
     return ReceiptsApi(dio, serializers);
+  }
+
+  /// Get ServerApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  ServerApi getServerApi() {
+    return ServerApi(dio, serializers);
   }
 
   /// Get StatisticsApi instance, base route and serializer can be overridden by a given but be careful,

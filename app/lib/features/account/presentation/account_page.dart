@@ -10,13 +10,13 @@ import 'package:schplitt/core/settings/server_url.dart';
 import 'package:schplitt/core/sync/sync_store.dart';
 import 'package:schplitt/core/widgets/error_view.dart';
 import 'package:schplitt/core/widgets/settings_cards.dart';
+import 'package:schplitt/features/about/presentation/about_page.dart';
 import 'package:schplitt/features/account/data/account_repository.dart';
 import 'package:schplitt/features/account/presentation/appearance_page.dart';
 import 'package:schplitt/features/account/presentation/delete_account_form.dart';
 import 'package:schplitt/features/account/presentation/profile_form.dart';
 import 'package:schplitt/features/ai_apps/presentation/ai_apps_card.dart';
 import 'package:schplitt/features/auth/presentation/guest_mode.dart';
-import 'package:schplitt/features/legal/presentation/legal_links_view.dart';
 import 'package:schplitt/features/notifications/data/notification_settings.dart';
 import 'package:schplitt/features/notifications/presentation/notification_settings_page.dart';
 import 'package:schplitt/features/passkeys/data/passkey_options.dart';
@@ -166,7 +166,7 @@ class AccountPage extends ConsumerWidget {
                   subtitle: Text(server?.toString() ?? ''),
                 ),
               ),
-              const LegalLinksCard(),
+              const AboutCard(),
               const SettingsDivider(),
               SettingsCard(
                 icon: Icons.logout,
@@ -239,6 +239,7 @@ class _GuestAccountPage extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             const _AppearanceCard(),
+            const AboutCard(),
           ],
         ),
       ),

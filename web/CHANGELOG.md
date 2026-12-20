@@ -7,6 +7,14 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Added
+
+- "About Schplitt" in the account settings: the versions of the web app
+  and the server and the browser, with a button that copies them for a bug
+  report, and the licences of Schplitt and of the packages and fonts the
+  web app ships. The links to the privacy policy and the legal notice
+  moved there; the sign-in page keeps them.
+
 ## [0.1.0-rc.9] - 2026-12-19
 
 ### Changed

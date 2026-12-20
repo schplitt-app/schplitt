@@ -118,6 +118,7 @@ import 'package:schplitt_api/src/model/reminders_response.dart';
 import 'package:schplitt_api/src/model/remove_member_mutation.dart';
 import 'package:schplitt_api/src/model/rename_category_mutation.dart';
 import 'package:schplitt_api/src/model/rename_category_request.dart';
+import 'package:schplitt_api/src/model/server_info_response.dart';
 import 'package:schplitt_api/src/model/share_request.dart';
 import 'package:schplitt_api/src/model/share_response.dart';
 import 'package:schplitt_api/src/model/snapshot_payer_response.dart';
@@ -268,6 +269,7 @@ part 'serializers.g.dart';
   RenameCategoryMutation,
   $RenameCategoryMutation,
   RenameCategoryRequest,
+  ServerInfoResponse,
   ShareRequest,
   ShareResponse,
   SnapshotPayerResponse,

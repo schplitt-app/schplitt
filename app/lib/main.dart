@@ -10,11 +10,13 @@ import 'package:schplitt/core/push/push_controller.dart';
 import 'package:schplitt/core/settings/device_settings.dart';
 import 'package:schplitt/core/settings/server_url.dart';
 import 'package:schplitt/core/sync/receipt_files.dart';
+import 'package:schplitt/features/about/data/font_licenses.dart';
 import 'package:schplitt/features/app_actions/data/app_actions_channel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerFontLicenses();
   final preferences = await SharedPreferencesWithCache.create(
     cacheOptions: const SharedPreferencesWithCacheOptions(
       allowList: {

@@ -7,6 +7,10 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Added
+
+- `GET /api/v1/server-info` tells signed-in users the server's version.
+
 ### Fixed
 
 - A Web Push message that cannot succeed, such as one the push service
