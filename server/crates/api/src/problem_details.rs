@@ -125,6 +125,15 @@ impl Problem {
             .code("account_pending")
     }
 
+    /// The change needs a recent sign-in at the identity provider
+    /// (ADR 0002).
+    #[must_use]
+    pub fn stale_sign_in() -> Self {
+        Self::new(StatusCode::FORBIDDEN, "Sign in again")
+            .detail("This needs an access token from a sign-in a few minutes ago at most.")
+            .code("stale_sign_in")
+    }
+
     /// The request cannot be read; `code` says why.
     #[must_use]
     pub fn bad_request(code: &'static str, detail: &'static str) -> Self {

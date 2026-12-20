@@ -49,6 +49,7 @@ impl IdentityProvider for FakeProvider {
                 name: Some("Alice".to_owned()),
                 preferred_username: None,
                 locale: None,
+                authenticated_at: None,
             },
             id_token: "id-token".to_owned(),
         })

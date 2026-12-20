@@ -41,6 +41,9 @@ pub struct KeycloakAccounts {
     users_url: Url,
     /// `…/admin/realms/<realm>/clients`, for AI apps (ADR 0012).
     pub(super) clients_url: Url,
+    /// `…/admin/realms/<realm>/identity-provider/instances`: the login
+    /// providers (ADR 0002).
+    pub(super) login_providers_url: Url,
     client_id: String,
     client_secret: String,
     pub(super) http: reqwest::Client,
@@ -87,11 +90,18 @@ impl KeycloakAccounts {
             .map_err(|()| invalid())?
             .pop()
             .push("clients");
+        let mut login_providers_url = users_url.clone();
+        login_providers_url
+            .path_segments_mut()
+            .map_err(|()| invalid())?
+            .pop()
+            .extend(["identity-provider", "instances"]);
         Ok(Self {
             issuer: config.issuer,
             token_url,
             users_url,
             clients_url,
+            login_providers_url,
             client_id: config.client_id,
             client_secret: config.client_secret,
             // A redirect could send the secret or the token elsewhere.

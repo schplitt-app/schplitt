@@ -109,6 +109,9 @@ services:
       IMPORT_FILES_LOCATIONS: /config/*.yaml
       IMPORT_VARSUBSTITUTION_ENABLED: "true"
       IMPORT_CACHE_ENABLED: "false"
+      # Login providers added in the admin console, such as GitHub, stay:
+      # deleting one would take the accounts people linked with it.
+      IMPORT_MANAGED_IDENTITY_PROVIDER: no-delete
       # Variables used in the realm file.
       SCHPLITT_PUBLIC_URL: ${SCHPLITT_PUBLIC_URL:?set SCHPLITT_PUBLIC_URL in .env}
       # Keycloak is not on the server's network; it calls the back-channel

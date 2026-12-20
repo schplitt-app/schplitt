@@ -281,6 +281,10 @@ authenticationFlows:
 # Without self-registration the flow above runs instead: the compose file
 # maps SELF_REGISTRATION to the flow in FIRST_BROKER_LOGIN_FLOW_true and
 # FIRST_BROKER_LOGIN_FLOW_false (nested placeholders).
+# The same flow for login providers added in the admin console, so that
+# they create no accounts either when registration is off.
+firstBrokerLoginFlow: "$(env:FIRST_BROKER_LOGIN_FLOW_$(env:SELF_REGISTRATION:-true))"
+
 identityProviders:
   - alias: google
     providerId: google
@@ -304,8 +308,10 @@ users:
     enabled: true
     serviceAccountClientId: schplitt-accounts
     clientRoles:
+      # view-identity-providers: which login providers, such as Google,
+      # people can link in Schplitt's settings (ADR 0002).
       # view-clients: the name and return addresses of AI apps, which
       # users see before they approve one; manage-clients: deleting the
       # clients AI apps registered themselves that nobody connected
       # (UNUSED_AI_CLIENT_DAYS, ADR 0012).
-      realm-management: [manage-users, view-clients, manage-clients]
+      realm-management: [manage-users, view-clients, manage-clients, view-identity-providers]

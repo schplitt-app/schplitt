@@ -43,6 +43,7 @@ pub mod group_error;
 pub mod identify_user;
 pub mod invite_error;
 pub mod limits;
+pub mod linked_accounts;
 pub mod list_activities;
 pub mod list_categories;
 pub mod list_credentials;
@@ -108,7 +109,7 @@ pub use delete_payment::DeletePayment;
 pub use delete_receipt::DeleteReceipt;
 pub use device_error::DeviceError;
 pub use end_provider_session::EndProviderSession;
-pub use finish_account_action::FinishAccountAction;
+pub use finish_account_action::{AccountSignIn, FinishAccountAction};
 pub use finish_login::FinishLogin;
 pub use get_balances::GetBalances;
 pub use get_device::GetDevice;
@@ -124,6 +125,9 @@ pub use group_error::GroupError;
 pub use identify_user::IdentifyUser;
 pub use invite_error::InviteError;
 pub use limits::Limits;
+pub use linked_accounts::{
+    Directories, FRESH_SIGN_IN, LinkedAccount, LinkedAccountError, LinkedAccounts,
+};
 pub use list_activities::ListActivities;
 pub use list_categories::ListCategories;
 pub use list_credentials::{ListCredentials, ListCredentialsError};

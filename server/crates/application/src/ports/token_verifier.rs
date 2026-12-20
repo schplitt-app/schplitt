@@ -1,6 +1,8 @@
 //! Port: verifying bearer access tokens (ADR 0002). Adapters check the
 //! token; this module defines what a verified caller looks like.
 
+use std::time::SystemTime;
+
 use async_trait::async_trait;
 
 /// A caller whose access token passed verification: signature, issuer,
@@ -15,6 +17,9 @@ pub struct VerifiedIdentity {
     pub name: Option<String>,
     pub preferred_username: Option<String>,
     pub locale: Option<String>,
+    /// When the user last proved who they are at the provider
+    /// (`auth_time`), if it says.
+    pub authenticated_at: Option<SystemTime>,
 }
 
 #[derive(Debug, thiserror::Error)]

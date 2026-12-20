@@ -15,6 +15,8 @@ use crate::ports::{
 pub struct InMemoryCredentials {
     /// Every call fails while set.
     pub unavailable: AtomicBool,
+    /// Only other providers let the user in while set.
+    pub none: AtomicBool,
 }
 
 #[async_trait]
@@ -25,6 +27,9 @@ impl CredentialDirectory for InMemoryCredentials {
     ) -> Result<Option<Credentials>, ProviderAccountError> {
         if self.unavailable.load(Ordering::SeqCst) {
             return Err(ProviderAccountError("unavailable".into()));
+        }
+        if self.none.load(Ordering::SeqCst) {
+            return Ok(Some(Credentials::default()));
         }
         let credential = |id, name: &str, seconds| Credential {
             id: Uuid::from_u128(id),

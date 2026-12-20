@@ -1,6 +1,7 @@
 //! Token verification against a fake provider with real RSA keys.
 
 use std::sync::atomic::Ordering;
+use std::time::{Duration, UNIX_EPOCH};
 
 use application::ports::{AuthError, TokenVerifier, VerifiedIdentity};
 use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
@@ -60,6 +61,7 @@ async fn accepts_a_valid_token_and_maps_the_claims() {
             name: Some("Alice Example".to_owned()),
             preferred_username: Some("alice@example.com".to_owned()),
             locale: Some("de".to_owned()),
+            authenticated_at: None,
         }
     );
 }
@@ -272,4 +274,21 @@ async fn refuses_an_algorithm_that_does_not_fit_the_key() {
             .await,
     );
     assert!(reason.contains("does not fit"), "{reason}");
+}
+
+#[tokio::test]
+async fn reads_when_the_user_signed_in_but_never_fails_over_it() {
+    let provider = Provider::start(vec![KEYS[0].jwk()]).await;
+    let verifier = provider.verifier();
+    let at = UNIX_EPOCH + Duration::from_secs(1_797_777_554);
+    for (value, expected) in [
+        (json!(1_797_777_554_u64), Some(at)),
+        (json!("1797777554"), None),
+        (json!(-1), None),
+        (json!(null), None),
+    ] {
+        let token = KEYS[0].sign(&with(provider.claims(), "auth_time", value));
+        let identity = verifier.verify(&token).await.unwrap();
+        assert_eq!(identity.authenticated_at, expected);
+    }
 }

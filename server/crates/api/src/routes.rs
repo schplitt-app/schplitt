@@ -16,6 +16,7 @@ pub mod group;
 pub mod group_notification;
 pub mod invite;
 pub mod legal_links;
+pub mod linked_account;
 pub mod mcp;
 pub mod me;
 pub mod member;
@@ -55,6 +56,8 @@ fn api() -> OpenApiRouter<AppState> {
         .routes(routes!(me::get_account_deletion))
         .routes(routes!(passkey::list_passkeys))
         .routes(routes!(sign_in_method::get_sign_in_methods))
+        .routes(routes!(linked_account::list_linked_accounts))
+        .routes(routes!(linked_account::unlink_account))
         .routes(routes!(
             agent_settings::get_agent_settings,
             agent_settings::update_agent_settings
@@ -125,9 +128,14 @@ fn api() -> OpenApiRouter<AppState> {
         .routes(routes!(invite::create_invite, invite::list_invites))
         .routes(routes!(invite::revoke_invite))
         .routes(routes!(invite::preview_invite))
-        .routes(routes!(invite::accept_invite))
-        // Browser redirects for the web app, not for API clients.
-        // CALLBACK_PATH must match the callback route.
+        .routes(routes!(invite::accept_invite));
+    OpenApiRouter::with_openapi(ApiDoc::openapi()).nest("/api/v1", v1.merge(browser_redirects()))
+}
+
+/// Browser redirects for the web app, not for API clients.
+/// `CALLBACK_PATH` must match the callback route.
+fn browser_redirects() -> OpenApiRouter<AppState> {
+    OpenApiRouter::new()
         .route("/auth/login", get(web_session::start_login))
         .route("/auth/add-passkey", get(web_session::start_adding_passkey))
         .route(
@@ -138,6 +146,14 @@ fn api() -> OpenApiRouter<AppState> {
         .route("/auth/add-totp", get(web_session::start_adding_totp))
         .route("/auth/delete-totp", get(web_session::start_deleting_totp))
         .route(
+            "/auth/link-account",
+            get(web_session::start_linking_account),
+        )
+        .route(
+            "/auth/unlink-account",
+            post(web_session::start_unlinking_account),
+        )
+        .route(
             "/auth/delete-passkey",
             get(web_session::start_deleting_passkey),
         )
@@ -147,8 +163,7 @@ fn api() -> OpenApiRouter<AppState> {
         .route(
             "/auth/backchannel-logout",
             post(web_session::backchannel_logout),
-        );
-    OpenApiRouter::with_openapi(ApiDoc::openapi()).nest("/api/v1", v1)
+        )
 }
 
 /// The `OpenAPI` document, as `/api/v1/openapi.json` serves it.

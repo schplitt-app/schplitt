@@ -737,5 +737,47 @@
   "securityTotpManage": "See the apps at the sign-in service",
   "securityBrowserSignOut": "Sign out in the browser",
   "securityBrowserSignOutHint": "Ends the sign-in with the other account. Your data in the app stays.",
-  "securityOtherAccount": "The change applies to another account, because your browser is still signed in to the sign-in service with it. Tap “Sign out in the browser” and try again."
+  "securityOtherAccount": "The change applies to another account, because your browser is still signed in to the sign-in service with it. Tap “Sign out in the browser” and try again.",
+  "securityLinkedTitle": "Linked accounts",
+  "securityLinkedHint": "Sign in with one of these accounts too. Each can belong to one Schplitt account only.",
+  "securityLinked": "Linked",
+  "securityLinkedOnly": "Your only way to sign in. Set a password first if you want to unlink it.",
+  "securityLink": "Link",
+  "securityLinkDone": "Account linked. You can sign in with it from now on.",
+  "securityLinkFailed": "The account could not be linked. It may already belong to another Schplitt account.",
+  "securityUnlink": "Unlink",
+  "securityUnlinkDone": "Account unlinked.",
+  "securityLinkNamed": "Link {name}",
+  "@securityLinkNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "securityUnlinkNamed": "Unlink {name}",
+  "@securityUnlinkNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "securityUnlinkTitle": "Unlink {name}?",
+  "@securityUnlinkTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "securityUnlinkQuestion": "You can no longer sign in with {name} then. To be safe, you may have to sign in again first.",
+  "@securityUnlinkQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "securityOtherAccountNothing": "Nothing was changed, because your browser is signed in to the sign-in service with another account. Tap “Sign out in the browser” and try again."
 }

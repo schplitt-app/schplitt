@@ -76,6 +76,7 @@ Serializers _$serializers =
           ..add(InviteResponse.serializer)
           ..add(InviteTokenRequest.serializer)
           ..add(LegalLinksResponse.serializer)
+          ..add(LinkedAccountResponse.serializer)
           ..add(MeResponse.serializer)
           ..add(MemberResponse.serializer)
           ..add(MemberRole.serializer)
@@ -380,6 +381,20 @@ Serializers _$serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(TransportDto)]),
             () => ListBuilder<TransportDto>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltMap, const [
+              const FullType(String),
+              const FullType(String),
+            ]),
+            () => MapBuilder<String, String>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltMap, const [
+              const FullType(String),
+              const FullType(String),
+            ]),
+            () => MapBuilder<String, String>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltMap, const [

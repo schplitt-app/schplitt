@@ -111,6 +111,47 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/me/linked-accounts': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * The login providers people can use here, with the signed-in user's
+		 *     accounts.
+		 */
+		get: operations['listLinkedAccounts'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/linked-accounts/{provider}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/**
+		 * Unlinks the account of a login provider. Only with an access token from
+		 *     a sign-in at most five minutes old (`unlinkParameters`); the web app posts
+		 *     to `/api/v1/auth/unlink-account` instead.
+		 */
+		delete: operations['unlinkAccount'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/me/ai': {
 		parameters: {
 			query?: never;
@@ -1787,6 +1828,40 @@ export interface components {
 			 */
 			legalNoticeUrl?: string | null;
 		};
+		LinkedAccountResponse: {
+			/**
+			 * @description The login provider's name in requests.
+			 * @example google
+			 */
+			provider: string;
+			/**
+			 * @description Its name for people.
+			 * @example Google
+			 */
+			name: string;
+			/** @description Whether an account there is linked. */
+			linked: boolean;
+			/** @description What the linked account is called, often an e-mail address. */
+			account: string | null;
+			/** @description Whether it can be unlinked: not if it is the only way to sign in. */
+			canUnlink: boolean;
+			/**
+			 * @description Parameters to add to an authorization request in which the identity
+			 *     provider links an account. The web app opens
+			 *     `/api/v1/auth/link-account?provider=<provider>` instead.
+			 */
+			linkParameters: {
+				[key: string]: string;
+			};
+			/**
+			 * @description Parameters to add to an authorization request whose access token may
+			 *     unlink the account: they make the identity provider ask the user to
+			 *     sign in again, unless they just did.
+			 */
+			unlinkParameters: {
+				[key: string]: string;
+			};
+		};
 		/**
 		 * @description The signed-in user. The e-mail comes from the identity provider; the
 		 *     name, taken from it when the account was created, is the user's own.
@@ -2917,6 +2992,119 @@ export interface operations {
 			};
 			/** @description This server cannot look into accounts at the identity provider */
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description The identity provider does not answer */
+			503: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	listLinkedAccounts: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Every login provider, linked or not; empty if there is none */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['LinkedAccountResponse'][];
+				};
+			};
+			/** @description Not signed in */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description This server cannot look into accounts at the identity provider */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description The identity provider does not answer */
+			503: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	unlinkAccount: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The login provider, as `provider` names it */
+				provider: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Unlinked */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Not signed in */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description `stale_sign_in`: the token does not come from a recent sign-in */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description No such account is linked, or this server cannot look into accounts at the identity provider */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description `last_sign_in_method`: the user could not sign in any more */
+			409: {
 				headers: {
 					[name: string]: unknown;
 				};

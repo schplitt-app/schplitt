@@ -626,5 +626,19 @@
 	"security_account": "Manage your account at the sign-in service",
 	"security_account_hint": "Change your password, email address and everything else about signing in at this server's sign-in service.",
 	"security_totp_unknown": "Which apps are set up cannot be read right now.",
-	"security_totp_manage": "See them at the sign-in service"
+	"security_totp_manage": "See them at the sign-in service",
+	"security_linked_title": "Linked accounts",
+	"security_linked_hint": "Sign in with one of these accounts too. Each can belong to one Schplitt account only.",
+	"security_linked": "Linked",
+	"security_linked_only": "Your only way to sign in. Set a password first if you want to unlink it.",
+	"security_link": "Link",
+	"security_link_done": "Account linked. You can sign in with it from now on.",
+	"security_link_failed": "The account could not be linked. It may already belong to another Schplitt account.",
+	"security_unlink": "Unlink",
+	"security_unlink_done": "Account unlinked.",
+	"security_link_named": "Link {name}",
+	"security_unlink_named": "Unlink {name}",
+	"security_unlink_title": "Unlink {name}?",
+	"security_unlink_question": "You can no longer sign in with {name} then. To be safe, you may have to sign in again first.",
+	"security_other_account_nothing": "Nothing was changed, because your browser is signed in to the sign-in service with another account. Sign out of Schplitt, sign in again and try once more."
 }

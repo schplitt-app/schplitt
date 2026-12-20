@@ -619,3 +619,141 @@ async fn a_password_change_that_ended_the_session_is_the_users_own() {
         );
     }
 }
+
+#[tokio::test]
+async fn linking_an_account_goes_through_the_provider_and_back() {
+    let fakes = Fakes::new();
+    let session = fakes.sessions.sign_in_alice().await;
+    let start = fakes
+        .send(get_with_cookie(
+            "/api/v1/auth/link-account?provider=github",
+            None,
+        ))
+        .await;
+    assert_eq!(
+        header_of(&start, header::LOCATION),
+        "https://auth.example/auth?state=s1&kc_action=link:github"
+    );
+    for (query, result) in [
+        ("code=good&kc_action_status=success", "done"),
+        ("code=bob&kc_action_status=success", "other_account"),
+        ("code=good&kc_action_status=cancelled", "cancelled"),
+        ("code=good&kc_action_status=error", "failed"),
+    ] {
+        let response = fakes
+            .send(get_with_cookie(
+                &format!("/api/v1/auth/callback?state=s1&{query}"),
+                Some(&format!(
+                    "{LOGIN_COOKIE}=n1.v1.link-account; {SESSION_COOKIE}={session}"
+                )),
+            ))
+            .await;
+        assert_eq!(
+            header_of(&response, header::LOCATION),
+            format!("/settings?action=link-account&result={result}#security"),
+            "{query}"
+        );
+    }
+    // Nothing that could change the request to the provider.
+    let odd = fakes
+        .send(get_with_cookie(
+            "/api/v1/auth/link-account?provider=a%26prompt%3Dnone",
+            None,
+        ))
+        .await;
+    assert_eq!(
+        header_of(&odd, header::LOCATION),
+        "/settings?action=link-account&result=failed#security"
+    );
+}
+
+fn unlink(session: &str, origin: &str, provider: &str) -> Request<Body> {
+    Request::post("/api/v1/auth/unlink-account")
+        .header(header::COOKIE, format!("{SESSION_COOKIE}={session}"))
+        .header(header::ORIGIN, origin)
+        .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+        .body(Body::from(format!("provider={provider}")))
+        .unwrap()
+}
+
+#[tokio::test]
+async fn unlinking_an_account_needs_a_fresh_sign_in_and_the_web_app() {
+    let fakes = Fakes::new();
+    let session = fakes.sessions.sign_in_alice().await;
+
+    // Not from another site, and not by following a link.
+    let mut foreign = unlink(&session, "https://evil.example", "google");
+    let refused = fakes.send(unlink(&session, "https://evil.example", "google"));
+    assert_eq!(refused.await.status(), StatusCode::FORBIDDEN);
+    // Browsers leave the session cookie out of another site's form
+    // (`SameSite=Lax`), but not out of the way back from the provider.
+    foreign.headers_mut().remove(header::COOKIE);
+    let refused = fakes.send(foreign).await;
+    assert_eq!(refused.status(), StatusCode::FORBIDDEN);
+    assert_eq!(set_cookies(&refused), Vec::<String>::new());
+    let link = fakes
+        .send(get_with_cookie(
+            "/api/v1/auth/unlink-account?provider=google",
+            None,
+        ))
+        .await;
+    assert_eq!(link.status(), StatusCode::METHOD_NOT_ALLOWED);
+
+    let start = fakes
+        .send(unlink(&session, "https://schplitt.example", "google"))
+        .await;
+    assert_eq!(start.status(), StatusCode::SEE_OTHER);
+    assert_eq!(
+        header_of(&start, header::LOCATION),
+        "https://auth.example/auth?state=s1&max_age=300"
+    );
+    assert!(
+        set_cookies(&start)[0].starts_with(&format!("{LOGIN_COOKIE}=n1.v1.unlink-account:google;"))
+    );
+
+    for (query, result) in [
+        ("error=access_denied", "cancelled"),
+        // The provider ignored `max_age`.
+        ("code=good", "failed"),
+        ("code=bob", "other_account"),
+        ("code=forged", "failed"),
+    ] {
+        assert_eq!(come_back(&fakes, &session, "google", query).await, result);
+        assert_eq!(*fakes.linked_accounts.linked.lock().unwrap(), ["google"]);
+    }
+    assert_eq!(
+        come_back(&fakes, &session, "google", "code=fresh").await,
+        "done"
+    );
+    assert!(fakes.linked_accounts.linked.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn the_only_way_to_sign_in_stays_linked() {
+    let fakes = Fakes::new();
+    let session = fakes.sessions.sign_in_alice().await;
+    fakes.credentials.none.store(true, Ordering::SeqCst);
+    assert_eq!(
+        come_back(&fakes, &session, "google", "code=fresh").await,
+        "last_sign_in_method"
+    );
+    assert_eq!(*fakes.linked_accounts.linked.lock().unwrap(), ["google"]);
+}
+
+/// Back from the provider to unlink the account; returns the result the
+/// settings show.
+async fn come_back(fakes: &Fakes, session: &str, provider: &str, query: &str) -> String {
+    let response = fakes
+        .send(get_with_cookie(
+            &format!("/api/v1/auth/callback?state=s1&{query}"),
+            Some(&format!(
+                "{LOGIN_COOKIE}=n1.v1.unlink-account:{provider}; {SESSION_COOKIE}={session}"
+            )),
+        ))
+        .await;
+    header_of(&response, header::LOCATION)
+        .strip_prefix("/settings?action=unlink-account&result=")
+        .and_then(|rest| rest.strip_suffix("#security"))
+        .unwrap()
+        .to_owned()
+}

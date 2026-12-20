@@ -36,11 +36,12 @@ use application::ports::{
 };
 use application::use_cases::{
     ApproveAccount, AuthenticateSession, DEFAULT_MAX_RECEIPT_BYTES,
-    DEFAULT_RECEIPT_UPLOADS_PER_HOUR, DeleteAccount, EndProviderSession, FinishAccountAction,
-    FinishLogin, GetBalances, GetExchangeRate, GetPayeeDetails, GetStatistics, IdentifyUser,
-    Limits, ListActivities, ListCredentials, ListEntries, ListPendingAccounts, Logout,
-    PruneAgentClients, PurgeReceipts, RefreshReferenceRates, RejectAccount, SendNotifications,
-    StartLogin, SweepReceiptFiles, UpdatePayeeDetails, UpdateProfile,
+    DEFAULT_RECEIPT_UPLOADS_PER_HOUR, DeleteAccount, Directories, EndProviderSession,
+    FinishAccountAction, FinishLogin, GetBalances, GetExchangeRate, GetPayeeDetails, GetStatistics,
+    IdentifyUser, Limits, LinkedAccounts, ListActivities, ListCredentials, ListEntries,
+    ListPendingAccounts, Logout, PruneAgentClients, PurgeReceipts, RefreshReferenceRates,
+    RejectAccount, SendNotifications, StartLogin, SweepReceiptFiles, UpdatePayeeDetails,
+    UpdateProfile,
 };
 use axum::http::{HeaderValue, header};
 use infrastructure::ecb::EcbReferenceRateSource;
@@ -576,6 +577,13 @@ async fn run() -> anyhow::Result<()> {
             .clone()
             .map(|accounts| accounts as Arc<dyn CredentialDirectory>),
     ));
+    let linked_accounts = Arc::new(LinkedAccounts::new(
+        Arc::new(PgAccountRepository::new(database.clone())),
+        keycloak.clone().map(|accounts| Directories {
+            links: accounts.clone(),
+            credentials: accounts,
+        }),
+    ));
     let agents: Arc<dyn AgentRepository> = Arc::new(PgAgentRepository::new(database.clone()));
     let prune_agent_clients = match (&keycloak, &config.agents, config.unused_ai_clients) {
         (Some(accounts), Some(_), Some(grace)) => {
@@ -632,6 +640,7 @@ async fn run() -> anyhow::Result<()> {
             config.app_sign_in.actions.clone(),
         )),
         list_credentials,
+        linked_accounts,
         app_sign_in: config.app_sign_in,
         android_app: config.android_app,
         legal_links: config.legal_links,

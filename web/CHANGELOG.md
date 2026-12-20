@@ -11,8 +11,8 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
 
 - "Passkeys" in the account settings is now "Security": next to the
   passkeys, it lets you change your password or set the first one, set up
-  an authenticator app and change your e-mail address, as far as the
-  server offers it.
+  an authenticator app, change your e-mail address and link or unlink
+  accounts such as Google, as far as the server offers it.
 
 ### Added
 

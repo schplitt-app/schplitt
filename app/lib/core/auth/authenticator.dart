@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_appauth/flutter_appauth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:schplitt/core/auth/auth_session.dart';
+import 'package:schplitt/core/auth/token_audience.dart';
 import 'package:schplitt_api/schplitt_api.dart';
 
 /// Where the provider sends the browser back to the app. The identity
@@ -68,6 +69,19 @@ abstract interface class Authenticator {
     Map<String, String> parameters,
   );
 
+  /// Has the provider of [session] ask who the user is, unless they just
+  /// signed in there, with the server's [parameters] for it. Returns an
+  /// access token for [server] that tells so, requested like the one of
+  /// [signIn]; [session] stays as it is. Throws
+  /// [SignInCancelledException], [OtherAccountException],
+  /// [SignInFailedException] or [ForeignSignInException].
+  Future<String> signInAgain(
+    AuthSession session,
+    Map<String, String> parameters, {
+    required AuthConfigResponse config,
+    required Uri server,
+  });
+
   /// Opens the page where the provider of [session] signs the browser out,
   /// with whichever account; [session] itself stays. Never throws.
   Future<void> signOutOfBrowser(AuthSession session);
@@ -104,11 +118,10 @@ class AppAuthAuthenticator implements Authenticator {
           redirectUrl,
           issuer: config.issuer,
           scopes: config.scopes.toList(),
-          // RFC 8707: the server as the app knows it, never as the server
-          // says, so a hostile server cannot ask for another's (ADR 0002).
-          additionalParameters: config.resourceIndicator
-              ? {'resource': server.origin}
-              : null,
+          additionalParameters: switch (_resource(config, server)) {
+            final resource when resource.isEmpty => null,
+            final resource => resource,
+          },
           allowInsecureConnections: _allowInsecure,
         ),
       );
@@ -140,9 +153,7 @@ class AppAuthAuthenticator implements Authenticator {
   ) async {
     // The tokens only tell whose account it was: the browser may be signed
     // in with another, which must not replace the session.
-    final changed = subjectOf(await _openWith(session, parameters));
-    if (changed == null) throw const SignInFailedException(unavailable: false);
-    if (changed != session.subject) throw const OtherAccountException();
+    _compare(session, await _change(session, parameters));
   }
 
   @override
@@ -151,23 +162,76 @@ class AppAuthAuthenticator implements Authenticator {
     Map<String, String> parameters,
   ) async {
     // The provider deletes only what belongs to whoever is signed in there.
-    await _openWith(session, parameters);
+    await _change(session, parameters);
   }
 
-  /// Has the provider do what [parameters] ask for and returns the ID
-  /// token of whoever was signed in there.
-  Future<String?> _openWith(
+  @override
+  Future<String> signInAgain(
+    AuthSession session,
+    Map<String, String> parameters, {
+    required AuthConfigResponse config,
+    required Uri server,
+  }) async {
+    final response = await _openWith(
+      session,
+      {...parameters, ..._resource(config, server)},
+      // A single token, so nothing that outlives it.
+      scopes: [
+        for (final scope in config.scopes)
+          if (scope != 'offline_access') scope,
+      ],
+    );
+    _compare(session, response);
+    final token = response.accessToken;
+    if (token == null) throw const SignInFailedException(unavailable: false);
+    if (!isMeantFor(token, server)) throw const ForeignSignInException();
+    return token;
+  }
+
+  /// RFC 8707: the server as the app knows it, never as the server says,
+  /// so a hostile server cannot ask for another's (ADR 0002).
+  static Map<String, String> _resource(AuthConfigResponse config, Uri server) =>
+      config.resourceIndicator ? {'resource': server.origin} : const {};
+
+  /// Throws unless it was the user of [session] who signed in.
+  static void _compare(
+    AuthSession session,
+    AuthorizationTokenResponse response,
+  ) {
+    final subject = subjectOf(response.idToken);
+    if (subject == null) throw const SignInFailedException(unavailable: false);
+    if (subject != session.subject) throw const OtherAccountException();
+  }
+
+  /// Has the provider do what [parameters] ask for; returns the tokens of
+  /// whoever was signed in there.
+  Future<AuthorizationTokenResponse> _change(
     AuthSession session,
     Map<String, String> parameters,
   ) async {
-    final AuthorizationTokenResponse response;
+    final response = await _openWith(session, parameters);
+    // Keycloak says how it went.
+    return switch (response
+        .authorizationAdditionalParameters?['kc_action_status']) {
+      'success' => response,
+      'cancelled' => throw const SignInCancelledException(),
+      _ => throw const SignInFailedException(unavailable: false),
+    };
+  }
+
+  /// Opens the provider's page with [parameters] in the request.
+  Future<AuthorizationTokenResponse> _openWith(
+    AuthSession session,
+    Map<String, String> parameters, {
+    List<String> scopes = const ['openid'],
+  }) async {
     try {
-      response = await _appAuth.authorizeAndExchangeCode(
+      return await _appAuth.authorizeAndExchangeCode(
         AuthorizationTokenRequest(
           session.clientId,
           redirectUrl,
           issuer: session.issuer,
-          scopes: const ['openid'],
+          scopes: scopes,
           // Signing in with offline_access leaves no session in the
           // browser at Keycloak, so it asks the user to sign in again.
           loginHint: session.loginHint,
@@ -182,13 +246,6 @@ class AppAuthAuthenticator implements Authenticator {
         unavailable: _isNetworkError(error.platformErrorDetails),
       );
     }
-    // Keycloak says how it went.
-    return switch (response
-        .authorizationAdditionalParameters?['kc_action_status']) {
-      'success' => response.idToken,
-      'cancelled' => throw const SignInCancelledException(),
-      _ => throw const SignInFailedException(unavailable: false),
-    };
   }
 
   @override

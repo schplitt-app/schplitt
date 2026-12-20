@@ -125,6 +125,9 @@ services:
       IMPORT_FILES_LOCATIONS: /config/*.yaml
       IMPORT_VARSUBSTITUTION_ENABLED: "true"
       IMPORT_CACHE_ENABLED: "false"
+      # Login providers added in the admin console, such as GitHub, stay:
+      # deleting one would take the accounts people linked with it.
+      IMPORT_MANAGED_IDENTITY_PROVIDER: no-delete
       # Variables used in the realm file. The web app is signed in to
       # through the Vite dev server, which passes /api on to the server;
       # PUBLIC_URL in .env must be the same.

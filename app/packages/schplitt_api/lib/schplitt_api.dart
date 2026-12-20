@@ -91,6 +91,7 @@ export 'package:schplitt_api/src/model/invite_preview_response.dart';
 export 'package:schplitt_api/src/model/invite_response.dart';
 export 'package:schplitt_api/src/model/invite_token_request.dart';
 export 'package:schplitt_api/src/model/legal_links_response.dart';
+export 'package:schplitt_api/src/model/linked_account_response.dart';
 export 'package:schplitt_api/src/model/me_response.dart';
 export 'package:schplitt_api/src/model/member_response.dart';
 export 'package:schplitt_api/src/model/member_role.dart';

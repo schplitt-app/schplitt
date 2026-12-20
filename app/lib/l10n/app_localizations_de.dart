@@ -2662,4 +2662,59 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get securityOtherAccount =>
       'Die Änderung gilt für ein anderes Konto, weil dein Browser beim Anmeldedienst noch damit angemeldet ist. Tippe auf „Im Browser abmelden“ und versuche es noch einmal.';
+
+  @override
+  String get securityLinkedTitle => 'Verknüpfte Konten';
+
+  @override
+  String get securityLinkedHint =>
+      'Melde dich auch mit einem dieser Konten an. Jedes kann nur zu einem Schplitt-Konto gehören.';
+
+  @override
+  String get securityLinked => 'Verknüpft';
+
+  @override
+  String get securityLinkedOnly =>
+      'Deine einzige Anmeldemöglichkeit. Lege zuerst ein Passwort fest, wenn du sie trennen willst.';
+
+  @override
+  String get securityLink => 'Verknüpfen';
+
+  @override
+  String get securityLinkDone =>
+      'Konto verknüpft. Du kannst dich ab jetzt damit anmelden.';
+
+  @override
+  String get securityLinkFailed =>
+      'Das Konto konnte nicht verknüpft werden. Vielleicht gehört es schon zu einem anderen Schplitt-Konto.';
+
+  @override
+  String get securityUnlink => 'Trennen';
+
+  @override
+  String get securityUnlinkDone => 'Konto getrennt.';
+
+  @override
+  String securityLinkNamed(String name) {
+    return '$name verknüpfen';
+  }
+
+  @override
+  String securityUnlinkNamed(String name) {
+    return '$name trennen';
+  }
+
+  @override
+  String securityUnlinkTitle(String name) {
+    return '$name trennen?';
+  }
+
+  @override
+  String securityUnlinkQuestion(String name) {
+    return 'Du kannst dich dann nicht mehr mit $name anmelden. Zur Sicherheit musst du dich eventuell noch einmal anmelden.';
+  }
+
+  @override
+  String get securityOtherAccountNothing =>
+      'Es wurde nichts geändert, weil dein Browser beim Anmeldedienst mit einem anderen Konto angemeldet ist. Tippe auf „Im Browser abmelden“ und versuche es noch einmal.';
 }

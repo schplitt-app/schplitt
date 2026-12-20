@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schplitt/core/api/api_client.dart';
+import 'package:schplitt/core/api/bearer_token_interceptor.dart';
 import 'package:schplitt/core/auth/auth_config_client.dart';
 import 'package:schplitt/core/auth/auth_controller.dart';
 import 'package:schplitt/core/auth/authenticator.dart';
@@ -42,6 +43,8 @@ void main() {
   List<Object?>? passkeys;
 
   Map<String, Object?>? methods;
+  List<Object?>? linkedAccounts;
+  late ResponseBody Function() unlinkAnswer;
 
   setUp(() {
     db = memoryDatabase();
@@ -70,6 +73,8 @@ void main() {
     deleteAnswer = () => jsonResponse({'providerAccount': false});
     passkeys = null;
     methods = null;
+    linkedAccounts = null;
+    unlinkAnswer = () => jsonResponse(null, status: 204);
     authConfig = {
       'issuer': 'https://auth.example/realms/schplitt',
       'clientId': 'schplitt-app',
@@ -86,6 +91,9 @@ void main() {
         ),
         ('GET', '/api/v1/me/sign-in-methods') when methods != null =>
           jsonResponse(methods),
+        ('GET', '/api/v1/me/linked-accounts') when linkedAccounts != null =>
+          jsonResponse(linkedAccounts),
+        ('DELETE', '/api/v1/me/linked-accounts/google') => unlinkAnswer(),
         ('GET', '/api/v1/me') => jsonResponse(me),
         ('GET', '/api/v1/me/deletion') => jsonResponse(deletion),
         ('DELETE', '/api/v1/me') => deleteAnswer(),
@@ -242,6 +250,75 @@ void main() {
       {'kc_action': 'email'},
     ]);
     expect(find.text('Passkeys'), findsNothing);
+  });
+
+  testWidgets('links an account and unlinks one after a new sign-in', (
+    tester,
+  ) async {
+    authConfig['changePasswordParameters'] = {'kc_action': 'password'};
+    Map<String, Object?> account(String provider, {required bool linked}) => {
+      'provider': provider,
+      'name': provider.toUpperCase(),
+      'linked': linked,
+      'account': linked ? 'alice@$provider.example' : null,
+      'canUnlink': linked,
+      'linkParameters': {'kc_action': 'link:$provider'},
+      'unlinkParameters': {'max_age': '300'},
+    };
+    linkedAccounts = [
+      account('google', linked: true),
+      account('github', linked: false),
+    ];
+    await pumpPage(tester);
+    await tester.scrollUntilVisible(find.text('Sicherheit'), 100);
+    await tester.tap(find.text('Sicherheit'));
+    await tester.pumpAndSettle();
+    expect(find.text('alice@google.example'), findsOneWidget);
+
+    await tester.tap(find.text('Verknüpfen'));
+    await tester.pumpAndSettle();
+    expect(authenticator.accountRequests, [
+      {'kc_action': 'link:github'},
+    ]);
+
+    Iterable<RequestOptions> unlinks() =>
+        http.requests.where((request) => request.method == 'DELETE');
+    Future<void> unlink() async {
+      ScaffoldMessenger.of(tester.element(find.byType(SecurityPage)))
+          .clearSnackBars();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Trennen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Trennen'));
+      await tester.pumpAndSettle();
+    }
+
+    // Somebody else signed in: their token must not unlink anything.
+    authenticator.accountError = const OtherAccountException();
+    await unlink();
+    expect(unlinks(), isEmpty);
+    expect(
+      find.textContaining('Es wurde nichts geändert, weil'),
+      findsOneWidget,
+    );
+
+    authenticator.accountError = null;
+    unlinkAnswer = () =>
+        jsonResponse({'code': 'last_sign_in_method'}, status: 409);
+    await unlink();
+    expect(
+      find.textContaining('Deine einzige Anmeldemöglichkeit.'),
+      findsOneWidget,
+    );
+
+    unlinkAnswer = () => jsonResponse(null, status: 204);
+    await unlink();
+    expect(authenticator.accountRequests.last, {'max_age': '300'});
+    expect(
+      unlinks().last.extra[BearerTokenInterceptor.tokenKey],
+      'fresh-token',
+    );
+    expect(find.text('Konto getrennt.'), findsOneWidget);
   });
 
   testWidgets('lists the passkeys and deletes one at the provider', (

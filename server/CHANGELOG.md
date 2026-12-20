@@ -16,6 +16,11 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
   `OIDC_CHANGE_EMAIL_PARAMS`, `OIDC_ADD_TOTP_PARAMS` (values for Keycloak in
   `deploy/.env.example`). `GET /api/v1/me/sign-in-methods` tells whether
   there is a password and which authenticator apps.
+- Accounts of login providers turned on in Keycloak, such as Google, can
+  be linked and unlinked (ADR 0002): `GET /api/v1/me/linked-accounts`,
+  `DELETE /api/v1/me/linked-accounts/{provider}`. Needs
+  `KEYCLOAK_ACCOUNTS_CLIENT_SECRET`, whose service account gets the role
+  `view-identity-providers` from the Keycloak example.
 - `OIDC_ACCOUNT_URL` names the account page of other providers, such as
   Rauthy, for the settings to link to.
 - The Keycloak example lets people change their e-mail address if e-mail
@@ -23,6 +28,8 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ### Fixed
 
+- The Keycloak example no longer deletes login providers added in the
+  admin console each time `keycloak-config` runs.
 - A Web Push message that cannot succeed, such as one the push service
   answers with 400 or 403 or one to a private IP address, is no longer tried
   three more times (ADR 0008).
