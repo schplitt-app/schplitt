@@ -1,8 +1,56 @@
 # Backlog
 
-Known improvements left for later, mostly review findings. Each entry
-says why it waited. Remove an entry in the pull request that resolves it.
+Planned features, and known improvements left for later, mostly review
+findings. Each improvement says why it waited. Remove an entry in the
+pull request that resolves it.
 Limits accepted for good belong in the ADRs, not here.
+
+## Planned features
+
+- **Offline mode in the browser.** The web app needs a network: no
+  service worker, no outbox. ADR 0007 decided so on purpose and only the
+  app works offline; revise it first. (Thomas)
+- **Built-in categories in the group settings.** Show the twelve built-in
+  categories under "Categories" next to the group's own, and let a group
+  delete them. Today they are the same for every group and cannot be
+  changed (ADR 0005, 422 `built_in_category`), so this needs a choice per
+  group that the server, the web app and the app's sync all know. Open:
+  what happens to expenses that use a deleted one, and how to get it
+  back. (Thomas)
+- **App information in the settings.** Neither the web app nor the app
+  shows its version. Add an "About" topic to the settings of both, with
+  what a bug report needs: version and build of the client, version of
+  the server, and in the app also the build variant (Play or foss),
+  Android or iOS version and device model; in the web app the browser. A
+  button copies it all as text, without personal data. The API has no
+  endpoint for the server's version yet. The same topic holds:
+  - **Licences:** Schplitt's own (AGPL-3.0-or-later for server and web
+    app, MPL-2.0 for the app) with a link to the source code, and those
+    of the packages and fonts each client ships (for the app see
+    "Licence texts in the app" below).
+  - **Legal notice and privacy policy:** the operator's links from
+    `GET /api/v1/legal-links`, which now stand at the end of the
+    settings. Without an address set, the link stays away. The sign-in
+    page keeps its links.
+
+  (Thomas)
+
+## Account security (ADR 0002)
+
+- **"Security" instead of "Passkeys" in the account settings.** Rename
+  the topic, offer changing the password there and keep managing the
+  passkeys (list, add, delete) in it. Passwords stay with the provider;
+  Keycloak's `kc_action=UPDATE_PASSWORD` could work like adding a passkey
+  does. Accounts without a password, such as those from Google, need a
+  thought. (Thomas)
+- **Replace Keycloak's account page.** `/realms/schplitt/account/` on the
+  sign-in server still has Keycloak's look: our theme covers only sign-in
+  and e-mails. Preferred: offer all its functions under "Security" and
+  no longer make the page public; otherwise give it Schplitt's design.
+  Comes after the entry above. List first what the page offers, and
+  replace the link "Manage passkeys", which leads there when the list is
+  not available or a passkey went to another account. Other providers
+  keep their own page. (Thomas)
 
 ## Push notifications (ADR 0008)
 
