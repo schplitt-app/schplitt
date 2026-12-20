@@ -15,6 +15,14 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
   licences of the app's packages and fonts. The links to the privacy
   policy and the legal notice moved there; the sign-in page keeps them.
 
+### Fixed
+
+- Going back always leads up one level instead of out of the app: from the
+  sign-in opened without an account to the page before it, from changing
+  the server to the sign-in, from an invite to the groups. These pages
+  have an arrow for it now. Only the groups, and the sign-in or server
+  setup on first start, leave the app.
+
 ## [0.1.0-rc.14] - 2026-12-19
 
 ### Changed

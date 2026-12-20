@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:schplitt/core/api/api_failure.dart';
 import 'package:schplitt/core/auth/auth_config_client.dart';
 import 'package:schplitt/core/layout/adaptive_shell.dart';
+import 'package:schplitt/core/layout/up_page.dart';
 import 'package:schplitt/core/router.dart';
 import 'package:schplitt/core/settings/server_address.dart';
 import 'package:schplitt/core/settings/server_url.dart';
@@ -18,7 +19,10 @@ const _suggestedServer = String.fromEnvironment('SCHPLITT_SERVER');
 /// Asks for the server's address and checks that a Schplitt server answers
 /// there before keeping it.
 class ServerSetupPage extends ConsumerStatefulWidget {
-  const ServerSetupPage({super.key});
+  const ServerSetupPage({super.key, this.up});
+
+  /// Where back leads; see [UpPage.up].
+  final String? up;
 
   @override
   ConsumerState<ServerSetupPage> createState() => _ServerSetupPageState();
@@ -76,14 +80,15 @@ class _ServerSetupPageState extends ConsumerState<ServerSetupPage> {
     setState(() => _checking = false);
     // Signed out, the setup stays open (to come back to it from the
     // sign-in), so move on ourselves; signed in, the router leaves anyway.
-    context.go(Routes.signIn);
+    context.go(Routes.afterSetup(GoRouter.of(context).state.uri));
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return Scaffold(
+    return UpPage(
+      up: widget.up,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -91,7 +96,8 @@ class _ServerSetupPageState extends ConsumerState<ServerSetupPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 32),
+                // The bar with the arrow takes this room.
+                if (widget.up == null) const SizedBox(height: 32),
                 Text(
                   l10n.serverSetupTitle,
                   style: theme.textTheme.headlineSmall,
