@@ -89,22 +89,6 @@ Limits accepted for good belong in the ADRs, not here.
 
 ## App
 
-- **One rule for going back.** Sign-in, server setup and the invite page
-  replace the page before them (`context.go`), so Android's back leaves
-  the app, for example from the sign-in opened in guest mode. Back should
-  always go up one level, and only the top level leaves the app:
-  - Sign-in opened in guest mode: back to where the user came from, the
-    groups or a group.
-  - Server setup opened from the sign-in: the sign-in.
-  - Invite: the groups; signed out and not in guest mode, the sign-in.
-  - Groups, and the sign-in or setup on first start: leave the app, as
-    usual on Android. No "back again to exit": it costs a gesture each
-    time and Android's preview of the back gesture.
-
-  Pages within a tab and the account tab do this already. Put the rule in
-  one place (`app/lib/core/router.dart`), show a back arrow on these
-  three pages where there is a target (iOS has no back button), and test
-  each case. (Thomas)
 - **Check the German permission texts on iOS.** `de.lproj/InfoPlist.strings`
   holds the camera and photo library texts and is in the Xcode project,
   edited by hand on Linux. Build once on a Mac and check that iOS shows

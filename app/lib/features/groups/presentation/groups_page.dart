@@ -331,8 +331,12 @@ class _SignedOutBanner extends ConsumerWidget {
           title: Text(l10n.guestBannerTitle),
           subtitle: Text(l10n.guestBannerHint),
           trailing: TextButton(
-            onPressed: () =>
-                context.go(hasServer ? Routes.signIn : Routes.setup),
+            onPressed: () => context.go(
+              Routes.connect(
+                hasServer: hasServer,
+                from: GoRouter.of(context).state.uri,
+              ),
+            ),
             child: Text(l10n.signIn),
           ),
         ),

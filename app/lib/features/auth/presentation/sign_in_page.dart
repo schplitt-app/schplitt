@@ -10,6 +10,7 @@ import 'package:schplitt/core/auth/authenticator.dart';
 import 'package:schplitt/core/auth/token_audience.dart';
 import 'package:schplitt/core/brand/schplitt_mark.dart';
 import 'package:schplitt/core/layout/adaptive_shell.dart';
+import 'package:schplitt/core/layout/up_page.dart';
 import 'package:schplitt/core/router.dart';
 import 'package:schplitt/core/settings/server_url.dart';
 import 'package:schplitt/core/theme/app_theme.dart';
@@ -42,7 +43,10 @@ Future<String?> signIn(WidgetRef ref, AppLocalizations l10n) async {
 /// Signs in at the identity provider the server names, in the system
 /// browser.
 class SignInPage extends ConsumerStatefulWidget {
-  const SignInPage({super.key, this.signedUp = false});
+  const SignInPage({super.key, this.up, this.signedUp = false});
+
+  /// Where back leads; see [UpPage.up].
+  final String? up;
 
   /// The user just signed up in the browser: say so and sign in at once.
   final bool signedUp;
@@ -104,7 +108,9 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final server = ref.watch(serverUrlProvider);
-    return Scaffold(
+    return UpPage(
+      up: widget.up,
+      busy: _busy,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -112,7 +118,8 @@ class _SignInPageState extends ConsumerState<SignInPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 48),
+                // The bar with the arrow takes this room.
+                if (widget.up == null) const SizedBox(height: 48),
                 Row(
                   children: [
                     const SchplittMark(size: 48),
@@ -157,7 +164,11 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                     ),
                   ),
                 TextButton(
-                  onPressed: _busy ? null : () => context.go(Routes.setup),
+                  onPressed: _busy
+                      ? null
+                      : () => context.go(
+                          Routes.changeServer(GoRouter.of(context).state.uri),
+                        ),
                   child: Text(l10n.serverChange),
                 ),
                 UseWithoutAccountButton(enabled: !_busy),

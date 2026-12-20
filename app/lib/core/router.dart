@@ -27,6 +27,73 @@ abstract final class Routes {
   static const invite = '/invite';
 
   static String group(String id) => '$groups/$id';
+
+  /// Where guests connect to a server: the sign-in, or first the setup if
+  /// the app has no server. Back leads to [from] again ([upFrom]).
+  static String connect({required bool hasServer, required Uri from}) =>
+      _from(hasServer ? signIn : setup, from);
+
+  /// The setup, opened from the sign-in at [location] to change the server.
+  static String changeServer(Uri location) =>
+      _from(setup, _withoutSignedUp(location));
+
+  /// The sign-in after the setup at [location]: the one it was opened
+  /// from, or a new one that leads back to where the setup did.
+  static String afterSetup(Uri location) {
+    final from = location.queryParameters[_fromParameter];
+    if (from == null) return signIn;
+    final origin = Uri.tryParse(from);
+    return origin?.path == signIn ? from : _from(signIn, Uri(path: from));
+  }
+
+  static const _fromParameter = 'from';
+
+  static String _from(String path, Uri from) =>
+      Uri(path: path, queryParameters: {_fromParameter: '$from'}).toString();
+
+  /// Going back to it must not start signing in by itself.
+  static Uri _withoutSignedUp(Uri location) => Uri(
+    path: location.path,
+    queryParameters: switch (location.queryParameters[_fromParameter]) {
+      final from? => {_fromParameter: from},
+      null => null,
+    },
+  );
+}
+
+/// Where back leads from [location], one of the pages outside the tabs;
+/// `null` if it leaves the app. The one rule for all of them: back goes up
+/// one level, and only the top level leaves the app. Pages within the tabs
+/// follow it through their navigators and `AdaptiveShell`.
+///
+/// The target may itself redirect ([redirectFor]): the invite leads to the
+/// groups, which signed out means to the sign-in or the setup.
+String? upFrom({
+  required Uri location,
+  required bool hasServer,
+  bool guestMode = false,
+}) {
+  if (location.path == Routes.invite) return Routes.groups;
+  final from = Uri.tryParse(
+    location.queryParameters[Routes._fromParameter] ?? '',
+  );
+  if (location.path == Routes.setup &&
+      from?.path == Routes.signIn &&
+      !from!.hasAuthority &&
+      (hasServer || guestMode)) {
+    return '$from';
+  }
+  // Signed out, only guests have pages below the sign-in and the setup.
+  if (!guestMode) return null;
+  return from != null && _isInTabs(from) ? from.path : Routes.groups;
+}
+
+bool _isInTabs(Uri location) {
+  if (location.hasScheme || location.hasAuthority) return false;
+  return location.path == Routes.account ||
+      location.path == Routes.groups ||
+      (location.pathSegments.length == 2 &&
+          location.path.startsWith('${Routes.groups}/'));
 }
 
 /// Where to go instead of [location], or `null` to stay: without a server
@@ -64,6 +131,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       (_, _) => refresh.value++,
     );
 
+  // Read anew whenever the routes are built, as after each refresh.
+  String? up(GoRouterState state) => upFrom(
+    location: state.uri,
+    hasServer: ref.read(serverUrlProvider) != null,
+    guestMode: ref.read(deviceSettingsProvider).guestMode,
+  );
+
   final router = GoRouter(
     initialLocation: Routes.groups,
     refreshListenable: refresh,
@@ -76,17 +150,18 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: Routes.setup,
-        builder: (context, state) => const ServerSetupPage(),
+        builder: (context, state) => ServerSetupPage(up: up(state)),
       ),
       GoRoute(
         path: Routes.signIn,
         builder: (context, state) => SignInPage(
+          up: up(state),
           signedUp: state.uri.queryParameters.containsKey('signed-up'),
         ),
       ),
       GoRoute(
         path: Routes.invite,
-        builder: (context, state) => const InvitePage(),
+        builder: (context, state) => InvitePage(up: up(state)),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AccountApprovalGate(

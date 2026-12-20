@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:schplitt/core/api/api_failure.dart';
 import 'package:schplitt/core/auth/auth_controller.dart';
 import 'package:schplitt/core/layout/adaptive_shell.dart';
+import 'package:schplitt/core/layout/up_page.dart';
 import 'package:schplitt/core/router.dart';
 import 'package:schplitt/core/settings/server_url.dart';
 import 'package:schplitt/core/theme/app_theme.dart';
@@ -22,7 +23,10 @@ import 'package:schplitt_api/schplitt_api.dart';
 /// app's can switch servers while signed out; signed in, the user has to
 /// sign out first (ADR 0002).
 class InvitePage extends ConsumerStatefulWidget {
-  const InvitePage({super.key});
+  const InvitePage({super.key, this.up = Routes.groups});
+
+  /// Where back leads; see [UpPage.up].
+  final String? up;
 
   @override
   ConsumerState<InvitePage> createState() => _InvitePageState();
@@ -168,11 +172,11 @@ class _InvitePageState extends ConsumerState<InvitePage> {
       };
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: CloseButton(onPressed: _leave),
-        title: Text(l10n.invitePageTitle),
-      ),
+    return UpPage(
+      up: widget.up,
+      busy: _busy,
+      onUp: ref.read(openedInviteProvider.notifier).close,
+      title: Text(l10n.invitePageTitle),
       body: SafeArea(top: false, child: body),
     );
   }

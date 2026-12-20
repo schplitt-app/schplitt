@@ -226,7 +226,10 @@ class _GuestAccountPage extends ConsumerWidget {
                         const SizedBox(height: 12),
                         FilledButton.icon(
                           onPressed: () => context.go(
-                            server == null ? Routes.setup : Routes.signIn,
+                            Routes.connect(
+                              hasServer: server != null,
+                              from: GoRouter.of(context).state.uri,
+                            ),
                           ),
                           icon: const Icon(Icons.login),
                           label: Text(l10n.guestConnect),
