@@ -4426,6 +4426,90 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Die Änderung gilt für ein anderes Konto, weil dein Browser beim Anmeldedienst noch damit angemeldet ist. Tippe auf „Im Browser abmelden“ und versuche es noch einmal.'**
   String get securityOtherAccount;
+
+  /// No description provided for @securityLinkedTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Verknüpfte Konten'**
+  String get securityLinkedTitle;
+
+  /// No description provided for @securityLinkedHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Melde dich auch mit einem dieser Konten an. Jedes kann nur zu einem Schplitt-Konto gehören.'**
+  String get securityLinkedHint;
+
+  /// No description provided for @securityLinked.
+  ///
+  /// In de, this message translates to:
+  /// **'Verknüpft'**
+  String get securityLinked;
+
+  /// No description provided for @securityLinkedOnly.
+  ///
+  /// In de, this message translates to:
+  /// **'Deine einzige Anmeldemöglichkeit. Lege zuerst ein Passwort fest, wenn du sie trennen willst.'**
+  String get securityLinkedOnly;
+
+  /// No description provided for @securityLink.
+  ///
+  /// In de, this message translates to:
+  /// **'Verknüpfen'**
+  String get securityLink;
+
+  /// No description provided for @securityLinkDone.
+  ///
+  /// In de, this message translates to:
+  /// **'Konto verknüpft. Du kannst dich ab jetzt damit anmelden.'**
+  String get securityLinkDone;
+
+  /// No description provided for @securityLinkFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Konto konnte nicht verknüpft werden. Vielleicht gehört es schon zu einem anderen Schplitt-Konto.'**
+  String get securityLinkFailed;
+
+  /// No description provided for @securityUnlink.
+  ///
+  /// In de, this message translates to:
+  /// **'Trennen'**
+  String get securityUnlink;
+
+  /// No description provided for @securityUnlinkDone.
+  ///
+  /// In de, this message translates to:
+  /// **'Konto getrennt.'**
+  String get securityUnlinkDone;
+
+  /// No description provided for @securityLinkNamed.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} verknüpfen'**
+  String securityLinkNamed(String name);
+
+  /// No description provided for @securityUnlinkNamed.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} trennen'**
+  String securityUnlinkNamed(String name);
+
+  /// No description provided for @securityUnlinkTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} trennen?'**
+  String securityUnlinkTitle(String name);
+
+  /// No description provided for @securityUnlinkQuestion.
+  ///
+  /// In de, this message translates to:
+  /// **'Du kannst dich dann nicht mehr mit {name} anmelden. Zur Sicherheit musst du dich eventuell noch einmal anmelden.'**
+  String securityUnlinkQuestion(String name);
+
+  /// No description provided for @securityOtherAccountNothing.
+  ///
+  /// In de, this message translates to:
+  /// **'Es wurde nichts geändert, weil dein Browser beim Anmeldedienst mit einem anderen Konto angemeldet ist. Tippe auf „Im Browser abmelden“ und versuche es noch einmal.'**
+  String get securityOtherAccountNothing;
 }
 
 class _AppLocalizationsDelegate

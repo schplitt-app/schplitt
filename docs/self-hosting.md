@@ -120,11 +120,14 @@ OIDC_CHANGE_EMAIL_PARAMS=kc_action=UPDATE_EMAIL
 ```
 
 An installation from before these settings also runs `docker compose up -d`
-in the example once, which turns changing the address on in the realm.
+in the example once, which turns changing the address on in the realm and lets the server read
+the login providers.
 Keycloak may ask people to sign in again first, if they last did a while
 ago. The settings list passkeys and authenticator apps and delete them;
 this needs `KEYCLOAK_ACCOUNTS_CLIENT_SECRET`, without which they link to
-Keycloak's account page. Someone who lost a phone changes their password
+Keycloak's account page. With that secret, "Security" also links and
+unlinks accounts of every login provider you turned on in Keycloak, such
+as Google. Someone who lost a phone changes their password
 and ticks "Sign out from other devices".
 
 **Passkeys**: the login page offers them next to the password. A passkey belongs to the host name of
@@ -140,7 +143,11 @@ application" with the redirect URI
 secret into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the
 example's `.env`, set `GOOGLE_SIGN_IN=true` and run `docker compose up -d`.
 The login page then offers "Sign in with Google". Google learns when
-people sign in that way; name it in your privacy policy.
+people sign in that way; name it in your privacy policy. Other login
+providers, such as GitHub, you add in Keycloak's admin console (Identity
+providers); `keycloak-config` leaves them alone. Leave their "First login
+flow override" empty: they then follow `SELF_REGISTRATION` like Google and
+create no accounts when it is `false`.
 
 **Only accounts you create**: set `SELF_REGISTRATION=false` (lowercase
 `true` or `false`; anything else stops `keycloak-config`) in the
@@ -150,7 +157,11 @@ without asking to the account that has the same address; for any other
 address it says there is no account. Before you close registration,
 delete accounts whose address was never confirmed (Users, column "Email
 verified"): whoever signs in with Google under that address would share
-the account with whoever created it.
+the account with whoever created it. Turn on only login providers that
+confirm addresses themselves, for the same reason. And unlinking an
+account in Schplitt's settings keeps it out only until the next sign-in
+with it, which links it again: to shut someone out, delete or disable the
+account in Keycloak, or turn the provider off.
 
 To let someone in, open the admin console, realm `schplitt`, Users, "Add
 user": their e-mail address, first and last name, "Email verified" on.

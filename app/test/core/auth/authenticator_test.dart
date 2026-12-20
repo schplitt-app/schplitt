@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_appauth/flutter_appauth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:schplitt/core/auth/authenticator.dart';
+import 'package:schplitt/core/auth/token_audience.dart';
 import 'package:schplitt_api/schplitt_api.dart';
 
 import '../../helpers/fakes.dart';
@@ -13,6 +14,7 @@ class RecordingAppAuth implements FlutterAppAuth {
   /// What the provider adds to its answer.
   Map<String, dynamic>? answer;
   String idToken = 'id';
+  String accessToken = 'access';
 
   @override
   Future<AuthorizationTokenResponse> authorizeAndExchangeCode(
@@ -20,7 +22,7 @@ class RecordingAppAuth implements FlutterAppAuth {
   ) async {
     this.request = request;
     return AuthorizationTokenResponse(
-      'access',
+      accessToken,
       'refresh',
       null,
       idToken,
@@ -110,4 +112,55 @@ void main() {
     appAuth.answer = null;
     await expectLater(add(), throwsA(isA<SignInFailedException>()));
   });
+
+  test(
+    'a new sign-in gives its token only to the user of the session',
+    () async {
+      final appAuth = RecordingAppAuth()..idToken = idTokenFor('alice');
+      final authenticator = AppAuthAuthenticator(
+        appAuth: appAuth,
+        dio: Dio(),
+        allowInsecureConnections: false,
+      );
+      final session = sessionExpiringAt(
+        DateTime.utc(2100),
+        idToken: idTokenFor('alice'),
+      );
+      final server = Uri.parse('https://schplitt.example/');
+      Future<String> again({bool resourceIndicator = false}) =>
+          authenticator.signInAgain(
+            session,
+            {'max_age': '300'},
+            config: config(resourceIndicator: resourceIndicator).rebuild(
+              (b) => b.scopes.replace(['openid', 'api', 'offline_access']),
+            ),
+            server: server,
+          );
+
+      appAuth.accessToken = accessTokenFor(
+        'alice',
+        audience: 'https://schplitt.example',
+      );
+      expect(await again(), appAuth.accessToken);
+      expect(appAuth.request?.additionalParameters, {'max_age': '300'});
+      expect(appAuth.request?.scopes, ['openid', 'api']);
+      await again(resourceIndicator: true);
+      expect(appAuth.request?.additionalParameters, {
+        'max_age': '300',
+        'resource': 'https://schplitt.example',
+      });
+
+      appAuth.idToken = idTokenFor('bob');
+      await expectLater(again(), throwsA(isA<OtherAccountException>()));
+
+      // A token for another server never gets to this one.
+      appAuth
+        ..idToken = idTokenFor('alice')
+        ..accessToken = accessTokenFor(
+          'alice',
+          audience: 'https://other.example',
+        );
+      await expectLater(again(), throwsA(isA<ForeignSignInException>()));
+    },
+  );
 }

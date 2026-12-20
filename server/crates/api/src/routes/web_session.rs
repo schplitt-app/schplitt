@@ -4,9 +4,13 @@
 //! send the browser to `/?login_error=<reason>` for the web app to show.
 //! The provider itself calls the back-channel logout.
 
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
-use application::ports::{AccountAction, AuthorizationRequest, LoginError, PendingLogin};
+use application::ports::{
+    AccountAction, AuthorizationParameters, AuthorizationRequest, LoginError, PendingLogin,
+    is_login_provider_alias,
+};
+use application::use_cases::LinkedAccountError;
 use axum::extract::{Form, Query, State};
 use axum::http::header::{CACHE_CONTROL, LOCATION};
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
@@ -16,6 +20,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::problem_details::Problem;
+use crate::routes::linked_account::fresh_sign_in;
 use crate::state::AppState;
 
 /// The callback as registered at the identity provider.
@@ -27,6 +32,7 @@ const LOGIN_COOKIE_MAX_AGE: Duration = Duration::from_mins(10);
 /// adding a passkey, which may take signing in and setting up a screen lock
 /// first; as long as Keycloak allows.
 const ACCOUNT_COOKIE_MAX_AGE: Duration = Duration::from_mins(30);
+const UNLINK_ACCOUNT: &str = "unlink-account";
 /// Longest `return_to` path that is kept.
 const MAX_RETURN_PATH_LEN: usize = 512;
 
@@ -60,27 +66,22 @@ pub async fn start_login(
     redirect(&request.url, jar.add(attempt))
 }
 
-/// What the browser is at the provider for, other than signing in. Its
-/// name stands in the login cookie in place of the path to return to.
-/// Paths start with a slash, so the two cannot be mixed up.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// What the browser is at the provider for, other than signing in. It
+/// stands in the login cookie in place of the path to return to. Paths
+/// start with a slash, so the two cannot be mixed up.
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum AccountAttempt {
     Change(AccountAction),
     DeletePasskey,
     DeleteTotp,
+    LinkAccount,
+    /// The user signs in again to unlink the account of this login
+    /// provider; the server does it once they are back.
+    UnlinkAccount(String),
 }
 
 impl AccountAttempt {
-    const ALL: [Self; 6] = [
-        Self::Change(AccountAction::AddPasskey),
-        Self::Change(AccountAction::ChangePassword),
-        Self::Change(AccountAction::ChangeEmail),
-        Self::Change(AccountAction::AddTotp),
-        Self::DeletePasskey,
-        Self::DeleteTotp,
-    ];
-
-    const fn name(self) -> &'static str {
+    const fn name(&self) -> &'static str {
         match self {
             Self::Change(AccountAction::AddPasskey) => "add-passkey",
             Self::Change(AccountAction::ChangePassword) => "change-password",
@@ -88,16 +89,40 @@ impl AccountAttempt {
             Self::Change(AccountAction::AddTotp) => "add-totp",
             Self::DeletePasskey => "delete-passkey",
             Self::DeleteTotp => "delete-totp",
+            Self::LinkAccount => "link-account",
+            Self::UnlinkAccount(_) => UNLINK_ACCOUNT,
         }
     }
 
-    fn named(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|attempt| attempt.name() == name)
+    fn cookie_value(&self) -> String {
+        match self {
+            Self::UnlinkAccount(provider) => format!("{UNLINK_ACCOUNT}:{provider}"),
+            other => other.name().to_owned(),
+        }
+    }
+
+    fn from_cookie(value: &str) -> Option<Self> {
+        Some(match value {
+            "add-passkey" => Self::Change(AccountAction::AddPasskey),
+            "change-password" => Self::Change(AccountAction::ChangePassword),
+            "change-email" => Self::Change(AccountAction::ChangeEmail),
+            "add-totp" => Self::Change(AccountAction::AddTotp),
+            "delete-passkey" => Self::DeletePasskey,
+            "delete-totp" => Self::DeleteTotp,
+            "link-account" => Self::LinkAccount,
+            other => {
+                let provider = other.strip_prefix(UNLINK_ACCOUNT)?.strip_prefix(':')?;
+                if !is_login_provider_alias(provider) {
+                    return None;
+                }
+                Self::UnlinkAccount(provider.to_owned())
+            }
+        })
     }
 
     /// Back to the settings, which tell the user how it went. Passkeys
     /// came first and keep their own address, which older web apps know.
-    fn finish(self, result: AccountResult, jar: CookieJar) -> Response {
+    fn finish(&self, result: AccountResult, jar: CookieJar) -> Response {
         let location = match (self, result) {
             (Self::Change(AccountAction::AddPasskey), _) => {
                 let result = match result {
@@ -133,6 +158,8 @@ enum AccountResult {
     /// Done, but for the account the browser was signed in to at the
     /// provider, which is not the user's here.
     OtherAccount,
+    /// Not unlinked: the user could not sign in any more.
+    LastSignInMethod,
 }
 
 impl AccountResult {
@@ -142,6 +169,7 @@ impl AccountResult {
             Self::Cancelled => "cancelled",
             Self::Failed => "failed",
             Self::OtherAccount => "other_account",
+            Self::LastSignInMethod => "last_sign_in_method",
         }
     }
 }
@@ -184,7 +212,7 @@ async fn start_changing(
             "this server has no parameters for it (OIDC_*_PARAMS)".to_owned(),
         ))
     });
-    start_account_attempt(&state, request, AccountAttempt::Change(action), jar)
+    start_account_attempt(&state, request, &AccountAttempt::Change(action), jar)
 }
 
 #[derive(Deserialize)]
@@ -224,7 +252,54 @@ async fn start_deleting(
             "this server cannot look into accounts at the provider".to_owned(),
         )),
     };
-    start_account_attempt(&state, request, attempt, jar)
+    start_account_attempt(&state, request, &attempt, jar)
+}
+
+#[derive(Deserialize)]
+pub struct LoginProviderQuery {
+    /// The login provider, as `GET /api/v1/me/linked-accounts` names it.
+    provider: String,
+}
+
+/// `GET /api/v1/auth/link-account`: sends the browser to the provider to
+/// link an account of a login provider, such as Google. The provider asks
+/// first. Comes back like `add-passkey`.
+pub async fn start_linking_account(
+    State(state): State<AppState>,
+    Query(query): Query<LoginProviderQuery>,
+    jar: CookieJar,
+) -> Response {
+    let request = match state.linked_accounts.linking(&query.provider) {
+        Some(parameters) => state.start_login.with_parameters(&parameters).await,
+        None => Err(LoginError::Rejected(
+            "this server cannot link accounts of this login provider".to_owned(),
+        )),
+    };
+    start_account_attempt(&state, request, &AccountAttempt::LinkAccount, jar)
+}
+
+/// `POST /api/v1/auth/unlink-account`: sends the browser to the provider to
+/// sign in again, unless the user just did; the callback then unlinks the
+/// account. Nobody asks the user after this, so only the web app itself may
+/// start it. The origin check of every route does not see to that: it lets
+/// requests without the session cookie pass, as another site's form is.
+pub async fn start_unlinking_account(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    jar: CookieJar,
+    Form(form): Form<LoginProviderQuery>,
+) -> Response {
+    if !state.web.is_same_origin(&headers) {
+        return Problem::cross_origin().into_response();
+    }
+    if !is_login_provider_alias(&form.provider) {
+        return Problem::not_found().into_response();
+    }
+    let (name, value) = fresh_sign_in();
+    let parameters = AuthorizationParameters::new(name, &value);
+    let request = state.start_login.with_parameters(&parameters).await;
+    let attempt = AccountAttempt::UnlinkAccount(form.provider);
+    start_account_attempt(&state, request, &attempt, jar)
 }
 
 /// Sends the browser to the provider and remembers in the login cookie
@@ -232,7 +307,7 @@ async fn start_deleting(
 fn start_account_attempt(
     state: &AppState,
     request: Result<AuthorizationRequest, LoginError>,
-    attempt: AccountAttempt,
+    attempt: &AccountAttempt,
     jar: CookieJar,
 ) -> Response {
     let request = match request {
@@ -247,7 +322,7 @@ fn start_account_attempt(
         return attempt.finish(AccountResult::Failed, jar);
     };
     let cookie = cookie.with_value(
-        encode(&request.pending, attempt.name()),
+        encode(&request.pending, &attempt.cookie_value()),
         ACCOUNT_COOKIE_MAX_AGE,
     );
     redirect(&request.url, jar.add(cookie))
@@ -290,17 +365,10 @@ pub async fn finish_login(
         .as_deref()
         .zip(query.state.as_deref())
         .and_then(|(value, returned)| decode(returned, value));
-    if let Some((pending, name)) = &attempt
-        && let Some(account) = AccountAttempt::named(name)
+    if let Some((pending, value)) = &attempt
+        && let Some(account) = AccountAttempt::from_cookie(value)
     {
-        let result = match (provider_result(&query), account) {
-            (AccountResult::Done, AccountAttempt::Change(action)) => {
-                whose_account(&state, &headers, &query, pending, action).await
-            }
-            // The provider deletes only what belongs to whoever is signed
-            // in there, so there is no account to compare.
-            (result, _) => result,
-        };
+        let result = finish_account_attempt(&state, &headers, &query, pending, &account).await;
         return account.finish(result, jar);
     }
     if let Some(error) = query.error {
@@ -345,15 +413,30 @@ fn provider_result(query: &CallbackQuery) -> AccountResult {
     }
 }
 
-/// Whether the changed account is the user's. The session stays as it is,
-/// whoever signed in at the provider.
-async fn whose_account(
+/// How the attempt went. The session stays as it is, whoever signed in at
+/// the provider.
+async fn finish_account_attempt(
     state: &AppState,
     headers: &HeaderMap,
     query: &CallbackQuery,
     pending: &PendingLogin,
-    action: AccountAction,
+    attempt: &AccountAttempt,
 ) -> AccountResult {
+    let said = match attempt {
+        // The provider only signed the user in.
+        AccountAttempt::UnlinkAccount(_) if query.error.is_none() => AccountResult::Done,
+        _ => provider_result(query),
+    };
+    // The provider deletes only what belongs to whoever is signed in
+    // there, so there is no account to compare.
+    if said != AccountResult::Done
+        || matches!(
+            attempt,
+            AccountAttempt::DeletePasskey | AccountAttempt::DeleteTotp
+        )
+    {
+        return said;
+    }
     let Some(code) = &query.code else {
         return AccountResult::Failed;
     };
@@ -361,30 +444,64 @@ async fn whose_account(
         tracing::info!("nobody is signed in any more to compare the changed account with");
         return AccountResult::Failed;
     };
-    match state
+    let sign_in = match state
         .finish_account_action
         .execute(code, pending, &session)
         .await
     {
-        Ok(Some(true)) => AccountResult::Done,
-        Ok(Some(false)) => AccountResult::OtherAccount,
-        // With these, the provider offers to end the account's other
+        Ok(sign_in) => sign_in,
+        Err(error) => {
+            tracing::warn!(%error, "cannot tell whose account was changed");
+            return AccountResult::Failed;
+        }
+    };
+    match (sign_in.own, attempt) {
+        (Some(true), AccountAttempt::UnlinkAccount(provider)) => {
+            unlink(state, &session, provider, sign_in.authenticated_at).await
+        }
+        (Some(false), _) => AccountResult::OtherAccount,
+        // With these two, the provider offers to end the account's other
         // sessions, and so ended the one here (back-channel logout): then
         // the change was for its user.
-        Ok(None)
-            if matches!(
-                action,
-                AccountAction::ChangePassword | AccountAction::ChangeEmail
-            ) =>
-        {
-            AccountResult::Done
-        }
-        Ok(None) => {
+        (Some(true), _)
+        | (
+            None,
+            AccountAttempt::Change(AccountAction::ChangePassword | AccountAction::ChangeEmail),
+        ) => AccountResult::Done,
+        (None, _) => {
             tracing::info!("the session to compare the changed account with is over");
             AccountResult::Failed
         }
+    }
+}
+
+/// Unlinks the account of the session's user, who just signed in at the
+/// provider.
+async fn unlink(
+    state: &AppState,
+    session: &str,
+    provider: &str,
+    authenticated_at: Option<SystemTime>,
+) -> AccountResult {
+    let user = match state.authenticate_session.execute(session).await {
+        // Those who wait for approval have no settings (ADR 0004).
+        Ok(Some(user)) if state.account_approval.may_use(&user) => user,
+        Ok(_) => return AccountResult::Failed,
         Err(error) => {
-            tracing::warn!(%error, "cannot tell whose account was changed");
+            tracing::error!(error = ?error, "cannot look up the session");
+            return AccountResult::Failed;
+        }
+    };
+    match state
+        .linked_accounts
+        .unlink(user.id, provider, authenticated_at)
+        .await
+    {
+        // Unlinked already, e.g. in another tab.
+        Ok(()) | Err(LinkedAccountError::NotLinked) => AccountResult::Done,
+        Err(LinkedAccountError::LastSignInMethod) => AccountResult::LastSignInMethod,
+        Err(error) => {
+            tracing::warn!(%error, "cannot unlink an account");
             AccountResult::Failed
         }
     }
@@ -516,7 +633,7 @@ fn decode<'v>(state: &str, value: &'v str) -> Option<(PendingLogin, &'v str)> {
         code_verifier: next()?.to_owned(),
     };
     let return_to =
-        next().filter(|path| AccountAttempt::named(path).is_some() || is_local_path(path))?;
+        next().filter(|path| AccountAttempt::from_cookie(path).is_some() || is_local_path(path))?;
     Some((pending, return_to))
 }
 

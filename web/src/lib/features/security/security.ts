@@ -11,6 +11,9 @@ export type Passkey = components['schemas']['PasskeyResponse'];
 /** The password and the authenticator apps at the provider. */
 export type SignInMethods = components['schemas']['SignInMethodsResponse'];
 
+/** A login provider, such as Google, and the user's account there. */
+export type LinkedAccount = components['schemas']['LinkedAccountResponse'];
+
 type AuthConfig = components['schemas']['AuthConfigResponse'];
 
 /** How adding or deleting a passkey went, as the server reports it in `?passkey=`. */
@@ -25,8 +28,15 @@ const PASSKEY_RESULTS = [
 ] as const;
 export type PasskeyResult = (typeof PASSKEY_RESULTS)[number];
 
-const ACTIONS = ['change-password', 'change-email', 'add-totp', 'delete-totp'] as const;
-const RESULTS = ['done', 'cancelled', 'failed', 'other_account'] as const;
+const ACTIONS = [
+	'change-password',
+	'change-email',
+	'add-totp',
+	'delete-totp',
+	'link-account',
+	'unlink-account'
+] as const;
+const RESULTS = ['done', 'cancelled', 'failed', 'other_account', 'last_sign_in_method'] as const;
 
 /** How another change went. */
 export interface ActionResult {
@@ -39,6 +49,14 @@ export const ADD_PASSKEY_URL = '/api/v1/auth/add-passkey';
 export const CHANGE_PASSWORD_URL = '/api/v1/auth/change-password';
 export const CHANGE_EMAIL_URL = '/api/v1/auth/change-email';
 export const ADD_TOTP_URL = '/api/v1/auth/add-totp';
+
+/** Takes a form: nobody asks the user after this. */
+export const UNLINK_ACCOUNT_ACTION = '/api/v1/auth/unlink-account';
+
+/** The provider asks before it links. */
+export function linkAccountUrl({ provider }: { provider: string }): string {
+	return `/api/v1/auth/link-account?provider=${encodeURIComponent(provider)}`;
+}
 
 /** The provider asks before it deletes. */
 export function deletePasskeyUrl({ id }: { id: string }): string {
@@ -101,6 +119,17 @@ export async function fetchSignInMethods(
 ): Promise<SignInMethods | null> {
 	try {
 		return unwrap(await api(fetcher).GET('/api/v1/me/sign-in-methods'));
+	} catch {
+		return null;
+	}
+}
+
+/** Every login provider of this server; `null` if it cannot tell or nobody answers. */
+export async function fetchLinkedAccounts(
+	fetcher: typeof fetch = fetch
+): Promise<LinkedAccount[] | null> {
+	try {
+		return unwrap(await api(fetcher).GET('/api/v1/me/linked-accounts'));
 	} catch {
 		return null;
 	}

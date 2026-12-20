@@ -69,6 +69,24 @@ with any OpenID Connect provider, from Keycloak to small ones like Rauthy.
 - Accounts that came from another provider, such as Google, have no
   password and can set one. Authenticator apps protect only the sign-in
   with a password.
+- **Linked accounts:** `GET /api/v1/me/linked-accounts` lists the login
+  providers that are on in Keycloak, such as Google, with the user's
+  account there (role `view-identity-providers`). Linking goes through
+  Keycloak (`kc_action=idp_link:<alias>`), which asks first. Keycloak has
+  no such request for unlinking, so the server does it through the admin
+  API, with the same safeguards: only after a sign-in at the provider at
+  most five minutes ago (`max_age=300`, and the server checks `auth_time`
+  itself; a provider that sends none unlinks nothing), only for the
+  session's own account, and never the only way to sign in (409
+  `last_sign_in_method`). The web app posts a form to
+  `/api/v1/auth/unlink-account`, as nobody asks after that, which takes
+  it only from its own origin, even without a session cookie (another
+  site's form comes without); the app sends
+  the fresh access token to `DELETE /api/v1/me/linked-accounts/{provider}`.
+  Providers that cannot be used to sign in (link only, hidden on the
+  login page) are left out. With `SELF_REGISTRATION=false` the example
+  links an account with the same address again at its next sign-in, as it
+  trusts the provider's addresses.
 - In the app the user signs in once more before each change, with the
   address filled in (`login_hint`): Keycloak keeps no browser session for
   a sign-in with `offline_access`. This stays, as leaving it out would let

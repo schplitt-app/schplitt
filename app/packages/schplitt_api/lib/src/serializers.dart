@@ -73,6 +73,7 @@ import 'package:schplitt_api/src/model/invite_preview_response.dart';
 import 'package:schplitt_api/src/model/invite_response.dart';
 import 'package:schplitt_api/src/model/invite_token_request.dart';
 import 'package:schplitt_api/src/model/legal_links_response.dart';
+import 'package:schplitt_api/src/model/linked_account_response.dart';
 import 'package:schplitt_api/src/model/me_response.dart';
 import 'package:schplitt_api/src/model/member_response.dart';
 import 'package:schplitt_api/src/model/member_role.dart';
@@ -221,6 +222,7 @@ part 'serializers.g.dart';
   InviteResponse,
   InviteTokenRequest,
   LegalLinksResponse,
+  LinkedAccountResponse,
   MeResponse,
   MemberResponse,
   MemberRole,
@@ -379,6 +381,10 @@ Serializers serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(MutationRequest)]),
             () => ListBuilder<MutationRequest>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, [FullType(LinkedAccountResponse)]),
+            () => ListBuilder<LinkedAccountResponse>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(PaymentResponse)]),

@@ -2648,4 +2648,59 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get securityOtherAccount =>
       'The change applies to another account, because your browser is still signed in to the sign-in service with it. Tap “Sign out in the browser” and try again.';
+
+  @override
+  String get securityLinkedTitle => 'Linked accounts';
+
+  @override
+  String get securityLinkedHint =>
+      'Sign in with one of these accounts too. Each can belong to one Schplitt account only.';
+
+  @override
+  String get securityLinked => 'Linked';
+
+  @override
+  String get securityLinkedOnly =>
+      'Your only way to sign in. Set a password first if you want to unlink it.';
+
+  @override
+  String get securityLink => 'Link';
+
+  @override
+  String get securityLinkDone =>
+      'Account linked. You can sign in with it from now on.';
+
+  @override
+  String get securityLinkFailed =>
+      'The account could not be linked. It may already belong to another Schplitt account.';
+
+  @override
+  String get securityUnlink => 'Unlink';
+
+  @override
+  String get securityUnlinkDone => 'Account unlinked.';
+
+  @override
+  String securityLinkNamed(String name) {
+    return 'Link $name';
+  }
+
+  @override
+  String securityUnlinkNamed(String name) {
+    return 'Unlink $name';
+  }
+
+  @override
+  String securityUnlinkTitle(String name) {
+    return 'Unlink $name?';
+  }
+
+  @override
+  String securityUnlinkQuestion(String name) {
+    return 'You can no longer sign in with $name then. To be safe, you may have to sign in again first.';
+  }
+
+  @override
+  String get securityOtherAccountNothing =>
+      'Nothing was changed, because your browser is signed in to the sign-in service with another account. Tap “Sign out in the browser” and try again.';
 }

@@ -66,6 +66,7 @@ fn identity() -> VerifiedIdentity {
         name: Some("Alice Example".to_owned()),
         preferred_username: Some("alice@example.com".to_owned()),
         locale: Some("de".to_owned()),
+        authenticated_at: None,
     }
 }
 

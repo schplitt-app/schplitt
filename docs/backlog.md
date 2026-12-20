@@ -20,13 +20,13 @@ Limits accepted for good belong in the ADRs, not here.
 
 ## Account security (ADR 0002)
 
-- **Replace Keycloak's account page.** `/realms/schplitt/account/` on the
+- **Close Keycloak's account page.** `/realms/schplitt/account/` on the
   sign-in server still has Keycloak's look: our theme covers only sign-in
-  and e-mails. Preferred: offer all its functions under "Security" and
-  no longer make the page public; otherwise give it Schplitt's design.
-  Still missing: linked accounts, such as Google. Then replace the link "Manage passkeys", which leads there when the list is
-  not available or a passkey went to another account. Other providers
-  keep their own page. (Thomas)
+  and e-mails. "Security" in Schplitt's settings now offers what people
+  need there, so turn the page off in the example's realm. First replace
+  the link "Manage passkeys", which leads there when the list is not
+  available or a passkey went to another account. Other providers keep
+  their own page. (Thomas)
 
 ## Continuous integration (ADR 0010)
 

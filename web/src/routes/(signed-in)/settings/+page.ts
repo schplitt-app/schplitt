@@ -4,6 +4,7 @@ import { getAgentSettings } from '#lib/features/ai-apps/ai-access.js';
 import { fetchAgentEndpoint } from '#lib/features/ai-apps/ai-apps.js';
 import { listCurrencies } from '#lib/features/currencies/currencies.js';
 import {
+	fetchLinkedAccounts,
 	fetchPasskeys,
 	fetchSecurityOptions,
 	fetchSignInMethods
@@ -21,6 +22,7 @@ export const load: PageLoad = async ({ fetch, parent }) => {
 			security: null,
 			passkeys: Promise.resolve(null),
 			signInMethods: Promise.resolve(null),
+			linkedAccounts: Promise.resolve(null),
 			serverVersion: Promise.resolve(null)
 		};
 	}
@@ -36,6 +38,7 @@ export const load: PageLoad = async ({ fetch, parent }) => {
 		const passkeys = security?.passkeys ? fetchPasskeys(fetch) : Promise.resolve(null);
 		const signInMethods =
 			security?.password || security?.totp ? fetchSignInMethods(fetch) : Promise.resolve(null);
+		const linkedAccounts = security ? fetchLinkedAccounts(fetch) : Promise.resolve(null);
 		// Nor is the server's version, a footnote.
 		const serverVersion = fetchServerVersion(fetch);
 		return {
@@ -45,6 +48,7 @@ export const load: PageLoad = async ({ fetch, parent }) => {
 			security,
 			passkeys,
 			signInMethods,
+			linkedAccounts,
 			serverVersion
 		};
 	} catch (cause) {

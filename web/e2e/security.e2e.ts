@@ -176,3 +176,65 @@ test('says so if the server cannot tell the authenticator apps', async ({ page }
 		/account-security\/signing-in$/
 	);
 });
+
+function linked(provider: string, name: string, account: string | null, canUnlink: boolean) {
+	return {
+		provider,
+		name,
+		linked: account !== null,
+		account,
+		canUnlink,
+		linkParameters: {},
+		unlinkParameters: {}
+	};
+}
+
+test('links an account and unlinks one after asking', async ({ page }) => {
+	await signIn(page);
+	await offerAll(page, { hasPassword: true, totpApps: [] });
+	await page.route('/api/v1/me/linked-accounts', (route) =>
+		route.fulfill({
+			json: [
+				linked('google', 'Google', 'alice@gmail.example', true),
+				linked('github', 'GitHub', null, false)
+			]
+		})
+	);
+	let posted: string | null = null;
+	await page.route('/api/v1/auth/unlink-account', async (route) => {
+		posted = route.request().postData();
+		await route.fulfill({ contentType: 'text/html', body: 'provider' });
+	});
+	await page.goto('/settings#security');
+	await expect(page.getByText('alice@gmail.example')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'GitHub verknüpfen' })).toHaveAttribute(
+		'href',
+		'/api/v1/auth/link-account?provider=github'
+	);
+
+	const unlink = page.getByRole('button', { name: 'Google trennen' });
+	await unlink.click();
+	const dialog = page.getByRole('alertdialog', { name: 'Google trennen?' });
+	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+	expect(posted).toBeNull();
+	await unlink.click();
+	await dialog.getByRole('button', { name: 'Trennen' }).click();
+	await expect(page.getByText('provider')).toBeVisible();
+	expect(posted).toBe('provider=google');
+
+	await page.goto('/settings?action=unlink-account&result=done#security');
+	await expect(page.getByText('Konto getrennt.')).toBeVisible();
+	await page.goto('/settings?action=link-account&result=failed#security');
+	await expect(page.getByRole('alert')).toContainText('gehört es schon zu einem anderen');
+});
+
+test('keeps the only way to sign in', async ({ page }) => {
+	await signIn(page);
+	await offerAll(page, { hasPassword: false, totpApps: [] });
+	await page.route('/api/v1/me/linked-accounts', (route) =>
+		route.fulfill({ json: [linked('google', 'Google', 'alice@gmail.example', false)] })
+	);
+	await page.goto('/settings#security');
+	await expect(page.getByText('Deine einzige Anmeldemöglichkeit.')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Google trennen' })).toHaveCount(0);
+});

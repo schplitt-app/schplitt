@@ -47,6 +47,22 @@ void main() {
     expect(tokenRequests, [false]);
   });
 
+  test('a token of its own stays apart from the session', () async {
+    final http = serve((_) => jsonResponse({'status': 401}, status: 401));
+
+    await expectLater(
+      dio.delete<void>(
+        '/api/v1/me/linked-accounts/google',
+        options: Options(extra: {BearerTokenInterceptor.tokenKey: 'fresh'}),
+      ),
+      throwsA(isA<DioException>()),
+    );
+
+    expect(http.requests.single.headers['Authorization'], 'Bearer fresh');
+    expect(tokenRequests, isEmpty);
+    expect(rejections, 0);
+  });
+
   test('after a 401 it refreshes the token and tries again', () async {
     final http = serve(
       (options) => options.headers['Authorization'] == 'Bearer token-0'

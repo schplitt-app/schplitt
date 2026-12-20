@@ -88,6 +88,7 @@ lib/src/model/invite_preview_response.dart
 lib/src/model/invite_response.dart
 lib/src/model/invite_token_request.dart
 lib/src/model/legal_links_response.dart
+lib/src/model/linked_account_response.dart
 lib/src/model/me_response.dart
 lib/src/model/member_response.dart
 lib/src/model/member_role.dart

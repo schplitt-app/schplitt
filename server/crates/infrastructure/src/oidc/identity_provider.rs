@@ -312,6 +312,9 @@ fn identity(claims: &CoreIdTokenClaims) -> Result<VerifiedIdentity, LoginError> 
             .preferred_username()
             .map(|name| name.as_str().to_owned()),
         locale: claims.locale().map(|locale| locale.as_str().to_owned()),
+        auth_time: claims
+            .auth_time()
+            .and_then(|time| u64::try_from(time.timestamp()).ok()),
     }
     .into_identity()
     .map_err(|error| LoginError::Rejected(format!("ID token: {error}")))

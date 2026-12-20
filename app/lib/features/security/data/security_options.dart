@@ -102,6 +102,21 @@ final FutureProvider<List<PasskeyResponse>?> passkeysProvider =
       }
     });
 
+/// Every login provider of the server, such as Google, with the user's
+/// account there; `null` if the server cannot tell or does not answer.
+final FutureProvider<List<LinkedAccountResponse>?> linkedAccountsProvider =
+    FutureProvider.autoDispose((ref) async {
+      try {
+        final response = await ref
+            .watch(apiProvider)
+            .getUsersApi()
+            .listLinkedAccounts();
+        return response.data?.toList();
+      } on DioException {
+        return null;
+      }
+    });
+
 /// The user's password and authenticator apps; `null` if the server cannot
 /// tell or does not answer.
 final FutureProvider<SignInMethodsResponse?> signInMethodsProvider =

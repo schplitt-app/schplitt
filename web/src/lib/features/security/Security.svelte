@@ -3,6 +3,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 
 	import CredentialList from './CredentialList.svelte';
+	import LinkedAccounts from './LinkedAccounts.svelte';
 	import Passkeys from './Passkeys.svelte';
 	import {
 		actionResult,
@@ -11,6 +12,7 @@
 		CHANGE_EMAIL_URL,
 		CHANGE_PASSWORD_URL,
 		deleteTotpUrl,
+		type LinkedAccount,
 		type Passkey,
 		type SecurityOptions,
 		type SignInMethods
@@ -21,7 +23,8 @@
 		options,
 		email,
 		passkeys,
-		methods
+		methods,
+		linkedAccounts
 	}: {
 		options: SecurityOptions;
 		/** The user's address, if the provider confirmed one. */
@@ -29,6 +32,8 @@
 		passkeys: Promise<Passkey[] | null>;
 		/** `null` if the server cannot tell. */
 		methods: Promise<SignInMethods | null>;
+		/** `null` if the server cannot tell. */
+		linkedAccounts: Promise<LinkedAccount[] | null>;
 	} = $props();
 
 	const result = $derived(actionResult(page.url.searchParams));
@@ -37,7 +42,9 @@
 		'change-password': m.security_password_changed,
 		'change-email': m.security_email_changed,
 		'add-totp': m.security_totp_added,
-		'delete-totp': m.security_totp_deleted
+		'delete-totp': m.security_totp_deleted,
+		'link-account': m.security_link_done,
+		'unlink-account': m.security_unlink_done
 	};
 	function resultText({ action, result }: ActionResult): string {
 		switch (result) {
@@ -46,16 +53,21 @@
 			case 'cancelled':
 				return m.security_cancelled();
 			case 'failed':
-				return m.security_failed();
+				return action === 'link-account' ? m.security_link_failed() : m.security_failed();
+			case 'last_sign_in_method':
+				return m.security_linked_only();
 			case 'other_account':
-				return m.security_other_account();
+				// The server unlinks only the user's own.
+				return action === 'unlink-account'
+					? m.security_other_account_nothing()
+					: m.security_other_account();
 		}
 	}
 </script>
 
 {#if result}
 	<SecurityResult
-		failed={result.result === 'failed' || result.result === 'other_account'}
+		failed={result.result !== 'done' && result.result !== 'cancelled'}
 		text={resultText(result)}
 	/>
 {/if}
@@ -110,6 +122,15 @@
 			>
 		</section>
 	{/if}
+
+	{#await linkedAccounts then accounts}
+		{#if accounts && accounts.length > 0}
+			<section>
+				<h3>{m.security_linked_title()}</h3>
+				<LinkedAccounts {accounts} />
+			</section>
+		{/if}
+	{/await}
 
 	{#if options.email}
 		<section>

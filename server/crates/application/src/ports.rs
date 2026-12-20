@@ -18,6 +18,7 @@ pub mod expense_repository;
 pub mod group_repository;
 pub mod identity_provider;
 pub mod invite_repository;
+pub mod linked_account_directory;
 pub mod muted_group_repository;
 pub mod page;
 pub mod payee_repository;
@@ -63,6 +64,9 @@ pub use identity_provider::{
     InvalidAuthorizationParameters, LoginError, PendingLogin, ProviderLogin, ProviderLogout,
 };
 pub use invite_repository::{CreatedInvite, InviteRepository, InviteToken, JoinError, Membership};
+pub use linked_account_directory::{
+    AccountLink, LinkedAccountDirectory, LoginProvider, is_login_provider_alias,
+};
 pub use muted_group_repository::MutedGroupRepository;
 pub use page::{Page, PageCursor, PageSize};
 pub use payee_repository::PayeeRepository;

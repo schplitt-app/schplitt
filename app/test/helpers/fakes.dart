@@ -115,6 +115,17 @@ class FakeAuthenticator implements Authenticator {
     Map<String, String> parameters,
   ) => changeAccount(session, parameters);
 
+  @override
+  Future<String> signInAgain(
+    AuthSession session,
+    Map<String, String> parameters, {
+    required AuthConfigResponse config,
+    required Uri server,
+  }) async {
+    await changeAccount(session, parameters);
+    return 'fresh-token';
+  }
+
   int browserSignOuts = 0;
 
   @override

@@ -13,6 +13,11 @@ class BearerTokenInterceptor extends Interceptor {
 
   static const _retried = 'schplitt.retried';
 
+  /// In a request's `extra`: the access token to send instead of the
+  /// session's, for what needs one from a fresh sign-in. The session is
+  /// neither refreshed nor forgotten if the server refuses it.
+  static const tokenKey = 'schplitt.token';
+
   final Future<String> Function({bool force}) _accessToken;
   final Future<void> Function() _onSessionRejected;
 
@@ -24,6 +29,10 @@ class BearerTokenInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
+    if (options.extra[tokenKey] case final String token) {
+      options.headers['Authorization'] = 'Bearer $token';
+      return handler.next(options);
+    }
     final force = options.extra[_retried] == true;
     try {
       final token = await _accessToken(force: force);
@@ -49,7 +58,7 @@ class BearerTokenInterceptor extends Interceptor {
     ErrorInterceptorHandler handler,
   ) async {
     final options = err.requestOptions;
-    if (err.response?.statusCode != 401) {
+    if (err.response?.statusCode != 401 || options.extra[tokenKey] != null) {
       return handler.next(err);
     }
     if (options.extra[_retried] == true) {

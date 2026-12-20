@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::time::SystemTime;
 
 use api::routes::mcp::AgentEndpoint;
 use api::state::{
@@ -30,15 +31,16 @@ use application::ports::{
 };
 use application::testing::{
     FixedAgentDirectory, FixedThumbnailMaker, InMemoryActivities, InMemoryAgents,
-    InMemoryCredentials, InMemoryDeviceRepository, InMemoryGroupRepository, InMemoryPayees,
-    InMemoryPendingAccounts, InMemoryProcessedMutations, InMemoryProfiles, InMemoryReceiptStorage,
-    InMemoryReferenceRates, RecordingAccountMailer, RecordingProviderAccounts,
+    InMemoryCredentials, InMemoryDeviceRepository, InMemoryGroupRepository, InMemoryLinkedAccounts,
+    InMemoryPayees, InMemoryPendingAccounts, InMemoryProcessedMutations, InMemoryProfiles,
+    InMemoryReceiptStorage, InMemoryReferenceRates, RecordingAccountMailer,
+    RecordingProviderAccounts,
 };
 use application::use_cases::{
-    ApproveAccount, AuthenticateSession, DeleteAccount, EndProviderSession, FinishAccountAction,
-    FinishLogin, GetBalances, GetExchangeRate, GetPayeeDetails, GetStatistics, IdentifyUser,
-    Limits, ListActivities, ListCredentials, ListEntries, ListPendingAccounts, Logout,
-    RejectAccount, StartLogin, UpdatePayeeDetails, UpdateProfile,
+    ApproveAccount, AuthenticateSession, DeleteAccount, Directories, EndProviderSession,
+    FinishAccountAction, FinishLogin, GetBalances, GetExchangeRate, GetPayeeDetails, GetStatistics,
+    IdentifyUser, Limits, LinkedAccounts, ListActivities, ListCredentials, ListEntries,
+    ListPendingAccounts, Logout, RejectAccount, StartLogin, UpdatePayeeDetails, UpdateProfile,
 };
 use async_trait::async_trait;
 use axum::Router;
@@ -95,6 +97,15 @@ fn alice() -> VerifiedIdentity {
         name: Some("Alice".to_owned()),
         preferred_username: None,
         locale: Some("de".to_owned()),
+        authenticated_at: None,
+    }
+}
+
+/// The identity right after signing in at the provider.
+fn just_signed_in(identity: VerifiedIdentity) -> VerifiedIdentity {
+    VerifiedIdentity {
+        authenticated_at: Some(SystemTime::now()),
+        ..identity
     }
 }
 
@@ -142,6 +153,7 @@ impl TokenVerifier for FakeVerifier {
     async fn verify(&self, token: &str) -> Result<VerifiedIdentity, AuthError> {
         match token {
             "good" => Ok(alice()),
+            "good-fresh" => Ok(just_signed_in(alice())),
             "bob" => Ok(bob()),
             "admin" => Ok(admin()),
             "down" => Err(AuthError::ProviderUnavailable("test".to_owned())),
@@ -284,6 +296,10 @@ impl IdentityProvider for FakeProvider {
         _pending: &PendingLogin,
     ) -> Result<ProviderLogin, LoginError> {
         match code {
+            "fresh" => Ok(ProviderLogin {
+                identity: just_signed_in(alice()),
+                id_token: "id-token-of-alice".to_owned(),
+            }),
             "good" => Ok(ProviderLogin {
                 identity: alice(),
                 id_token: "id-token-of-alice".to_owned(),
@@ -451,6 +467,7 @@ pub struct Fakes {
     pub pending_accounts: Arc<InMemoryPendingAccounts>,
     pub mailer: Arc<RecordingAccountMailer>,
     pub credentials: Arc<InMemoryCredentials>,
+    pub linked_accounts: Arc<InMemoryLinkedAccounts>,
     /// What users let their AI agents do.
     pub agents: Arc<InMemoryAgents>,
 }
@@ -514,6 +531,31 @@ fn finish_login(
         provider.clone(),
         identify_user,
         sessions.clone(),
+    ))
+}
+
+fn linked_account_use_cases(
+    accounts: &Arc<InMemoryGroupRepository>,
+    links: &Arc<InMemoryLinkedAccounts>,
+    credentials: &Arc<InMemoryCredentials>,
+) -> Arc<LinkedAccounts> {
+    Arc::new(LinkedAccounts::new(
+        accounts.clone(),
+        Some(Directories {
+            links: links.clone(),
+            credentials: credentials.clone(),
+        }),
+    ))
+}
+
+fn delete_account(
+    groups: &Arc<InMemoryGroupRepository>,
+    provider_accounts: &Arc<RecordingProviderAccounts>,
+) -> Arc<DeleteAccount> {
+    Arc::new(DeleteAccount::new(
+        groups.clone(),
+        groups.clone(),
+        Some(provider_accounts.clone()),
     ))
 }
 
@@ -633,14 +675,11 @@ impl Fakes {
         let receipt_storage = Arc::new(InMemoryReceiptStorage::default());
         let storage_port: Arc<dyn ReceiptStorage> = receipt_storage.clone();
         let sync = sync_ports(&groups, processed.clone(), rate_port.clone());
-        let delete_account = Arc::new(DeleteAccount::new(
-            group_port.clone(),
-            groups.clone(),
-            Some(provider_accounts.clone()),
-        ));
+        let delete_account = delete_account(&groups, &provider_accounts);
         let payees = Arc::new(InMemoryPayees::default());
         let agents = Arc::new(InMemoryAgents::default());
         let credentials = Arc::new(InMemoryCredentials::default());
+        let linked_accounts = Arc::new(InMemoryLinkedAccounts::default());
         let state = AppState {
             web: WebConfig::new(PUBLIC_URL).unwrap(),
             verifier: Arc::new(FakeVerifier),
@@ -656,6 +695,7 @@ impl Fakes {
             account_approval: approval,
             start_login: Arc::new(StartLogin::new(provider.clone(), AccountActions::default())),
             list_credentials: list_credentials(&groups, &credentials),
+            linked_accounts: linked_account_use_cases(&groups, &linked_accounts, &credentials),
             finish_account_action: finish_account_action(&provider, &sessions),
             finish_login: finish_login(&provider, identify_user, &sessions),
             authenticate_session: Arc::new(AuthenticateSession::new(sessions.clone())),
@@ -704,6 +744,7 @@ impl Fakes {
             pending_accounts,
             mailer,
             credentials,
+            linked_accounts,
             agents,
         }
     }

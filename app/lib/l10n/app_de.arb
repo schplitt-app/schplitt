@@ -1877,5 +1877,47 @@
   "securityTotpManage": "Apps beim Anmeldedienst ansehen",
   "securityBrowserSignOut": "Im Browser abmelden",
   "securityBrowserSignOutHint": "Beendet die Anmeldung mit dem anderen Konto. Deine Daten in der App bleiben.",
-  "securityOtherAccount": "Die Änderung gilt für ein anderes Konto, weil dein Browser beim Anmeldedienst noch damit angemeldet ist. Tippe auf „Im Browser abmelden“ und versuche es noch einmal."
+  "securityOtherAccount": "Die Änderung gilt für ein anderes Konto, weil dein Browser beim Anmeldedienst noch damit angemeldet ist. Tippe auf „Im Browser abmelden“ und versuche es noch einmal.",
+  "securityLinkedTitle": "Verknüpfte Konten",
+  "securityLinkedHint": "Melde dich auch mit einem dieser Konten an. Jedes kann nur zu einem Schplitt-Konto gehören.",
+  "securityLinked": "Verknüpft",
+  "securityLinkedOnly": "Deine einzige Anmeldemöglichkeit. Lege zuerst ein Passwort fest, wenn du sie trennen willst.",
+  "securityLink": "Verknüpfen",
+  "securityLinkDone": "Konto verknüpft. Du kannst dich ab jetzt damit anmelden.",
+  "securityLinkFailed": "Das Konto konnte nicht verknüpft werden. Vielleicht gehört es schon zu einem anderen Schplitt-Konto.",
+  "securityUnlink": "Trennen",
+  "securityUnlinkDone": "Konto getrennt.",
+  "securityLinkNamed": "{name} verknüpfen",
+  "@securityLinkNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "securityUnlinkNamed": "{name} trennen",
+  "@securityUnlinkNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "securityUnlinkTitle": "{name} trennen?",
+  "@securityUnlinkTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "securityUnlinkQuestion": "Du kannst dich dann nicht mehr mit {name} anmelden. Zur Sicherheit musst du dich eventuell noch einmal anmelden.",
+  "@securityUnlinkQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "securityOtherAccountNothing": "Es wurde nichts geändert, weil dein Browser beim Anmeldedienst mit einem anderen Konto angemeldet ist. Tippe auf „Im Browser abmelden“ und versuche es noch einmal."
 }

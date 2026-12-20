@@ -1,6 +1,8 @@
 //! Verifying the apps' access tokens, and the claims Schplitt reads from
 //! access and ID tokens.
 
+use std::time::{Duration, UNIX_EPOCH};
+
 use application::ports::{AuthError, VerifiedIdentity};
 use jsonwebtoken::{Algorithm, Validation, decode, decode_header};
 use serde::de::DeserializeOwned;
@@ -38,6 +40,15 @@ pub(super) struct IdentityClaims {
     pub(super) name: Option<String>,
     pub(super) preferred_username: Option<String>,
     pub(super) locale: Option<String>,
+    /// Seconds since 1970 (OIDC Core 2).
+    #[serde(default, deserialize_with = "seconds")]
+    pub(super) auth_time: Option<u64>,
+}
+
+/// A whole number, else nothing: a claim only some features need must not
+/// keep anyone from signing in.
+fn seconds<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<u64>, D::Error> {
+    Ok(serde_json::Value::deserialize(deserializer)?.as_u64())
 }
 
 /// `true`, or the string `"true"` that some providers send instead.
@@ -119,6 +130,9 @@ impl IdentityClaims {
             name: self.name,
             preferred_username: self.preferred_username,
             locale: self.locale,
+            authenticated_at: self
+                .auth_time
+                .and_then(|seconds| UNIX_EPOCH.checked_add(Duration::from_secs(seconds))),
         })
     }
 }

@@ -163,6 +163,7 @@
 			email={data.user?.email ?? null}
 			passkeys={data.passkeys}
 			methods={data.signInMethods}
+			linkedAccounts={data.linkedAccounts}
 		/>
 	{/if}
 {/snippet}

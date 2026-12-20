@@ -1,11 +1,18 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:schplitt/core/api/api_client.dart';
+import 'package:schplitt/core/api/api_failure.dart';
+import 'package:schplitt/core/api/bearer_token_interceptor.dart';
+import 'package:schplitt/core/auth/auth_config_client.dart';
 import 'package:schplitt/core/auth/auth_controller.dart';
 import 'package:schplitt/core/auth/auth_session.dart';
 import 'package:schplitt/core/auth/authenticator.dart';
+import 'package:schplitt/core/settings/server_url.dart';
 import 'package:schplitt/core/widgets/settings_cards.dart';
 import 'package:schplitt/features/account/data/account_repository.dart';
+import 'package:schplitt/features/entries/presentation/form_parts.dart';
 import 'package:schplitt/features/legal/presentation/legal_links_view.dart';
 import 'package:schplitt/features/security/data/security_options.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
@@ -61,6 +68,57 @@ class _SecurityPageState extends ConsumerState<SecurityPage> {
     String? failed,
     String? otherAccount,
     bool deletesPasskey = false,
+  }) => _run(
+    (session) => _open(session, parameters, compare: otherAccount != null),
+    done: done,
+    cancelled: cancelled,
+    failed: failed,
+    otherAccount: otherAccount,
+    deletesPasskey: deletesPasskey,
+  );
+
+  /// Signs the user in again and unlinks [account] then.
+  Future<void> _unlink(LinkedAccountResponse account) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await confirmDelete(
+      context,
+      l10n.securityUnlinkQuestion(account.name),
+      title: l10n.securityUnlinkTitle(account.name),
+      action: l10n.securityUnlink,
+    );
+    if (!confirmed || !mounted) return;
+    final server = ref.read(serverUrlProvider);
+    if (server == null) return;
+    final authenticator = ref.read(authenticatorProvider);
+    final configs = ref.read(authConfigClientProvider);
+    final users = ref.read(apiProvider).getUsersApi();
+    await _run(
+      (session) async {
+        final token = await authenticator.signInAgain(
+          session,
+          account.unlinkParameters.toMap(),
+          config: await configs.fetch(server),
+          server: server,
+        );
+        await users.unlinkAccount(
+          provider: account.provider,
+          extra: {BearerTokenInterceptor.tokenKey: token},
+        );
+      },
+      done: l10n.securityUnlinkDone,
+      // Nothing happened there yet, but the same way out helps.
+      otherAccount: l10n.securityOtherAccountNothing,
+    );
+  }
+
+  /// Runs [change], which opens the provider's page, and says how it went.
+  Future<void> _run(
+    Future<void> Function(AuthSession) change, {
+    required String done,
+    String? cancelled,
+    String? failed,
+    String? otherAccount,
+    bool deletesPasskey = false,
   }) async {
     final session = ref.read(authControllerProvider);
     if (session == null) return;
@@ -72,7 +130,7 @@ class _SecurityPageState extends ConsumerState<SecurityPage> {
     });
     String message;
     try {
-      await _open(session, parameters, compare: otherAccount != null);
+      await change(session);
       message = done;
     } on SignInCancelledException {
       message = cancelled ?? l10n.securityCancelled;
@@ -84,6 +142,10 @@ class _SecurityPageState extends ConsumerState<SecurityPage> {
       message = error.unavailable
           ? l10n.signInUnavailable
           : failed ?? l10n.securityFailed;
+    } on DioException catch (error) {
+      message = problemCodeOf(error) == 'last_sign_in_method'
+          ? l10n.securityLinkedOnly
+          : apiFailureMessage(l10n, error);
     } on Exception {
       // AppAuth reports some failures without details.
       message = failed ?? l10n.securityFailed;
@@ -93,6 +155,7 @@ class _SecurityPageState extends ConsumerState<SecurityPage> {
         ref
           ..invalidate(passkeysProvider)
           ..invalidate(signInMethodsProvider)
+          ..invalidate(linkedAccountsProvider)
           ..invalidate(meProvider);
       }
     }
@@ -149,6 +212,7 @@ class _SecurityPageState extends ConsumerState<SecurityPage> {
           ..._passkeys(l10n, parameters, options.credentialsPage),
         if (options.addTotp case final parameters?)
           ..._totp(l10n, parameters, options.credentialsPage),
+        ..._linked(l10n),
         if (options.changeEmail case final parameters?)
           ..._email(l10n, parameters),
         if (options.accountPage case final page?)
@@ -261,6 +325,51 @@ class _SecurityPageState extends ConsumerState<SecurityPage> {
           subtitle: manage == null ? null : Text(l10n.securityTotpUnknown),
           trailing: manage == null ? null : const Icon(Icons.open_in_new),
           onTap: manage == null ? null : () => openLegalPage(context, manage),
+        ),
+    ];
+  }
+
+  List<Widget> _linked(AppLocalizations l10n) {
+    final accounts = ref.watch(linkedAccountsProvider).value;
+    if (accounts == null || accounts.isEmpty) return const [];
+    return [
+      _Section(title: l10n.securityLinkedTitle, hint: l10n.securityLinkedHint),
+      for (final account in accounts)
+        ListTile(
+          leading: const Icon(Icons.link),
+          title: Text(account.name),
+          subtitle: !account.linked
+              ? null
+              : Text(
+                  [
+                    account.account ?? l10n.securityLinked,
+                    if (!account.canUnlink) l10n.securityLinkedOnly,
+                  ].join('\n'),
+                ),
+          trailing: switch (account) {
+            LinkedAccountResponse(linked: false) => TextButton(
+              onPressed: _busy
+                  ? null
+                  : () => _change(
+                      account.linkParameters.toMap(),
+                      done: l10n.securityLinkDone,
+                      failed: l10n.securityLinkFailed,
+                      otherAccount: l10n.securityOtherAccount,
+                    ),
+              child: Text(
+                l10n.securityLink,
+                semanticsLabel: l10n.securityLinkNamed(account.name),
+              ),
+            ),
+            LinkedAccountResponse(canUnlink: true) => TextButton(
+              onPressed: _busy ? null : () => _unlink(account),
+              child: Text(
+                l10n.securityUnlink,
+                semanticsLabel: l10n.securityUnlinkNamed(account.name),
+              ),
+            ),
+            _ => null,
+          },
         ),
     ];
   }
