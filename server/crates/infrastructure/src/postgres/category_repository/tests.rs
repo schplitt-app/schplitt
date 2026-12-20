@@ -255,6 +255,161 @@ async fn deleting_waits_for_an_expense_being_saved_and_clears_it(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "MIGRATOR")]
+async fn deleting_a_built_in_category_clears_it_in_that_group_only(pool: PgPool) {
+    let trip = trip(&pool).await;
+    let flat = trip
+        .groups
+        .create(
+            &NewGroup {
+                id: None,
+                owner_member: None,
+                name: Name::parse("Flat").unwrap(),
+                base_currency: Currency::from_code("EUR").unwrap(),
+                permissions: GroupPermissions::default(),
+            },
+            &trip.alice,
+        )
+        .await
+        .unwrap()
+        .group
+        .id;
+    let groceries = trip.categories.list(trip.id).await.unwrap()[0].clone();
+    let mut expenses = Vec::new();
+    for group in [trip.id, flat] {
+        let id: Uuid = sqlx::query_scalar(INSERT_EXPENSE)
+            .bind(group.as_uuid())
+            .bind(groceries.id.as_uuid())
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        expenses.push(id);
+    }
+    let category_of = async |expense: Uuid| -> (Option<Uuid>, i64) {
+        sqlx::query_as(EXPENSE_CATEGORY)
+            .bind(expense)
+            .fetch_one(&pool)
+            .await
+            .unwrap()
+    };
+
+    // Twice, as from two devices: the second changes nothing.
+    for _ in 0..2 {
+        trip.categories
+            .delete_built_in(trip.id, groceries.id, trip.alice.id)
+            .await
+            .unwrap();
+    }
+    assert_eq!(category_of(expenses[0]).await, (None, 2));
+    assert_eq!(
+        category_of(expenses[1]).await,
+        (Some(groceries.id.as_uuid()), 1)
+    );
+    assert_eq!(trip.categories.list(trip.id).await.unwrap().len(), 11);
+    assert_eq!(trip.categories.list(flat).await.unwrap().len(), 12);
+    let found = trip.categories.find(trip.id, groceries.id).await.unwrap();
+    assert_eq!(found, None);
+    let built_in = trip.categories.find_built_in(groceries.id).await.unwrap();
+    assert_eq!(built_in, Some(groceries.clone()));
+
+    // New expenses cannot use it until it is back.
+    let refused = sqlx::query(INSERT_EXPENSE)
+        .bind(trip.id.as_uuid())
+        .bind(groceries.id.as_uuid())
+        .execute(&pool)
+        .await
+        .unwrap_err();
+    assert_eq!(
+        refused.as_database_error().unwrap().kind(),
+        sqlx::error::ErrorKind::ForeignKeyViolation
+    );
+    for _ in 0..2 {
+        trip.categories
+            .restore_built_in(trip.id, groceries.id, trip.alice.id)
+            .await
+            .unwrap();
+    }
+    assert_eq!(
+        trip.categories.list(trip.id).await.unwrap()[0],
+        groceries.clone()
+    );
+    assert_eq!(category_of(expenses[0]).await, (None, 2));
+    sqlx::query(INSERT_EXPENSE)
+        .bind(trip.id.as_uuid())
+        .bind(groceries.id.as_uuid())
+        .execute(&pool)
+        .await
+        .unwrap();
+}
+
+#[sqlx::test(migrator = "MIGRATOR")]
+async fn deleting_a_built_in_category_waits_for_an_expense_being_saved(pool: PgPool) {
+    let trip = trip(&pool).await;
+    let groceries = trip.categories.list(trip.id).await.unwrap()[0].id;
+
+    let mut saving = pool.begin().await.unwrap();
+    let expense: Uuid = sqlx::query_scalar(INSERT_EXPENSE)
+        .bind(trip.id.as_uuid())
+        .bind(groceries.as_uuid())
+        .fetch_one(&mut *saving)
+        .await
+        .unwrap();
+    let deletion = tokio::spawn({
+        let categories = PgCategoryRepository::new(pool.clone());
+        let (group, by) = (trip.id, trip.alice.id);
+        async move { categories.delete_built_in(group, groceries, by).await }
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    assert!(!deletion.is_finished(), "the deletion did not wait");
+    saving.commit().await.unwrap();
+    deletion.await.unwrap().unwrap();
+
+    let (category, _): (Option<Uuid>, i64) = sqlx::query_as(EXPENSE_CATEGORY)
+        .bind(expense)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(category, None);
+}
+
+/// The other way round: the expense waits for the deletion and is refused.
+#[sqlx::test(migrator = "MIGRATOR")]
+async fn an_expense_waits_for_the_deletion_of_its_built_in_category(pool: PgPool) {
+    let trip = trip(&pool).await;
+    let groceries = trip.categories.list(trip.id).await.unwrap()[0].id;
+
+    let mut deleting = pool.begin().await.unwrap();
+    for statement in [LOCK_GROUP, DELETE_BUILT_IN] {
+        let query = sqlx::query(statement).bind(trip.id.as_uuid());
+        let query = if statement == LOCK_GROUP {
+            query
+        } else {
+            query
+                .bind(groceries.as_uuid())
+                .bind(trip.alice.id.as_uuid())
+        };
+        query.execute(&mut *deleting).await.unwrap();
+    }
+    let saving = tokio::spawn({
+        let (pool, group) = (pool.clone(), trip.id.as_uuid());
+        async move {
+            sqlx::query(INSERT_EXPENSE)
+                .bind(group)
+                .bind(groceries.as_uuid())
+                .execute(&pool)
+                .await
+        }
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    assert!(!saving.is_finished(), "the expense did not wait");
+    deleting.commit().await.unwrap();
+    let refused = saving.await.unwrap().unwrap_err();
+    assert_eq!(
+        refused.as_database_error().unwrap().kind(),
+        sqlx::error::ErrorKind::ForeignKeyViolation
+    );
+}
+
+#[sqlx::test(migrator = "MIGRATOR")]
 async fn creators_stay_known_after_they_leave(pool: PgPool) {
     let trip = trip(&pool).await;
     let bob = user(&pool, "bob", "Bob").await;
@@ -302,6 +457,12 @@ async fn deleted_groups_get_no_categories(pool: PgPool) {
         .add(trip.id, None, &name("Fuel"), trip.alice.id)
         .await;
     assert!(matches!(added, Err(WriteError::NotFound)));
+    let groceries = trip.categories.list(trip.id).await.unwrap()[0].id;
+    let deleted = trip
+        .categories
+        .delete_built_in(trip.id, groceries, trip.alice.id)
+        .await;
+    assert!(matches!(deleted, Err(WriteError::NotFound)));
 }
 
 #[sqlx::test(migrator = "MIGRATOR")]

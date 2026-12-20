@@ -30,6 +30,8 @@ const MutationRequestTypeEnum _$mutationRequestTypeEnum_deleteReceipt =
     const MutationRequestTypeEnum._('deleteReceipt');
 const MutationRequestTypeEnum _$mutationRequestTypeEnum_removeMember =
     const MutationRequestTypeEnum._('removeMember');
+const MutationRequestTypeEnum _$mutationRequestTypeEnum_restoreCategory =
+    const MutationRequestTypeEnum._('restoreCategory');
 
 MutationRequestTypeEnum _$mutationRequestTypeEnumValueOf(String name) {
   switch (name) {
@@ -57,6 +59,8 @@ MutationRequestTypeEnum _$mutationRequestTypeEnumValueOf(String name) {
       return _$mutationRequestTypeEnum_deleteReceipt;
     case 'removeMember':
       return _$mutationRequestTypeEnum_removeMember;
+    case 'restoreCategory':
+      return _$mutationRequestTypeEnum_restoreCategory;
     default:
       throw ArgumentError(name);
   }
@@ -76,6 +80,7 @@ final BuiltSet<MutationRequestTypeEnum> _$mutationRequestTypeEnumValues =
       _$mutationRequestTypeEnum_addPlaceholder,
       _$mutationRequestTypeEnum_deleteReceipt,
       _$mutationRequestTypeEnum_removeMember,
+      _$mutationRequestTypeEnum_restoreCategory,
     ]);
 
 Serializer<MutationRequestTypeEnum> _$mutationRequestTypeEnumSerializer =
@@ -96,6 +101,7 @@ class _$MutationRequestTypeEnumSerializer
     'addPlaceholder': 'addPlaceholder',
     'deleteReceipt': 'deleteReceipt',
     'removeMember': 'removeMember',
+    'restoreCategory': 'restoreCategory',
   };
   static const Map<Object, String> _fromWire = const <Object, String>{
     'createExpense': 'createExpense',
@@ -110,6 +116,7 @@ class _$MutationRequestTypeEnumSerializer
     'addPlaceholder': 'addPlaceholder',
     'deleteReceipt': 'deleteReceipt',
     'removeMember': 'removeMember',
+    'restoreCategory': 'restoreCategory',
   };
 
   @override

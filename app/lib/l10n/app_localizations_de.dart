@@ -1761,14 +1761,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get categoriesHint =>
-      'Die üblichen Kategorien hat jede Gruppe. Ergänzt eigene, etwa „Skipass“.';
+      'Die üblichen Kategorien hat jede Gruppe. Ergänzt eigene, etwa „Skipass“, und löscht, was ihr nicht braucht.';
 
   @override
-  String get categoriesNone => 'Die Gruppe hat noch keine eigenen Kategorien.';
+  String get categoriesNone => 'Die Gruppe hat keine Kategorien.';
 
   @override
   String get categoriesRightsHint =>
-      'Umbenennen und löschen dürfen Admins und wer die Kategorie angelegt hat; alle, wenn Mitglieder alle Einträge bearbeiten dürfen.';
+      'Eigene Kategorien umbenennen und löschen dürfen Admins und wer sie angelegt hat, übliche löschen und wiederherstellen nur Admins. Alle dürfen es, wenn Mitglieder alle Einträge bearbeiten dürfen.';
 
   @override
   String get categoryAdd => 'Neue Kategorie';
@@ -1805,6 +1805,21 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get categoryDeleteQuestion =>
       'Ihre Ausgaben verlieren die Kategorie. Das lässt sich nicht rückgängig machen.';
+
+  @override
+  String get categoryDeleteBuiltInQuestion =>
+      'Ihre Ausgaben verlieren die Kategorie. Du kannst sie wiederherstellen, diese Ausgaben bleiben aber ohne Kategorie.';
+
+  @override
+  String get categoriesDeletedTitle => 'Gelöschte Kategorien';
+
+  @override
+  String get categoryRestore => 'Wiederherstellen';
+
+  @override
+  String categoryRestoreName(String name) {
+    return '$name wiederherstellen';
+  }
 
   @override
   String get exportTitle => 'Exportieren';
@@ -1986,6 +2001,11 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String activityCategoryChanged(String name) {
     return 'Kategorie umbenannt: $name';
+  }
+
+  @override
+  String activityCategoryRestored(String name) {
+    return 'Kategorie wiederhergestellt: $name';
   }
 
   @override

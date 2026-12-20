@@ -5,7 +5,9 @@ use application::ports::{ActivityPage, NamedMember, PageSize};
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, NaiveDate, Utc};
-use domain::{ActingAgent, Activity, ActivityEvent, ActivityField, GroupId, Snapshot};
+use domain::{
+    ActingAgent, Activity, ActivityEvent, ActivityField, CategorySnapshot, GroupId, Snapshot,
+};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
@@ -108,11 +110,18 @@ pub struct MemberSnapshotResponse {
     pub placeholder: bool,
 }
 
-/// One of the group's own categories.
+/// One of the group's own categories, or a built-in one the group deleted
+/// (`deleted`) or restored (`created`).
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CategorySnapshotResponse {
+    /// For a built-in category its `key`, for clients that do not know
+    /// that field.
     pub name: String,
+    /// Set for built-in categories; show it in the user's language.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false, example = "groceries")]
+    pub key: Option<String>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -369,7 +378,15 @@ impl From<Snapshot> for SnapshotResponse {
                 role: m.role.into(),
                 placeholder: m.placeholder,
             }),
-            Snapshot::Category(c) => Self::Category(CategorySnapshotResponse { name: c.name }),
+            Snapshot::Category(CategorySnapshot::BuiltIn { key }) => {
+                Self::Category(CategorySnapshotResponse {
+                    name: key.clone(),
+                    key: Some(key),
+                })
+            }
+            Snapshot::Category(CategorySnapshot::Custom { name }) => {
+                Self::Category(CategorySnapshotResponse { name, key: None })
+            }
             Snapshot::Expense(e) => Self::Expense(ExpenseSnapshotResponse {
                 title: e.title,
                 category_id: e.category.map(domain::CategoryId::as_uuid),

@@ -156,7 +156,7 @@ async fn refuses_taken_and_invalid_names() {
 }
 
 #[tokio::test]
-async fn built_in_categories_cannot_change() {
+async fn built_in_categories_keep_their_name() {
     let fakes = Fakes::new();
     let (path, _) = alices_trip(&fakes).await;
     let groceries = format!("{path}/00000000-0000-7000-8000-000000000001");
@@ -172,6 +172,14 @@ async fn built_in_categories_cannot_change() {
         problem_code(renamed, StatusCode::UNPROCESSABLE_ENTITY).await,
         "built_in_category"
     );
+}
+
+#[tokio::test]
+async fn built_in_categories_are_deleted_and_restored() {
+    let fakes = Fakes::new();
+    let (path, _) = alices_trip(&fakes).await;
+    let groceries = format!("{path}/00000000-0000-7000-8000-000000000001");
+
     let deleted = send(
         &fakes,
         Method::DELETE,
@@ -179,10 +187,32 @@ async fn built_in_categories_cannot_change() {
         None,
     )
     .await;
-    assert_eq!(
-        problem_code(deleted, StatusCode::UNPROCESSABLE_ENTITY).await,
-        "built_in_category"
+    assert_eq!(deleted.status(), StatusCode::NO_CONTENT);
+    let left = json_body(send(&fakes, Method::GET, &path, None).await).await;
+    assert!(
+        left.as_array()
+            .unwrap()
+            .iter()
+            .all(|c| c["key"] != "groceries")
     );
+
+    let restored = send(&fakes, Method::POST, &format!("{groceries}/restore"), None).await;
+    assert_eq!(restored.status(), StatusCode::OK);
+    let restored = json_body(restored).await;
+    assert_eq!(restored["key"], "groceries");
+    assert_eq!(restored["version"], 1);
+    let all = json_body(send(&fakes, Method::GET, &path, None).await).await;
+    assert_eq!(all[0], restored);
+
+    let own = add(&fakes, &path, "Fuel").await;
+    let own = send(
+        &fakes,
+        Method::POST,
+        &format!("{path}/{}/restore", own["id"].as_str().unwrap()),
+        None,
+    )
+    .await;
+    assert_eq!(own.status(), StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]

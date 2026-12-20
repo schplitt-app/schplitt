@@ -16,6 +16,11 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ### Added
 
+- Group settings → "Categories" lists the usual categories too. Those who
+  may edit all entries can delete the ones the group does not need and
+  restore them under "Deleted categories". Expenses lose a deleted
+  category for good. Works offline
+  and in groups without an account.
 - "About Schplitt" in the account settings, also without an account: the
   versions of the app and the server, the variant, the system and the
   device, with a button that copies them for a bug report, and the
@@ -24,6 +29,8 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ### Fixed
 
+- Changing an expense offline after deleting its category no longer ends in
+  a conflict when the app syncs.
 - Going back always leads up one level instead of out of the app: from the
   sign-in opened without an account to the page before it, from changing
   the server to the sign-in, from an invite to the groups. These pages

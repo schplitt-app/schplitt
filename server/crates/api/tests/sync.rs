@@ -472,3 +472,38 @@ async fn a_push_removes_a_member_as_the_upload_of_a_local_group_needs() {
     .await;
     assert_eq!(again[0]["outcome"], "failed");
 }
+
+/// Offline, Alice deletes a built-in category, restores it and deletes it
+/// again, and restores another that was never deleted.
+#[tokio::test]
+async fn built_in_categories_are_deleted_and_restored_offline() {
+    let fakes = Fakes::new();
+    let (group, _) = alices_trip(&fakes).await;
+    let groceries = "00000000-0000-7000-8000-000000000001";
+    let other = "00000000-0000-7000-8000-00000000000c";
+    let delete = |n| {
+        json!({
+            "type": "deleteCategory", "id": id(n), "groupId": group,
+            "categoryId": groceries, "version": 1,
+        })
+    };
+    let restore = |n, category: &str| {
+        json!({
+            "type": "restoreCategory", "id": id(n), "groupId": group, "categoryId": category,
+        })
+    };
+    let outbox = json!([
+        delete(1),
+        restore(2, groceries),
+        delete(3),
+        restore(4, other)
+    ]);
+    let results = results(push(&fakes, outbox).await).await;
+    assert!(results.iter().all(|result| result["outcome"] == "applied"));
+
+    let pulled = json_body(pull(&fakes, &format!("group={group}")).await).await;
+    assert_eq!(pulled["group"]["builtInCategoriesDeletable"], true);
+    let categories = pulled["categories"].as_array().unwrap();
+    assert_eq!(categories.len(), 1);
+    assert_eq!(categories[0]["id"], other);
+}

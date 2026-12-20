@@ -22,10 +22,13 @@ to use the app without any server.
   `applied` or `failed` with the REST problem; one failure does not stop
   the others.
 - Offline mutations: add, change and delete expenses and payments;
-  add, rename and delete categories; add placeholders; remove members
+  add, rename and delete categories, restore built-in ones; add placeholders; remove members
   (for uploading a local group from which a placeholder was removed);
   delete receipts.
   Everything else is online only.
+- A pushed expense whose category was deleted meanwhile is saved without
+  one instead of being refused with `unknown_category`, as the deletion
+  would have left it.
 - **Idempotency:** applied mutations are stored in `processed_mutations`
   per user; a resent one counts as applied. An advisory lock per mutation
   (own pool of four connections) makes a concurrent resend wait.
@@ -44,6 +47,10 @@ to use the app without any server.
   400 to `limit`; apps then pull whole.
 - New fields in responses are optional in the OpenAPI document, so an
   app keeps reading an older server that does not send them.
+  `builtInCategoriesDeletable` of a group tells clients that the server
+  takes `restoreCategory` and deletions of built-in categories; without it
+  they offer neither. Pulls leave deleted built-in categories out, and the
+  clients know from the fixed IDs which those are.
 - **Change log:** triggers on `expenses` and `settlements` write
   `change_log` rows keyed by transaction ID (`xid8`). The next cursor is
   the oldest running transaction (`pg_snapshot_xmin`), so no commit is
@@ -58,7 +65,8 @@ to use the app without any server.
   resume, when the network returns, on pull-to-refresh and after changes;
   runs never overlap.
 - A batch ends before a second change to the same object; later changes
-  are rebased on the version the first produced.
+  are rebased on the version the first produced. Deleting a category counts
+  as a change to its expenses too.
 - Rows with pending changes are not overwritten by pulls.
 - A refused change becomes a sync issue on the group's page and makes the
   next pull complete. After `version_conflict` the user may reapply it.
@@ -83,7 +91,8 @@ recording is the app's job.
   membership.
 - A placeholder removed from a local group stays in its entries, marked
   removed, as on the server; the upload adds it and removes it again
-  with `removeMember` after the entries.
+  with `removeMember` after the entries. Built-in categories deleted in a
+  local group are deleted on the server too.
 - Invites, activity log and reminders are not offered for local groups.
 
 ## Consequences

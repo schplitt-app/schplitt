@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schplitt/core/db/app_database.dart';
+import 'package:schplitt/core/db/bundled.dart';
 import 'package:schplitt/core/sync/mutation.dart';
 import 'package:schplitt/core/sync/sync_controller.dart';
 import 'package:schplitt/core/sync/sync_store.dart';
@@ -20,8 +21,13 @@ void main() {
     await store.applyPull(
       pullOf(
         pullJson(
+          group: groupJson(builtInCategoriesDeletable: true),
           categories: [
-            {'id': uuid(50), 'key': 'groceries', 'version': 1},
+            {
+              'id': builtInCategoryIds['groceries'],
+              'key': 'groceries',
+              'version': 1,
+            },
             {
               'id': uuid(51),
               'name': 'Skipass',
@@ -52,11 +58,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('lists the group’s own categories and adds one', (tester) async {
+  testWidgets('lists the group’s categories and adds one', (tester) async {
     await pumpPage(tester);
     expect(find.text('Skipass'), findsOneWidget);
-    // Built-in categories are not listed.
-    expect(find.text('Lebensmittel'), findsNothing);
+    expect(find.text('Lebensmittel'), findsOneWidget);
 
     await tester.tap(find.text('Neue Kategorie'));
     await tester.pumpAndSettle();
@@ -88,10 +93,61 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Skipass'), findsNothing);
-    expect(
-      find.text('Die Gruppe hat noch keine eigenen Kategorien.'),
-      findsOneWidget,
+  });
+
+  Future<void> deleteGroceries(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Aktionen für Lebensmittel'));
+    await tester.pumpAndSettle();
+    // Built-in categories keep their name.
+    expect(find.text('Umbenennen'), findsNothing);
+    await tester.tap(find.text('Löschen'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('bleiben aber ohne Kategorie'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Löschen'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('deletes a built-in category and brings it back', (tester) async {
+    // Tall enough for all of them.
+    tester.view.physicalSize = const Size(1200, 4000);
+    addTearDown(tester.view.reset);
+    await pumpPage(tester);
+    await deleteGroceries(tester);
+
+    expect(find.byTooltip('Aktionen für Lebensmittel'), findsNothing);
+    final tile = find.widgetWithText(ListTile, 'Lebensmittel');
+    await tester.tap(
+      find.descendant(of: tile, matching: find.text('Wiederherstellen')),
     );
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Aktionen für Lebensmittel'), findsOneWidget);
+    final [deleted] = await store.nextBatch(10);
+    expect(deleted.type, 'deleteCategory');
+  });
+
+  testWidgets('leaves built-in categories alone with an older server', (
+    tester,
+  ) async {
+    await store.applyPull(
+      pullOf(
+        pullJson(
+          categories: [
+            {
+              'id': builtInCategoryIds['groceries'],
+              'key': 'groceries',
+              'version': 1,
+            },
+          ],
+          complete: true,
+        ),
+      ),
+    );
+    await pumpPage(tester);
+
+    expect(find.text('Lebensmittel'), findsOneWidget);
+    expect(find.byTooltip('Aktionen für Lebensmittel'), findsNothing);
+    expect(find.text('Gelöschte Kategorien'), findsNothing);
   });
 
   testWidgets('offers members no actions on others’ categories', (
@@ -101,6 +157,17 @@ void main() {
 
     expect(find.text('Skipass'), findsOneWidget);
     expect(find.byTooltip('Aktionen für Skipass'), findsNothing);
+    expect(find.byTooltip('Aktionen für Lebensmittel'), findsNothing);
+    expect(find.text('Wiederherstellen'), findsNothing);
     expect(find.text('Neue Kategorie'), findsOneWidget);
+  });
+
+  testWidgets('calls nothing deleted once the group is gone', (tester) async {
+    await pumpPage(tester);
+    await tester.runAsync(() => store.dropGroup(groupId));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lebensmittel'), findsNothing);
+    expect(find.text('Gelöschte Kategorien'), findsNothing);
   });
 }

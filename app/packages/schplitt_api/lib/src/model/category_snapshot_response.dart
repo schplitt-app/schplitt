@@ -8,14 +8,20 @@ import 'package:built_value/serializer.dart';
 
 part 'category_snapshot_response.g.dart';
 
-/// One of the group's own categories.
+/// One of the group's own categories, or a built-in one the group deleted (`deleted`) or restored (`created`).
 ///
 /// Properties:
-/// * [name]
+/// * [name] - For a built-in category its `key`, for clients that do not know that field.
+/// * [key] - Set for built-in categories; show it in the user's language.
 @BuiltValue(instantiable: false)
 abstract class CategorySnapshotResponse {
+  /// For a built-in category its `key`, for clients that do not know that field.
   @BuiltValueField(wireName: r'name')
   String get name;
+
+  /// Set for built-in categories; show it in the user's language.
+  @BuiltValueField(wireName: r'key')
+  String? get key;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CategorySnapshotResponse> get serializer =>
@@ -40,6 +46,13 @@ class _$CategorySnapshotResponseSerializer
       object.name,
       specifiedType: const FullType(String),
     );
+    if (object.key != null) {
+      yield r'key';
+      yield serializers.serialize(
+        object.key,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -129,6 +142,14 @@ class _$$CategorySnapshotResponseSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.name = valueDes;
+          break;
+        case r'key':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.key = valueDes;
           break;
         default:
           unhandled.add(key);

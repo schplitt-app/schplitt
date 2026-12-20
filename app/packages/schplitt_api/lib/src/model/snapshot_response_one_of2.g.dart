@@ -68,12 +68,14 @@ class _$SnapshotResponseOneOf2 extends SnapshotResponseOneOf2 {
   final SnapshotResponseOneOf2TypeEnum type;
   @override
   final String name;
+  @override
+  final String? key;
 
   factory _$SnapshotResponseOneOf2([
     void Function(SnapshotResponseOneOf2Builder)? updates,
   ]) => (SnapshotResponseOneOf2Builder()..update(updates))._build();
 
-  _$SnapshotResponseOneOf2._({required this.type, required this.name})
+  _$SnapshotResponseOneOf2._({required this.type, required this.name, this.key})
     : super._();
   @override
   SnapshotResponseOneOf2 rebuild(
@@ -89,7 +91,8 @@ class _$SnapshotResponseOneOf2 extends SnapshotResponseOneOf2 {
     if (identical(other, this)) return true;
     return other is SnapshotResponseOneOf2 &&
         type == other.type &&
-        name == other.name;
+        name == other.name &&
+        key == other.key;
   }
 
   @override
@@ -97,6 +100,7 @@ class _$SnapshotResponseOneOf2 extends SnapshotResponseOneOf2 {
     var _$hash = 0;
     _$hash = $jc(_$hash, type.hashCode);
     _$hash = $jc(_$hash, name.hashCode);
+    _$hash = $jc(_$hash, key.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -105,7 +109,8 @@ class _$SnapshotResponseOneOf2 extends SnapshotResponseOneOf2 {
   String toString() {
     return (newBuiltValueToStringHelper(r'SnapshotResponseOneOf2')
           ..add('type', type)
-          ..add('name', name))
+          ..add('name', name)
+          ..add('key', key))
         .toString();
   }
 }
@@ -125,6 +130,10 @@ class SnapshotResponseOneOf2Builder
   String? get name => _$this._name;
   set name(covariant String? name) => _$this._name = name;
 
+  String? _key;
+  String? get key => _$this._key;
+  set key(covariant String? key) => _$this._key = key;
+
   SnapshotResponseOneOf2Builder() {
     SnapshotResponseOneOf2._defaults(this);
   }
@@ -134,6 +143,7 @@ class SnapshotResponseOneOf2Builder
     if ($v != null) {
       _type = $v.type;
       _name = $v.name;
+      _key = $v.key;
       _$v = null;
     }
     return this;
@@ -166,6 +176,7 @@ class SnapshotResponseOneOf2Builder
             r'SnapshotResponseOneOf2',
             'name',
           ),
+          key: key,
         );
     replace(_$result);
     return _$result;

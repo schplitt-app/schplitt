@@ -11,17 +11,22 @@ abstract mixin class CategorySnapshotResponseBuilder {
   void update(void Function(CategorySnapshotResponseBuilder) updates);
   String? get name;
   set name(String? name);
+
+  String? get key;
+  set key(String? key);
 }
 
 class _$$CategorySnapshotResponse extends $CategorySnapshotResponse {
   @override
   final String name;
+  @override
+  final String? key;
 
   factory _$$CategorySnapshotResponse([
     void Function($CategorySnapshotResponseBuilder)? updates,
   ]) => ($CategorySnapshotResponseBuilder()..update(updates))._build();
 
-  _$$CategorySnapshotResponse._({required this.name}) : super._();
+  _$$CategorySnapshotResponse._({required this.name, this.key}) : super._();
   @override
   $CategorySnapshotResponse rebuild(
     void Function($CategorySnapshotResponseBuilder) updates,
@@ -34,22 +39,26 @@ class _$$CategorySnapshotResponse extends $CategorySnapshotResponse {
   @override
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
-    return other is $CategorySnapshotResponse && name == other.name;
+    return other is $CategorySnapshotResponse &&
+        name == other.name &&
+        key == other.key;
   }
 
   @override
   int get hashCode {
     var _$hash = 0;
     _$hash = $jc(_$hash, name.hashCode);
+    _$hash = $jc(_$hash, key.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
 
   @override
   String toString() {
-    return (newBuiltValueToStringHelper(
-      r'$CategorySnapshotResponse',
-    )..add('name', name)).toString();
+    return (newBuiltValueToStringHelper(r'$CategorySnapshotResponse')
+          ..add('name', name)
+          ..add('key', key))
+        .toString();
   }
 }
 
@@ -63,6 +72,10 @@ class $CategorySnapshotResponseBuilder
   String? get name => _$this._name;
   set name(covariant String? name) => _$this._name = name;
 
+  String? _key;
+  String? get key => _$this._key;
+  set key(covariant String? key) => _$this._key = key;
+
   $CategorySnapshotResponseBuilder() {
     $CategorySnapshotResponse._defaults(this);
   }
@@ -71,6 +84,7 @@ class $CategorySnapshotResponseBuilder
     final $v = _$v;
     if ($v != null) {
       _name = $v.name;
+      _key = $v.key;
       _$v = null;
     }
     return this;
@@ -98,6 +112,7 @@ class $CategorySnapshotResponseBuilder
             r'$CategorySnapshotResponse',
             'name',
           ),
+          key: key,
         );
     replace(_$result);
     return _$result;

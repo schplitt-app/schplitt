@@ -64,6 +64,10 @@ pub struct GroupResponse {
     /// limit may lower it further. Servers before 0.1.0-rc.11 leave it
     /// out; read it as `add`.
     pub ai_access: Option<AgentAccessDto>,
+    /// `true`: those who may edit all entries may also delete and restore
+    /// built-in categories. Servers before 0.1.0-rc.15 leave it out and
+    /// refuse that.
+    pub built_in_categories_deletable: Option<bool>,
     /// Send it back when changing or deleting the group.
     pub version: i64,
     /// The signed-in user's own member.
@@ -335,7 +339,7 @@ pub(crate) fn problem(error: GroupError) -> Problem {
         ),
         GroupError::BuiltInCategory => Problem::invalid(
             "built_in_category",
-            "Built-in categories cannot be renamed or deleted.",
+            "Built-in categories cannot be renamed.",
         ),
         GroupError::InvalidEntry(error) => expense_problem(&error),
         GroupError::UnknownMember => Problem::invalid(
@@ -504,6 +508,7 @@ impl From<GroupDetails> for GroupResponse {
             base_currency: details.group.base_currency.code().to_owned(),
             permissions: details.group.permissions.into(),
             ai_access: Some(details.group.permissions.ai_access.into()),
+            built_in_categories_deletable: Some(true),
             version: details.group.version,
             me: details.me.as_uuid(),
             members,

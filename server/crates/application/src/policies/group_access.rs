@@ -90,6 +90,13 @@ impl<'a> GroupAccess<'a> {
             && (self.can_edit_all_entries() || category.created_by == Some(self.me.id))
     }
 
+    /// Delete and restore built-in categories, which nobody added: owners,
+    /// and everyone if members may edit all entries (ADR 0005).
+    #[must_use]
+    pub fn can_change_built_in_categories(&self) -> bool {
+        self.can_edit_all_entries()
+    }
+
     /// Change and delete an expense: owners, the member who recorded it,
     /// every member who paid for it (ADR 0005), and everyone if members may edit all entries. Every
     /// member may record expenses, also those others paid (ADR 0005).

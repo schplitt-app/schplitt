@@ -16,13 +16,24 @@ void main() {
     file = File('${directory.path}/store.sqlite');
   });
 
-  /// Makes the current store look like version 4: no local groups.
+  /// Makes the current store look like version 6: not known whether the
+  /// server lets groups delete built-in categories.
+  Future<void> asVersion6(AppDatabase db) async {
+    await db.customStatement(
+      'ALTER TABLE "groups" DROP COLUMN built_in_categories_deletable',
+    );
+    await db.customStatement('ALTER TABLE outbox DROP COLUMN cleared_ids');
+    await db.customStatement('PRAGMA user_version = 6');
+  }
+
   /// Makes the current store look like version 5: no AI setting.
   Future<void> asVersion5(AppDatabase db) async {
+    await asVersion6(db);
     await db.customStatement('ALTER TABLE "groups" DROP COLUMN ai_access');
     await db.customStatement('PRAGMA user_version = 5');
   }
 
+  /// Makes the current store look like version 4: no local groups.
   Future<void> asVersion4(AppDatabase db) async {
     await asVersion5(db);
     await db.customStatement('ALTER TABLE "groups" DROP COLUMN local');
@@ -242,5 +253,24 @@ void main() {
     expect(group.local, isFalse);
     final currencies = await upgraded.select(upgraded.currencies).get();
     expect(currencies, hasLength(bundledCurrencies.length));
+  });
+
+  test('a store of version 6 offers no built-in categories to delete until '
+      'the next pull', () async {
+    final old = AppDatabase(NativeDatabase(file));
+    await asVersion6(old);
+    await old.customStatement(
+      'INSERT INTO groups (id, name, base_currency, version, me, my_role, '
+      'members_can_invite, members_can_manage_members, '
+      'members_can_edit_all_entries, local, pulled_at) '
+      "VALUES ('g', 'Rom', 'EUR', 1, 'a', 'owner', 1, 1, 1, 0, 0)",
+    );
+    await old.close();
+
+    final upgraded = AppDatabase(NativeDatabase(file));
+    addTearDown(upgraded.close);
+    expect(await versionOf(upgraded), AppDatabase.latestVersion);
+    final group = await upgraded.select(upgraded.groups).getSingle();
+    expect(group.builtInCategoriesDeletable, isFalse);
   });
 }

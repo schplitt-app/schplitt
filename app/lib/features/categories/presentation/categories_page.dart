@@ -15,8 +15,10 @@ import 'package:schplitt/features/entries/presentation/labels.dart';
 import 'package:schplitt/features/groups/data/groups_repository.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
 
-/// The group's own categories (ADR 0005): every member adds them, and
-/// changes them as [canChangeCategory] allows. Works offline; the sync
+/// The group's categories (ADR 0005), built-in ones and its own: every
+/// member adds some, and changes them as [canChangeCategory] and
+/// [canChangeBuiltInCategories] allow. Below them, the built-in ones the
+/// group deleted. Works offline; the sync
 /// sends the changes.
 class CategoriesPage extends ConsumerWidget {
   const CategoriesPage({required this.group, super.key});
@@ -31,13 +33,18 @@ class CategoriesPage extends ConsumerWidget {
     final muted = theme.textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    final current = ref.watch(groupProvider(group.id)).value ?? group;
-    final categories =
-        ref.watch(categoriesProvider(group.id)).value ?? const <CategoryRow>[];
-    final own = [
-      for (final category in categories)
-        if (category.key == null) category,
-    ]..sort((a, b) => a.name!.toLowerCase().compareTo(b.name!.toLowerCase()));
+    final stored = ref.watch(groupProvider(group.id)).value;
+    final current = stored ?? group;
+    final loaded = ref.watch(categoriesProvider(group.id)).value;
+    final categories = loaded ?? const <CategoryRow>[];
+    final changesBuiltIns = canChangeBuiltInCategories(current);
+    // Not while the categories load, nor once a sync dropped the group:
+    // then all of them are missing without anyone having deleted them.
+    final known = stored != null && loaded != null;
+    final deleted =
+        known && (current.local || current.builtInCategoriesDeletable)
+        ? deletedBuiltInCategories(current, categories)
+        : const <CategoryRow>[];
     final pending =
         ref.watch(pendingIdsProvider(group.id)).value ?? const <String>{};
 
@@ -59,16 +66,43 @@ class CategoriesPage extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Text(l10n.categoriesHint, style: muted),
               ),
-              if (own.isEmpty)
+              if (categories.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(l10n.categoriesNone),
                 ),
-              for (final category in own)
+              for (final category in sortedCategories(l10n, categories))
                 _CategoryTile(
                   group: current,
                   category: category,
                   pending: pending.contains(category.id),
+                ),
+              if (deleted.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.categoriesDeletedTitle,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                ),
+              for (final category in deleted)
+                _DeletedTile(
+                  category: category,
+                  pending: pending.contains(category.id),
+                  onRestore: changesBuiltIns
+                      ? () => unawaited(
+                          _write(
+                            context,
+                            ref,
+                            () => ref
+                                .read(categoryWriterProvider)
+                                .restore(current, category),
+                          ),
+                        )
+                      : null,
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -117,7 +151,7 @@ class _CategoryTile extends ConsumerWidget {
   Future<void> _run(BuildContext context, WidgetRef ref, _Action action) async {
     final l10n = AppLocalizations.of(context);
     final writer = ref.read(categoryWriterProvider);
-    final name = category.name!;
+    final name = categoryName(l10n, category);
     switch (action) {
       case _Action.rename:
         final renamed = await _askName(
@@ -138,7 +172,9 @@ class _CategoryTile extends ConsumerWidget {
       case _Action.delete:
         final confirmed = await confirmDelete(
           context,
-          l10n.categoryDeleteQuestion,
+          category.key == null
+              ? l10n.categoryDeleteQuestion
+              : l10n.categoryDeleteBuiltInQuestion,
           title: l10n.categoryDeleteTitle(name),
         );
         if (!confirmed || !context.mounted) return;
@@ -149,42 +185,110 @@ class _CategoryTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).extension<SchplittColors>()!;
-    final name = category.name!;
+    final name = categoryName(l10n, category);
+    final renamable = canChangeCategory(group, category);
+    final deletable =
+        renamable ||
+        (category.key != null && canChangeBuiltInCategories(group));
     return ListTile(
       minTileHeight: 56,
-      leading: CircleAvatar(
-        backgroundColor: colors.accentSoft,
-        foregroundColor: colors.accent,
-        child: Icon(categoryIcon(category), size: 20),
-      ),
+      leading: _Icon(category),
       title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (pending)
-            Tooltip(
-              message: l10n.entryPending,
-              child: Icon(
-                Icons.cloud_upload_outlined,
-                size: 18,
-                color: colors.muted,
-                semanticLabel: l10n.entryPending,
-              ),
-            ),
-          if (canChangeCategory(group, category))
+          if (pending) const _Pending(),
+          if (deletable)
             PopupMenuButton<_Action>(
               tooltip: l10n.categoryActions(name),
               onSelected: (action) => _run(context, ref, action),
               itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: _Action.rename,
-                  child: Text(l10n.categoryRename),
-                ),
+                if (renamable)
+                  PopupMenuItem(
+                    value: _Action.rename,
+                    child: Text(l10n.categoryRename),
+                  ),
                 PopupMenuItem(value: _Action.delete, child: Text(l10n.delete)),
               ],
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// A built-in category the group deleted.
+class _DeletedTile extends StatelessWidget {
+  const _DeletedTile({
+    required this.category,
+    required this.pending,
+    required this.onRestore,
+  });
+
+  final CategoryRow category;
+
+  /// Deleted here and not sent yet.
+  final bool pending;
+
+  /// `null` if the user may not.
+  final VoidCallback? onRestore;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final name = categoryName(l10n, category);
+    return ListTile(
+      minTileHeight: 56,
+      leading: _Icon(category),
+      title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (pending) const _Pending(),
+          if (onRestore != null)
+            TextButton(
+              onPressed: onRestore,
+              child: Text(
+                l10n.categoryRestore,
+                semanticsLabel: l10n.categoryRestoreName(name),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Icon extends StatelessWidget {
+  const _Icon(this.category);
+
+  final CategoryRow category;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).extension<SchplittColors>()!;
+    return CircleAvatar(
+      backgroundColor: colors.accentSoft,
+      foregroundColor: colors.accent,
+      child: Icon(categoryIcon(category), size: 20),
+    );
+  }
+}
+
+/// Marks what changed here and is not sent yet.
+class _Pending extends StatelessWidget {
+  const _Pending();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Tooltip(
+      message: l10n.entryPending,
+      child: Icon(
+        Icons.cloud_upload_outlined,
+        size: 18,
+        color: Theme.of(context).extension<SchplittColors>()!.muted,
+        semanticLabel: l10n.entryPending,
       ),
     );
   }

@@ -11,9 +11,10 @@ class CategoryGoneException implements Exception {
   const CategoryGoneException();
 }
 
-/// Adds, renames and deletes a group's own categories offline (ADR 0005,
-/// ADR 0005): each change goes into the outbox and, in the same
-/// transaction, into the store as the server will have it.
+/// Adds, renames and deletes a group's categories offline, and restores
+/// built-in ones (ADR 0005, ADR 0007): each change goes into the outbox
+/// and, in the same transaction, into the store as the server will have
+/// it.
 class CategoryWriter {
   CategoryWriter(this._db, this._store);
 
@@ -88,6 +89,19 @@ class CategoryWriter {
               (c) => c.groupId.equals(group.id) & c.id.equals(category.id),
             ))
             .go();
+      });
+
+  /// Brings back the built-in [category] the group deleted; expenses that
+  /// lost it stay without one. Does nothing if it is back already.
+  Future<void> restore(GroupRow group, CategoryRow category) =>
+      _db.transaction(() async {
+        final restored = await _db
+            .into(_db.categories)
+            .insertReturningOrNull(category, mode: InsertMode.insertOrIgnore);
+        if (restored == null) return;
+        await _store.enqueue(
+          Mutation.restoreCategory(groupId: group.id, categoryId: category.id),
+        );
       });
 
   /// The version stored now; the page's copy may be older.

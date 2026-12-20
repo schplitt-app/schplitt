@@ -86,6 +86,7 @@ import 'package:schplitt_api/src/model/mutation_request_one_of.dart';
 import 'package:schplitt_api/src/model/mutation_request_one_of1.dart';
 import 'package:schplitt_api/src/model/mutation_request_one_of10.dart';
 import 'package:schplitt_api/src/model/mutation_request_one_of11.dart';
+import 'package:schplitt_api/src/model/mutation_request_one_of12.dart';
 import 'package:schplitt_api/src/model/mutation_request_one_of2.dart';
 import 'package:schplitt_api/src/model/mutation_request_one_of3.dart';
 import 'package:schplitt_api/src/model/mutation_request_one_of4.dart';
@@ -119,6 +120,7 @@ import 'package:schplitt_api/src/model/reminders_response.dart';
 import 'package:schplitt_api/src/model/remove_member_mutation.dart';
 import 'package:schplitt_api/src/model/rename_category_mutation.dart';
 import 'package:schplitt_api/src/model/rename_category_request.dart';
+import 'package:schplitt_api/src/model/restore_category_mutation.dart';
 import 'package:schplitt_api/src/model/server_info_response.dart';
 import 'package:schplitt_api/src/model/share_request.dart';
 import 'package:schplitt_api/src/model/share_response.dart';
@@ -236,6 +238,7 @@ part 'serializers.g.dart';
   MutationRequestOneOf1,
   MutationRequestOneOf10,
   MutationRequestOneOf11,
+  MutationRequestOneOf12,
   MutationRequestOneOf2,
   MutationRequestOneOf3,
   MutationRequestOneOf4,
@@ -273,6 +276,8 @@ part 'serializers.g.dart';
   RenameCategoryMutation,
   $RenameCategoryMutation,
   RenameCategoryRequest,
+  RestoreCategoryMutation,
+  $RestoreCategoryMutation,
   ServerInfoResponse,
   ShareRequest,
   ShareResponse,
@@ -467,6 +472,7 @@ Serializers serializers =
           ..add(PaymentSnapshotResponse.serializer)
           ..add(RemoveMemberMutation.serializer)
           ..add(RenameCategoryMutation.serializer)
+          ..add(RestoreCategoryMutation.serializer)
           ..add(UpdateExpenseMutation.serializer)
           ..add(UpdatePaymentMutation.serializer)
           ..add(const OneOfSerializer())

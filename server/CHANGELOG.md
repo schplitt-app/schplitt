@@ -21,6 +21,10 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
   `DELETE /api/v1/me/linked-accounts/{provider}`. Needs
   `KEYCLOAK_ACCOUNTS_CLIENT_SECRET`, whose service account gets the role
   `view-identity-providers` from the Keycloak example.
+- Groups can delete built-in categories and restore them (ADR 0005):
+  `DELETE /api/v1/groups/{groupId}/categories/{categoryId}` takes them now,
+  `POST …/restore` and the mutation `restoreCategory` bring them back.
+  `builtInCategoriesDeletable` of a group tells clients so.
 - `OIDC_ACCOUNT_URL` names the account page of other providers, such as
   Rauthy, for the settings to link to.
 - The Keycloak example lets people change their e-mail address if e-mail
@@ -35,6 +39,8 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ### Fixed
 
+- An expense recorded offline in a category that was deleted before the app
+  synced is saved without a category instead of being refused (ADR 0007).
 - The Keycloak example no longer deletes login providers added in the
   admin console each time `keycloak-config` runs.
 - A Web Push message that cannot succeed, such as one the push service

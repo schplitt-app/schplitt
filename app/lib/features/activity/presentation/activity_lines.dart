@@ -231,6 +231,15 @@ String _headline(ActivityNames n, ActivityResponse a) {
       ),
       _ => l10n.activityMemberChanged(n.member(a.objectId)),
     },
+    // A built-in one is there from the start; it only comes back.
+    CategorySnapshotResponse(key: final key?) => switch (event) {
+      ActivityEventDto.created => l10n.activityCategoryRestored(
+        _quoted(n, builtInCategoryName(l10n, key)),
+      ),
+      _ => l10n.activityCategoryDeleted(
+        _quoted(n, builtInCategoryName(l10n, key)),
+      ),
+    },
     CategorySnapshotResponse(:final name) => switch (event) {
       ActivityEventDto.created => l10n.activityCategoryCreated(
         _quoted(n, name),

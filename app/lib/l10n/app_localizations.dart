@@ -2924,19 +2924,19 @@ abstract class AppLocalizations {
   /// No description provided for @categoriesHint.
   ///
   /// In de, this message translates to:
-  /// **'Die üblichen Kategorien hat jede Gruppe. Ergänzt eigene, etwa „Skipass“.'**
+  /// **'Die üblichen Kategorien hat jede Gruppe. Ergänzt eigene, etwa „Skipass“, und löscht, was ihr nicht braucht.'**
   String get categoriesHint;
 
   /// No description provided for @categoriesNone.
   ///
   /// In de, this message translates to:
-  /// **'Die Gruppe hat noch keine eigenen Kategorien.'**
+  /// **'Die Gruppe hat keine Kategorien.'**
   String get categoriesNone;
 
   /// No description provided for @categoriesRightsHint.
   ///
   /// In de, this message translates to:
-  /// **'Umbenennen und löschen dürfen Admins und wer die Kategorie angelegt hat; alle, wenn Mitglieder alle Einträge bearbeiten dürfen.'**
+  /// **'Eigene Kategorien umbenennen und löschen dürfen Admins und wer sie angelegt hat, übliche löschen und wiederherstellen nur Admins. Alle dürfen es, wenn Mitglieder alle Einträge bearbeiten dürfen.'**
   String get categoriesRightsHint;
 
   /// No description provided for @categoryAdd.
@@ -2998,6 +2998,30 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Ihre Ausgaben verlieren die Kategorie. Das lässt sich nicht rückgängig machen.'**
   String get categoryDeleteQuestion;
+
+  /// No description provided for @categoryDeleteBuiltInQuestion.
+  ///
+  /// In de, this message translates to:
+  /// **'Ihre Ausgaben verlieren die Kategorie. Du kannst sie wiederherstellen, diese Ausgaben bleiben aber ohne Kategorie.'**
+  String get categoryDeleteBuiltInQuestion;
+
+  /// No description provided for @categoriesDeletedTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Gelöschte Kategorien'**
+  String get categoriesDeletedTitle;
+
+  /// No description provided for @categoryRestore.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederherstellen'**
+  String get categoryRestore;
+
+  /// No description provided for @categoryRestoreName.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} wiederherstellen'**
+  String categoryRestoreName(String name);
 
   /// No description provided for @exportTitle.
   ///
@@ -3286,6 +3310,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Kategorie umbenannt: {name}'**
   String activityCategoryChanged(String name);
+
+  /// No description provided for @activityCategoryRestored.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorie wiederhergestellt: {name}'**
+  String activityCategoryRestored(String name);
 
   /// No description provided for @activityCategoryDeleted.
   ///

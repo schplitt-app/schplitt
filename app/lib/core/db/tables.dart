@@ -24,6 +24,11 @@ class Groups extends Table {
   /// (before 0.1.0-rc.11), which counts as the default `add`.
   TextColumn get aiAccess => text().nullable()();
 
+  /// Whether the server lets groups delete built-in categories (ADR
+  /// 0005); servers before 0.1.0-rc.15 do not.
+  BoolColumn get builtInCategoriesDeletable =>
+      boolean().withDefault(const Constant(false))();
+
   /// Lives only on this device and never syncs (ADR 0007).
   BoolColumn get local => boolean().withDefault(const Constant(false))();
 
@@ -196,6 +201,10 @@ class Outbox extends Table {
   /// The mutation as JSON, as `pushChanges` takes it.
   TextColumn get body => text()();
   DateTimeColumn get createdAt => dateTime()();
+
+  /// For a deleted category: the IDs of the expenses that lose it, as a
+  /// JSON list. The server gives them a new version.
+  TextColumn get clearedIds => text().nullable()();
 }
 
 /// Changes the server refused, kept until the user reapplies or

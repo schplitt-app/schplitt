@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -58,6 +60,9 @@ class SyncStore {
   /// on the device (ADR 0007).
   Future<void> enqueue(Mutation mutation) async {
     if (await isLocal(mutation.groupId)) return;
+    final cleared = mutation.type == MutationType.deleteCategory
+        ? await _expensesIn(mutation.groupId, mutation.entityId)
+        : null;
     await _db
         .into(_db.outbox)
         .insert(
@@ -68,9 +73,24 @@ class SyncStore {
             type: mutation.type.name,
             body: mutation.toJson(),
             createdAt: _clock(),
+            clearedIds: Value(cleared == null ? null : jsonEncode(cleared)),
           ),
         );
   }
+
+  /// The expenses with the category [categoryId]. A category is queued
+  /// for deletion before they lose it here.
+  Future<List<String>> _expensesIn(String groupId, String categoryId) =>
+      (_db.select(_db.expenses)..where(
+            (e) => e.groupId.equals(groupId) & e.categoryId.equals(categoryId),
+          ))
+          .map((e) => e.id)
+          .get();
+
+  static Set<String> _clearedBy(OutboxRow row) => switch (row.clearedIds) {
+    final ids? => {...(jsonDecode(ids) as List<Object?>).cast<String>()},
+    null => const {},
+  };
 
   /// The IDs of the groups that live only on this device.
   Future<Set<String>> localGroupIds() => _db.localGroupIds();
@@ -86,17 +106,19 @@ class SyncStore {
   /// The oldest mutations not yet pushed, at most [limit]. The batch ends
   /// before a second change to the same object: that one carries the
   /// version the first makes, which [settle] fills in once the first is
-  /// applied.
+  /// applied. Deleting a category changes its expenses too.
   Future<List<OutboxRow>> nextBatch(int limit) async {
     final rows =
         await (_db.select(_db.outbox)
               ..orderBy([(o) => OrderingTerm.asc(o.seq)])
               ..limit(limit))
             .get();
-    final seen = <String>{};
+    // Built-in categories have the same ID in every group.
+    final seen = <(String, String)>{};
     final batch = <OutboxRow>[];
     for (final row in rows) {
-      if (!seen.add(row.entityId)) break;
+      if (!seen.add((row.groupId, row.entityId))) break;
+      seen.addAll([for (final id in _clearedBy(row)) (row.groupId, id)]);
       batch.add(row);
     }
     return batch;
@@ -121,6 +143,7 @@ class SyncStore {
       switch (outcome) {
         case Applied():
           await _chain(row);
+          await _chainCleared(row);
         // An `id_taken` creation happened before (ADR 0007).
         case Refused(code: 'id_taken'):
           await _chain(row);
@@ -158,6 +181,7 @@ class SyncStore {
     final later =
         await (_db.select(_db.outbox)..where(
               (o) =>
+                  o.groupId.equals(applied.groupId) &
                   o.entityId.equals(applied.entityId) &
                   o.seq.isBiggerThanValue(applied.seq),
             ))
@@ -170,6 +194,34 @@ class SyncStore {
         continue;
       }
       if (pending.withVersion(next) case final based?) {
+        await (_db.update(_db.outbox)..where((o) => o.seq.equals(row.seq)))
+            .write(OutboxCompanion(body: Value(based.toJson())));
+      }
+    }
+  }
+
+  /// The deleted category [applied] gave each expense that lost it one
+  /// more version, so the outbox's later changes to them move on by one.
+  Future<void> _chainCleared(OutboxRow applied) async {
+    final cleared = _clearedBy(applied);
+    if (cleared.isEmpty) return;
+    final later =
+        await (_db.select(_db.outbox)..where(
+              (o) =>
+                  o.groupId.equals(applied.groupId) &
+                  o.seq.isBiggerThanValue(applied.seq),
+            ))
+            .get();
+    for (final row in later.where((row) => cleared.contains(row.entityId))) {
+      final Mutation pending;
+      try {
+        pending = Mutation.fromJson(row.body);
+      } on FormatException {
+        continue;
+      }
+      final version = pending.version;
+      if (version == null) continue;
+      if (pending.withVersion(version + 1) case final based?) {
         await (_db.update(_db.outbox)..where((o) => o.seq.equals(row.seq)))
             .write(OutboxCompanion(body: Value(based.toJson())));
       }
@@ -254,6 +306,9 @@ class SyncStore {
             membersCanEditAllEntries:
                 group.permissions.membersCanEditAllEntries,
             aiAccess: Value(group.aiAccess?.name),
+            builtInCategoriesDeletable: Value(
+              group.builtInCategoriesDeletable ?? false,
+            ),
             cursor: Value(pull.cursor),
             pulledAt: _clock(),
           ),
@@ -631,7 +686,7 @@ class SyncStore {
     )..where((i) => i.mutationId.equals(mutationId))).getSingleOrNull();
     if (issue == null) return false;
     final mutation = Mutation.fromJson(issue.body);
-    final version = await _versionOf(mutation.type, mutation.entityId);
+    final version = await _versionOf(mutation);
     final again = version == null ? null : mutation.rebasedOnto(version);
     if (again == null) return false;
     await enqueue(again);
@@ -651,7 +706,7 @@ class SyncStore {
         if (issue == null) return false;
         var mutation = Mutation.fromJson(issue.body);
         if (!mutation.type.creates) {
-          final version = await _versionOf(mutation.type, mutation.entityId);
+          final version = await _versionOf(mutation);
           final based = version == null ? null : mutation.withVersion(version);
           if (based == null) return false;
           mutation = based;
@@ -663,15 +718,18 @@ class SyncStore {
         return true;
       });
 
-  Future<int?> _versionOf(MutationType type, String id) {
+  Future<int?> _versionOf(Mutation mutation) {
+    final Mutation(:type, :groupId, entityId: id) = mutation;
     Future<int?> versionIn<T extends Table, R>(
       TableInfo<T, R> table,
       int Function(R row) version,
     ) async {
       final column = table.columnsByName['id']! as GeneratedColumn<String>;
-      final row = await (_db.select(
-        table,
-      )..where((_) => column.equals(id))).getSingleOrNull();
+      final group = table.columnsByName['group_id']! as GeneratedColumn<String>;
+      final row =
+          await (_db.select(table)
+                ..where((_) => column.equals(id) & group.equals(groupId)))
+              .getSingleOrNull();
       return row == null ? null : version(row);
     }
 
@@ -696,6 +754,7 @@ class SyncStore {
       MutationType.createExpense ||
       MutationType.createPayment ||
       MutationType.addCategory ||
+      MutationType.restoreCategory ||
       MutationType.addPlaceholder => Future.value(),
     };
   }

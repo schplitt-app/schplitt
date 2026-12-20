@@ -343,6 +343,49 @@ void main() {
       });
     });
 
+    for (final supported in [true, false]) {
+      test('${supported ? 'deletes' : 'keeps'} built-in categories deleted '
+          'here if the server ${supported ? 'knows' : 'does not know'} '
+          'how', () async {
+        final hut = await hutWithEntries();
+        final rent = (await db.select(db.categories).get()).firstWhere(
+          (c) => c.key == 'rent',
+        );
+        await CategoryWriter(db, store).delete(await groupRow(hut.id), rent);
+        final http = FakeHttp(
+          (request) => switch ((request.method, request.path)) {
+            ('POST', '/api/v1/groups') => jsonResponse(
+              groupJson(
+                id: hut.id,
+                builtInCategoriesDeletable: supported ? true : null,
+              ),
+              status: 201,
+            ),
+            _ => throw DioException.connectionError(
+              requestOptions: request,
+              reason: 'offline',
+            ),
+          },
+        );
+        final api = fakeApi(http);
+
+        await GroupUploader(
+          db,
+          store,
+          api,
+          SyncService(store, api),
+        ).upload(hut.id);
+
+        final deletions = await (db.select(
+          db.outbox,
+        )..where((o) => o.type.equals('deleteCategory'))).get();
+        expect(
+          [for (final o in deletions) o.entityId],
+          [if (supported) rent.id],
+        );
+      });
+    }
+
     test('sends estimated rates as they are stored', () async {
       final hut = await hutWithEntries();
       await db

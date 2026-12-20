@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use super::*;
 use crate::ports::{NewGroup, Page};
-use crate::testing::{InMemoryProcessedMutations, Trip};
+use crate::testing::{InMemoryProcessedMutations, OTHER, Trip};
 
 fn uuid(n: u128) -> Uuid {
     Uuid::from_u128(0x0190_0000_0000_7000_8000_0000_0000_0000 + n)
@@ -237,4 +237,41 @@ async fn mutations_need_the_same_permissions_as_online() {
             .iter()
             .any(|member| member.id == MemberId::from_uuid(uuid(100)))
     );
+}
+
+#[tokio::test]
+async fn expenses_whose_category_was_deleted_are_saved_without_it() {
+    let outbox = Outbox::new(Trip::trusting());
+    let trip = &outbox.trip;
+    DeleteCategory::new(trip.groups.clone(), trip.groups.clone())
+        .execute(trip.alice.id, trip.id, OTHER, 1)
+        .await
+        .unwrap();
+    let mut details = trip.dinner();
+    details.category = Some(OTHER);
+    let id = ExpenseId::from_uuid(uuid(100));
+    let add = Change::AddExpense {
+        id,
+        details: details.clone(),
+    };
+    outbox
+        .apply
+        .execute(trip.bob.id, &outbox.mutation(1, add))
+        .await
+        .unwrap();
+    let update = Change::UpdateExpense {
+        id,
+        version: 1,
+        details,
+    };
+    outbox
+        .apply
+        .execute(trip.bob.id, &outbox.mutation(2, update))
+        .await
+        .unwrap();
+
+    let expenses = outbox.expenses().await;
+    assert_eq!(expenses.len(), 1);
+    assert_eq!(expenses[0].version, 2);
+    assert_eq!(expenses[0].details.category, None);
 }

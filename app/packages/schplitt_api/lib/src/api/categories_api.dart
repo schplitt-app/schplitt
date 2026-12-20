@@ -134,8 +134,8 @@ class CategoriesApi {
     );
   }
 
-  /// Deletes a category of the group&#39;s own.
-  /// Deletes a category of the group&#39;s own. Its expenses keep no category and get a new version.
+  /// Deletes a category, the group&#39;s own or a built-in one.
+  /// Deletes a category of the group&#39;s own, or a built-in one for this group. Its expenses keep no category and get a new version. Built-in ones can be restored; deleting them again succeeds, whatever the &#x60;version&#x60;.
   ///
   /// Parameters:
   /// * [groupId] - The group's ID
@@ -220,7 +220,7 @@ class CategoriesApi {
     return _response;
   }
 
-  /// The categories the group&#39;s expenses can use.
+  /// The categories the group&#39;s expenses can use; deleted ones are left out.
   ///
   ///
   /// Parameters:
@@ -400,6 +400,110 @@ class CategoriesApi {
     final _response = await _dio.request<Object>(
       _path,
       data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    CategoryResponse? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(CategoryResponse),
+            ) as CategoryResponse;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CategoryResponse>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Brings back a built-in category the group deleted.
+  /// Brings back a built-in category the group deleted. Expenses that lost it stay without one. Restoring a category that is not deleted succeeds too.
+  ///
+  /// Parameters:
+  /// * [groupId] - The group's ID
+  /// * [categoryId] - The built-in category's ID
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [CategoryResponse] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<CategoryResponse>> restoreCategory({
+    required String groupId,
+    required String categoryId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/groups/{groupId}/categories/{categoryId}/restore'
+        .replaceAll(
+          '{'
+          r'groupId'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            groupId,
+            const FullType(String),
+          ).toString(),
+        )
+        .replaceAll(
+          '{'
+          r'categoryId'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            categoryId,
+            const FullType(String),
+          ).toString(),
+        );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'session',
+            'keyName': 'schplitt_session',
+            'where': '',
+          },
+          {'type': 'http', 'scheme': 'bearer', 'name': 'bearer'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
       options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,

@@ -4,9 +4,11 @@ import { api, unwrap } from '#lib/api/client.js';
 import type { components } from '#lib/api/schema.js';
 import { m } from '#lib/paraglide/messages.js';
 
+import { BUILT_IN_IDS } from './built-in-ids.js';
+
 export type Category = components['schemas']['CategoryResponse'];
 
-/** Built-in categories every group has; clients show unknown keys as `other`. */
+/** Built-in categories every group has until it deletes them; clients show unknown keys as `other`. */
 const BUILT_IN = {
 	groceries: m.category_groceries,
 	restaurants: m.category_restaurants,
@@ -20,11 +22,11 @@ const BUILT_IN = {
 	health: m.category_health,
 	gifts: m.category_gifts,
 	other: m.category_other
-} as const;
+} as const satisfies Record<keyof typeof BUILT_IN_IDS, () => string>;
 
 export type CategoryKey = keyof typeof BUILT_IN;
 
-/** Built-in ones in a fixed order, then the group's own by name. */
+/** Built-in ones in a fixed order, then the group's own by name; deleted ones are left out. */
 export async function listCategories(
 	groupId: string,
 	fetcher: typeof fetch = fetch
@@ -37,13 +39,13 @@ export async function listCategories(
 }
 
 /** The built-in key to show, `other` for keys this version does not know. */
-export function categoryKey(category: Category): CategoryKey | null {
+export function categoryKey(category: Pick<Category, 'key'>): CategoryKey | null {
 	if (category.key == null) return null;
 	return category.key in BUILT_IN ? (category.key as CategoryKey) : 'other';
 }
 
 /** The category's name in the user's language. */
-export function categoryName(category: Category): string {
+export function categoryName(category: Pick<Category, 'key' | 'name'>): string {
 	const key = categoryKey(category);
 	return key ? BUILT_IN[key]() : (category.name ?? '');
 }
@@ -79,6 +81,14 @@ export function ownCategories(categories: Category[], locale: string): Category[
 		.sort((a, b) => collator.compare(a.name ?? '', b.name ?? ''));
 }
 
+/** The built-in categories missing in `categories`: the group deleted them. */
+export function deletedBuiltIns(categories: Category[]): Category[] {
+	const ids = new Set(categories.map((category) => category.id));
+	return Object.entries(BUILT_IN_IDS)
+		.filter(([, id]) => !ids.has(id))
+		.map(([key, id]) => ({ id, key, version: 1 }));
+}
+
 /** Adds a category of the group's own; every member may (ADR 0005). */
 export async function addCategory(groupId: string, name: string): Promise<Category> {
 	return unwrap(
@@ -103,7 +113,7 @@ export async function renameCategory(
 	);
 }
 
-/** Deletes a category of the group's own; its expenses keep no category. */
+/** Deletes a category, the group's own or a built-in one; its expenses keep no category. */
 export async function deleteCategory(
 	groupId: string,
 	category: Pick<Category, 'id' | 'version'>
@@ -111,6 +121,18 @@ export async function deleteCategory(
 	unwrap(
 		await api().DELETE('/api/v1/groups/{groupId}/categories/{categoryId}', {
 			params: { path: { groupId, categoryId: category.id }, query: { version: category.version } }
+		})
+	);
+}
+
+/** Brings back a built-in category; expenses that lost it stay without one. */
+export async function restoreCategory(
+	groupId: string,
+	category: Pick<Category, 'id'>
+): Promise<void> {
+	unwrap(
+		await api().POST('/api/v1/groups/{groupId}/categories/{categoryId}/restore', {
+			params: { path: { groupId, categoryId: category.id } }
 		})
 	);
 }

@@ -20,6 +20,7 @@ part 'group_response.g.dart';
 /// * [baseCurrency]
 /// * [permissions]
 /// * [aiAccess] - How far the members' AI agents may go in the group (ADR 0012): the MCP endpoint and system assistants' app actions. Each member's own limit may lower it further. Servers before 0.1.0-rc.11 leave it out; read it as `add`.
+/// * [builtInCategoriesDeletable] - `true`: those who may edit all entries may also delete and restore built-in categories. Servers before 0.1.0-rc.15 leave it out and refuse that.
 /// * [version] - Send it back when changing or deleting the group.
 /// * [me] - The signed-in user's own member.
 /// * [members] - Current members, and removed members who still pay or share in an expense or payment (`removed: true`), ordered by ID.
@@ -42,6 +43,10 @@ abstract class GroupResponse
   @BuiltValueField(wireName: r'aiAccess')
   AgentAccessDto? get aiAccess;
   // enum aiAccessEnum {  none,  read,  add,  editOwn,  editAll,  };
+
+  /// `true`: those who may edit all entries may also delete and restore built-in categories. Servers before 0.1.0-rc.15 leave it out and refuse that.
+  @BuiltValueField(wireName: r'builtInCategoriesDeletable')
+  bool? get builtInCategoriesDeletable;
 
   /// Send it back when changing or deleting the group.
   @BuiltValueField(wireName: r'version')
@@ -105,6 +110,13 @@ class _$GroupResponseSerializer implements PrimitiveSerializer<GroupResponse> {
       yield serializers.serialize(
         object.aiAccess,
         specifiedType: const FullType.nullable(AgentAccessDto),
+      );
+    }
+    if (object.builtInCategoriesDeletable != null) {
+      yield r'builtInCategoriesDeletable';
+      yield serializers.serialize(
+        object.builtInCategoriesDeletable,
+        specifiedType: const FullType.nullable(bool),
       );
     }
     yield r'version';
@@ -184,6 +196,14 @@ class _$GroupResponseSerializer implements PrimitiveSerializer<GroupResponse> {
           ) as AgentAccessDto?;
           if (valueDes == null) continue;
           result.aiAccess = valueDes;
+          break;
+        case r'builtInCategoriesDeletable':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(bool),
+          ) as bool?;
+          if (valueDes == null) continue;
+          result.builtInCategoriesDeletable = valueDes;
           break;
         case r'version':
           final valueDes = serializers.deserialize(

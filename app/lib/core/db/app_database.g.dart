@@ -119,6 +119,21 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, GroupRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _builtInCategoriesDeletableMeta =
+      const VerificationMeta('builtInCategoriesDeletable');
+  @override
+  late final GeneratedColumn<bool> builtInCategoriesDeletable =
+      GeneratedColumn<bool>(
+        'built_in_categories_deletable',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("built_in_categories_deletable" IN (0, 1))',
+        ),
+        defaultValue: const Constant(false),
+      );
   static const VerificationMeta _localMeta = const VerificationMeta('local');
   @override
   late final GeneratedColumn<bool> local = GeneratedColumn<bool>(
@@ -164,6 +179,7 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, GroupRow> {
     membersCanManageMembers,
     membersCanEditAllEntries,
     aiAccess,
+    builtInCategoriesDeletable,
     local,
     cursor,
     pulledAt,
@@ -264,6 +280,15 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, GroupRow> {
         aiAccess.isAcceptableOrUnknown(data['ai_access']!, _aiAccessMeta),
       );
     }
+    if (data.containsKey('built_in_categories_deletable')) {
+      context.handle(
+        _builtInCategoriesDeletableMeta,
+        builtInCategoriesDeletable.isAcceptableOrUnknown(
+          data['built_in_categories_deletable']!,
+          _builtInCategoriesDeletableMeta,
+        ),
+      );
+    }
     if (data.containsKey('local')) {
       context.handle(
         _localMeta,
@@ -333,6 +358,10 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, GroupRow> {
         DriftSqlType.string,
         data['${effectivePrefix}ai_access'],
       ),
+      builtInCategoriesDeletable: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}built_in_categories_deletable'],
+      )!,
       local: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}local'],
@@ -372,6 +401,10 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
   /// (before 0.1.0-rc.11), which counts as the default `add`.
   final String? aiAccess;
 
+  /// Whether the server lets groups delete built-in categories (ADR
+  /// 0005); servers before 0.1.0-rc.15 do not.
+  final bool builtInCategoriesDeletable;
+
   /// Lives only on this device and never syncs (ADR 0007).
   final bool local;
 
@@ -389,6 +422,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
     required this.membersCanManageMembers,
     required this.membersCanEditAllEntries,
     this.aiAccess,
+    required this.builtInCategoriesDeletable,
     required this.local,
     this.cursor,
     required this.pulledAt,
@@ -410,6 +444,9 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
     if (!nullToAbsent || aiAccess != null) {
       map['ai_access'] = Variable<String>(aiAccess);
     }
+    map['built_in_categories_deletable'] = Variable<bool>(
+      builtInCategoriesDeletable,
+    );
     map['local'] = Variable<bool>(local);
     if (!nullToAbsent || cursor != null) {
       map['cursor'] = Variable<String>(cursor);
@@ -432,6 +469,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
       aiAccess: aiAccess == null && nullToAbsent
           ? const Value.absent()
           : Value(aiAccess),
+      builtInCategoriesDeletable: Value(builtInCategoriesDeletable),
       local: Value(local),
       cursor: cursor == null && nullToAbsent
           ? const Value.absent()
@@ -460,6 +498,9 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
         json['membersCanEditAllEntries'],
       ),
       aiAccess: serializer.fromJson<String?>(json['aiAccess']),
+      builtInCategoriesDeletable: serializer.fromJson<bool>(
+        json['builtInCategoriesDeletable'],
+      ),
       local: serializer.fromJson<bool>(json['local']),
       cursor: serializer.fromJson<String?>(json['cursor']),
       pulledAt: serializer.fromJson<DateTime>(json['pulledAt']),
@@ -483,6 +524,9 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
         membersCanEditAllEntries,
       ),
       'aiAccess': serializer.toJson<String?>(aiAccess),
+      'builtInCategoriesDeletable': serializer.toJson<bool>(
+        builtInCategoriesDeletable,
+      ),
       'local': serializer.toJson<bool>(local),
       'cursor': serializer.toJson<String?>(cursor),
       'pulledAt': serializer.toJson<DateTime>(pulledAt),
@@ -500,6 +544,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
     bool? membersCanManageMembers,
     bool? membersCanEditAllEntries,
     Value<String?> aiAccess = const Value.absent(),
+    bool? builtInCategoriesDeletable,
     bool? local,
     Value<String?> cursor = const Value.absent(),
     DateTime? pulledAt,
@@ -516,6 +561,8 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
     membersCanEditAllEntries:
         membersCanEditAllEntries ?? this.membersCanEditAllEntries,
     aiAccess: aiAccess.present ? aiAccess.value : this.aiAccess,
+    builtInCategoriesDeletable:
+        builtInCategoriesDeletable ?? this.builtInCategoriesDeletable,
     local: local ?? this.local,
     cursor: cursor.present ? cursor.value : this.cursor,
     pulledAt: pulledAt ?? this.pulledAt,
@@ -540,6 +587,9 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
           ? data.membersCanEditAllEntries.value
           : this.membersCanEditAllEntries,
       aiAccess: data.aiAccess.present ? data.aiAccess.value : this.aiAccess,
+      builtInCategoriesDeletable: data.builtInCategoriesDeletable.present
+          ? data.builtInCategoriesDeletable.value
+          : this.builtInCategoriesDeletable,
       local: data.local.present ? data.local.value : this.local,
       cursor: data.cursor.present ? data.cursor.value : this.cursor,
       pulledAt: data.pulledAt.present ? data.pulledAt.value : this.pulledAt,
@@ -559,6 +609,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
           ..write('membersCanManageMembers: $membersCanManageMembers, ')
           ..write('membersCanEditAllEntries: $membersCanEditAllEntries, ')
           ..write('aiAccess: $aiAccess, ')
+          ..write('builtInCategoriesDeletable: $builtInCategoriesDeletable, ')
           ..write('local: $local, ')
           ..write('cursor: $cursor, ')
           ..write('pulledAt: $pulledAt')
@@ -578,6 +629,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
     membersCanManageMembers,
     membersCanEditAllEntries,
     aiAccess,
+    builtInCategoriesDeletable,
     local,
     cursor,
     pulledAt,
@@ -596,6 +648,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
           other.membersCanManageMembers == this.membersCanManageMembers &&
           other.membersCanEditAllEntries == this.membersCanEditAllEntries &&
           other.aiAccess == this.aiAccess &&
+          other.builtInCategoriesDeletable == this.builtInCategoriesDeletable &&
           other.local == this.local &&
           other.cursor == this.cursor &&
           other.pulledAt == this.pulledAt);
@@ -612,6 +665,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
   final Value<bool> membersCanManageMembers;
   final Value<bool> membersCanEditAllEntries;
   final Value<String?> aiAccess;
+  final Value<bool> builtInCategoriesDeletable;
   final Value<bool> local;
   final Value<String?> cursor;
   final Value<DateTime> pulledAt;
@@ -627,6 +681,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
     this.membersCanManageMembers = const Value.absent(),
     this.membersCanEditAllEntries = const Value.absent(),
     this.aiAccess = const Value.absent(),
+    this.builtInCategoriesDeletable = const Value.absent(),
     this.local = const Value.absent(),
     this.cursor = const Value.absent(),
     this.pulledAt = const Value.absent(),
@@ -643,6 +698,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
     required bool membersCanManageMembers,
     required bool membersCanEditAllEntries,
     this.aiAccess = const Value.absent(),
+    this.builtInCategoriesDeletable = const Value.absent(),
     this.local = const Value.absent(),
     this.cursor = const Value.absent(),
     required DateTime pulledAt,
@@ -668,6 +724,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
     Expression<bool>? membersCanManageMembers,
     Expression<bool>? membersCanEditAllEntries,
     Expression<String>? aiAccess,
+    Expression<bool>? builtInCategoriesDeletable,
     Expression<bool>? local,
     Expression<String>? cursor,
     Expression<DateTime>? pulledAt,
@@ -686,6 +743,8 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
       if (membersCanEditAllEntries != null)
         'members_can_edit_all_entries': membersCanEditAllEntries,
       if (aiAccess != null) 'ai_access': aiAccess,
+      if (builtInCategoriesDeletable != null)
+        'built_in_categories_deletable': builtInCategoriesDeletable,
       if (local != null) 'local': local,
       if (cursor != null) 'cursor': cursor,
       if (pulledAt != null) 'pulled_at': pulledAt,
@@ -704,6 +763,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
     Value<bool>? membersCanManageMembers,
     Value<bool>? membersCanEditAllEntries,
     Value<String?>? aiAccess,
+    Value<bool>? builtInCategoriesDeletable,
     Value<bool>? local,
     Value<String?>? cursor,
     Value<DateTime>? pulledAt,
@@ -722,6 +782,8 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
       membersCanEditAllEntries:
           membersCanEditAllEntries ?? this.membersCanEditAllEntries,
       aiAccess: aiAccess ?? this.aiAccess,
+      builtInCategoriesDeletable:
+          builtInCategoriesDeletable ?? this.builtInCategoriesDeletable,
       local: local ?? this.local,
       cursor: cursor ?? this.cursor,
       pulledAt: pulledAt ?? this.pulledAt,
@@ -766,6 +828,11 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
     if (aiAccess.present) {
       map['ai_access'] = Variable<String>(aiAccess.value);
     }
+    if (builtInCategoriesDeletable.present) {
+      map['built_in_categories_deletable'] = Variable<bool>(
+        builtInCategoriesDeletable.value,
+      );
+    }
     if (local.present) {
       map['local'] = Variable<bool>(local.value);
     }
@@ -794,6 +861,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
           ..write('membersCanManageMembers: $membersCanManageMembers, ')
           ..write('membersCanEditAllEntries: $membersCanEditAllEntries, ')
           ..write('aiAccess: $aiAccess, ')
+          ..write('builtInCategoriesDeletable: $builtInCategoriesDeletable, ')
           ..write('local: $local, ')
           ..write('cursor: $cursor, ')
           ..write('pulledAt: $pulledAt, ')
@@ -5317,6 +5385,17 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxRow> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _clearedIdsMeta = const VerificationMeta(
+    'clearedIds',
+  );
+  @override
+  late final GeneratedColumn<String> clearedIds = GeneratedColumn<String>(
+    'cleared_ids',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     seq,
@@ -5326,6 +5405,7 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxRow> {
     type,
     body,
     createdAt,
+    clearedIds,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5393,6 +5473,12 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxRow> {
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('cleared_ids')) {
+      context.handle(
+        _clearedIdsMeta,
+        clearedIds.isAcceptableOrUnknown(data['cleared_ids']!, _clearedIdsMeta),
+      );
+    }
     return context;
   }
 
@@ -5430,6 +5516,10 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxRow> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      clearedIds: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cleared_ids'],
+      ),
     );
   }
 
@@ -5453,6 +5543,10 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
   /// The mutation as JSON, as `pushChanges` takes it.
   final String body;
   final DateTime createdAt;
+
+  /// For a deleted category: the IDs of the expenses that lose it, as a
+  /// JSON list. The server gives them a new version.
+  final String? clearedIds;
   const OutboxRow({
     required this.seq,
     required this.mutationId,
@@ -5461,6 +5555,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
     required this.type,
     required this.body,
     required this.createdAt,
+    this.clearedIds,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5472,6 +5567,9 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
     map['type'] = Variable<String>(type);
     map['body'] = Variable<String>(body);
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || clearedIds != null) {
+      map['cleared_ids'] = Variable<String>(clearedIds);
+    }
     return map;
   }
 
@@ -5484,6 +5582,9 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
       type: Value(type),
       body: Value(body),
       createdAt: Value(createdAt),
+      clearedIds: clearedIds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(clearedIds),
     );
   }
 
@@ -5500,6 +5601,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
       type: serializer.fromJson<String>(json['type']),
       body: serializer.fromJson<String>(json['body']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      clearedIds: serializer.fromJson<String?>(json['clearedIds']),
     );
   }
   @override
@@ -5513,6 +5615,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
       'type': serializer.toJson<String>(type),
       'body': serializer.toJson<String>(body),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'clearedIds': serializer.toJson<String?>(clearedIds),
     };
   }
 
@@ -5524,6 +5627,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
     String? type,
     String? body,
     DateTime? createdAt,
+    Value<String?> clearedIds = const Value.absent(),
   }) => OutboxRow(
     seq: seq ?? this.seq,
     mutationId: mutationId ?? this.mutationId,
@@ -5532,6 +5636,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
     type: type ?? this.type,
     body: body ?? this.body,
     createdAt: createdAt ?? this.createdAt,
+    clearedIds: clearedIds.present ? clearedIds.value : this.clearedIds,
   );
   OutboxRow copyWithCompanion(OutboxCompanion data) {
     return OutboxRow(
@@ -5544,6 +5649,9 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
       type: data.type.present ? data.type.value : this.type,
       body: data.body.present ? data.body.value : this.body,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      clearedIds: data.clearedIds.present
+          ? data.clearedIds.value
+          : this.clearedIds,
     );
   }
 
@@ -5556,14 +5664,23 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
           ..write('entityId: $entityId, ')
           ..write('type: $type, ')
           ..write('body: $body, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('clearedIds: $clearedIds')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(seq, mutationId, groupId, entityId, type, body, createdAt);
+  int get hashCode => Object.hash(
+    seq,
+    mutationId,
+    groupId,
+    entityId,
+    type,
+    body,
+    createdAt,
+    clearedIds,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5574,7 +5691,8 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
           other.entityId == this.entityId &&
           other.type == this.type &&
           other.body == this.body &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.clearedIds == this.clearedIds);
 }
 
 class OutboxCompanion extends UpdateCompanion<OutboxRow> {
@@ -5585,6 +5703,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxRow> {
   final Value<String> type;
   final Value<String> body;
   final Value<DateTime> createdAt;
+  final Value<String?> clearedIds;
   const OutboxCompanion({
     this.seq = const Value.absent(),
     this.mutationId = const Value.absent(),
@@ -5593,6 +5712,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxRow> {
     this.type = const Value.absent(),
     this.body = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.clearedIds = const Value.absent(),
   });
   OutboxCompanion.insert({
     this.seq = const Value.absent(),
@@ -5602,6 +5722,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxRow> {
     required String type,
     required String body,
     required DateTime createdAt,
+    this.clearedIds = const Value.absent(),
   }) : mutationId = Value(mutationId),
        groupId = Value(groupId),
        entityId = Value(entityId),
@@ -5616,6 +5737,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxRow> {
     Expression<String>? type,
     Expression<String>? body,
     Expression<DateTime>? createdAt,
+    Expression<String>? clearedIds,
   }) {
     return RawValuesInsertable({
       if (seq != null) 'seq': seq,
@@ -5625,6 +5747,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxRow> {
       if (type != null) 'type': type,
       if (body != null) 'body': body,
       if (createdAt != null) 'created_at': createdAt,
+      if (clearedIds != null) 'cleared_ids': clearedIds,
     });
   }
 
@@ -5636,6 +5759,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxRow> {
     Value<String>? type,
     Value<String>? body,
     Value<DateTime>? createdAt,
+    Value<String?>? clearedIds,
   }) {
     return OutboxCompanion(
       seq: seq ?? this.seq,
@@ -5645,6 +5769,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxRow> {
       type: type ?? this.type,
       body: body ?? this.body,
       createdAt: createdAt ?? this.createdAt,
+      clearedIds: clearedIds ?? this.clearedIds,
     );
   }
 
@@ -5672,6 +5797,9 @@ class OutboxCompanion extends UpdateCompanion<OutboxRow> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (clearedIds.present) {
+      map['cleared_ids'] = Variable<String>(clearedIds.value);
+    }
     return map;
   }
 
@@ -5684,7 +5812,8 @@ class OutboxCompanion extends UpdateCompanion<OutboxRow> {
           ..write('entityId: $entityId, ')
           ..write('type: $type, ')
           ..write('body: $body, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('clearedIds: $clearedIds')
           ..write(')'))
         .toString();
   }
@@ -6455,6 +6584,7 @@ typedef $$GroupsTableCreateCompanionBuilder = GroupsCompanion Function({
   required bool membersCanManageMembers,
   required bool membersCanEditAllEntries,
   Value<String?> aiAccess,
+  Value<bool> builtInCategoriesDeletable,
   Value<bool> local,
   Value<String?> cursor,
   required DateTime pulledAt,
@@ -6471,6 +6601,7 @@ typedef $$GroupsTableUpdateCompanionBuilder = GroupsCompanion Function({
   Value<bool> membersCanManageMembers,
   Value<bool> membersCanEditAllEntries,
   Value<String?> aiAccess,
+  Value<bool> builtInCategoriesDeletable,
   Value<bool> local,
   Value<String?> cursor,
   Value<DateTime> pulledAt,
@@ -6647,6 +6778,11 @@ class $$GroupsTableFilterComposer
 
   ColumnFilters<String> get aiAccess => $composableBuilder(
     column: $table.aiAccess,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get builtInCategoriesDeletable => $composableBuilder(
+    column: $table.builtInCategoriesDeletable,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6875,6 +7011,11 @@ class $$GroupsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get builtInCategoriesDeletable => $composableBuilder(
+    column: $table.builtInCategoriesDeletable,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get local => $composableBuilder(
     column: $table.local,
     builder: (column) => ColumnOrderings(column),
@@ -6937,6 +7078,11 @@ class $$GroupsTableAnnotationComposer
 
   GeneratedColumn<String> get aiAccess =>
       $composableBuilder(column: $table.aiAccess, builder: (column) => column);
+
+  GeneratedColumn<bool> get builtInCategoriesDeletable => $composableBuilder(
+    column: $table.builtInCategoriesDeletable,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<bool> get local =>
       $composableBuilder(column: $table.local, builder: (column) => column);
@@ -7143,6 +7289,7 @@ class $$GroupsTableTableManager
                 Value<bool> membersCanManageMembers = const Value.absent(),
                 Value<bool> membersCanEditAllEntries = const Value.absent(),
                 Value<String?> aiAccess = const Value.absent(),
+                Value<bool> builtInCategoriesDeletable = const Value.absent(),
                 Value<bool> local = const Value.absent(),
                 Value<String?> cursor = const Value.absent(),
                 Value<DateTime> pulledAt = const Value.absent(),
@@ -7158,6 +7305,7 @@ class $$GroupsTableTableManager
                 membersCanManageMembers: membersCanManageMembers,
                 membersCanEditAllEntries: membersCanEditAllEntries,
                 aiAccess: aiAccess,
+                builtInCategoriesDeletable: builtInCategoriesDeletable,
                 local: local,
                 cursor: cursor,
                 pulledAt: pulledAt,
@@ -7175,6 +7323,7 @@ class $$GroupsTableTableManager
                 required bool membersCanManageMembers,
                 required bool membersCanEditAllEntries,
                 Value<String?> aiAccess = const Value.absent(),
+                Value<bool> builtInCategoriesDeletable = const Value.absent(),
                 Value<bool> local = const Value.absent(),
                 Value<String?> cursor = const Value.absent(),
                 required DateTime pulledAt,
@@ -7190,6 +7339,7 @@ class $$GroupsTableTableManager
                 membersCanManageMembers: membersCanManageMembers,
                 membersCanEditAllEntries: membersCanEditAllEntries,
                 aiAccess: aiAccess,
+                builtInCategoriesDeletable: builtInCategoriesDeletable,
                 local: local,
                 cursor: cursor,
                 pulledAt: pulledAt,
@@ -10760,6 +10910,7 @@ typedef $$OutboxTableCreateCompanionBuilder = OutboxCompanion Function({
   required String type,
   required String body,
   required DateTime createdAt,
+  Value<String?> clearedIds,
 });
 typedef $$OutboxTableUpdateCompanionBuilder = OutboxCompanion Function({
   Value<int> seq,
@@ -10769,6 +10920,7 @@ typedef $$OutboxTableUpdateCompanionBuilder = OutboxCompanion Function({
   Value<String> type,
   Value<String> body,
   Value<DateTime> createdAt,
+  Value<String?> clearedIds,
 });
 
 class $$OutboxTableFilterComposer
@@ -10812,6 +10964,11 @@ class $$OutboxTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get clearedIds => $composableBuilder(
+    column: $table.clearedIds,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -10859,6 +11016,11 @@ class $$OutboxTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get clearedIds => $composableBuilder(
+    column: $table.clearedIds,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$OutboxTableAnnotationComposer
@@ -10892,6 +11054,11 @@ class $$OutboxTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get clearedIds => $composableBuilder(
+    column: $table.clearedIds,
+    builder: (column) => column,
+  );
 }
 
 class $$OutboxTableTableManager
@@ -10929,6 +11096,7 @@ class $$OutboxTableTableManager
                 Value<String> type = const Value.absent(),
                 Value<String> body = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> clearedIds = const Value.absent(),
               }) => OutboxCompanion(
                 seq: seq,
                 mutationId: mutationId,
@@ -10937,6 +11105,7 @@ class $$OutboxTableTableManager
                 type: type,
                 body: body,
                 createdAt: createdAt,
+                clearedIds: clearedIds,
               ),
           createCompanionCallback:
               ({
@@ -10947,6 +11116,7 @@ class $$OutboxTableTableManager
                 required String type,
                 required String body,
                 required DateTime createdAt,
+                Value<String?> clearedIds = const Value.absent(),
               }) => OutboxCompanion.insert(
                 seq: seq,
                 mutationId: mutationId,
@@ -10955,6 +11125,7 @@ class $$OutboxTableTableManager
                 type: type,
                 body: body,
                 createdAt: createdAt,
+                clearedIds: clearedIds,
               ),
           withReferenceMapper: (p0) => p0
               .map(

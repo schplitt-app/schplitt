@@ -10,8 +10,10 @@
 	import Trash from '@lucide/svelte/icons/trash-2';
 
 	import {
+		categoryName,
 		deleteCategory,
 		ownCategories,
+		restoreCategory,
 		type Category
 	} from '#lib/features/categories/categories.js';
 	import CategoryForm from '#lib/features/categories/CategoryForm.svelte';
@@ -59,6 +61,12 @@
 		if (!data.group || !deleting) return;
 		await deleteCategory(data.group.id, deleting);
 		// The group's layout loads the categories.
+		await invalidate('app:group');
+	}
+
+	async function bringBack(category: Category) {
+		if (!data.group) return;
+		await restoreCategory(data.group.id, category);
 		await invalidate('app:group');
 	}
 
@@ -126,6 +134,7 @@
 				deleting = category;
 				categoryDeleteOpen = true;
 			}}
+			onrestore={bringBack}
 		/>
 		<button
 			type="button"
@@ -225,8 +234,10 @@
 	</FormDialog>
 	<ConfirmDialog
 		bind:open={categoryDeleteOpen}
-		title={m.category_delete_title({ name: deleting?.name ?? '' })}
-		question={m.category_delete_question()}
+		title={m.category_delete_title({ name: deleting ? categoryName(deleting) : '' })}
+		question={deleting?.key != null
+			? m.category_delete_built_in_question()
+			: m.category_delete_question()}
 		confirmLabel={m.category_delete()}
 		onconfirm={removeCategory}
 	/>

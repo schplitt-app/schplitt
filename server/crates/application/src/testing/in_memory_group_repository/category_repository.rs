@@ -41,6 +41,10 @@ fn built_in() -> Vec<Category> {
         .collect()
 }
 
+fn is_built_in(id: CategoryId) -> bool {
+    id == GROCERIES || id == OTHER
+}
+
 impl State {
     /// The group's member of `user`, including removed ones.
     pub(super) fn member_id_of(&self, group: GroupId, user: UserId) -> Option<MemberId> {
@@ -56,8 +60,7 @@ impl State {
     /// Whether expenses of the group may use the category: a built-in
     /// one, or one of the group's own that is not deleted.
     pub(super) fn category_available(&self, group: GroupId, id: CategoryId) -> bool {
-        id == GROCERIES
-            || id == OTHER
+        (is_built_in(id) && !self.deleted_built_in.contains(&(group, id)))
             || self
                 .categories
                 .iter()
@@ -130,7 +133,11 @@ impl CategoryRepository for InMemoryGroupRepository {
             .collect();
         own.sort_by_key(|stored| (stored.name.as_str().to_lowercase(), stored.id));
         let own = own.into_iter().map(|stored| state.category(stored));
-        Ok(built_in().into_iter().chain(own).collect())
+        Ok(built_in()
+            .into_iter()
+            .filter(|category| state.category_available(group, category.id))
+            .chain(own)
+            .collect())
     }
 
     async fn find(
@@ -157,8 +164,7 @@ impl CategoryRepository for InMemoryGroupRepository {
         state.group(group)?;
         // The database checks the primary key before the names.
         if id.is_some_and(|id| {
-            state.categories.iter().any(|stored| stored.id == id)
-                || built_in().iter().any(|built_in| built_in.id == id)
+            state.categories.iter().any(|stored| stored.id == id) || is_built_in(id)
         }) {
             return Err(WriteError::IdTaken);
         }
@@ -208,6 +214,42 @@ impl CategoryRepository for InMemoryGroupRepository {
         stored.deleted = true;
         stored.version += 1;
         state.clear_category(group, id);
+        Ok(())
+    }
+
+    async fn find_built_in(&self, id: CategoryId) -> Result<Option<Category>, RepositoryError> {
+        self.check()?;
+        Ok(built_in().into_iter().find(|category| category.id == id))
+    }
+
+    async fn delete_built_in(
+        &self,
+        group: GroupId,
+        id: CategoryId,
+        _by: UserId,
+    ) -> Result<(), WriteError> {
+        self.check()?;
+        let mut state = self.state.lock().unwrap();
+        state.group(group)?;
+        if state.category_available(group, id) {
+            state.deleted_built_in.push((group, id));
+        }
+        state.clear_category(group, id);
+        Ok(())
+    }
+
+    async fn restore_built_in(
+        &self,
+        group: GroupId,
+        id: CategoryId,
+        _by: UserId,
+    ) -> Result<(), WriteError> {
+        self.check()?;
+        let mut state = self.state.lock().unwrap();
+        state.group(group)?;
+        state
+            .deleted_built_in
+            .retain(|deleted| *deleted != (group, id));
         Ok(())
     }
 }
