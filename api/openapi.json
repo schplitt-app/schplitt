@@ -282,6 +282,57 @@
         }
       }
     },
+    "/api/v1/me/sign-in-methods": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "The signed-in user's password and authenticator apps at the identity\nprovider.",
+        "operationId": "getSignInMethods",
+        "responses": {
+          "200": {
+            "description": "The user's password and authenticator apps",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInMethodsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This server cannot look into accounts at the identity provider",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The identity provider does not answer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/ai": {
       "get": {
         "tags": [
@@ -5258,6 +5309,62 @@
             "example": {
               "kc_action": "webauthn-register-passwordless"
             }
+          },
+          "changePasswordParameters": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The same to change the password, or to set the first one.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            },
+            "example": {
+              "kc_action": "UPDATE_PASSWORD"
+            }
+          },
+          "changeEmailParameters": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The same to change the e-mail address.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            },
+            "example": {
+              "kc_action": "UPDATE_EMAIL"
+            }
+          },
+          "addTotpParameters": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The same to add an authenticator app for one-time codes.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            },
+            "example": {
+              "kc_action": "CONFIGURE_TOTP"
+            }
+          },
+          "accountUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The provider's own page to manage the account, for what the server\noffers no parameters for. Left out if the server names none.",
+            "example": "https://auth.example.com/auth/v1/account"
           }
         }
       },
@@ -7839,6 +7946,26 @@
           }
         }
       },
+      "SignInMethodsResponse": {
+        "type": "object",
+        "required": [
+          "hasPassword",
+          "totpApps"
+        ],
+        "properties": {
+          "hasPassword": {
+            "type": "boolean",
+            "description": "Whether the account has a password. One that came from another\nprovider, such as Google, has none until the user sets one."
+          },
+          "totpApps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TotpAppResponse"
+            },
+            "description": "Authenticator apps whose one-time codes the provider asks for after\nthe password, oldest first."
+          }
+        }
+      },
       "SnapshotPayerResponse": {
         "type": "object",
         "required": [
@@ -8043,6 +8170,46 @@
               "$ref": "#/components/schemas/MemberSumResponse"
             },
             "description": "Ordered by member ID; members with nothing are left out. Without\n`member`, both what they paid and their shares add up to `total`."
+          }
+        }
+      },
+      "TotpAppResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "deletionParameters"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name the user gave it; `null` if none."
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "`null` if the provider does not say."
+          },
+          "deletionParameters": {
+            "type": "object",
+            "description": "Parameters to add to an authorization request in which the provider\nasks the user whether to remove this app. The web app opens\n`/api/v1/auth/delete-totp?id=<id>` instead.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
           }
         }
       },

@@ -131,6 +131,7 @@ Serializers _$serializers =
           ..add(ServerInfoResponse.serializer)
           ..add(ShareRequest.serializer)
           ..add(ShareResponse.serializer)
+          ..add(SignInMethodsResponse.serializer)
           ..add(SnapshotPayerResponse.serializer)
           ..add(SnapshotResponse.serializer)
           ..add(SnapshotResponseOneOf.serializer)
@@ -146,6 +147,7 @@ Serializers _$serializers =
           ..add(SnapshotShareResponse.serializer)
           ..add(SplitMethod.serializer)
           ..add(StatisticsResponse.serializer)
+          ..add(TotpAppResponse.serializer)
           ..add(TransferResponse.serializer)
           ..add(TransportDto.serializer)
           ..add(UpdateAgentSettingsRequest.serializer)
@@ -351,8 +353,40 @@ Serializers _$serializers =
             () => MapBuilder<String, String>(),
           )
           ..addBuilderFactory(
+            const FullType(BuiltMap, const [
+              const FullType(String),
+              const FullType(String),
+            ]),
+            () => MapBuilder<String, String>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltMap, const [
+              const FullType(String),
+              const FullType(String),
+            ]),
+            () => MapBuilder<String, String>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltMap, const [
+              const FullType(String),
+              const FullType(String),
+            ]),
+            () => MapBuilder<String, String>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, const [const FullType(TotpAppResponse)]),
+            () => ListBuilder<TotpAppResponse>(),
+          )
+          ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(TransportDto)]),
             () => ListBuilder<TransportDto>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltMap, const [
+              const FullType(String),
+              const FullType(String),
+            ]),
+            () => MapBuilder<String, String>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltMap, const [

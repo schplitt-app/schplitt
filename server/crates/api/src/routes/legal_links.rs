@@ -20,7 +20,7 @@ pub struct LegalLinks {
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 #[error("{variable} must be an absolute http(s) URL, got {value:?}")]
-pub struct LegalLinksError {
+pub struct WebPageError {
     variable: &'static str,
     value: String,
 }
@@ -31,20 +31,29 @@ impl LegalLinks {
     ///
     /// # Errors
     ///
-    /// [`LegalLinksError`] if a value is not an absolute http(s) URL: the
+    /// [`WebPageError`] if a value is not an absolute http(s) URL: the
     /// app opens it in a browser and has no base to resolve it against.
     pub fn new(
         privacy_policy: Option<&str>,
         legal_notice: Option<&str>,
-    ) -> Result<Self, LegalLinksError> {
+    ) -> Result<Self, WebPageError> {
         Ok(Self {
-            privacy_policy: page("PRIVACY_POLICY_URL", privacy_policy)?,
-            legal_notice: page("LEGAL_NOTICE_URL", legal_notice)?,
+            privacy_policy: web_page("PRIVACY_POLICY_URL", privacy_policy)?,
+            legal_notice: web_page("LEGAL_NOTICE_URL", legal_notice)?,
         })
     }
 }
 
-fn page(variable: &'static str, value: Option<&str>) -> Result<Option<String>, LegalLinksError> {
+/// The page that the environment variable `variable` names with `value`,
+/// for clients to open in a browser; an empty or missing value names none.
+///
+/// # Errors
+///
+/// [`WebPageError`] if the value is not an absolute http(s) URL.
+pub fn web_page(
+    variable: &'static str,
+    value: Option<&str>,
+) -> Result<Option<String>, WebPageError> {
     let Some(value) = value.map(str::trim).filter(|value| !value.is_empty()) else {
         return Ok(None);
     };
@@ -52,7 +61,7 @@ fn page(variable: &'static str, value: Option<&str>) -> Result<Option<String>, L
         Ok(url) if matches!(url.scheme(), "http" | "https") && url.has_host() => {
             Ok(Some(url.into()))
         }
-        _ => Err(LegalLinksError {
+        _ => Err(WebPageError {
             variable,
             value: value.to_owned(),
         }),

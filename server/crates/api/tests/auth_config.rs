@@ -29,8 +29,8 @@ async fn tells_anyone_where_the_app_signs_in() {
 }
 
 #[tokio::test]
-async fn names_the_parameters_for_adding_a_passkey_if_set_up() {
-    let fakes = Fakes::with_passkeys();
+async fn names_what_users_can_change_at_the_provider_if_set_up() {
+    let fakes = Fakes::with_account_actions();
     let request = Request::get("/api/v1/auth-config")
         .body(Body::empty())
         .unwrap();
@@ -38,4 +38,14 @@ async fn names_the_parameters_for_adding_a_passkey_if_set_up() {
     let body = json_body(fakes.send(request).await).await;
 
     assert_eq!(body["addPasskeyParameters"], json!({ "kc_action": "add" }));
+    assert_eq!(
+        body["changePasswordParameters"],
+        json!({ "kc_action": "password" })
+    );
+    assert_eq!(
+        body["changeEmailParameters"],
+        json!({ "kc_action": "email" })
+    );
+    assert_eq!(body["addTotpParameters"], json!({ "kc_action": "totp" }));
+    assert_eq!(body["accountUrl"], "https://auth.example/account");
 }

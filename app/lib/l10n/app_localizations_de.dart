@@ -170,7 +170,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get passkeysHint =>
-      'Melde dich mit Fingerabdruck, Gesicht oder der PIN deines Geräts an statt mit einem Passwort. Zur Sicherheit musst du dich beim Hinzufügen und Löschen eventuell noch einmal anmelden.';
+      'Melde dich mit Fingerabdruck, Gesicht oder der PIN deines Geräts an statt mit einem Passwort.';
 
   @override
   String get passkeyAdd => 'Passkey hinzufügen';
@@ -2504,9 +2504,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get passkeysTitle => 'Passkeys';
 
   @override
-  String get passkeysSummary => 'Ohne Passwort anmelden';
-
-  @override
   String get notificationsSummary => 'Worüber dich dieses Gerät informiert';
 
   @override
@@ -2570,4 +2567,99 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aboutLicensesHint => 'Verwendete Pakete und Schriften';
+
+  @override
+  String get securityTitle => 'Sicherheit';
+
+  @override
+  String get securitySummary => 'Passwort, Passkeys und mehr';
+
+  @override
+  String get securityPassword => 'Passwort';
+
+  @override
+  String get securityPasswordHint =>
+      'Handy verloren? Ändere dein Passwort und wähle dabei „Von anderen Geräten abmelden“. Danach meldest du dich auch in dieser App neu an.';
+
+  @override
+  String get securityPasswordChange => 'Passwort ändern';
+
+  @override
+  String get securityPasswordSet => 'Passwort festlegen';
+
+  @override
+  String get securityPasswordChanged => 'Dein neues Passwort gilt ab jetzt.';
+
+  @override
+  String get securityTotp => 'Zwei-Faktor-App';
+
+  @override
+  String get securityTotpHint =>
+      'Fragt beim Anmelden mit Passwort zusätzlich nach einem Code aus einer App. Wer sich mit einem Passkey oder über einen Anbieter wie Google anmeldet, braucht keinen.';
+
+  @override
+  String get securityTotpAdd => 'App einrichten';
+
+  @override
+  String get securityTotpUnnamed => 'App ohne Namen';
+
+  @override
+  String get securityTotpAdded =>
+      'App eingerichtet. Beim nächsten Anmelden mit Passwort wirst du nach einem Code gefragt.';
+
+  @override
+  String get securityTotpDeleted => 'App entfernt.';
+
+  @override
+  String get securityEmail => 'E-Mail-Adresse';
+
+  @override
+  String get securityEmailHint =>
+      'Die neue Adresse gilt erst, wenn du den Link in der Mail geöffnet hast. Bis dahin fragt jede neue Anmeldung nach der Adresse; gib dort die bisherige ein, um nichts zu ändern.';
+
+  @override
+  String get securityEmailChange => 'Adresse ändern';
+
+  @override
+  String get securityEmailChanged => 'Deine E-Mail-Adresse ist bestätigt.';
+
+  @override
+  String get securityCancelled => 'Es wurde nichts geändert.';
+
+  @override
+  String get securityFailed =>
+      'Das hat nicht geklappt. Versuche es noch einmal.';
+
+  @override
+  String get securityAccount => 'Konto beim Anmeldedienst verwalten';
+
+  @override
+  String get securityAccountHint =>
+      'Passwort, E-Mail-Adresse und alles Weitere zur Anmeldung änderst du beim Anmeldedienst dieses Servers.';
+
+  @override
+  String get securityHint =>
+      'Zur Sicherheit musst du dich bei jeder Änderung eventuell noch einmal anmelden.';
+
+  @override
+  String get securityEmailClosed =>
+      'Hast du eine neue Adresse eingegeben? Dann öffne den Link in der Mail dorthin.';
+
+  @override
+  String get securityTotpUnknown =>
+      'Welche Apps eingerichtet sind, lässt sich gerade nicht abrufen.';
+
+  @override
+  String get securityTotpManage => 'Apps beim Anmeldedienst ansehen';
+
+  @override
+  String get securityBrowserSignOut => 'Im Browser abmelden';
+
+  @override
+  String get securityBrowserSignOutHint =>
+      'Beendet die Anmeldung mit dem anderen Konto. Deine Daten in der App bleiben.';
+
+  @override
+  String get securityOtherAccount =>
+      'Die Änderung gilt für ein anderes Konto, weil dein Browser beim Anmeldedienst noch damit angemeldet ist. Tippe auf „Im Browser abmelden“ und versuche es noch einmal.';
 }

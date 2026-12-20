@@ -33,7 +33,7 @@ fn refuses_relative_paths_and_other_schemes() {
     ] {
         assert_eq!(
             LegalLinks::new(Some(value), None),
-            Err(LegalLinksError {
+            Err(WebPageError {
                 variable: "PRIVACY_POLICY_URL",
                 value: value.to_owned(),
             }),

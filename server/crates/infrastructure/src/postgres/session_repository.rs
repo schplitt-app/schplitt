@@ -114,20 +114,19 @@ impl SessionRepository for PgSessionRepository {
         token: &str,
         issuer: &str,
         subject: &str,
-    ) -> Result<bool, RepositoryError> {
+    ) -> Result<Option<bool>, RepositoryError> {
         sqlx::query_scalar(
-            "SELECT EXISTS (
-                 SELECT FROM web_sessions s JOIN users u ON u.id = s.user_id
-                 WHERE s.token_hash = $1
-                   AND s.expires_at > now()
-                   AND s.last_seen_at > now() - $2 * interval '1 second'
-                   AND u.issuer = $3 AND u.subject = $4)",
+            "SELECT u.issuer = $3 AND u.subject = $4
+             FROM web_sessions s JOIN users u ON u.id = s.user_id
+             WHERE s.token_hash = $1
+               AND s.expires_at > now()
+               AND s.last_seen_at > now() - $2 * interval '1 second'",
         )
         .bind(sha256(token).as_slice())
         .bind(seconds(self.lifetime.idle_timeout))
         .bind(issuer)
         .bind(subject)
-        .fetch_one(&self.pool)
+        .fetch_optional(&self.pool)
         .await
         .map_err(storage)
     }

@@ -4,8 +4,8 @@
 
 use std::collections::BTreeMap;
 
-use application::ports::{AuthorizationParameters, Passkey};
-use application::use_cases::ListPasskeysError;
+use application::ports::{AuthorizationParameters, Credential};
+use application::use_cases::{ListCredentials, ListCredentialsError};
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};
@@ -50,31 +50,52 @@ pub(crate) async fn list_passkeys(
     State(state): State<AppState>,
     CurrentUser(user): CurrentUser,
 ) -> Result<Json<Vec<PasskeyResponse>>, Problem> {
-    let passkeys = state
-        .list_passkeys
-        .execute(user.id)
-        .await
-        .map_err(|error| match error {
-            ListPasskeysError::Unknown => Problem::not_found(),
-            ListPasskeysError::Provider(error) => {
-                tracing::warn!(%error, "cannot list passkeys at the identity provider");
-                Problem::unavailable()
-            }
-            ListPasskeysError::Storage(error) => {
-                tracing::error!(error = ?error, "cannot tell whose passkeys to list");
-                Problem::internal()
-            }
-        })?;
-    Ok(Json(passkeys.into_iter().map(Into::into).collect()))
+    let directory = &state.list_credentials;
+    let credentials = directory.execute(user.id).await.map_err(problem)?;
+    Ok(Json(
+        credentials
+            .passkeys
+            .into_iter()
+            .filter_map(|passkey| PasskeyResponse::new(passkey, directory))
+            .collect(),
+    ))
 }
 
-impl From<(Passkey, AuthorizationParameters)> for PasskeyResponse {
-    fn from((passkey, deletion): (Passkey, AuthorizationParameters)) -> Self {
-        Self {
+/// Why the user's credentials cannot be told.
+pub(super) fn problem(error: ListCredentialsError) -> Problem {
+    match error {
+        ListCredentialsError::Unknown => Problem::not_found(),
+        ListCredentialsError::Provider(error) => {
+            tracing::warn!(%error, "cannot read credentials at the identity provider");
+            Problem::unavailable()
+        }
+        ListCredentialsError::Storage(error) => {
+            tracing::error!(error = ?error, "cannot tell whose credentials to read");
+            Problem::internal()
+        }
+    }
+}
+
+/// What deletes the credential, for clients; `None` without access to the
+/// provider's accounts, where there is no credential to delete either.
+pub(super) fn deletion_parameters(
+    credential: &Credential,
+    directory: &ListCredentials,
+) -> Option<BTreeMap<String, String>> {
+    directory
+        .deletion(credential.id)
+        .as_ref()
+        .map(AuthorizationParameters::pairs)
+        .map(|pairs| pairs.iter().cloned().collect())
+}
+
+impl PasskeyResponse {
+    fn new(passkey: Credential, directory: &ListCredentials) -> Option<Self> {
+        Some(Self {
+            deletion_parameters: deletion_parameters(&passkey, directory)?,
             id: passkey.id,
             name: passkey.name,
             created_at: passkey.created_at,
-            deletion_parameters: deletion.pairs().iter().cloned().collect(),
-        }
+        })
     }
 }

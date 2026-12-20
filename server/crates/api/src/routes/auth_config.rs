@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use application::ports::AuthorizationParameters;
+use application::ports::{AccountAction, AccountActions};
 use axum::Json;
 use axum::extract::State;
 use serde::Serialize;
@@ -24,9 +24,11 @@ pub struct AppSignInConfig {
     /// Whether the app names the server as `resource` (RFC 8707), so that
     /// providers with resource indicators put it into `aud` (ADR 0002).
     pub resource_indicator: bool,
-    /// What makes the provider offer to add a passkey; `None` if it is not
-    /// set up (`OIDC_ADD_PASSKEY_PARAMS`).
-    pub add_passkey: Option<AuthorizationParameters>,
+    /// What users can change about their account at the provider.
+    pub actions: AccountActions,
+    /// The provider's page for everything else about the account
+    /// (`OIDC_ACCOUNT_URL`).
+    pub account_url: Option<String>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -54,6 +56,23 @@ pub struct AuthConfigResponse {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(example = json!({"kc_action": "webauthn-register-passwordless"}))]
     pub add_passkey_parameters: Option<BTreeMap<String, String>>,
+    /// The same to change the password, or to set the first one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(example = json!({"kc_action": "UPDATE_PASSWORD"}))]
+    pub change_password_parameters: Option<BTreeMap<String, String>>,
+    /// The same to change the e-mail address.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(example = json!({"kc_action": "UPDATE_EMAIL"}))]
+    pub change_email_parameters: Option<BTreeMap<String, String>>,
+    /// The same to add an authenticator app for one-time codes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(example = json!({"kc_action": "CONFIGURE_TOTP"}))]
+    pub add_totp_parameters: Option<BTreeMap<String, String>>,
+    /// The provider's own page to manage the account, for what the server
+    /// offers no parameters for. Left out if the server names none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(example = "https://auth.example.com/auth/v1/account")]
+    pub account_url: Option<String>,
 }
 
 /// Where the app signs in.
@@ -69,14 +88,21 @@ pub struct AuthConfigResponse {
 )]
 pub(crate) async fn get_auth_config(State(state): State<AppState>) -> Json<AuthConfigResponse> {
     let config = &state.app_sign_in;
+    let parameters = |action| {
+        config
+            .actions
+            .parameters(action)
+            .map(|parameters| parameters.pairs().iter().cloned().collect())
+    };
     Json(AuthConfigResponse {
         issuer: config.issuer.clone(),
         client_id: config.client_id.clone(),
         scopes: config.scopes.clone(),
         resource_indicator: config.resource_indicator,
-        add_passkey_parameters: config
-            .add_passkey
-            .as_ref()
-            .map(|parameters| parameters.pairs().iter().cloned().collect()),
+        add_passkey_parameters: parameters(AccountAction::AddPasskey),
+        change_password_parameters: parameters(AccountAction::ChangePassword),
+        change_email_parameters: parameters(AccountAction::ChangeEmail),
+        add_totp_parameters: parameters(AccountAction::AddTotp),
+        account_url: config.account_url.clone(),
     })
 }

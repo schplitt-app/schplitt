@@ -1,24 +1,25 @@
-//! Use case: the provider sends the browser back after the user added a
-//! passkey there (ADR 0002). Checks whose account it belongs to.
+//! Use case: the provider sends the browser back after the user changed
+//! something about their account there (ADR 0002). Checks whose it was.
 
 use std::sync::Arc;
 
 use crate::ports::{IdentityProvider, LoginError, PendingLogin, SessionRepository};
 
-pub struct FinishAddingPasskey {
+pub struct FinishAccountAction {
     provider: Arc<dyn IdentityProvider>,
     sessions: Arc<dyn SessionRepository>,
 }
 
-impl FinishAddingPasskey {
+impl FinishAccountAction {
     #[must_use]
     pub fn new(provider: Arc<dyn IdentityProvider>, sessions: Arc<dyn SessionRepository>) -> Self {
         Self { provider, sessions }
     }
 
-    /// Whether the passkey belongs to the user of `session`. The browser
+    /// Whether the account belongs to the user of `session`. The browser
     /// may be signed in at the provider with someone else's account, which
-    /// then got the passkey. The session stays as it is either way.
+    /// was changed then. `None` if the session is over, as it may be
+    /// because of this very change. It stays as it is either way.
     ///
     /// # Errors
     ///
@@ -30,7 +31,7 @@ impl FinishAddingPasskey {
         code: &str,
         pending: &PendingLogin,
         session: &str,
-    ) -> Result<bool, LoginError> {
+    ) -> Result<Option<bool>, LoginError> {
         let identity = self.provider.redeem(code, pending).await?.identity;
         Ok(self
             .sessions

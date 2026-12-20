@@ -70,7 +70,10 @@ and change it. `rauthy-clients` sets up Schplitt's two clients on every
 `up` and must end with exit code 0. In `deploy/.env` then set
 `OIDC_ISSUER=https://<RAUTHY_HOST>/auth/v1/` (with the trailing slash)
 and the same `OIDC_WEB_CLIENT_SECRET`. Rauthy wants that secret to have
-at least 64 characters (`openssl rand -hex 32`). People who delete their
+at least 64 characters (`openssl rand -hex 32`). With
+`OIDC_ACCOUNT_URL=https://<RAUTHY_HOST>/auth/v1/account`, "Security" in
+Schplitt's settings links to the page where people change their password,
+address and passkeys. People who delete their
 Schplitt account delete their Rauthy account in Rauthy's account page.
 
 The example needs Docker Compose: Podman cannot start Rauthy after the
@@ -105,13 +108,26 @@ font and name, and German that says "du".
 `deploy/examples/keycloak/check-theme.sh` tells whether it still covers
 the Keycloak version in its `compose.yaml`.
 
-**Passkeys**: the login page offers them next to the password. To let
-people add one in Schplitt's settings, on the web and in the app, set
-`OIDC_ADD_PASSKEY_PARAMS=kc_action=webauthn-register-passwordless` in
-`deploy/.env`. Keycloak may ask them to sign in again first, if they last
-did a while ago. The settings list the passkeys and delete them; this
-needs `KEYCLOAK_ACCOUNTS_CLIENT_SECRET`, without which they link to
-Keycloak's account page. A passkey belongs to the host name of
+**Security in Schplitt's settings**: to let people change how they sign
+in, on the web and in the app, set in `deploy/.env`:
+
+```sh
+OIDC_ADD_PASSKEY_PARAMS=kc_action=webauthn-register-passwordless
+OIDC_CHANGE_PASSWORD_PARAMS=kc_action=UPDATE_PASSWORD
+OIDC_ADD_TOTP_PARAMS=kc_action=CONFIGURE_TOTP
+# Only with KEYCLOAK_EMAIL_ENABLED=true in the example's .env:
+OIDC_CHANGE_EMAIL_PARAMS=kc_action=UPDATE_EMAIL
+```
+
+An installation from before these settings also runs `docker compose up -d`
+in the example once, which turns changing the address on in the realm.
+Keycloak may ask people to sign in again first, if they last did a while
+ago. The settings list passkeys and authenticator apps and delete them;
+this needs `KEYCLOAK_ACCOUNTS_CLIENT_SECRET`, without which they link to
+Keycloak's account page. Someone who lost a phone changes their password
+and ticks "Sign out from other devices".
+
+**Passkeys**: the login page offers them next to the password. A passkey belongs to the host name of
 `KEYCLOAK_URL`: changing it makes all passkeys useless, so people then
 need their password, Google or a reset by e-mail.
 

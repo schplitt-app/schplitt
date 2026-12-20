@@ -33,31 +33,47 @@ with any OpenID Connect provider, from Keycloak to small ones like Rauthy.
   business (Keycloak: identity brokering, `GOOGLE_SIGN_IN` in the
   example). Schplitt sees only the provider's account.
 
-### Passkeys
+### Account security
 
-- Passkeys belong to the provider, like passwords. Schplitt only sends the
-  user there to add one: `OIDC_ADD_PASSKEY_PARAMS` holds the parameters
-  the provider needs in the authorization request (Keycloak:
-  `kc_action=webauthn-register-passwordless`). Empty, nothing is offered.
-- Web: `GET /api/v1/auth/add-passkey` starts the attempt. App: it reads the
-  parameters from `GET /api/v1/auth-config`. Both **keep the session** and
-  use the returned ID token only to compare accounts: the browser may be
-  signed in at the provider with another account, which then got the
-  passkey, and the user is told so. The result comes from Keycloak's
-  `kc_action_status`; another provider's would need support here.
-- `GET /api/v1/me/passkeys` lists the user's passkeys (name and date) from
-  Keycloak's admin API, with the service account that deletes accounts
-  (ADR 0004). Deleting goes through the provider too, like adding
-  (`kc_action=delete_credential:<id>`): it asks first, may want a fresh
-  sign-in, and refuses passkeys of others, so a stolen Schplitt session
-  alone deletes none. Without access to the admin API, and for a passkey
-  that went to another account, the settings link to the provider's
-  account page instead.
-- In the app the user signs in once more before adding or deleting a
-  passkey, with the address filled in (`login_hint`): Keycloak keeps no
-  browser session for a sign-in with `offline_access`. This stays, as
-  leaving it out would let the server sign in anyone at the provider, or
-  need an extension of Keycloak.
+- Passwords, passkeys, authenticator apps (TOTP) and the e-mail address
+  belong to the provider. Schplitt's settings lead there for each, under
+  "Security": `OIDC_ADD_PASSKEY_PARAMS`, `OIDC_CHANGE_PASSWORD_PARAMS`,
+  `OIDC_CHANGE_EMAIL_PARAMS` and `OIDC_ADD_TOTP_PARAMS` hold what the
+  provider needs in the authorization request (Keycloak: `kc_action=…`).
+  Empty, it is not offered. Other providers have no such requests, so
+  `OIDC_ACCOUNT_URL` can name their account page, which "Security" links.
+- Web: `GET /api/v1/auth/add-passkey`, `change-password`, `change-email`
+  and `add-totp` start the attempt. App: it reads the parameters from
+  `GET /api/v1/auth-config`. Both **keep the session** and use the returned
+  ID token only to compare accounts: the browser may be signed in at the
+  provider with another account, which was changed then, and the user is
+  told so. The result comes from Keycloak's `kc_action_status`; another
+  provider's would need support here.
+- `GET /api/v1/me/passkeys` and `GET /api/v1/me/sign-in-methods` (is there
+  a password, which authenticator apps) come from Keycloak's admin API,
+  with the service account that deletes accounts (ADR 0004). Deleting goes
+  through the provider too (`kc_action=delete_credential:<id>`): it asks
+  first, may want a fresh sign-in, and refuses what belongs to others, so
+  a stolen Schplitt session alone deletes none. Without access to the
+  admin API, and for a passkey that went to another account, the settings
+  link to the provider's account page instead.
+- **A lost phone** is signed out by changing the password with Keycloak's
+  "Sign out from other devices": it ends the app's `offline_access`
+  sessions too, the app's own included when started there. Keycloak does
+  not preselect it, so the settings say so.
+- **E-mail address:** Keycloak has the new one confirmed by mail before it
+  counts, which the realm ties to e-mail being set up: the address
+  decides who is an admin (`ADMIN_EMAILS`, ADR 0004), and Schplitt takes
+  only confirmed ones. Until then Keycloak asks for the address at every
+  new sign-in; entering the current one ends that. Running sessions go on.
+- Accounts that came from another provider, such as Google, have no
+  password and can set one. Authenticator apps protect only the sign-in
+  with a password.
+- In the app the user signs in once more before each change, with the
+  address filled in (`login_hint`): Keycloak keeps no browser session for
+  a sign-in with `offline_access`. This stays, as leaving it out would let
+  the server sign in anyone at the provider, or need an extension of
+  Keycloak.
 - Accounts still start with a password or Google, the way back in when a
   device is lost.
 
@@ -109,4 +125,4 @@ neither cannot be used.
 - The app works only under the server's `PUBLIC_URL`, not a second name.
 - Deleting the account at the provider is automatic only with Keycloak
   (ADR 0004); with others users delete it themselves.
-- A stolen phone stays signed in until the session is ended elsewhere.
+- A stolen phone stays signed in until the password is changed as above.

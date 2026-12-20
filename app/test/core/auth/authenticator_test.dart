@@ -87,7 +87,8 @@ void main() {
       idToken: idTokenFor('alice', username: 'alice@example.com'),
     );
     appAuth.idToken = idTokenFor('alice');
-    Future<void> add() => authenticator.addPasskey(session, {'kc_action': 'x'});
+    Future<void> add() =>
+        authenticator.changeAccount(session, {'kc_action': 'x'});
 
     appAuth.answer = {'kc_action_status': 'success'};
     await add();
@@ -98,7 +99,7 @@ void main() {
     expect(appAuth.request?.additionalParameters, {'kc_action': 'x'});
 
     appAuth.idToken = idTokenFor('bob');
-    await expectLater(add(), throwsA(isA<PasskeyOfOtherAccountException>()));
+    await expectLater(add(), throwsA(isA<OtherAccountException>()));
     appAuth.idToken = 'unreadable';
     await expectLater(add(), throwsA(isA<SignInFailedException>()));
 

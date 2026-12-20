@@ -17,7 +17,7 @@ import 'package:schplitt/core/sync/sync_store.dart';
 import 'package:schplitt/core/theme/accent_palette.dart';
 import 'package:schplitt/features/account/presentation/account_page.dart';
 import 'package:schplitt/features/groups/data/groups_repository.dart';
-import 'package:schplitt/features/passkeys/presentation/passkeys_page.dart';
+import 'package:schplitt/features/security/presentation/security_page.dart';
 
 import '../../helpers/fake_http.dart';
 import '../../helpers/fake_push.dart';
@@ -40,6 +40,8 @@ void main() {
 
   /// `null`: the server cannot tell.
   List<Object?>? passkeys;
+
+  Map<String, Object?>? methods;
 
   setUp(() {
     db = memoryDatabase();
@@ -67,6 +69,7 @@ void main() {
     };
     deleteAnswer = () => jsonResponse({'providerAccount': false});
     passkeys = null;
+    methods = null;
     authConfig = {
       'issuer': 'https://auth.example/realms/schplitt',
       'clientId': 'schplitt-app',
@@ -81,6 +84,8 @@ void main() {
         ('GET', '/api/v1/me/passkeys') when passkeys != null => jsonResponse(
           passkeys,
         ),
+        ('GET', '/api/v1/me/sign-in-methods') when methods != null =>
+          jsonResponse(methods),
         ('GET', '/api/v1/me') => jsonResponse(me),
         ('GET', '/api/v1/me/deletion') => jsonResponse(deletion),
         ('DELETE', '/api/v1/me') => deleteAnswer(),
@@ -129,41 +134,114 @@ void main() {
     tester,
   ) async {
     await pumpPage(tester);
-    expect(find.text('Passkeys'), findsNothing);
+    expect(find.text('Sicherheit'), findsNothing);
     expect(find.text('Passkeys verwalten'), findsNothing);
   });
 
   testWidgets('adds a passkey and says how it went', (tester) async {
     authConfig['addPasskeyParameters'] = {'kc_action': 'add'};
     await pumpPage(tester);
-    await tester.tap(find.text('Passkeys'));
+    await tester.tap(find.text('Sicherheit'));
     await tester.pumpAndSettle();
     expect(find.text('Passkeys verwalten'), findsOneWidget);
 
     await tester.tap(find.text('Passkey hinzufügen'));
     await tester.pumpAndSettle();
-    expect(authenticator.passkeyRequests, [
+    expect(authenticator.accountRequests, [
       {'kc_action': 'add'},
     ]);
     expect(find.textContaining('Passkey hinzugefügt.'), findsOneWidget);
     expect(tokens.session?.accessToken, isNotNull);
 
-    ScaffoldMessenger.of(tester.element(find.byType(PasskeysPage)))
+    ScaffoldMessenger.of(tester.element(find.byType(SecurityPage)))
         .clearSnackBars();
     await tester.pumpAndSettle();
-    authenticator.passkeyError = const SignInCancelledException();
+    authenticator.accountError = const SignInCancelledException();
     await tester.tap(find.text('Passkey hinzufügen'));
     await tester.pumpAndSettle();
     expect(find.text('Es wurde kein Passkey hinzugefügt.'), findsOneWidget);
 
-    ScaffoldMessenger.of(tester.element(find.byType(PasskeysPage)))
+    ScaffoldMessenger.of(tester.element(find.byType(SecurityPage)))
         .clearSnackBars();
     await tester.pumpAndSettle();
     // Not an exception of ours: still says that it failed.
-    authenticator.passkeyError = const FormatException();
+    authenticator.accountError = const FormatException();
     await tester.tap(find.text('Passkey hinzufügen'));
     await tester.pumpAndSettle();
     expect(find.textContaining('konnte nicht hinzugefügt'), findsOneWidget);
+  });
+
+  testWidgets('changes password, address and authenticator apps', (
+    tester,
+  ) async {
+    authConfig.addAll({
+      'changePasswordParameters': {'kc_action': 'password'},
+      'changeEmailParameters': {'kc_action': 'email'},
+      'addTotpParameters': {'kc_action': 'totp'},
+    });
+    methods = {
+      'hasPassword': false,
+      'totpApps': [
+        {
+          'id': '1',
+          'name': 'Aegis',
+          'createdAt': null,
+          'deletionParameters': {'kc_action': 'delete:1'},
+        },
+      ],
+    };
+    await pumpPage(tester);
+    await tester.scrollUntilVisible(find.text('Sicherheit'), 100);
+    await tester.tap(find.text('Sicherheit'));
+    await tester.pumpAndSettle();
+
+    Future<void> expectMessage(Finder button, String message) async {
+      await tester.scrollUntilVisible(
+        button,
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.textContaining(message), findsOneWidget);
+      ScaffoldMessenger.of(tester.element(find.byType(SecurityPage)))
+          .clearSnackBars();
+      await tester.pumpAndSettle();
+    }
+
+    // The account has none yet.
+    await expectMessage(
+      find.text('Passwort festlegen'),
+      'Dein neues Passwort gilt',
+    );
+    await expectMessage(find.byTooltip('Aegis löschen'), 'App entfernt.');
+    authenticator.accountError = const OtherAccountException();
+    await expectMessage(find.text('App einrichten'), 'für ein anderes Konto');
+    // The way out touches only the browser, not what the app has stored.
+    final signOut = find.text('Im Browser abmelden');
+    await tester.scrollUntilVisible(
+      signOut,
+      -100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(signOut);
+    await tester.pumpAndSettle();
+    expect(authenticator.browserSignOuts, 1);
+    expect(authenticator.signOuts, 0);
+    expect(signOut, findsNothing);
+    // The provider sends the mail and stays open until it is closed.
+    authenticator.accountError = const SignInCancelledException();
+    await expectMessage(
+      find.text('Adresse ändern'),
+      'öffne den Link in der Mail',
+    );
+    expect(authenticator.accountRequests, [
+      {'kc_action': 'password'},
+      {'kc_action': 'delete:1'},
+      {'kc_action': 'totp'},
+      {'kc_action': 'email'},
+    ]);
+    expect(find.text('Passkeys'), findsNothing);
   });
 
   testWidgets('lists the passkeys and deletes one at the provider', (
@@ -179,38 +257,38 @@ void main() {
       },
     ];
     await pumpPage(tester);
-    await tester.tap(find.text('Passkeys'));
+    await tester.tap(find.text('Sicherheit'));
     await tester.pumpAndSettle();
     expect(find.text('Handy'), findsOneWidget);
     expect(find.text('Hinzugefügt am 19. Dez. 2026'), findsOneWidget);
     expect(find.text('Passkeys verwalten'), findsNothing);
 
     // Cancelled at the provider: it stays.
-    authenticator.passkeyError = const SignInCancelledException();
+    authenticator.accountError = const SignInCancelledException();
     await tester.tap(find.byTooltip('Handy löschen'));
     await tester.pumpAndSettle();
     expect(find.text('Es wurde kein Passkey gelöscht.'), findsOneWidget);
     expect(find.text('Handy'), findsOneWidget);
 
-    ScaffoldMessenger.of(tester.element(find.byType(PasskeysPage)))
+    ScaffoldMessenger.of(tester.element(find.byType(SecurityPage)))
         .clearSnackBars();
     await tester.pumpAndSettle();
     // Perhaps the browser is signed in with another account.
-    authenticator.passkeyError = const SignInFailedException(
+    authenticator.accountError = const SignInFailedException(
       unavailable: false,
     );
     await tester.tap(find.byTooltip('Handy löschen'));
     await tester.pumpAndSettle();
     expect(find.text('Passkeys verwalten'), findsOneWidget);
 
-    ScaffoldMessenger.of(tester.element(find.byType(PasskeysPage)))
+    ScaffoldMessenger.of(tester.element(find.byType(SecurityPage)))
         .clearSnackBars();
     await tester.pumpAndSettle();
-    authenticator.passkeyError = null;
+    authenticator.accountError = null;
     passkeys = [];
     await tester.tap(find.byTooltip('Handy löschen'));
     await tester.pumpAndSettle();
-    expect(authenticator.passkeyRequests.last, {'kc_action': 'delete:1'});
+    expect(authenticator.accountRequests.last, {'kc_action': 'delete:1'});
     expect(find.textContaining('Passkey gelöscht.'), findsOneWidget);
     expect(find.text('Handy'), findsNothing);
   });

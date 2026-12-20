@@ -7,6 +7,13 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Changed
+
+- "Passkeys" in the account settings is now "Security": next to the
+  passkeys, it lets you change your password or set the first one, set up
+  an authenticator app and change your e-mail address, as far as the
+  server offers it.
+
 ### Added
 
 - "About Schplitt" in the account settings, also without an account: the

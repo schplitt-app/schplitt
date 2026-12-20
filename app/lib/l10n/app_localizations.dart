@@ -380,7 +380,7 @@ abstract class AppLocalizations {
   /// No description provided for @passkeysHint.
   ///
   /// In de, this message translates to:
-  /// **'Melde dich mit Fingerabdruck, Gesicht oder der PIN deines Geräts an statt mit einem Passwort. Zur Sicherheit musst du dich beim Hinzufügen und Löschen eventuell noch einmal anmelden.'**
+  /// **'Melde dich mit Fingerabdruck, Gesicht oder der PIN deines Geräts an statt mit einem Passwort.'**
   String get passkeysHint;
 
   /// No description provided for @passkeyAdd.
@@ -4139,12 +4139,6 @@ abstract class AppLocalizations {
   /// **'Passkeys'**
   String get passkeysTitle;
 
-  /// No description provided for @passkeysSummary.
-  ///
-  /// In de, this message translates to:
-  /// **'Ohne Passwort anmelden'**
-  String get passkeysSummary;
-
   /// No description provided for @notificationsSummary.
   ///
   /// In de, this message translates to:
@@ -4264,6 +4258,174 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Verwendete Pakete und Schriften'**
   String get aboutLicensesHint;
+
+  /// No description provided for @securityTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Sicherheit'**
+  String get securityTitle;
+
+  /// No description provided for @securitySummary.
+  ///
+  /// In de, this message translates to:
+  /// **'Passwort, Passkeys und mehr'**
+  String get securitySummary;
+
+  /// No description provided for @securityPassword.
+  ///
+  /// In de, this message translates to:
+  /// **'Passwort'**
+  String get securityPassword;
+
+  /// No description provided for @securityPasswordHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Handy verloren? Ändere dein Passwort und wähle dabei „Von anderen Geräten abmelden“. Danach meldest du dich auch in dieser App neu an.'**
+  String get securityPasswordHint;
+
+  /// No description provided for @securityPasswordChange.
+  ///
+  /// In de, this message translates to:
+  /// **'Passwort ändern'**
+  String get securityPasswordChange;
+
+  /// No description provided for @securityPasswordSet.
+  ///
+  /// In de, this message translates to:
+  /// **'Passwort festlegen'**
+  String get securityPasswordSet;
+
+  /// No description provided for @securityPasswordChanged.
+  ///
+  /// In de, this message translates to:
+  /// **'Dein neues Passwort gilt ab jetzt.'**
+  String get securityPasswordChanged;
+
+  /// No description provided for @securityTotp.
+  ///
+  /// In de, this message translates to:
+  /// **'Zwei-Faktor-App'**
+  String get securityTotp;
+
+  /// No description provided for @securityTotpHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Fragt beim Anmelden mit Passwort zusätzlich nach einem Code aus einer App. Wer sich mit einem Passkey oder über einen Anbieter wie Google anmeldet, braucht keinen.'**
+  String get securityTotpHint;
+
+  /// No description provided for @securityTotpAdd.
+  ///
+  /// In de, this message translates to:
+  /// **'App einrichten'**
+  String get securityTotpAdd;
+
+  /// No description provided for @securityTotpUnnamed.
+  ///
+  /// In de, this message translates to:
+  /// **'App ohne Namen'**
+  String get securityTotpUnnamed;
+
+  /// No description provided for @securityTotpAdded.
+  ///
+  /// In de, this message translates to:
+  /// **'App eingerichtet. Beim nächsten Anmelden mit Passwort wirst du nach einem Code gefragt.'**
+  String get securityTotpAdded;
+
+  /// No description provided for @securityTotpDeleted.
+  ///
+  /// In de, this message translates to:
+  /// **'App entfernt.'**
+  String get securityTotpDeleted;
+
+  /// No description provided for @securityEmail.
+  ///
+  /// In de, this message translates to:
+  /// **'E-Mail-Adresse'**
+  String get securityEmail;
+
+  /// No description provided for @securityEmailHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Die neue Adresse gilt erst, wenn du den Link in der Mail geöffnet hast. Bis dahin fragt jede neue Anmeldung nach der Adresse; gib dort die bisherige ein, um nichts zu ändern.'**
+  String get securityEmailHint;
+
+  /// No description provided for @securityEmailChange.
+  ///
+  /// In de, this message translates to:
+  /// **'Adresse ändern'**
+  String get securityEmailChange;
+
+  /// No description provided for @securityEmailChanged.
+  ///
+  /// In de, this message translates to:
+  /// **'Deine E-Mail-Adresse ist bestätigt.'**
+  String get securityEmailChanged;
+
+  /// No description provided for @securityCancelled.
+  ///
+  /// In de, this message translates to:
+  /// **'Es wurde nichts geändert.'**
+  String get securityCancelled;
+
+  /// No description provided for @securityFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Das hat nicht geklappt. Versuche es noch einmal.'**
+  String get securityFailed;
+
+  /// No description provided for @securityAccount.
+  ///
+  /// In de, this message translates to:
+  /// **'Konto beim Anmeldedienst verwalten'**
+  String get securityAccount;
+
+  /// No description provided for @securityAccountHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Passwort, E-Mail-Adresse und alles Weitere zur Anmeldung änderst du beim Anmeldedienst dieses Servers.'**
+  String get securityAccountHint;
+
+  /// No description provided for @securityHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Zur Sicherheit musst du dich bei jeder Änderung eventuell noch einmal anmelden.'**
+  String get securityHint;
+
+  /// No description provided for @securityEmailClosed.
+  ///
+  /// In de, this message translates to:
+  /// **'Hast du eine neue Adresse eingegeben? Dann öffne den Link in der Mail dorthin.'**
+  String get securityEmailClosed;
+
+  /// No description provided for @securityTotpUnknown.
+  ///
+  /// In de, this message translates to:
+  /// **'Welche Apps eingerichtet sind, lässt sich gerade nicht abrufen.'**
+  String get securityTotpUnknown;
+
+  /// No description provided for @securityTotpManage.
+  ///
+  /// In de, this message translates to:
+  /// **'Apps beim Anmeldedienst ansehen'**
+  String get securityTotpManage;
+
+  /// No description provided for @securityBrowserSignOut.
+  ///
+  /// In de, this message translates to:
+  /// **'Im Browser abmelden'**
+  String get securityBrowserSignOut;
+
+  /// No description provided for @securityBrowserSignOutHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Beendet die Anmeldung mit dem anderen Konto. Deine Daten in der App bleiben.'**
+  String get securityBrowserSignOutHint;
+
+  /// No description provided for @securityOtherAccount.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Änderung gilt für ein anderes Konto, weil dein Browser beim Anmeldedienst noch damit angemeldet ist. Tippe auf „Im Browser abmelden“ und versuche es noch einmal.'**
+  String get securityOtherAccount;
 }
 
 class _AppLocalizationsDelegate
