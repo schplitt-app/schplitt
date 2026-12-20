@@ -696,5 +696,19 @@
   "categoriesSummary": "Own categories: {count}",
   "aiAppsSummaryPending": "Waiting for you: {count}",
   "profileEmail": "Email",
-  "profileEmailHint": "Comes from your sign-in account."
+  "profileEmailHint": "Comes from your sign-in account.",
+  "aboutTitle": "About Schplitt",
+  "aboutAppVersion": "App version",
+  "aboutVariant": "Variant",
+  "aboutServerVersion": "Server version",
+  "aboutSystem": "System",
+  "aboutDevice": "Device",
+  "aboutUnknown": "unknown",
+  "aboutCopy": "Copy details",
+  "aboutCopied": "Details copied",
+  "aboutCopyHint": "Helps with a bug report. Contains no personal data.",
+  "aboutSource": "Source code",
+  "aboutLicenseOwn": "The app is free software under the MPL-2.0.",
+  "aboutLicenses": "Licences",
+  "aboutLicensesHint": "Packages and fonts used"
 }

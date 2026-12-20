@@ -589,5 +589,19 @@
 	"payee_none": "Nothing saved yet",
 	"passkey_summary": "Sign in without a password",
 	"ai_apps_summary_pending": "Waiting for you: {count}",
-	"theme_title": "Theme"
+	"theme_title": "Theme",
+	"about_title": "About Schplitt",
+	"about_web_version": "Web app",
+	"about_server_version": "Server",
+	"about_browser": "Browser",
+	"about_unknown": "unknown",
+	"about_copy": "Copy details",
+	"about_copied": "Copied",
+	"about_copy_failed": "Copying didn't work. Select the details and copy them yourself.",
+	"about_copy_hint": "Helps with a bug report. Contains no personal data.",
+	"about_licenses": "Licences",
+	"about_license_own": "Schplitt is free software. Its source code is public.",
+	"about_source": "Source code",
+	"about_packages": "Packages and fonts used",
+	"about_packages_failed": "The list could not be loaded."
 }

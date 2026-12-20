@@ -4,8 +4,30 @@ import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { execFileSync } from 'node:child_process';
+
+import manifest from './package.json' with { type: 'json' };
+import { licenses } from './scripts/licenses-plugin.js';
+
+/** The commit this is built from: CI names it, else Git; `null` without either. */
+function commit(): string | null {
+	const named = process.env.GITHUB_SHA;
+	if (named) return named.slice(0, 12);
+	try {
+		return execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], {
+			encoding: 'utf8',
+			stdio: ['ignore', 'pipe', 'ignore']
+		}).trim();
+	} catch {
+		return null;
+	}
+}
 
 export default defineConfig({
+	define: {
+		__APP_VERSION__: JSON.stringify(manifest.version),
+		__APP_COMMIT__: JSON.stringify(commit())
+	},
 	// In development the browser talks to Vite only; the API, including the
 	// sign-in redirects and the session cookie, comes from the Rust server.
 	server: {
@@ -17,6 +39,7 @@ export default defineConfig({
 		}
 	},
 	plugins: [
+		licenses(),
 		tailwindcss(),
 		sveltekit({
 			compilerOptions: {

@@ -1836,5 +1836,19 @@
     }
   },
   "profileEmail": "E-Mail",
-  "profileEmailHint": "Kommt von deinem Anmeldekonto."
+  "profileEmailHint": "Kommt von deinem Anmeldekonto.",
+  "aboutTitle": "Über Schplitt",
+  "aboutAppVersion": "App-Version",
+  "aboutVariant": "Variante",
+  "aboutServerVersion": "Server-Version",
+  "aboutSystem": "System",
+  "aboutDevice": "Gerät",
+  "aboutUnknown": "unbekannt",
+  "aboutCopy": "Angaben kopieren",
+  "aboutCopied": "Angaben kopiert",
+  "aboutCopyHint": "Hilft bei einer Fehlermeldung. Enthält keine persönlichen Daten.",
+  "aboutSource": "Quellcode",
+  "aboutLicenseOwn": "Die App ist freie Software unter der MPL-2.0.",
+  "aboutLicenses": "Lizenzen",
+  "aboutLicensesHint": "Verwendete Pakete und Schriften"
 }

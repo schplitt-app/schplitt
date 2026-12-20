@@ -105,6 +105,7 @@ export async function signIn(page: Page, user: Me | null = alice) {
 			}
 		})
 	);
+	await page.route('/api/v1/server-info', (route) => route.fulfill({ json: { version: '1.2.3' } }));
 	await page.route('/api/v1/legal-links', (route) => route.fulfill({ json: {} }));
 	await page.route('/api/v1/groups', (route) =>
 		route.request().method() === 'GET' ? route.fulfill({ json: [summary(rome)] }) : route.fallback()

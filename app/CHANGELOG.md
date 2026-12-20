@@ -7,6 +7,14 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Added
+
+- "About Schplitt" in the account settings, also without an account: the
+  versions of the app and the server, the variant, the system and the
+  device, with a button that copies them for a bug report, and the
+  licences of the app's packages and fonts. The links to the privacy
+  policy and the legal notice moved there; the sign-in page keeps them.
+
 ## [0.1.0-rc.14] - 2026-12-19
 
 ### Changed

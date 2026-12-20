@@ -4180,6 +4180,90 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Kommt von deinem Anmeldekonto.'**
   String get profileEmailHint;
+
+  /// No description provided for @aboutTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Über Schplitt'**
+  String get aboutTitle;
+
+  /// No description provided for @aboutAppVersion.
+  ///
+  /// In de, this message translates to:
+  /// **'App-Version'**
+  String get aboutAppVersion;
+
+  /// No description provided for @aboutVariant.
+  ///
+  /// In de, this message translates to:
+  /// **'Variante'**
+  String get aboutVariant;
+
+  /// No description provided for @aboutServerVersion.
+  ///
+  /// In de, this message translates to:
+  /// **'Server-Version'**
+  String get aboutServerVersion;
+
+  /// No description provided for @aboutSystem.
+  ///
+  /// In de, this message translates to:
+  /// **'System'**
+  String get aboutSystem;
+
+  /// No description provided for @aboutDevice.
+  ///
+  /// In de, this message translates to:
+  /// **'Gerät'**
+  String get aboutDevice;
+
+  /// No description provided for @aboutUnknown.
+  ///
+  /// In de, this message translates to:
+  /// **'unbekannt'**
+  String get aboutUnknown;
+
+  /// No description provided for @aboutCopy.
+  ///
+  /// In de, this message translates to:
+  /// **'Angaben kopieren'**
+  String get aboutCopy;
+
+  /// No description provided for @aboutCopied.
+  ///
+  /// In de, this message translates to:
+  /// **'Angaben kopiert'**
+  String get aboutCopied;
+
+  /// No description provided for @aboutCopyHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Hilft bei einer Fehlermeldung. Enthält keine persönlichen Daten.'**
+  String get aboutCopyHint;
+
+  /// No description provided for @aboutSource.
+  ///
+  /// In de, this message translates to:
+  /// **'Quellcode'**
+  String get aboutSource;
+
+  /// No description provided for @aboutLicenseOwn.
+  ///
+  /// In de, this message translates to:
+  /// **'Die App ist freie Software unter der MPL-2.0.'**
+  String get aboutLicenseOwn;
+
+  /// No description provided for @aboutLicenses.
+  ///
+  /// In de, this message translates to:
+  /// **'Lizenzen'**
+  String get aboutLicenses;
+
+  /// No description provided for @aboutLicensesHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Verwendete Pakete und Schriften'**
+  String get aboutLicensesHint;
 }
 
 class _AppLocalizationsDelegate

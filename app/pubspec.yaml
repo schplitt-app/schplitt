@@ -15,6 +15,7 @@ dependencies:
   built_value: ^8.13.0
   connectivity_plus: ^7.3.2
   crypto: ^3.0.8
+  device_info_plus: ^13.3.0
   dio: ^5.11.1
   drift: ^2.35.4
   drift_flutter: ^0.3.1
@@ -32,6 +33,7 @@ dependencies:
   intl: ^0.20.3
   material_ui: ^1.12.0
   open_filex: ^5.0.0
+  package_info_plus: ^10.2.2
   path_provider: ^2.1.6
   pdf: ^3.13.1
   qr_flutter: ^4.1.0
@@ -73,6 +75,8 @@ flutter:
   assets:
     # The PDF report's fonts (tool/make_report_fonts.sh).
     - assets/fonts/report/
+    # The fonts' licence texts, for the licence page.
+    - assets/licenses/
   fonts:
     - family: Bricolage Grotesque
       fonts:

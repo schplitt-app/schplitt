@@ -17,6 +17,7 @@ lib/src/api/legal_api.dart
 lib/src/api/members_api.dart
 lib/src/api/payments_api.dart
 lib/src/api/receipts_api.dart
+lib/src/api/server_api.dart
 lib/src/api/statistics_api.dart
 lib/src/api/sync_api.dart
 lib/src/api/users_api.dart
@@ -132,6 +133,7 @@ lib/src/model/reminders_response.dart
 lib/src/model/remove_member_mutation.dart
 lib/src/model/rename_category_mutation.dart
 lib/src/model/rename_category_request.dart
+lib/src/model/server_info_response.dart
 lib/src/model/share_request.dart
 lib/src/model/share_response.dart
 lib/src/model/snapshot_payer_response.dart

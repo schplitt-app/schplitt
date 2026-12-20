@@ -2513,4 +2513,47 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileEmailHint => 'Comes from your sign-in account.';
+
+  @override
+  String get aboutTitle => 'About Schplitt';
+
+  @override
+  String get aboutAppVersion => 'App version';
+
+  @override
+  String get aboutVariant => 'Variant';
+
+  @override
+  String get aboutServerVersion => 'Server version';
+
+  @override
+  String get aboutSystem => 'System';
+
+  @override
+  String get aboutDevice => 'Device';
+
+  @override
+  String get aboutUnknown => 'unknown';
+
+  @override
+  String get aboutCopy => 'Copy details';
+
+  @override
+  String get aboutCopied => 'Details copied';
+
+  @override
+  String get aboutCopyHint =>
+      'Helps with a bug report. Contains no personal data.';
+
+  @override
+  String get aboutSource => 'Source code';
+
+  @override
+  String get aboutLicenseOwn => 'The app is free software under the MPL-2.0.';
+
+  @override
+  String get aboutLicenses => 'Licences';
+
+  @override
+  String get aboutLicensesHint => 'Packages and fonts used';
 }

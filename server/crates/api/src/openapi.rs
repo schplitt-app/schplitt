@@ -37,6 +37,7 @@ use utoipa::{Modify, OpenApi};
         (name = "invites", description = "Invite links to join a group"),
         (name = "devices", description = "Where push notifications go, and what about"),
         (name = "sync", description = "Offline clients: pull what changed, push their outbox"),
+        (name = "server", description = "About the server itself"),
     ),
     security(("bearer" = []), ("session" = [])),
     modifiers(&SecuritySchemes),
