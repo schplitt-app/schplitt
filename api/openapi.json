@@ -4026,6 +4026,37 @@
         }
       }
     },
+    "/api/v1/server-info": {
+      "get": {
+        "tags": [
+          "server"
+        ],
+        "summary": "The server's version.",
+        "operationId": "getServerInfo",
+        "responses": {
+          "200": {
+            "description": "The server's version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerInfoResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/receipt-limits": {
       "get": {
         "tags": [
@@ -7740,6 +7771,19 @@
         },
         "additionalProperties": false
       },
+      "ServerInfoResponse": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "The server's version, for people to read; clients must not derive\nfrom it what the server can do.",
+            "example": "0.1.0"
+          }
+        }
+      },
       "ShareRequest": {
         "type": "object",
         "description": "A participant of an expense.",
@@ -8506,6 +8550,10 @@
     {
       "name": "sync",
       "description": "Offline clients: pull what changed, push their outbox"
+    },
+    {
+      "name": "server",
+      "description": "About the server itself"
     }
   ]
 }

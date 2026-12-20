@@ -17,23 +17,6 @@ Limits accepted for good belong in the ADRs, not here.
   group that the server, the web app and the app's sync all know. Open:
   what happens to expenses that use a deleted one, and how to get it
   back. (Thomas)
-- **App information in the settings.** Neither the web app nor the app
-  shows its version. Add an "About" topic to the settings of both, with
-  what a bug report needs: version and build of the client, version of
-  the server, and in the app also the build variant (Play or foss),
-  Android or iOS version and device model; in the web app the browser. A
-  button copies it all as text, without personal data. The API has no
-  endpoint for the server's version yet. The same topic holds:
-  - **Licences:** Schplitt's own (AGPL-3.0-or-later for server and web
-    app, MPL-2.0 for the app) with a link to the source code, and those
-    of the packages and fonts each client ships (for the app see
-    "Licence texts in the app" below).
-  - **Legal notice and privacy policy:** the operator's links from
-    `GET /api/v1/legal-links`, which now stand at the end of the
-    settings. Without an address set, the link stays away. The sign-in
-    page keeps its links.
-
-  (Thomas)
 
 ## Account security (ADR 0002)
 
@@ -116,6 +99,3 @@ Limits accepted for good belong in the ADRs, not here.
 - **Chinese, Japanese and Korean in the PDF report.** Noto Sans covers
   Latin, Greek and Cyrillic; CJK names still come out empty. Noto Sans
   CJK would add 20 to 30 MB to the app. Waits until someone needs it.
-- **Licence texts in the app.** The fonts are under the OFL, which wants
-  its text to go along with them; the app has no page listing licences
-  of its fonts and packages (`showLicensePage` plus `LicenseRegistry`).

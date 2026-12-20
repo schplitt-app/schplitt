@@ -2,12 +2,15 @@
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import Bot from '@lucide/svelte/icons/bot';
+	import Info from '@lucide/svelte/icons/info';
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import Landmark from '@lucide/svelte/icons/landmark';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Palette from '@lucide/svelte/icons/palette';
 	import User from '@lucide/svelte/icons/user';
 
+	import About from '#lib/features/about/About.svelte';
+	import { WEB_VERSION } from '#lib/features/about/about.js';
 	import { accessLabel } from '#lib/features/ai-apps/ai-access.js';
 	import AgentSettingsForm from '#lib/features/ai-apps/AgentSettingsForm.svelte';
 	import ConnectAiApp from '#lib/features/ai-apps/ConnectAiApp.svelte';
@@ -16,7 +19,6 @@
 	import { accentLabels, languageLabel, themeLabels } from '#lib/features/appearance/labels.js';
 	import { storedLanguage } from '#lib/features/appearance/language.js';
 	import { theme } from '#lib/features/appearance/theme.svelte.js';
-	import LegalLinks from '#lib/features/legal/LegalLinks.svelte';
 	import Passkeys from '#lib/features/passkeys/Passkeys.svelte';
 	import { passkeyResult } from '#lib/features/passkeys/passkeys.js';
 	import PaymentDetailsForm from '#lib/features/payee/PaymentDetailsForm.svelte';
@@ -117,6 +119,13 @@
 				content: aiApps
 			});
 		}
+		list.push({
+			id: 'about',
+			icon: Info,
+			title: m.about_title(),
+			summary: WEB_VERSION,
+			content: about
+		});
 		return list;
 	});
 </script>
@@ -164,6 +173,10 @@
 	{/if}
 {/snippet}
 
+{#snippet about()}
+	<About serverVersion={data.serverVersion} legalLinks={data.legalLinks} />
+{/snippet}
+
 {#snippet actions()}
 	<li>
 		<SettingsCard icon={LogOut} title={m.sign_out()} onclick={() => logoutForm?.requestSubmit()} />
@@ -176,5 +189,3 @@
 	<form method="post" action={LOGOUT_ACTION} bind:this={logoutForm} hidden></form>
 {/if}
 <SettingsLayout {topics} {open} actions={data.user ? actions : undefined} />
-
-<LegalLinks links={data.legalLinks} class="mt-12 border-t border-line pt-8" />

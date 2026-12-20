@@ -26,7 +26,7 @@ test('links the operator’s pages on the sign-in page and in the settings', asy
 
 	await signIn(page);
 	await page.route('/api/v1/legal-links', (route) => route.fulfill({ json: links }));
-	await page.goto('/settings');
+	await page.goto('/settings#about');
 	await expect(
 		page.getByRole('navigation', { name: 'Rechtliches' }).getByRole('link', { name: 'Datenschutz' })
 	).toBeVisible();

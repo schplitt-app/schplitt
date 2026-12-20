@@ -2527,4 +2527,47 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get profileEmailHint => 'Kommt von deinem Anmeldekonto.';
+
+  @override
+  String get aboutTitle => 'Über Schplitt';
+
+  @override
+  String get aboutAppVersion => 'App-Version';
+
+  @override
+  String get aboutVariant => 'Variante';
+
+  @override
+  String get aboutServerVersion => 'Server-Version';
+
+  @override
+  String get aboutSystem => 'System';
+
+  @override
+  String get aboutDevice => 'Gerät';
+
+  @override
+  String get aboutUnknown => 'unbekannt';
+
+  @override
+  String get aboutCopy => 'Angaben kopieren';
+
+  @override
+  String get aboutCopied => 'Angaben kopiert';
+
+  @override
+  String get aboutCopyHint =>
+      'Hilft bei einer Fehlermeldung. Enthält keine persönlichen Daten.';
+
+  @override
+  String get aboutSource => 'Quellcode';
+
+  @override
+  String get aboutLicenseOwn => 'Die App ist freie Software unter der MPL-2.0.';
+
+  @override
+  String get aboutLicenses => 'Lizenzen';
+
+  @override
+  String get aboutLicensesHint => 'Verwendete Pakete und Schriften';
 }

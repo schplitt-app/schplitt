@@ -673,6 +673,23 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/server-info': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** The server's version. */
+		get: operations['getServerInfo'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/receipt-limits': {
 		parameters: {
 			query?: never;
@@ -2275,6 +2292,14 @@ export interface components {
 			version: number;
 			/** @description 1 to 50 characters, unique in the group ignoring case. */
 			name: string;
+		};
+		ServerInfoResponse: {
+			/**
+			 * @description The server's version, for people to read; clients must not derive
+			 *     from it what the server can do.
+			 * @example 0.1.0
+			 */
+			version: string;
 		};
 		/** @description A participant of an expense. */
 		ShareRequest: {
@@ -5541,6 +5566,35 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['PushConfigResponse'];
+				};
+			};
+			/** @description Not signed in */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	getServerInfo: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The server's version */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ServerInfoResponse'];
 				};
 			};
 			/** @description Not signed in */
