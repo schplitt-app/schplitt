@@ -98,6 +98,34 @@ impl Setup {
         .unwrap();
     }
 
+    /// `by` saves the expense with `member`'s share alone, as the
+    /// repository does: in one transaction, replacing the shares.
+    async fn keep_only(&self, id: Uuid, member: Uuid, by: UserId) {
+        let mut transaction = self.pool.begin().await.unwrap();
+        sqlx::query("DELETE FROM expense_shares WHERE expense_id = $1")
+            .bind(id)
+            .execute(&mut *transaction)
+            .await
+            .unwrap();
+        sqlx::query(
+            "INSERT INTO expense_shares (group_id, expense_id, member_id, amount, base_amount)
+             VALUES ($1, $2, $3, 0, 0)",
+        )
+        .bind(self.trip.id.as_uuid())
+        .bind(id)
+        .bind(member)
+        .execute(&mut *transaction)
+        .await
+        .unwrap();
+        sqlx::query("UPDATE expenses SET version = version + 1, updated_by = $2 WHERE id = $1")
+            .bind(id)
+            .bind(by.as_uuid())
+            .execute(&mut *transaction)
+            .await
+            .unwrap();
+        transaction.commit().await.unwrap();
+    }
+
     async fn cursor(&self) -> u64 {
         let cursor: String = sqlx::query_scalar("SELECT tx::text FROM notification_cursor")
             .fetch_one(&self.pool)
@@ -205,31 +233,7 @@ async fn members_taken_off_an_expense_hear_of_the_change(pool: PgPool) {
         .await;
     setup.take_settled().await;
 
-    // Alice saves the expense without Bob's share, as the repository
-    // does: in one transaction, replacing the shares.
-    let mut transaction = pool.begin().await.unwrap();
-    sqlx::query("DELETE FROM expense_shares WHERE expense_id = $1")
-        .bind(id)
-        .execute(&mut *transaction)
-        .await
-        .unwrap();
-    sqlx::query(
-        "INSERT INTO expense_shares (group_id, expense_id, member_id, amount, base_amount)
-         VALUES ($1, $2, $3, 0, 0)",
-    )
-    .bind(setup.trip.id.as_uuid())
-    .bind(id)
-    .bind(alice_member)
-    .execute(&mut *transaction)
-    .await
-    .unwrap();
-    sqlx::query("UPDATE expenses SET version = version + 1, updated_by = $2 WHERE id = $1")
-        .bind(id)
-        .bind(setup.alice().as_uuid())
-        .execute(&mut *transaction)
-        .await
-        .unwrap();
-    transaction.commit().await.unwrap();
+    setup.keep_only(id, alice_member, setup.alice()).await;
     let changed = setup.take_settled().await;
 
     assert_eq!(
@@ -243,6 +247,34 @@ async fn members_taken_off_an_expense_hear_of_the_change(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(left, 0);
+}
+
+#[sqlx::test(migrator = "MIGRATOR")]
+async fn members_taken_off_hear_only_of_the_change_that_did_it(pool: PgPool) {
+    let setup = setup(&pool).await;
+    let carol = user(&pool, "carol", "Carol").await.id;
+    let alice_member = setup.trip.alice_member.as_uuid();
+    let id = setup
+        .expense(alice_member, &[alice_member, setup.bob_member])
+        .await;
+    setup.take_settled().await;
+
+    // In one window: Alice edits, Carol edits, Alice takes Bob off, Carol
+    // edits once more.
+    setup.update(id, setup.alice(), false).await;
+    setup.update(id, carol, false).await;
+    setup.keep_only(id, alice_member, setup.alice()).await;
+    setup.update(id, carol, false).await;
+    let changed = setup.take_settled().await;
+
+    let recipients = |author| {
+        let mut by_author = changed.iter().filter(|event| event.actor == Some(author));
+        let event = by_author.next().unwrap();
+        assert!(by_author.next().is_none());
+        event.recipients()
+    };
+    assert_eq!(recipients(setup.alice()), [setup.bob]);
+    assert_eq!(recipients(carol), [setup.alice()]);
 }
 
 #[sqlx::test(migrator = "MIGRATOR")]

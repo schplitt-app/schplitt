@@ -99,7 +99,7 @@ impl SendNotifications {
     /// of each change's recipients that wants it and that the server can
     /// reach. A message that fails is tried up to three more times in
     /// later rounds, while its device is still registered with the same
-    /// address and still wants it. A failure may come after the push
+    /// address and still wants it; one that was rejected is not. A failure may come after the push
     /// service took the message (a timeout), so it can arrive twice; the
     /// app shows it once.
     ///
@@ -164,6 +164,7 @@ impl SendNotifications {
                         sent.retrying += 1;
                     }
                 }
+                PushOutcome::Rejected => sent.failed += 1,
                 PushOutcome::Unreachable => {
                     sent.failed += 1;
                     unreachable.insert((message.device, message.address.token().to_owned()));

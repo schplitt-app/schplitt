@@ -7,6 +7,16 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Fixed
+
+- A Web Push message that cannot succeed, such as one the push service
+  answers with 400 or 403 or one to a private IP address, is no longer tried
+  three more times (ADR 0008).
+- Someone taken off an expense is no longer notified of other people's
+  edits of it within the same few seconds.
+- Refusing an AI app at the very moment the server approves it as a
+  vendor's own app is no longer overwritten (ADR 0012).
+
 ## [0.1.0-rc.14] - 2026-12-19
 
 ### Changed

@@ -187,6 +187,24 @@ impl AgentRepository for InMemoryAgents {
             }))
     }
 
+    async fn approve_pending(
+        &self,
+        user: UserId,
+        id: AgentAppId,
+    ) -> Result<Option<AgentApp>, RepositoryError> {
+        let mut state = self.state.lock().unwrap();
+        Ok(state
+            .apps
+            .iter_mut()
+            .find(|(owner, app)| {
+                *owner == user && app.id == id && app.status == AgentAppStatus::Pending
+            })
+            .map(|(_, app)| {
+                app.status = AgentAppStatus::Approved;
+                app.clone()
+            }))
+    }
+
     async fn remove_app(&self, user: UserId, id: AgentAppId) -> Result<bool, RepositoryError> {
         let mut state = self.state.lock().unwrap();
         let before = state.apps.len();

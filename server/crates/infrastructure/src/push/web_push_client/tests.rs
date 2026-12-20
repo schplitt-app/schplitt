@@ -2,6 +2,7 @@ use domain::{
     ChangeKind, DeviceId, GroupId, Notification, PaymentId, PushAddress, Subject, Transport,
     WebPushKeys,
 };
+use ring::agreement::{ECDH_P256, EphemeralPrivateKey};
 use sqlx::types::Uuid;
 
 use super::*;
@@ -11,9 +12,19 @@ fn gone_subscriptions_are_unreachable() {
     assert_eq!(outcome(StatusCode::CREATED), PushOutcome::Sent);
     assert_eq!(outcome(StatusCode::NOT_FOUND), PushOutcome::Unreachable);
     assert_eq!(outcome(StatusCode::GONE), PushOutcome::Unreachable);
+}
+
+#[test]
+fn only_what_may_succeed_later_is_worth_another_attempt() {
     for status in [
         StatusCode::BAD_REQUEST,
+        StatusCode::UNAUTHORIZED,
+        StatusCode::FORBIDDEN,
         StatusCode::PAYLOAD_TOO_LARGE,
+    ] {
+        assert_eq!(outcome(status), PushOutcome::Rejected);
+    }
+    for status in [
         StatusCode::TOO_MANY_REQUESTS,
         StatusCode::FOUND,
         StatusCode::SERVICE_UNAVAILABLE,
@@ -23,7 +34,13 @@ fn gone_subscriptions_are_unreachable() {
 }
 
 fn message(endpoint: &str) -> PushMessage {
-    let keys = WebPushKeys::new(&[4; 65], &[0; 16]).unwrap();
+    // A real key: encryption comes before the host's name is resolved.
+    let rng = SystemRandom::new();
+    let public = EphemeralPrivateKey::generate(&ECDH_P256, &rng)
+        .unwrap()
+        .compute_public_key()
+        .unwrap();
+    let keys = WebPushKeys::new(public.as_ref(), &[0; 16]).unwrap();
     PushMessage {
         device: DeviceId::from_uuid(Uuid::from_u128(1)),
         address: PushAddress::new(Transport::UnifiedPush, endpoint, Some(keys)).unwrap(),
@@ -65,15 +82,20 @@ fn only_an_https_server_url_is_a_contact() {
 #[tokio::test]
 async fn private_endpoints_are_never_contacted() {
     let client = client();
-    for endpoint in [
-        "https://127.0.0.1/up",
-        "https://[::1]/up",
-        "https://localhost/up",
+    for (endpoint, expected) in [
+        ("https://127.0.0.1/up", PushOutcome::Rejected),
+        ("https://[::1]/up", PushOutcome::Rejected),
+        // The lookup of a name may go better next time.
+        ("https://localhost/up", PushOutcome::Failed),
     ] {
         let message = message(endpoint);
         let error = client.try_send(&message).await.unwrap_err();
         let shown = format!("{error:?}");
         assert!(!shown.contains("/up"), "{shown}");
-        assert_eq!(client.send(&[&message]).await, [PushOutcome::Failed]);
+        assert!(
+            matches!(error, WebPushError::PrivateAddress) || shown.contains("NoPublicAddress"),
+            "{shown}"
+        );
+        assert_eq!(client.send(&[&message]).await, [expected]);
     }
 }
