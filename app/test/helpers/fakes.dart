@@ -96,24 +96,29 @@ class FakeAuthenticator implements Authenticator {
     );
   }
 
-  /// The parameters of each request to add a passkey.
-  final passkeyRequests = <Map<String, String>>[];
-  Exception? passkeyError;
+  /// The parameters of each request to change the account.
+  final accountRequests = <Map<String, String>>[];
+  Exception? accountError;
 
   @override
-  Future<void> addPasskey(
+  Future<void> changeAccount(
     AuthSession session,
     Map<String, String> parameters,
   ) async {
-    passkeyRequests.add(parameters);
-    if (passkeyError case final error?) throw error;
+    accountRequests.add(parameters);
+    if (accountError case final error?) throw error;
   }
 
   @override
-  Future<void> deletePasskey(
+  Future<void> deleteCredential(
     AuthSession session,
     Map<String, String> parameters,
-  ) => addPasskey(session, parameters);
+  ) => changeAccount(session, parameters);
+
+  int browserSignOuts = 0;
+
+  @override
+  Future<void> signOutOfBrowser(AuthSession session) async => browserSignOuts++;
 
   @override
   Future<AuthSession> refresh(AuthSession session) async {

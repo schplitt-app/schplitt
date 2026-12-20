@@ -1,4 +1,4 @@
-//! Passkeys from a fake Keycloak.
+//! Credentials from a fake Keycloak.
 
 use axum::extract::Path;
 use axum::http::{HeaderMap, StatusCode};
@@ -37,6 +37,9 @@ async fn start() -> KeycloakAccounts {
                          "createdDate": 1_797_690_000_000_i64, "credentialData": "{}"},
                         {"id": "0198f1f0-0000-7000-8000-000000000003",
                          "type": "webauthn-passwordless", "userLabel": " "},
+                        {"id": "0198f1f0-0000-7000-8000-000000000004", "type": "otp",
+                         "userLabel": "Aegis"},
+                        {"id": "0198f1f0-0000-7000-8000-000000000005", "type": "webauthn"},
                     ]))
                     .into_response()
                 },
@@ -60,13 +63,17 @@ fn identity(keycloak: &KeycloakAccounts, subject: &str) -> ProviderIdentity {
 }
 
 #[tokio::test]
-async fn lists_passkeys_but_no_other_credentials() {
+async fn lists_how_the_user_can_sign_in() {
     let keycloak = start().await;
-    let passkeys = keycloak
-        .passkeys(&identity(&keycloak, "alice"))
+    let credentials = keycloak
+        .credentials(&identity(&keycloak, "alice"))
         .await
         .unwrap()
         .unwrap();
+    assert!(credentials.has_password);
+    assert_eq!(credentials.totp_apps.len(), 1);
+    assert_eq!(credentials.totp_apps[0].name.as_deref(), Some("Aegis"));
+    let passkeys = credentials.passkeys;
     assert_eq!(passkeys.len(), 2);
     assert_eq!(passkeys[0].id.to_string(), ID);
     assert_eq!(passkeys[0].name.as_deref(), Some("Handy"));
@@ -80,7 +87,7 @@ async fn reports_refusals_and_leaves_other_providers_alone() {
     let keycloak = start().await;
     assert!(
         keycloak
-            .passkeys(&identity(&keycloak, "bob"))
+            .credentials(&identity(&keycloak, "bob"))
             .await
             .is_err()
     );
@@ -88,7 +95,7 @@ async fn reports_refusals_and_leaves_other_providers_alone() {
         issuer: "https://other.example".to_owned(),
         subject: "alice".to_owned(),
     };
-    assert_eq!(keycloak.passkeys(&elsewhere).await.unwrap(), None);
+    assert_eq!(keycloak.credentials(&elsewhere).await.unwrap(), None);
 }
 
 #[tokio::test]

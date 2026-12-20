@@ -65,6 +65,20 @@ webAuthnPolicyPasswordlessRpEntityName: Schplitt
 webAuthnPolicyPasswordlessRequireResidentKey: "Yes"
 webAuthnPolicyPasswordlessUserVerificationRequirement: required
 
+# Schplitt's settings lead to Keycloak's own pages to change the password,
+# the e-mail address and the authenticator app (ADR 0002). All but the
+# address are on by default. A new address only counts once it is
+# confirmed by mail, so this needs e-mail: the address decides who is an
+# admin of Schplitt (ADMIN_EMAILS). keycloak-config-cli deletes an
+# action that was listed here once and no longer is.
+requiredActions:
+  - alias: UPDATE_EMAIL
+    name: Update Email
+    providerId: UPDATE_EMAIL
+    enabled: $(env:KEYCLOAK_EMAIL_ENABLED:-false)
+    defaultAction: false
+    priority: 70
+
 sslRequired: external
 
 internationalizationEnabled: true

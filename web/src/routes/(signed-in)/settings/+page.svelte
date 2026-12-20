@@ -19,12 +19,12 @@
 	import { accentLabels, languageLabel, themeLabels } from '#lib/features/appearance/labels.js';
 	import { storedLanguage } from '#lib/features/appearance/language.js';
 	import { theme } from '#lib/features/appearance/theme.svelte.js';
-	import Passkeys from '#lib/features/passkeys/Passkeys.svelte';
-	import { passkeyResult } from '#lib/features/passkeys/passkeys.js';
 	import PaymentDetailsForm from '#lib/features/payee/PaymentDetailsForm.svelte';
 	import { NO_PAYMENT_DETAILS } from '#lib/features/payee/payee.js';
 	import DeleteAccount from '#lib/features/profile/DeleteAccount.svelte';
 	import ProfileForm from '#lib/features/profile/ProfileForm.svelte';
+	import Security from '#lib/features/security/Security.svelte';
+	import { actionResult, passkeyResult } from '#lib/features/security/security.js';
 	import { LOGOUT_ACTION } from '#lib/features/session/current-user.js';
 	import { OpenTopic } from '#lib/features/settings/open-topic.svelte.js';
 	import SettingsCard from '#lib/features/settings/SettingsCard.svelte';
@@ -36,9 +36,9 @@
 	let { data }: PageProps = $props();
 
 	const open = new OpenTopic(() => {
-		// Back from the identity provider, the server adds how it went and
-		// the hash `#passkeys-title`.
-		if (passkeyResult(page.url.searchParams)) return 'passkeys';
+		// Back from the identity provider, the server adds how it went.
+		const query = page.url.searchParams;
+		if (passkeyResult(query) || actionResult(query)) return 'security';
 		return page.url.hash.slice(1) || null;
 	});
 
@@ -100,13 +100,13 @@
 			description: m.device_hint(),
 			content: appearance
 		});
-		if (data.user && data.passkeys) {
+		if (data.user && data.security) {
 			list.push({
-				id: 'passkeys',
+				id: 'security',
 				icon: KeyRound,
-				title: m.passkey_title(),
-				summary: m.passkey_summary(),
-				content: passkeys
+				title: m.security_title(),
+				summary: m.security_summary(),
+				content: security
 			});
 		}
 		if (data.user && data.agentEndpoint) {
@@ -156,9 +156,14 @@
 	<DeviceSettings />
 {/snippet}
 
-{#snippet passkeys()}
-	{#if data.passkeys}
-		<Passkeys options={data.passkeys} passkeys={data.passkeyList} />
+{#snippet security()}
+	{#if data.security}
+		<Security
+			options={data.security}
+			email={data.user?.email ?? null}
+			passkeys={data.passkeys}
+			methods={data.signInMethods}
+		/>
 	{/if}
 {/snippet}
 

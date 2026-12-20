@@ -11,6 +11,7 @@ pub mod agent_token_verifier;
 pub mod balance_repository;
 pub mod category_repository;
 pub mod change_feed;
+pub mod credential_directory;
 pub mod device_repository;
 pub mod entry_repository;
 pub mod expense_repository;
@@ -19,7 +20,6 @@ pub mod identity_provider;
 pub mod invite_repository;
 pub mod muted_group_repository;
 pub mod page;
-pub mod passkey_directory;
 pub mod payee_repository;
 pub mod payment_repository;
 pub mod pending_account_repository;
@@ -53,18 +53,18 @@ pub use agent_token_verifier::{AgentIdentity, AgentTokenVerifier};
 pub use balance_repository::BalanceRepository;
 pub use category_repository::CategoryRepository;
 pub use change_feed::ChangeFeed;
+pub use credential_directory::{Credential, CredentialDirectory, Credentials};
 pub use device_repository::{DeviceRepository, Registration};
 pub use entry_repository::{EntryPage, EntryRepository};
 pub use expense_repository::{ExpensePage, ExpenseRepository};
 pub use group_repository::{GroupRepository, GroupSummary, GroupWithMembers, NewGroup, WriteError};
 pub use identity_provider::{
-    AuthorizationParameters, AuthorizationRequest, IdentityProvider,
+    AccountAction, AccountActions, AuthorizationParameters, AuthorizationRequest, IdentityProvider,
     InvalidAuthorizationParameters, LoginError, PendingLogin, ProviderLogin, ProviderLogout,
 };
 pub use invite_repository::{CreatedInvite, InviteRepository, InviteToken, JoinError, Membership};
 pub use muted_group_repository::MutedGroupRepository;
 pub use page::{Page, PageCursor, PageSize};
-pub use passkey_directory::{Passkey, PasskeyDirectory};
 pub use payee_repository::PayeeRepository;
 pub use payment_repository::{PaymentPage, PaymentRepository};
 pub use pending_account_repository::{PendingAccount, PendingAccountRepository};

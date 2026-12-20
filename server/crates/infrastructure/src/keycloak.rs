@@ -4,7 +4,7 @@
 
 mod agent_client_directory;
 mod agent_client_registry;
-mod passkey_directory;
+mod credential_directory;
 mod provider_accounts;
 
 pub use provider_accounts::{KeycloakAccounts, KeycloakAccountsConfig};

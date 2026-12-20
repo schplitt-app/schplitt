@@ -75,7 +75,7 @@ impl SessionRepository for FakeSessions {
         _token: &str,
         _issuer: &str,
         _subject: &str,
-    ) -> Result<bool, RepositoryError> {
+    ) -> Result<Option<bool>, RepositoryError> {
         unreachable!("not used by EndProviderSession")
     }
 

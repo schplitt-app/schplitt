@@ -6,7 +6,7 @@
 
 use std::time::Duration;
 
-use application::ports::{AuthorizationRequest, LoginError, PendingLogin};
+use application::ports::{AccountAction, AuthorizationRequest, LoginError, PendingLogin};
 use axum::extract::{Form, Query, State};
 use axum::http::header::{CACHE_CONTROL, LOCATION};
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
@@ -23,15 +23,10 @@ pub const CALLBACK_PATH: &str = "/api/v1/auth/callback";
 
 /// Time the user has to sign in at the provider.
 const LOGIN_COOKIE_MAX_AGE: Duration = Duration::from_mins(10);
-/// Time the user has to add or delete a passkey, which may take signing in and
-/// setting up a screen lock first; as long as Keycloak allows.
-const PASSKEY_COOKIE_MAX_AGE: Duration = Duration::from_mins(30);
-/// Stands in the login cookie in place of the path to return to while the
-/// user adds a passkey. Paths start with a slash, so the two cannot be
-/// mixed up.
-const ADD_PASSKEY_ATTEMPT: &str = "add-passkey";
-/// The same while the user deletes one.
-const DELETE_PASSKEY_ATTEMPT: &str = "delete-passkey";
+/// Time the user has to change something about their account, such as
+/// adding a passkey, which may take signing in and setting up a screen lock
+/// first; as long as Keycloak allows.
+const ACCOUNT_COOKIE_MAX_AGE: Duration = Duration::from_mins(30);
 /// Longest `return_to` path that is kept.
 const MAX_RETURN_PATH_LEN: usize = 512;
 
@@ -65,22 +60,135 @@ pub async fn start_login(
     redirect(&request.url, jar.add(attempt))
 }
 
+/// What the browser is at the provider for, other than signing in. Its
+/// name stands in the login cookie in place of the path to return to.
+/// Paths start with a slash, so the two cannot be mixed up.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AccountAttempt {
+    Change(AccountAction),
+    DeletePasskey,
+    DeleteTotp,
+}
+
+impl AccountAttempt {
+    const ALL: [Self; 6] = [
+        Self::Change(AccountAction::AddPasskey),
+        Self::Change(AccountAction::ChangePassword),
+        Self::Change(AccountAction::ChangeEmail),
+        Self::Change(AccountAction::AddTotp),
+        Self::DeletePasskey,
+        Self::DeleteTotp,
+    ];
+
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Change(AccountAction::AddPasskey) => "add-passkey",
+            Self::Change(AccountAction::ChangePassword) => "change-password",
+            Self::Change(AccountAction::ChangeEmail) => "change-email",
+            Self::Change(AccountAction::AddTotp) => "add-totp",
+            Self::DeletePasskey => "delete-passkey",
+            Self::DeleteTotp => "delete-totp",
+        }
+    }
+
+    fn named(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|attempt| attempt.name() == name)
+    }
+
+    /// Back to the settings, which tell the user how it went. Passkeys
+    /// came first and keep their own address, which older web apps know.
+    fn finish(self, result: AccountResult, jar: CookieJar) -> Response {
+        let location = match (self, result) {
+            (Self::Change(AccountAction::AddPasskey), _) => {
+                let result = match result {
+                    AccountResult::Done => "added",
+                    other => other.name(),
+                };
+                format!("/settings?passkey={result}#passkeys-title")
+            }
+            (Self::DeletePasskey, _) => {
+                let result = match result {
+                    AccountResult::Done => "deleted",
+                    AccountResult::Cancelled => "kept",
+                    _ => "delete_failed",
+                };
+                format!("/settings?passkey={result}#passkeys-title")
+            }
+            _ => format!(
+                "/settings?action={}&result={}#security",
+                self.name(),
+                result.name()
+            ),
+        };
+        redirect(&location, jar)
+    }
+}
+
+/// How an [`AccountAttempt`] ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AccountResult {
+    Done,
+    Cancelled,
+    Failed,
+    /// Done, but for the account the browser was signed in to at the
+    /// provider, which is not the user's here.
+    OtherAccount,
+}
+
+impl AccountResult {
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Done => "done",
+            Self::Cancelled => "cancelled",
+            Self::Failed => "failed",
+            Self::OtherAccount => "other_account",
+        }
+    }
+}
+
 /// `GET /api/v1/auth/add-passkey`: sends the browser to the provider to
 /// add a passkey (`OIDC_ADD_PASSKEY_PARAMS`, ADR 0002). The provider asks
 /// the user to sign in and to confirm. The way back is the sign-in's
 /// callback, which starts no session for this attempt.
-pub async fn start_adding_passkey(State(state): State<AppState>, jar: CookieJar) -> Response {
-    let request = state.start_login.add_passkey().await;
+pub async fn start_adding_passkey(state: State<AppState>, jar: CookieJar) -> Response {
+    start_changing(state, AccountAction::AddPasskey, jar).await
+}
+
+/// `GET /api/v1/auth/change-password`: the same to change the password, or
+/// to set the first one (`OIDC_CHANGE_PASSWORD_PARAMS`).
+pub async fn start_changing_password(state: State<AppState>, jar: CookieJar) -> Response {
+    start_changing(state, AccountAction::ChangePassword, jar).await
+}
+
+/// `GET /api/v1/auth/change-email`: the same to change the e-mail address
+/// (`OIDC_CHANGE_EMAIL_PARAMS`). Keycloak keeps the browser and has the
+/// new address confirmed by mail first, so most do not come back.
+pub async fn start_changing_email(state: State<AppState>, jar: CookieJar) -> Response {
+    start_changing(state, AccountAction::ChangeEmail, jar).await
+}
+
+/// `GET /api/v1/auth/add-totp`: the same to add an authenticator app
+/// (`OIDC_ADD_TOTP_PARAMS`).
+pub async fn start_adding_totp(state: State<AppState>, jar: CookieJar) -> Response {
+    start_changing(state, AccountAction::AddTotp, jar).await
+}
+
+async fn start_changing(
+    State(state): State<AppState>,
+    action: AccountAction,
+    jar: CookieJar,
+) -> Response {
+    let request = state.start_login.action(action).await;
     let request = request.transpose().unwrap_or_else(|| {
         Err(LoginError::Rejected(
-            "OIDC_ADD_PASSKEY_PARAMS is not set".to_owned(),
+            "this server has no parameters for it (OIDC_*_PARAMS)".to_owned(),
         ))
     });
-    start_passkey_attempt(&state, request, ADD_PASSKEY_ATTEMPT, "failed", jar)
+    start_account_attempt(&state, request, AccountAttempt::Change(action), jar)
 }
 
 #[derive(Deserialize)]
-pub struct DeletePasskeyQuery {
+pub struct DeleteCredentialQuery {
     id: Uuid,
 }
 
@@ -88,52 +196,61 @@ pub struct DeletePasskeyQuery {
 /// which asks whether to delete the passkey and refuses if it is not the
 /// user's. Comes back like `add-passkey`.
 pub async fn start_deleting_passkey(
-    State(state): State<AppState>,
-    Query(query): Query<DeletePasskeyQuery>,
+    state: State<AppState>,
+    query: Query<DeleteCredentialQuery>,
     jar: CookieJar,
 ) -> Response {
-    let request = match state.list_passkeys.deletion(query.id) {
-        Some(parameters) => state.start_login.change_passkeys(&parameters).await,
+    start_deleting(state, query, AccountAttempt::DeletePasskey, jar).await
+}
+
+/// `GET /api/v1/auth/delete-totp`: the same for an authenticator app.
+pub async fn start_deleting_totp(
+    state: State<AppState>,
+    query: Query<DeleteCredentialQuery>,
+    jar: CookieJar,
+) -> Response {
+    start_deleting(state, query, AccountAttempt::DeleteTotp, jar).await
+}
+
+async fn start_deleting(
+    State(state): State<AppState>,
+    Query(query): Query<DeleteCredentialQuery>,
+    attempt: AccountAttempt,
+    jar: CookieJar,
+) -> Response {
+    let request = match state.list_credentials.deletion(query.id) {
+        Some(parameters) => state.start_login.with_parameters(&parameters).await,
         None => Err(LoginError::Rejected(
             "this server cannot look into accounts at the provider".to_owned(),
         )),
     };
-    start_passkey_attempt(
-        &state,
-        request,
-        DELETE_PASSKEY_ATTEMPT,
-        "delete_failed",
-        jar,
-    )
+    start_account_attempt(&state, request, attempt, jar)
 }
 
 /// Sends the browser to the provider and remembers in the login cookie
-/// what for; back to the settings with `failed` if that does not work.
-fn start_passkey_attempt(
+/// what for; back to the settings if that does not work.
+fn start_account_attempt(
     state: &AppState,
     request: Result<AuthorizationRequest, LoginError>,
-    attempt: &str,
-    failed: &str,
+    attempt: AccountAttempt,
     jar: CookieJar,
 ) -> Response {
     let request = match request {
         Ok(request) => request,
         Err(error) => {
-            tracing::warn!(%error, attempt, "cannot send the user to change passkeys");
-            return passkey_result(failed, jar);
+            tracing::warn!(%error, attempt = attempt.name(), "cannot send the user to the provider");
+            return attempt.finish(AccountResult::Failed, jar);
         }
     };
     let Some(cookie) = state.web.login_cookie(&request.pending.state) else {
         tracing::error!("the sign-in state does not fit into a cookie name");
-        return passkey_result(failed, jar);
+        return attempt.finish(AccountResult::Failed, jar);
     };
-    let cookie = cookie.with_value(encode(&request.pending, attempt), PASSKEY_COOKIE_MAX_AGE);
+    let cookie = cookie.with_value(
+        encode(&request.pending, attempt.name()),
+        ACCOUNT_COOKIE_MAX_AGE,
+    );
     redirect(&request.url, jar.add(cookie))
-}
-
-/// Back to the settings, which tell the user how it went.
-fn passkey_result(result: &str, jar: CookieJar) -> Response {
-    redirect(&format!("/settings?passkey={result}#passkeys-title"), jar)
 }
 
 #[derive(Deserialize)]
@@ -142,8 +259,8 @@ pub struct CallbackQuery {
     state: Option<String>,
     /// Set instead of `code` when the provider did not sign the user in.
     error: Option<String>,
-    /// How adding or deleting a passkey ended at Keycloak: `success`, `cancelled` or
-    /// `error`.
+    /// How a change to the account ended at Keycloak: `success`,
+    /// `cancelled` or `error`.
     kc_action_status: Option<String>,
 }
 
@@ -173,19 +290,18 @@ pub async fn finish_login(
         .as_deref()
         .zip(query.state.as_deref())
         .and_then(|(value, returned)| decode(returned, value));
-    if let Some((pending, ADD_PASSKEY_ATTEMPT)) = &attempt {
-        let result = finish_adding_passkey(&state, &headers, &query, pending).await;
-        return passkey_result(result, jar);
-    }
-    if let Some((_, DELETE_PASSKEY_ATTEMPT)) = &attempt {
-        // The provider deletes only passkeys of whoever is signed in
-        // there, so there is no account to compare and no code to redeem.
-        let result = match passkey_outcome(&query) {
-            PasskeyOutcome::Done => "deleted",
-            PasskeyOutcome::Cancelled => "kept",
-            PasskeyOutcome::Failed => "delete_failed",
+    if let Some((pending, name)) = &attempt
+        && let Some(account) = AccountAttempt::named(name)
+    {
+        let result = match (provider_result(&query), account) {
+            (AccountResult::Done, AccountAttempt::Change(action)) => {
+                whose_account(&state, &headers, &query, pending, action).await
+            }
+            // The provider deletes only what belongs to whoever is signed
+            // in there, so there is no account to compare.
+            (result, _) => result,
         };
-        return passkey_result(result, jar);
+        return account.finish(result, jar);
     }
     if let Some(error) = query.error {
         tracing::info!(%error, "the identity provider did not sign the user in");
@@ -217,51 +333,59 @@ pub async fn finish_login(
     redirect(return_to, jar.add(session))
 }
 
-/// What the provider did about a passkey.
-enum PasskeyOutcome {
-    Done,
-    Cancelled,
-    Failed,
-}
-
-fn passkey_outcome(query: &CallbackQuery) -> PasskeyOutcome {
+/// What the provider says about a change to the account.
+fn provider_result(query: &CallbackQuery) -> AccountResult {
     match (query.error.as_deref(), query.kc_action_status.as_deref()) {
-        (None, Some("success")) => PasskeyOutcome::Done,
-        (Some("access_denied"), _) | (None, Some("cancelled")) => PasskeyOutcome::Cancelled,
+        (None, Some("success")) => AccountResult::Done,
+        (Some("access_denied"), _) | (None, Some("cancelled")) => AccountResult::Cancelled,
         (error, status) => {
-            tracing::info!(?error, ?status, "the provider changed no passkey");
-            PasskeyOutcome::Failed
+            tracing::info!(?error, ?status, "the provider changed nothing");
+            AccountResult::Failed
         }
     }
 }
 
-/// How adding a passkey went, for the settings. The session stays as it
-/// is, whoever signed in at the provider.
-async fn finish_adding_passkey(
+/// Whether the changed account is the user's. The session stays as it is,
+/// whoever signed in at the provider.
+async fn whose_account(
     state: &AppState,
     headers: &HeaderMap,
     query: &CallbackQuery,
     pending: &PendingLogin,
-) -> &'static str {
-    let code = match (passkey_outcome(query), &query.code) {
-        (PasskeyOutcome::Done, Some(code)) => code,
-        (PasskeyOutcome::Cancelled, _) => return "cancelled",
-        _ => return "failed",
+    action: AccountAction,
+) -> AccountResult {
+    let Some(code) = &query.code else {
+        return AccountResult::Failed;
     };
     let Some(session) = state.web.session_cookie().read(headers) else {
-        tracing::info!("nobody is signed in any more to compare the passkey's account with");
-        return "failed";
+        tracing::info!("nobody is signed in any more to compare the changed account with");
+        return AccountResult::Failed;
     };
     match state
-        .finish_adding_passkey
+        .finish_account_action
         .execute(code, pending, &session)
         .await
     {
-        Ok(true) => "added",
-        Ok(false) => "other_account",
+        Ok(Some(true)) => AccountResult::Done,
+        Ok(Some(false)) => AccountResult::OtherAccount,
+        // With these, the provider offers to end the account's other
+        // sessions, and so ended the one here (back-channel logout): then
+        // the change was for its user.
+        Ok(None)
+            if matches!(
+                action,
+                AccountAction::ChangePassword | AccountAction::ChangeEmail
+            ) =>
+        {
+            AccountResult::Done
+        }
+        Ok(None) => {
+            tracing::info!("the session to compare the changed account with is over");
+            AccountResult::Failed
+        }
         Err(error) => {
-            tracing::warn!(%error, "cannot tell whose account the passkey was added to");
-            "failed"
+            tracing::warn!(%error, "cannot tell whose account was changed");
+            AccountResult::Failed
         }
     }
 }
@@ -391,9 +515,8 @@ fn decode<'v>(state: &str, value: &'v str) -> Option<(PendingLogin, &'v str)> {
         nonce: next()?.to_owned(),
         code_verifier: next()?.to_owned(),
     };
-    let return_to = next().filter(|path| {
-        [ADD_PASSKEY_ATTEMPT, DELETE_PASSKEY_ATTEMPT].contains(path) || is_local_path(path)
-    })?;
+    let return_to =
+        next().filter(|path| AccountAttempt::named(path).is_some() || is_local_path(path))?;
     Some((pending, return_to))
 }
 

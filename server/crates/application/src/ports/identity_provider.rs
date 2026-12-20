@@ -16,13 +16,13 @@ pub struct AuthorizationRequest {
 }
 
 /// Parameters the provider needs in the authorization request on top of
-/// the OIDC ones to let the user add or delete a passkey, such as
-/// Keycloak's `kc_action=webauthn-register-passwordless`
-/// (`OIDC_ADD_PASSKEY_PARAMS`, ADR 0002).
+/// the OIDC ones to let the user change something about their account,
+/// such as Keycloak's `kc_action=webauthn-register-passwordless` to add a
+/// passkey (see [`AccountActions`], ADR 0002).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AuthorizationParameters(Vec<(String, String)>);
 
-/// `OIDC_ADD_PASSKEY_PARAMS` is not `name=value` pairs joined by `&`, or
+/// One of the `OIDC_*_PARAMS` is not `name=value` pairs joined by `&`, or
 /// names a parameter of OIDC itself.
 #[derive(Debug, thiserror::Error)]
 #[error(
@@ -96,6 +96,42 @@ impl AuthorizationParameters {
     #[must_use]
     pub fn pairs(&self) -> &[(String, String)] {
         &self.0
+    }
+}
+
+/// What a user can change about their account at the provider.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AccountAction {
+    AddPasskey,
+    ChangePassword,
+    ChangeEmail,
+    AddTotp,
+}
+
+/// What makes the provider offer each [`AccountAction`]; `None` for those
+/// this server has not set up, which clients then do not offer.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AccountActions {
+    /// `OIDC_ADD_PASSKEY_PARAMS`
+    pub add_passkey: Option<AuthorizationParameters>,
+    /// `OIDC_CHANGE_PASSWORD_PARAMS`
+    pub change_password: Option<AuthorizationParameters>,
+    /// `OIDC_CHANGE_EMAIL_PARAMS`
+    pub change_email: Option<AuthorizationParameters>,
+    /// `OIDC_ADD_TOTP_PARAMS`
+    pub add_totp: Option<AuthorizationParameters>,
+}
+
+impl AccountActions {
+    #[must_use]
+    pub fn parameters(&self, action: AccountAction) -> Option<&AuthorizationParameters> {
+        match action {
+            AccountAction::AddPasskey => &self.add_passkey,
+            AccountAction::ChangePassword => &self.change_password,
+            AccountAction::ChangeEmail => &self.change_email,
+            AccountAction::AddTotp => &self.add_totp,
+        }
+        .as_ref()
     }
 }
 

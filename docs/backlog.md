@@ -20,18 +20,11 @@ Limits accepted for good belong in the ADRs, not here.
 
 ## Account security (ADR 0002)
 
-- **"Security" instead of "Passkeys" in the account settings.** Rename
-  the topic, offer changing the password there and keep managing the
-  passkeys (list, add, delete) in it. Passwords stay with the provider;
-  Keycloak's `kc_action=UPDATE_PASSWORD` could work like adding a passkey
-  does. Accounts without a password, such as those from Google, need a
-  thought. (Thomas)
 - **Replace Keycloak's account page.** `/realms/schplitt/account/` on the
   sign-in server still has Keycloak's look: our theme covers only sign-in
   and e-mails. Preferred: offer all its functions under "Security" and
   no longer make the page public; otherwise give it Schplitt's design.
-  Comes after the entry above. List first what the page offers, and
-  replace the link "Manage passkeys", which leads there when the list is
+  Still missing: linked accounts, such as Google. Then replace the link "Manage passkeys", which leads there when the list is
   not available or a passkey went to another account. Other providers
   keep their own page. (Thomas)
 

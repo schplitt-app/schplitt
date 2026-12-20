@@ -91,6 +91,26 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/me/sign-in-methods': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * The signed-in user's password and authenticator apps at the identity
+		 *     provider.
+		 */
+		get: operations['getSignInMethods'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/me/ai': {
 		parameters: {
 			query?: never;
@@ -1133,6 +1153,39 @@ export interface components {
 			addPasskeyParameters?: {
 				[key: string]: string;
 			} | null;
+			/**
+			 * @description The same to change the password, or to set the first one.
+			 * @example {
+			 *       "kc_action": "UPDATE_PASSWORD"
+			 *     }
+			 */
+			changePasswordParameters?: {
+				[key: string]: string;
+			} | null;
+			/**
+			 * @description The same to change the e-mail address.
+			 * @example {
+			 *       "kc_action": "UPDATE_EMAIL"
+			 *     }
+			 */
+			changeEmailParameters?: {
+				[key: string]: string;
+			} | null;
+			/**
+			 * @description The same to add an authenticator app for one-time codes.
+			 * @example {
+			 *       "kc_action": "CONFIGURE_TOTP"
+			 *     }
+			 */
+			addTotpParameters?: {
+				[key: string]: string;
+			} | null;
+			/**
+			 * @description The provider's own page to manage the account, for what the server
+			 *     offers no parameters for. Left out if the server names none.
+			 * @example https://auth.example.com/auth/v1/account
+			 */
+			accountUrl?: string | null;
 		};
 		/** @description One member's net balance. */
 		BalanceResponse: {
@@ -2332,6 +2385,18 @@ export interface components {
 			 */
 			baseAmount: number;
 		};
+		SignInMethodsResponse: {
+			/**
+			 * @description Whether the account has a password. One that came from another
+			 *     provider, such as Google, has none until the user sets one.
+			 */
+			hasPassword: boolean;
+			/**
+			 * @description Authenticator apps whose one-time codes the provider asks for after
+			 *     the password, oldest first.
+			 */
+			totpApps: components['schemas']['TotpAppResponse'][];
+		};
 		SnapshotPayerResponse: {
 			/** Format: uuid */
 			memberId: string;
@@ -2406,6 +2471,25 @@ export interface components {
 			 *     `member`, both what they paid and their shares add up to `total`.
 			 */
 			members: components['schemas']['MemberSumResponse'][];
+		};
+		TotpAppResponse: {
+			/** Format: uuid */
+			id: string;
+			/** @description The name the user gave it; `null` if none. */
+			name: string | null;
+			/**
+			 * Format: date-time
+			 * @description `null` if the provider does not say.
+			 */
+			createdAt: string | null;
+			/**
+			 * @description Parameters to add to an authorization request in which the provider
+			 *     asks the user whether to remove this app. The web app opens
+			 *     `/api/v1/auth/delete-totp?id=<id>` instead.
+			 */
+			deletionParameters: {
+				[key: string]: string;
+			};
 		};
 		/** @description A payment that settles (part of) the balances. */
 		TransferResponse: {
@@ -2773,6 +2857,53 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['PasskeyResponse'][];
+				};
+			};
+			/** @description Not signed in */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description This server cannot look into accounts at the identity provider */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description The identity provider does not answer */
+			503: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	getSignInMethods: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The user's password and authenticator apps */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SignInMethodsResponse'];
 				};
 			};
 			/** @description Not signed in */

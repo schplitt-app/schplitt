@@ -19,9 +19,9 @@ import 'package:schplitt/features/ai_apps/presentation/ai_apps_card.dart';
 import 'package:schplitt/features/auth/presentation/guest_mode.dart';
 import 'package:schplitt/features/notifications/data/notification_settings.dart';
 import 'package:schplitt/features/notifications/presentation/notification_settings_page.dart';
-import 'package:schplitt/features/passkeys/data/passkey_options.dart';
-import 'package:schplitt/features/passkeys/presentation/passkeys_page.dart';
 import 'package:schplitt/features/payee/presentation/payment_details_form.dart';
+import 'package:schplitt/features/security/data/security_options.dart';
+import 'package:schplitt/features/security/presentation/security_page.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
 import 'package:schplitt_api/schplitt_api.dart';
 
@@ -147,13 +147,13 @@ class AccountPage extends ConsumerWidget {
                 const SettingsFrame(child: _GuestNameTile()),
               const _AppearanceCard(),
               const _NotificationsCard(),
-              if (ref.watch(passkeyOptionsProvider).value != null)
+              if (ref.watch(securityOptionsProvider).value != null)
                 SettingsCard(
-                  icon: Icons.fingerprint,
-                  title: l10n.passkeysTitle,
-                  summary: l10n.passkeysSummary,
+                  icon: Icons.shield_outlined,
+                  title: l10n.securityTitle,
+                  summary: l10n.securitySummary,
                   onTap: () =>
-                      openSettingsPage<void>(context, const PasskeysPage()),
+                      openSettingsPage<void>(context, const SecurityPage()),
                 ),
               const AiAppsCard(),
               SettingsFrame(

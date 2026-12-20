@@ -27,6 +27,7 @@ pub mod receipt;
 pub mod receipt_limits;
 pub mod reminder;
 pub mod server_info;
+pub mod sign_in_method;
 pub mod statistics;
 pub mod sync;
 pub mod web_session;
@@ -53,6 +54,7 @@ fn api() -> OpenApiRouter<AppState> {
         .routes(routes!(me::get_me, me::update_me, me::delete_me))
         .routes(routes!(me::get_account_deletion))
         .routes(routes!(passkey::list_passkeys))
+        .routes(routes!(sign_in_method::get_sign_in_methods))
         .routes(routes!(
             agent_settings::get_agent_settings,
             agent_settings::update_agent_settings
@@ -128,6 +130,13 @@ fn api() -> OpenApiRouter<AppState> {
         // CALLBACK_PATH must match the callback route.
         .route("/auth/login", get(web_session::start_login))
         .route("/auth/add-passkey", get(web_session::start_adding_passkey))
+        .route(
+            "/auth/change-password",
+            get(web_session::start_changing_password),
+        )
+        .route("/auth/change-email", get(web_session::start_changing_email))
+        .route("/auth/add-totp", get(web_session::start_adding_totp))
+        .route("/auth/delete-totp", get(web_session::start_deleting_totp))
         .route(
             "/auth/delete-passkey",
             get(web_session::start_deleting_passkey),

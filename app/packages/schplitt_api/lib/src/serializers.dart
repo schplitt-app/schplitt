@@ -121,6 +121,7 @@ import 'package:schplitt_api/src/model/rename_category_request.dart';
 import 'package:schplitt_api/src/model/server_info_response.dart';
 import 'package:schplitt_api/src/model/share_request.dart';
 import 'package:schplitt_api/src/model/share_response.dart';
+import 'package:schplitt_api/src/model/sign_in_methods_response.dart';
 import 'package:schplitt_api/src/model/snapshot_payer_response.dart';
 import 'package:schplitt_api/src/model/snapshot_response.dart';
 import 'package:schplitt_api/src/model/snapshot_response_one_of.dart';
@@ -131,6 +132,7 @@ import 'package:schplitt_api/src/model/snapshot_response_one_of4.dart';
 import 'package:schplitt_api/src/model/snapshot_share_response.dart';
 import 'package:schplitt_api/src/model/split_method.dart';
 import 'package:schplitt_api/src/model/statistics_response.dart';
+import 'package:schplitt_api/src/model/totp_app_response.dart';
 import 'package:schplitt_api/src/model/transfer_response.dart';
 import 'package:schplitt_api/src/model/transport_dto.dart';
 import 'package:schplitt_api/src/model/update_agent_settings_request.dart';
@@ -272,6 +274,7 @@ part 'serializers.g.dart';
   ServerInfoResponse,
   ShareRequest,
   ShareResponse,
+  SignInMethodsResponse,
   SnapshotPayerResponse,
   SnapshotResponse,
   SnapshotResponseOneOf,
@@ -282,6 +285,7 @@ part 'serializers.g.dart';
   SnapshotShareResponse,
   SplitMethod,
   StatisticsResponse,
+  TotpAppResponse,
   TransferResponse,
   TransportDto,
   UpdateAgentSettingsRequest,
@@ -427,6 +431,10 @@ Serializers serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(PayerResponse)]),
             () => ListBuilder<PayerResponse>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, [FullType(TotpAppResponse)]),
+            () => ListBuilder<TotpAppResponse>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(AgentAppResponse)]),

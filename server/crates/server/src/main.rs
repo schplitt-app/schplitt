@@ -23,22 +23,22 @@ use api::state::{
 };
 use api::{
     AndroidApp, AppSignInConfig, ClientAddress, LegalLinks, PushConfig, RateLimiter,
-    TrustedProxies, UserRateLimiter, WebConfig,
+    TrustedProxies, UserRateLimiter, WebConfig, web_page,
 };
 use application::policies::AccountApproval;
 use application::ports::{
-    AccountMailer, AgentClientDirectory, AgentRepository, AuthorizationParameters,
-    BalanceRepository, CategoryRepository, DeviceRepository, EntryRepository, ExpenseRepository,
-    FetchRange, GroupRepository, InviteRepository, MutedGroupRepository, PasskeyDirectory,
+    AccountActions, AccountMailer, AgentClientDirectory, AgentRepository, AuthorizationParameters,
+    BalanceRepository, CategoryRepository, CredentialDirectory, DeviceRepository, EntryRepository,
+    ExpenseRepository, FetchRange, GroupRepository, InviteRepository, MutedGroupRepository,
     PayeeRepository, PaymentRepository, ProviderAccounts, ReceiptRepository, ReceiptStorage,
     ReferenceRateRepository, ReminderRepository, SessionLifetime, StatisticsRepository,
     UnknownAgentClients,
 };
 use application::use_cases::{
     ApproveAccount, AuthenticateSession, DEFAULT_MAX_RECEIPT_BYTES,
-    DEFAULT_RECEIPT_UPLOADS_PER_HOUR, DeleteAccount, EndProviderSession, FinishAddingPasskey,
+    DEFAULT_RECEIPT_UPLOADS_PER_HOUR, DeleteAccount, EndProviderSession, FinishAccountAction,
     FinishLogin, GetBalances, GetExchangeRate, GetPayeeDetails, GetStatistics, IdentifyUser,
-    Limits, ListActivities, ListEntries, ListPasskeys, ListPendingAccounts, Logout,
+    Limits, ListActivities, ListCredentials, ListEntries, ListPendingAccounts, Logout,
     PruneAgentClients, PurgeReceipts, RefreshReferenceRates, RejectAccount, SendNotifications,
     StartLogin, SweepReceiptFiles, UpdatePayeeDetails, UpdateProfile,
 };
@@ -185,10 +185,8 @@ impl Config {
                 "off" => false,
                 other => anyhow::bail!("OIDC_RESOURCE_INDICATOR must be on or off, not {other:?}"),
             },
-            add_passkey: optional("OIDC_ADD_PASSKEY_PARAMS")
-                .map(|value| AuthorizationParameters::parse(&value))
-                .transpose()
-                .context("OIDC_ADD_PASSKEY_PARAMS")?,
+            actions: account_actions()?,
+            account_url: web_page("OIDC_ACCOUNT_URL", optional("OIDC_ACCOUNT_URL").as_deref())?,
         };
         let android_app = AndroidApp::new(
             &env_or("ANDROID_APP_PACKAGE", "de.schepel.schplitt"),
@@ -399,6 +397,24 @@ fn app_scopes(value: &str) -> anyhow::Result<Vec<String>> {
     Ok(scopes)
 }
 
+/// What users can change about their account at the provider (ADR 0002).
+fn account_actions() -> anyhow::Result<AccountActions> {
+    Ok(AccountActions {
+        add_passkey: authorization_parameters("OIDC_ADD_PASSKEY_PARAMS")?,
+        change_password: authorization_parameters("OIDC_CHANGE_PASSWORD_PARAMS")?,
+        change_email: authorization_parameters("OIDC_CHANGE_EMAIL_PARAMS")?,
+        add_totp: authorization_parameters("OIDC_ADD_TOTP_PARAMS")?,
+    })
+}
+
+/// What one of the `OIDC_*_PARAMS` holds, e.g. `kc_action=UPDATE_PASSWORD`.
+fn authorization_parameters(name: &str) -> anyhow::Result<Option<AuthorizationParameters>> {
+    optional(name)
+        .map(|value| AuthorizationParameters::parse(&value))
+        .transpose()
+        .with_context(|| name.to_owned())
+}
+
 /// `None` if the variable is unset or empty.
 fn optional(name: &str) -> Option<String> {
     std::env::var(name)
@@ -554,11 +570,11 @@ async fn run() -> anyhow::Result<()> {
             .clone()
             .map(|accounts| accounts as Arc<dyn ProviderAccounts>),
     ));
-    let list_passkeys = Arc::new(ListPasskeys::new(
+    let list_credentials = Arc::new(ListCredentials::new(
         Arc::new(PgAccountRepository::new(database.clone())),
         keycloak
             .clone()
-            .map(|accounts| accounts as Arc<dyn PasskeyDirectory>),
+            .map(|accounts| accounts as Arc<dyn CredentialDirectory>),
     ));
     let agents: Arc<dyn AgentRepository> = Arc::new(PgAgentRepository::new(database.clone()));
     let prune_agent_clients = match (&keycloak, &config.agents, config.unused_ai_clients) {
@@ -613,9 +629,9 @@ async fn run() -> anyhow::Result<()> {
         web: config.web,
         start_login: Arc::new(StartLogin::new(
             provider.clone(),
-            config.app_sign_in.add_passkey.clone(),
+            config.app_sign_in.actions.clone(),
         )),
-        list_passkeys,
+        list_credentials,
         app_sign_in: config.app_sign_in,
         android_app: config.android_app,
         legal_links: config.legal_links,
@@ -629,7 +645,7 @@ async fn run() -> anyhow::Result<()> {
         delete_account,
         account_approval: approval,
         account_review,
-        finish_adding_passkey: Arc::new(FinishAddingPasskey::new(
+        finish_account_action: Arc::new(FinishAccountAction::new(
             provider.clone(),
             sessions.clone(),
         )),

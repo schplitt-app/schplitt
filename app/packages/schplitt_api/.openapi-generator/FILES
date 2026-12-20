@@ -136,6 +136,7 @@ lib/src/model/rename_category_request.dart
 lib/src/model/server_info_response.dart
 lib/src/model/share_request.dart
 lib/src/model/share_response.dart
+lib/src/model/sign_in_methods_response.dart
 lib/src/model/snapshot_payer_response.dart
 lib/src/model/snapshot_response.dart
 lib/src/model/snapshot_response_one_of.dart
@@ -146,6 +147,7 @@ lib/src/model/snapshot_response_one_of4.dart
 lib/src/model/snapshot_share_response.dart
 lib/src/model/split_method.dart
 lib/src/model/statistics_response.dart
+lib/src/model/totp_app_response.dart
 lib/src/model/transfer_response.dart
 lib/src/model/transport_dto.dart
 lib/src/model/update_agent_settings_request.dart

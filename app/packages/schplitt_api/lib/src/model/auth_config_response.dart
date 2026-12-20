@@ -17,6 +17,10 @@ part 'auth_config_response.g.dart';
 /// * [scopes] - The scopes to request. `offline_access` keeps the app signed in while it is not used.
 /// * [resourceIndicator] - Whether to send the server's own URL, as the app knows it, as `resource` (RFC 8707) when signing in, for providers that put it into the access token's `aud` that way (ADR 0002). The app checks `aud` either way (ADR 0002).
 /// * [addPasskeyParameters] - Parameters to add to an authorization request that lets the user add a passkey at the provider. Left out if this server has not set that up; clients then do not offer it.
+/// * [changePasswordParameters] - The same to change the password, or to set the first one.
+/// * [changeEmailParameters] - The same to change the e-mail address.
+/// * [addTotpParameters] - The same to add an authenticator app for one-time codes.
+/// * [accountUrl] - The provider's own page to manage the account, for what the server offers no parameters for. Left out if the server names none.
 @BuiltValue()
 abstract class AuthConfigResponse
     implements Built<AuthConfigResponse, AuthConfigResponseBuilder> {
@@ -39,6 +43,22 @@ abstract class AuthConfigResponse
   /// Parameters to add to an authorization request that lets the user add a passkey at the provider. Left out if this server has not set that up; clients then do not offer it.
   @BuiltValueField(wireName: r'addPasskeyParameters')
   BuiltMap<String, String>? get addPasskeyParameters;
+
+  /// The same to change the password, or to set the first one.
+  @BuiltValueField(wireName: r'changePasswordParameters')
+  BuiltMap<String, String>? get changePasswordParameters;
+
+  /// The same to change the e-mail address.
+  @BuiltValueField(wireName: r'changeEmailParameters')
+  BuiltMap<String, String>? get changeEmailParameters;
+
+  /// The same to add an authenticator app for one-time codes.
+  @BuiltValueField(wireName: r'addTotpParameters')
+  BuiltMap<String, String>? get addTotpParameters;
+
+  /// The provider's own page to manage the account, for what the server offers no parameters for. Left out if the server names none.
+  @BuiltValueField(wireName: r'accountUrl')
+  String? get accountUrl;
 
   AuthConfigResponse._();
 
@@ -94,6 +114,43 @@ class _$AuthConfigResponseSerializer
           FullType(String),
           FullType(String),
         ]),
+      );
+    }
+    if (object.changePasswordParameters != null) {
+      yield r'changePasswordParameters';
+      yield serializers.serialize(
+        object.changePasswordParameters,
+        specifiedType: const FullType.nullable(BuiltMap, [
+          FullType(String),
+          FullType(String),
+        ]),
+      );
+    }
+    if (object.changeEmailParameters != null) {
+      yield r'changeEmailParameters';
+      yield serializers.serialize(
+        object.changeEmailParameters,
+        specifiedType: const FullType.nullable(BuiltMap, [
+          FullType(String),
+          FullType(String),
+        ]),
+      );
+    }
+    if (object.addTotpParameters != null) {
+      yield r'addTotpParameters';
+      yield serializers.serialize(
+        object.addTotpParameters,
+        specifiedType: const FullType.nullable(BuiltMap, [
+          FullType(String),
+          FullType(String),
+        ]),
+      );
+    }
+    if (object.accountUrl != null) {
+      yield r'accountUrl';
+      yield serializers.serialize(
+        object.accountUrl,
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -161,6 +218,47 @@ class _$AuthConfigResponseSerializer
           ) as BuiltMap<String, String>?;
           if (valueDes == null) continue;
           result.addPasskeyParameters.replace(valueDes);
+          break;
+        case r'changePasswordParameters':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BuiltMap, [
+              FullType(String),
+              FullType(String),
+            ]),
+          ) as BuiltMap<String, String>?;
+          if (valueDes == null) continue;
+          result.changePasswordParameters.replace(valueDes);
+          break;
+        case r'changeEmailParameters':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BuiltMap, [
+              FullType(String),
+              FullType(String),
+            ]),
+          ) as BuiltMap<String, String>?;
+          if (valueDes == null) continue;
+          result.changeEmailParameters.replace(valueDes);
+          break;
+        case r'addTotpParameters':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BuiltMap, [
+              FullType(String),
+              FullType(String),
+            ]),
+          ) as BuiltMap<String, String>?;
+          if (valueDes == null) continue;
+          result.addTotpParameters.replace(valueDes);
+          break;
+        case r'accountUrl':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.accountUrl = valueDes;
           break;
         default:
           unhandled.add(key);

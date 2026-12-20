@@ -19,25 +19,26 @@ use api::{
 };
 use application::policies::AccountApproval;
 use application::ports::{
-    AgentClientDirectory, AgentIdentity, AgentRepository, AgentTokenVerifier, AuthError,
-    AuthorizationParameters, AuthorizationRequest, BalanceRepository, CategoryRepository,
-    DeviceRepository, EntryRepository, ExpenseRepository, GroupRepository, IdentityProvider,
-    InviteRepository, LoginError, MutedGroupRepository, NewUser, PaymentRepository, PendingLogin,
-    ProviderLogin, ProviderLogout, ReceiptRepository, ReceiptStorage, ReferenceRateRepository,
-    ReminderRepository, RepositoryError, SessionLifetime, SessionRepository, SessionToken,
-    StatisticsRepository, TokenVerifier, UpsertedUser, UserRepository, VerifiedIdentity,
+    AccountActions, AgentClientDirectory, AgentIdentity, AgentRepository, AgentTokenVerifier,
+    AuthError, AuthorizationParameters, AuthorizationRequest, BalanceRepository,
+    CategoryRepository, DeviceRepository, EntryRepository, ExpenseRepository, GroupRepository,
+    IdentityProvider, InviteRepository, LoginError, MutedGroupRepository, NewUser,
+    PaymentRepository, PendingLogin, ProviderLogin, ProviderLogout, ReceiptRepository,
+    ReceiptStorage, ReferenceRateRepository, ReminderRepository, RepositoryError, SessionLifetime,
+    SessionRepository, SessionToken, StatisticsRepository, TokenVerifier, UpsertedUser,
+    UserRepository, VerifiedIdentity,
 };
 use application::testing::{
     FixedAgentDirectory, FixedThumbnailMaker, InMemoryActivities, InMemoryAgents,
-    InMemoryDeviceRepository, InMemoryGroupRepository, InMemoryPasskeys, InMemoryPayees,
+    InMemoryCredentials, InMemoryDeviceRepository, InMemoryGroupRepository, InMemoryPayees,
     InMemoryPendingAccounts, InMemoryProcessedMutations, InMemoryProfiles, InMemoryReceiptStorage,
     InMemoryReferenceRates, RecordingAccountMailer, RecordingProviderAccounts,
 };
 use application::use_cases::{
-    ApproveAccount, AuthenticateSession, DeleteAccount, EndProviderSession, FinishAddingPasskey,
+    ApproveAccount, AuthenticateSession, DeleteAccount, EndProviderSession, FinishAccountAction,
     FinishLogin, GetBalances, GetExchangeRate, GetPayeeDetails, GetStatistics, IdentifyUser,
-    Limits, ListActivities, ListEntries, ListPasskeys, ListPendingAccounts, Logout, RejectAccount,
-    StartLogin, UpdatePayeeDetails, UpdateProfile,
+    Limits, ListActivities, ListCredentials, ListEntries, ListPendingAccounts, Logout,
+    RejectAccount, StartLogin, UpdatePayeeDetails, UpdateProfile,
 };
 use async_trait::async_trait;
 use axum::Router;
@@ -397,8 +398,9 @@ impl SessionRepository for FakeSessions {
         token: &str,
         _issuer: &str,
         subject: &str,
-    ) -> Result<bool, RepositoryError> {
-        Ok(subject == "alice" && self.by_token.lock().unwrap().contains_key(token))
+    ) -> Result<Option<bool>, RepositoryError> {
+        let known = self.by_token.lock().unwrap().contains_key(token);
+        Ok(known.then_some(subject == "alice"))
     }
 
     async fn delete(&self, token: &str) -> Result<Option<String>, RepositoryError> {
@@ -448,7 +450,7 @@ pub struct Fakes {
     /// Accounts waiting for approval, for the admins' use cases.
     pub pending_accounts: Arc<InMemoryPendingAccounts>,
     pub mailer: Arc<RecordingAccountMailer>,
-    pub passkeys: Arc<InMemoryPasskeys>,
+    pub credentials: Arc<InMemoryCredentials>,
     /// What users let their AI agents do.
     pub agents: Arc<InMemoryAgents>,
 }
@@ -479,20 +481,26 @@ fn app_sign_in() -> AppSignInConfig {
         client_id: "schplitt-app".to_owned(),
         scopes: vec!["openid".to_owned(), "offline_access".to_owned()],
         resource_indicator: false,
-        add_passkey: None,
+        actions: AccountActions::default(),
+        account_url: None,
     }
 }
 
 impl Fakes {
-    /// A server whose provider lets users add passkeys.
-    pub fn with_passkeys() -> Self {
+    /// A server whose provider lets users change their account there.
+    pub fn with_account_actions() -> Self {
         let mut fakes = Self::new();
-        let parameters = AuthorizationParameters::parse("kc_action=add").unwrap();
-        fakes.state.start_login = Arc::new(StartLogin::new(
-            fakes.provider.clone(),
-            Some(parameters.clone()),
-        ));
-        fakes.state.app_sign_in.add_passkey = Some(parameters);
+        let parameters = |value| Some(AuthorizationParameters::parse(value).unwrap());
+        let actions = AccountActions {
+            add_passkey: parameters("kc_action=add"),
+            change_password: parameters("kc_action=password"),
+            change_email: parameters("kc_action=email"),
+            add_totp: parameters("kc_action=totp"),
+        };
+        fakes.state.start_login =
+            Arc::new(StartLogin::new(fakes.provider.clone(), actions.clone()));
+        fakes.state.app_sign_in.actions = actions;
+        fakes.state.app_sign_in.account_url = Some("https://auth.example/account".to_owned());
         fakes
     }
 }
@@ -509,18 +517,21 @@ fn finish_login(
     ))
 }
 
-fn list_passkeys(
+fn list_credentials(
     accounts: &Arc<InMemoryGroupRepository>,
-    passkeys: &Arc<InMemoryPasskeys>,
-) -> Arc<ListPasskeys> {
-    Arc::new(ListPasskeys::new(accounts.clone(), Some(passkeys.clone())))
+    credentials: &Arc<InMemoryCredentials>,
+) -> Arc<ListCredentials> {
+    Arc::new(ListCredentials::new(
+        accounts.clone(),
+        Some(credentials.clone()),
+    ))
 }
 
-fn finish_adding_passkey(
+fn finish_account_action(
     provider: &Arc<FakeProvider>,
     sessions: &Arc<FakeSessions>,
-) -> Arc<FinishAddingPasskey> {
-    Arc::new(FinishAddingPasskey::new(provider.clone(), sessions.clone()))
+) -> Arc<FinishAccountAction> {
+    Arc::new(FinishAccountAction::new(provider.clone(), sessions.clone()))
 }
 
 /// Identifies users in [`FakeUsers`].
@@ -629,7 +640,7 @@ impl Fakes {
         ));
         let payees = Arc::new(InMemoryPayees::default());
         let agents = Arc::new(InMemoryAgents::default());
-        let passkeys = Arc::new(InMemoryPasskeys::default());
+        let credentials = Arc::new(InMemoryCredentials::default());
         let state = AppState {
             web: WebConfig::new(PUBLIC_URL).unwrap(),
             verifier: Arc::new(FakeVerifier),
@@ -643,9 +654,9 @@ impl Fakes {
             delete_account: delete_account.clone(),
             account_review: account_review(&pending_accounts, delete_account, &approval, &mailer),
             account_approval: approval,
-            start_login: Arc::new(StartLogin::new(provider.clone(), None)),
-            list_passkeys: list_passkeys(&groups, &passkeys),
-            finish_adding_passkey: finish_adding_passkey(&provider, &sessions),
+            start_login: Arc::new(StartLogin::new(provider.clone(), AccountActions::default())),
+            list_credentials: list_credentials(&groups, &credentials),
+            finish_account_action: finish_account_action(&provider, &sessions),
             finish_login: finish_login(&provider, identify_user, &sessions),
             authenticate_session: Arc::new(AuthenticateSession::new(sessions.clone())),
             logout: Arc::new(Logout::new(provider.clone(), sessions.clone())),
@@ -692,7 +703,7 @@ impl Fakes {
             provider_accounts,
             pending_accounts,
             mailer,
-            passkeys,
+            credentials,
             agents,
         }
     }

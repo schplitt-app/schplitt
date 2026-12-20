@@ -5,7 +5,7 @@ mod support;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use application::use_cases::ListPasskeys;
+use application::use_cases::ListCredentials;
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
 use serde_json::json;
@@ -53,14 +53,14 @@ async fn asks_to_sign_in_and_tells_outages_and_other_providers_apart() {
         StatusCode::UNAUTHORIZED
     );
 
-    fakes.passkeys.unavailable.store(true, Ordering::SeqCst);
+    fakes.credentials.unavailable.store(true, Ordering::SeqCst);
     assert_eq!(
         fakes.send(list(Some("good"))).await.status(),
         StatusCode::SERVICE_UNAVAILABLE
     );
 
     let mut fakes = Fakes::new();
-    fakes.state.list_passkeys = Arc::new(ListPasskeys::new(fakes.groups.clone(), None));
+    fakes.state.list_credentials = Arc::new(ListCredentials::new(fakes.groups.clone(), None));
     assert_eq!(
         fakes.send(list(Some("good"))).await.status(),
         StatusCode::NOT_FOUND

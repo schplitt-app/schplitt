@@ -400,7 +400,7 @@ async fn backchannel_logout_refuses_invalid_tokens_and_reports_an_outage() {
 
 #[tokio::test]
 async fn adding_a_passkey_sends_the_browser_to_the_provider() {
-    let fakes = Fakes::with_passkeys();
+    let fakes = Fakes::with_account_actions();
     let response = fakes
         .send(get_with_cookie("/api/v1/auth/add-passkey", None))
         .await;
@@ -419,7 +419,7 @@ async fn adding_a_passkey_sends_the_browser_to_the_provider() {
 
 #[tokio::test]
 async fn adding_a_passkey_fails_if_not_set_up_or_the_provider_is_down() {
-    let down = Fakes::with_passkeys();
+    let down = Fakes::with_account_actions();
     down.provider.down.store(true, Ordering::SeqCst);
     for fakes in [Fakes::new(), down] {
         let response = fakes
@@ -446,7 +446,7 @@ async fn coming_back_from_adding_a_passkey_tells_the_result_and_starts_no_sessio
         ("error=access_denied", "cancelled"),
         ("error=server_error", "failed"),
     ] {
-        let fakes = Fakes::with_passkeys();
+        let fakes = Fakes::with_account_actions();
         let session = fakes.sessions.sign_in_alice().await;
         let response = fakes
             .send(get_with_cookie(
@@ -518,4 +518,104 @@ async fn deleting_a_passkey_goes_through_the_provider_and_back() {
 
     let odd = get_with_cookie("/api/v1/auth/delete-passkey?id=x%26y", None);
     assert_eq!(fakes.send(odd).await.status(), StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn account_changes_go_through_the_provider_and_back() {
+    for (path, action) in [
+        ("change-password", "password"),
+        ("change-email", "email"),
+        ("add-totp", "totp"),
+    ] {
+        let fakes = Fakes::with_account_actions();
+        let session = fakes.sessions.sign_in_alice().await;
+        let start = fakes
+            .send(get_with_cookie(&format!("/api/v1/auth/{path}"), None))
+            .await;
+        assert_eq!(
+            header_of(&start, header::LOCATION),
+            format!("https://auth.example/auth?state=s1&kc_action={action}")
+        );
+        assert!(set_cookies(&start)[0].starts_with(&format!("{LOGIN_COOKIE}=n1.v1.{path};")));
+
+        for (query, result) in [
+            ("code=good&kc_action_status=success", "done"),
+            ("code=bob&kc_action_status=success", "other_account"),
+            ("code=forged&kc_action_status=success", "failed"),
+            ("code=good&kc_action_status=cancelled", "cancelled"),
+            ("code=good&kc_action_status=error", "failed"),
+            // The provider signed someone in, but did nothing else.
+            ("code=good", "failed"),
+        ] {
+            let response = fakes
+                .send(get_with_cookie(
+                    &format!("/api/v1/auth/callback?state=s1&{query}"),
+                    Some(&format!(
+                        "{LOGIN_COOKIE}=n1.v1.{path}; {SESSION_COOKIE}={session}"
+                    )),
+                ))
+                .await;
+            assert_eq!(
+                header_of(&response, header::LOCATION),
+                format!("/settings?action={path}&result={result}#security"),
+                "{query}"
+            );
+            // Only the attempt's cookie goes; no session starts.
+            assert_eq!(set_cookies(&response).len(), 1, "{path} {query}");
+        }
+
+        let not_set_up = Fakes::new()
+            .send(get_with_cookie(&format!("/api/v1/auth/{path}"), None))
+            .await;
+        assert_eq!(
+            header_of(&not_set_up, header::LOCATION),
+            format!("/settings?action={path}&result=failed#security")
+        );
+    }
+}
+
+#[tokio::test]
+async fn deleting_an_authenticator_app_goes_through_the_provider_and_back() {
+    const ID: &str = "00000000-0000-0000-0000-000000000003";
+    let fakes = Fakes::new();
+    let start = fakes
+        .send(get_with_cookie(
+            &format!("/api/v1/auth/delete-totp?id={ID}"),
+            None,
+        ))
+        .await;
+    assert_eq!(
+        header_of(&start, header::LOCATION),
+        format!("https://auth.example/auth?state=s1&kc_action=delete:{ID}")
+    );
+    let response = fakes
+        .send(get_with_cookie(
+            "/api/v1/auth/callback?state=s1&code=good&kc_action_status=success",
+            Some(&format!("{LOGIN_COOKIE}=n1.v1.delete-totp")),
+        ))
+        .await;
+    assert_eq!(
+        header_of(&response, header::LOCATION),
+        "/settings?action=delete-totp&result=done#security"
+    );
+}
+
+#[tokio::test]
+async fn a_password_change_that_ended_the_session_is_the_users_own() {
+    for (path, result) in [("change-password", "done"), ("add-totp", "failed")] {
+        let fakes = Fakes::with_account_actions();
+        // The provider's back-channel logout came first.
+        let response = fakes
+            .send(get_with_cookie(
+                "/api/v1/auth/callback?state=s1&code=good&kc_action_status=success",
+                Some(&format!(
+                    "{LOGIN_COOKIE}=n1.v1.{path}; {SESSION_COOKIE}=ended"
+                )),
+            ))
+            .await;
+        assert_eq!(
+            header_of(&response, header::LOCATION),
+            format!("/settings?action={path}&result={result}#security")
+        );
+    }
 }

@@ -17,6 +17,14 @@ class _$AuthConfigResponse extends AuthConfigResponse {
   final bool resourceIndicator;
   @override
   final BuiltMap<String, String>? addPasskeyParameters;
+  @override
+  final BuiltMap<String, String>? changePasswordParameters;
+  @override
+  final BuiltMap<String, String>? changeEmailParameters;
+  @override
+  final BuiltMap<String, String>? addTotpParameters;
+  @override
+  final String? accountUrl;
 
   factory _$AuthConfigResponse([
     void Function(AuthConfigResponseBuilder)? updates,
@@ -28,6 +36,10 @@ class _$AuthConfigResponse extends AuthConfigResponse {
     required this.scopes,
     required this.resourceIndicator,
     this.addPasskeyParameters,
+    this.changePasswordParameters,
+    this.changeEmailParameters,
+    this.addTotpParameters,
+    this.accountUrl,
   }) : super._();
   @override
   AuthConfigResponse rebuild(
@@ -46,7 +58,11 @@ class _$AuthConfigResponse extends AuthConfigResponse {
         clientId == other.clientId &&
         scopes == other.scopes &&
         resourceIndicator == other.resourceIndicator &&
-        addPasskeyParameters == other.addPasskeyParameters;
+        addPasskeyParameters == other.addPasskeyParameters &&
+        changePasswordParameters == other.changePasswordParameters &&
+        changeEmailParameters == other.changeEmailParameters &&
+        addTotpParameters == other.addTotpParameters &&
+        accountUrl == other.accountUrl;
   }
 
   @override
@@ -57,6 +73,10 @@ class _$AuthConfigResponse extends AuthConfigResponse {
     _$hash = $jc(_$hash, scopes.hashCode);
     _$hash = $jc(_$hash, resourceIndicator.hashCode);
     _$hash = $jc(_$hash, addPasskeyParameters.hashCode);
+    _$hash = $jc(_$hash, changePasswordParameters.hashCode);
+    _$hash = $jc(_$hash, changeEmailParameters.hashCode);
+    _$hash = $jc(_$hash, addTotpParameters.hashCode);
+    _$hash = $jc(_$hash, accountUrl.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -68,7 +88,11 @@ class _$AuthConfigResponse extends AuthConfigResponse {
           ..add('clientId', clientId)
           ..add('scopes', scopes)
           ..add('resourceIndicator', resourceIndicator)
-          ..add('addPasskeyParameters', addPasskeyParameters))
+          ..add('addPasskeyParameters', addPasskeyParameters)
+          ..add('changePasswordParameters', changePasswordParameters)
+          ..add('changeEmailParameters', changeEmailParameters)
+          ..add('addTotpParameters', addTotpParameters)
+          ..add('accountUrl', accountUrl))
         .toString();
   }
 }
@@ -100,6 +124,30 @@ class AuthConfigResponseBuilder
   set addPasskeyParameters(MapBuilder<String, String>? addPasskeyParameters) =>
       _$this._addPasskeyParameters = addPasskeyParameters;
 
+  MapBuilder<String, String>? _changePasswordParameters;
+  MapBuilder<String, String> get changePasswordParameters =>
+      _$this._changePasswordParameters ??= MapBuilder<String, String>();
+  set changePasswordParameters(
+    MapBuilder<String, String>? changePasswordParameters,
+  ) => _$this._changePasswordParameters = changePasswordParameters;
+
+  MapBuilder<String, String>? _changeEmailParameters;
+  MapBuilder<String, String> get changeEmailParameters =>
+      _$this._changeEmailParameters ??= MapBuilder<String, String>();
+  set changeEmailParameters(
+    MapBuilder<String, String>? changeEmailParameters,
+  ) => _$this._changeEmailParameters = changeEmailParameters;
+
+  MapBuilder<String, String>? _addTotpParameters;
+  MapBuilder<String, String> get addTotpParameters =>
+      _$this._addTotpParameters ??= MapBuilder<String, String>();
+  set addTotpParameters(MapBuilder<String, String>? addTotpParameters) =>
+      _$this._addTotpParameters = addTotpParameters;
+
+  String? _accountUrl;
+  String? get accountUrl => _$this._accountUrl;
+  set accountUrl(String? accountUrl) => _$this._accountUrl = accountUrl;
+
   AuthConfigResponseBuilder() {
     AuthConfigResponse._defaults(this);
   }
@@ -112,6 +160,10 @@ class AuthConfigResponseBuilder
       _scopes = $v.scopes.toBuilder();
       _resourceIndicator = $v.resourceIndicator;
       _addPasskeyParameters = $v.addPasskeyParameters?.toBuilder();
+      _changePasswordParameters = $v.changePasswordParameters?.toBuilder();
+      _changeEmailParameters = $v.changeEmailParameters?.toBuilder();
+      _addTotpParameters = $v.addTotpParameters?.toBuilder();
+      _accountUrl = $v.accountUrl;
       _$v = null;
     }
     return this;
@@ -153,6 +205,10 @@ class AuthConfigResponseBuilder
               'resourceIndicator',
             ),
             addPasskeyParameters: _addPasskeyParameters?.build(),
+            changePasswordParameters: _changePasswordParameters?.build(),
+            changeEmailParameters: _changeEmailParameters?.build(),
+            addTotpParameters: _addTotpParameters?.build(),
+            accountUrl: accountUrl,
           );
     } catch (_) {
       late String _$failedField;
@@ -162,6 +218,12 @@ class AuthConfigResponseBuilder
 
         _$failedField = 'addPasskeyParameters';
         _addPasskeyParameters?.build();
+        _$failedField = 'changePasswordParameters';
+        _changePasswordParameters?.build();
+        _$failedField = 'changeEmailParameters';
+        _changeEmailParameters?.build();
+        _$failedField = 'addTotpParameters';
+        _addTotpParameters?.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
           r'AuthConfigResponse',

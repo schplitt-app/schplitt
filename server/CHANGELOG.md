@@ -10,6 +10,16 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 ### Added
 
 - `GET /api/v1/server-info` tells signed-in users the server's version.
+- Changing the password and the e-mail address and adding an
+  authenticator app at the identity provider (ADR 0002), each once its
+  parameters are set: `OIDC_CHANGE_PASSWORD_PARAMS`,
+  `OIDC_CHANGE_EMAIL_PARAMS`, `OIDC_ADD_TOTP_PARAMS` (values for Keycloak in
+  `deploy/.env.example`). `GET /api/v1/me/sign-in-methods` tells whether
+  there is a password and which authenticator apps.
+- `OIDC_ACCOUNT_URL` names the account page of other providers, such as
+  Rauthy, for the settings to link to.
+- The Keycloak example lets people change their e-mail address if e-mail
+  is set up. Run `docker compose up -d` there to apply the realm.
 
 ### Fixed
 

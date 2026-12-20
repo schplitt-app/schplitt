@@ -22,7 +22,7 @@ test('offers passkeys only on servers that have set them up', async ({ page }) =
 	await signIn(page);
 	await page.goto('/settings');
 	await expect(page.getByRole('heading', { name: 'Konto', exact: true })).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Passkeys' })).toHaveCount(0);
+	await expect(page.getByRole('link', { name: 'Sicherheit' })).toHaveCount(0);
 
 	await offerPasskeys(page);
 	await page.route('/api/v1/me/passkeys', (route) => problem(route, 404, 'not_found'));
@@ -65,7 +65,7 @@ test('lists the passkeys and deletes them at the provider', async ({ page }) => 
 	);
 	await page.goto('/settings?passkey=deleted#passkeys-title');
 
-	const section = settingsTopic(page, 'Passkeys');
+	const section = settingsTopic(page, 'Sicherheit');
 	await expect(section.getByRole('status')).toContainText('Passkey gelöscht.');
 	await expect(section.getByRole('listitem')).toHaveCount(2);
 	await expect(section.getByRole('listitem').first()).toContainText('Hinzugefügt am 19.12.2026');
@@ -85,7 +85,94 @@ test('lists the passkeys and deletes them at the provider', async ({ page }) => 
 	// The settings do not wait for the provider.
 	await page.route('/api/v1/me/passkeys', () => {});
 	await page.goto('/settings');
-	await page.getByRole('link', { name: 'Passkeys' }).click();
+	await page.getByRole('link', { name: 'Sicherheit' }).click();
 	await expect(page.getByRole('link', { name: 'Passkey hinzufügen' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Passkeys verwalten' })).toHaveCount(0);
+});
+
+/** A server that has set everything up. */
+async function offerAll(page: Page, methods: object) {
+	await page.route('/api/v1/auth-config', (route) =>
+		route.fulfill({
+			json: {
+				issuer: 'https://auth.example/realms/schplitt',
+				clientId: 'schplitt-app',
+				scopes: ['openid'],
+				resourceIndicator: false,
+				addPasskeyParameters: { kc_action: 'a' },
+				changePasswordParameters: { kc_action: 'b' },
+				changeEmailParameters: { kc_action: 'c' },
+				addTotpParameters: { kc_action: 'd' }
+			}
+		})
+	);
+	await page.route('/api/v1/me/passkeys', (route) => route.fulfill({ json: [] }));
+	await page.route('/api/v1/me/sign-in-methods', (route) => route.fulfill({ json: methods }));
+}
+
+test('changes password, address and authenticator apps at the provider', async ({ page }) => {
+	await signIn(page);
+	const id = '00000000-0000-7000-8000-0000000000e1';
+	await offerAll(page, {
+		hasPassword: true,
+		totpApps: [{ id, name: 'Aegis', createdAt: null, deletionParameters: {} }]
+	});
+	await page.goto('/settings#security');
+	const section = settingsTopic(page, 'Sicherheit');
+	for (const [name, path] of [
+		['Passwort ändern', 'change-password'],
+		['Adresse ändern', 'change-email'],
+		['App einrichten', 'add-totp'],
+		['Aegis löschen', `delete-totp?id=${id}`]
+	]) {
+		await expect(section.getByRole('link', { name })).toHaveAttribute(
+			'href',
+			`/api/v1/auth/${path}`
+		);
+	}
+
+	for (const [query, role, text] of [
+		['action=change-password&result=done', 'status', 'Dein neues Passwort gilt'],
+		['action=change-email&result=cancelled', 'status', 'Es wurde nichts geändert.'],
+		['action=add-totp&result=failed', 'alert', 'Das hat nicht geklappt.'],
+		['action=change-password&result=other_account', 'alert', 'gilt für ein anderes Konto']
+	] as const) {
+		await page.goto(`/settings?${query}#security`);
+		await expect(section.getByRole(role).filter({ hasText: text })).toBeInViewport();
+	}
+});
+
+test('lets accounts without a password set one', async ({ page }) => {
+	await signIn(page);
+	await offerAll(page, { hasPassword: false, totpApps: [] });
+	await page.goto('/settings#security');
+	await expect(page.getByRole('link', { name: 'Passwort festlegen' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Passwort ändern' })).toHaveCount(0);
+});
+
+test('links to the account page of other providers', async ({ page }) => {
+	await signIn(page);
+	const accountUrl = 'https://auth.example/auth/v1/account';
+	await page.route('/api/v1/auth-config', (route) =>
+		route.fulfill({
+			json: { issuer: 'x', clientId: 'x', scopes: [], resourceIndicator: false, accountUrl }
+		})
+	);
+	await page.goto('/settings#security');
+	await expect(
+		page.getByRole('link', { name: 'Konto beim Anmeldedienst verwalten' })
+	).toHaveAttribute('href', accountUrl);
+	await expect(page.getByRole('link', { name: 'Passwort ändern' })).toHaveCount(0);
+});
+
+test('says so if the server cannot tell the authenticator apps', async ({ page }) => {
+	await signIn(page);
+	await offerAll(page, {});
+	await page.route('/api/v1/me/sign-in-methods', (route) => problem(route, 503));
+	await page.goto('/settings#security');
+	await expect(page.getByText('lässt sich gerade nicht abrufen')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Beim Anmeldedienst ansehen' })).toHaveAttribute(
+		'href',
+		/account-security\/signing-in$/
+	);
 });

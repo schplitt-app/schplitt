@@ -30,10 +30,10 @@ class SignInFailedException implements Exception {
   final bool unavailable;
 }
 
-/// The passkey went to another account: the browser was signed in to the
+/// The change went to another account: the browser was signed in to the
 /// provider with it.
-class PasskeyOfOtherAccountException implements Exception {
-  const PasskeyOfOtherAccountException();
+class OtherAccountException implements Exception {
+  const OtherAccountException();
 }
 
 /// The provider no longer accepts the refresh token: the user has to sign
@@ -49,19 +49,28 @@ abstract interface class Authenticator {
   /// [SignInFailedException].
   Future<AuthSession> signIn(AuthConfigResponse config, Uri server);
 
-  /// Sends the user to the provider of [session] to add a passkey, with
-  /// the server's [parameters] (`addPasskeyParameters`). Leaves [session]
-  /// as it is. Throws [SignInCancelledException],
-  /// [PasskeyOfOtherAccountException] or [SignInFailedException].
-  Future<void> addPasskey(AuthSession session, Map<String, String> parameters);
-
-  /// Sends the user to the provider of [session] to delete a passkey, with
-  /// its [parameters] (`deletionParameters`); the provider asks first.
-  /// Throws [SignInCancelledException] or [SignInFailedException].
-  Future<void> deletePasskey(
+  /// Sends the user to the provider of [session] to change something about
+  /// their account, such as adding a passkey, with the server's
+  /// [parameters] for it (e.g. `addPasskeyParameters`). Leaves [session]
+  /// as it is. Throws [SignInCancelledException], [OtherAccountException]
+  /// or [SignInFailedException].
+  Future<void> changeAccount(
     AuthSession session,
     Map<String, String> parameters,
   );
+
+  /// Sends the user to the provider of [session] to delete a passkey or an
+  /// authenticator app, with its [parameters] (`deletionParameters`); the
+  /// provider asks first. Throws [SignInCancelledException] or
+  /// [SignInFailedException].
+  Future<void> deleteCredential(
+    AuthSession session,
+    Map<String, String> parameters,
+  );
+
+  /// Opens the page where the provider of [session] signs the browser out,
+  /// with whichever account; [session] itself stays. Never throws.
+  Future<void> signOutOfBrowser(AuthSession session);
 
   /// New tokens for [session]. Throws [SessionEndedException] if the
   /// provider refuses; other errors mean it could not be asked.
@@ -125,29 +134,29 @@ class AppAuthAuthenticator implements Authenticator {
   }
 
   @override
-  Future<void> addPasskey(
+  Future<void> changeAccount(
     AuthSession session,
     Map<String, String> parameters,
   ) async {
     // The tokens only tell whose account it was: the browser may be signed
     // in with another, which must not replace the session.
-    final added = subjectOf(await _changePasskeys(session, parameters));
-    if (added == null) throw const SignInFailedException(unavailable: false);
-    if (added != session.subject) throw const PasskeyOfOtherAccountException();
+    final changed = subjectOf(await _openWith(session, parameters));
+    if (changed == null) throw const SignInFailedException(unavailable: false);
+    if (changed != session.subject) throw const OtherAccountException();
   }
 
   @override
-  Future<void> deletePasskey(
+  Future<void> deleteCredential(
     AuthSession session,
     Map<String, String> parameters,
   ) async {
-    // The provider deletes only passkeys of whoever is signed in there.
-    await _changePasskeys(session, parameters);
+    // The provider deletes only what belongs to whoever is signed in there.
+    await _openWith(session, parameters);
   }
 
   /// Has the provider do what [parameters] ask for and returns the ID
   /// token of whoever was signed in there.
-  Future<String?> _changePasskeys(
+  Future<String?> _openWith(
     AuthSession session,
     Map<String, String> parameters,
   ) async {
@@ -180,6 +189,22 @@ class AppAuthAuthenticator implements Authenticator {
       'cancelled' => throw const SignInCancelledException(),
       _ => throw const SignInFailedException(unavailable: false),
     };
+  }
+
+  @override
+  Future<void> signOutOfBrowser(AuthSession session) async {
+    try {
+      // Without an ID token the provider asks and then stays on its page,
+      // so this ends with the user closing it.
+      await _appAuth.endSession(
+        EndSessionRequest(
+          issuer: session.issuer,
+          allowInsecureConnections: _allowInsecure,
+        ),
+      );
+    } on Exception {
+      // Closed, or the provider has no such page.
+    }
   }
 
   @override

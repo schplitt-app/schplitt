@@ -74,13 +74,16 @@ async fn tells_whose_session_it_is(pool: PgPool) {
             .unwrap()
     };
 
-    assert!(is(token.as_str(), issuer, "alice").await);
-    assert!(!is(token.as_str(), issuer, "bob").await);
-    assert!(!is(token.as_str(), "https://other.example", "alice").await);
-    assert!(!is("unknown", issuer, "alice").await);
+    assert_eq!(is(token.as_str(), issuer, "alice").await, Some(true));
+    assert_eq!(is(token.as_str(), issuer, "bob").await, Some(false));
+    assert_eq!(
+        is(token.as_str(), "https://other.example", "alice").await,
+        Some(false)
+    );
+    assert_eq!(is("unknown", issuer, "alice").await, None);
 
     age(&pool, &token, Column::LastSeenAt, "8 days").await;
-    assert!(!is(token.as_str(), issuer, "alice").await);
+    assert_eq!(is(token.as_str(), issuer, "alice").await, None);
 }
 
 #[sqlx::test(migrator = "MIGRATOR")]

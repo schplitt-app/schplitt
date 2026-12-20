@@ -166,7 +166,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passkeysHint =>
-      'Sign in with your fingerprint, face or device PIN instead of a password. For your security, you may have to sign in again when you add or delete one.';
+      'Sign in with your fingerprint, face or device PIN instead of a password.';
 
   @override
   String get passkeyAdd => 'Add passkey';
@@ -2490,9 +2490,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passkeysTitle => 'Passkeys';
 
   @override
-  String get passkeysSummary => 'Sign in without a password';
-
-  @override
   String get notificationsSummary => 'What this device tells you about';
 
   @override
@@ -2556,4 +2553,99 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutLicensesHint => 'Packages and fonts used';
+
+  @override
+  String get securityTitle => 'Security';
+
+  @override
+  String get securitySummary => 'Password, passkeys and more';
+
+  @override
+  String get securityPassword => 'Password';
+
+  @override
+  String get securityPasswordHint =>
+      'Lost a phone? Change your password and choose “Sign out from other devices” there. Afterwards you sign in to this app again too.';
+
+  @override
+  String get securityPasswordChange => 'Change password';
+
+  @override
+  String get securityPasswordSet => 'Set a password';
+
+  @override
+  String get securityPasswordChanged =>
+      'Your new password applies from now on.';
+
+  @override
+  String get securityTotp => 'Authenticator app';
+
+  @override
+  String get securityTotpHint =>
+      'Asks for a code from an app when you sign in with your password. Signing in with a passkey or through a provider such as Google needs none.';
+
+  @override
+  String get securityTotpAdd => 'Set up an app';
+
+  @override
+  String get securityTotpUnnamed => 'App without a name';
+
+  @override
+  String get securityTotpAdded =>
+      'App set up. The next time you sign in with your password, you are asked for a code.';
+
+  @override
+  String get securityTotpDeleted => 'App removed.';
+
+  @override
+  String get securityEmail => 'Email address';
+
+  @override
+  String get securityEmailHint =>
+      'The new address only applies once you opened the link in the mail. Until then, every new sign-in asks for the address; enter the current one there to change nothing.';
+
+  @override
+  String get securityEmailChange => 'Change address';
+
+  @override
+  String get securityEmailChanged => 'Your email address is confirmed.';
+
+  @override
+  String get securityCancelled => 'Nothing was changed.';
+
+  @override
+  String get securityFailed => 'That didn\'t work. Please try again.';
+
+  @override
+  String get securityAccount => 'Manage your account at the sign-in service';
+
+  @override
+  String get securityAccountHint =>
+      'Change your password, email address and everything else about signing in at this server\'s sign-in service.';
+
+  @override
+  String get securityHint =>
+      'To be safe, you may have to sign in again for each change.';
+
+  @override
+  String get securityEmailClosed =>
+      'Did you enter a new address? Then open the link in the mail sent to it.';
+
+  @override
+  String get securityTotpUnknown =>
+      'Which apps are set up cannot be read right now.';
+
+  @override
+  String get securityTotpManage => 'See the apps at the sign-in service';
+
+  @override
+  String get securityBrowserSignOut => 'Sign out in the browser';
+
+  @override
+  String get securityBrowserSignOutHint =>
+      'Ends the sign-in with the other account. Your data in the app stays.';
+
+  @override
+  String get securityOtherAccount =>
+      'The change applies to another account, because your browser is still signed in to the sign-in service with it. Tap “Sign out in the browser” and try again.';
 }
