@@ -32,7 +32,8 @@ the APK of a GitHub release without reinstalling. The match needs:
   the same release, which CI uses.
 
 Then `flutter build apk --flavor foss` in `app/` gives the APK of the same
-commit, except for the signature.
+commit, except for the signature. Last checked with 0.1.0-rc.14, the first
+with `androidx.appfunctions` and its generated code (ADR 0012).
 
 ## Submitting
 

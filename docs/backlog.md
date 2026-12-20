@@ -67,9 +67,6 @@ Limits accepted for good belong in the ADRs, not here.
 - **Gemini and the app actions.** Gemini calls AppFunctions only in a
   preview for selected developers; once it is open, try the three
   actions with Gemini and tune their descriptions.
-- **F-Droid build with AppFunctions.** The foss build now carries
-  `androidx.appfunctions` and KSP output; check that it is still
-  reproducible byte for byte (docs/f-droid.md).
 - **Keycloak's experimental features.** `cimd` and
   `resource-indicators` may change in a later Keycloak; check the
   realm's client policy after each Keycloak update until they are
