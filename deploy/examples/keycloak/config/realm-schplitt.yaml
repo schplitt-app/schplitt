@@ -56,7 +56,7 @@ maxFailureWaitSeconds: 900
 
 # Passkeys (ADR 0002): the login page offers them next to the password.
 # People add one in Schplitt's settings (OIDC_ADD_PASSKEY_PARAMS in
-# deploy/.env) or on Keycloak's account page. The passkey is stored on
+# deploy/.env). The passkey is stored on
 # the device with the account's name, so nobody types their address, and
 # the device checks who uses it, so it stands for password and second
 # factor.
@@ -249,6 +249,14 @@ clients:
     # (CVE-2026-19688); kc-admin-api puts it into their audience. Keycloak's
     # defaults plus these two; this list replaces the defaults.
     defaultClientScopes: [web-origins, acr, roles, profile, basic, email, service_account, kc-admin-api]
+
+  # Keycloak's own account page (/realms/schplitt/account/) stays off:
+  # Schplitt's settings offer what people need there (ADR 0002). Only this
+  # client goes; the client `account` carries the roles that linking
+  # accounts needs. To turn the page on again, write `enabled: true`:
+  # keycloak-config-cli deletes a client that was listed and no longer is.
+  - clientId: account-console
+    enabled: false
 
 # The first sign-in with Google when people may not register themselves:
 # it only links Google to the account the admin created for the same

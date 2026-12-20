@@ -172,9 +172,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passkeyAdd => 'Add passkey';
 
   @override
-  String get passkeysManage => 'Manage passkeys';
-
-  @override
   String get passkeyUnnamed => 'Passkey without a name';
 
   @override
@@ -196,7 +193,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passkeyDeleteFailed =>
-      'The passkey could not be deleted. Your browser may be signed in to the sign-in service with another account. Check under “Manage passkeys” and sign out there.';
+      'The passkey could not be deleted. Your browser may be signed in to the sign-in service with another account. Tap “Sign out in the browser” and try again.';
 
   @override
   String get passkeyAdded =>
@@ -207,7 +204,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passkeyOtherAccount =>
-      'The passkey now belongs to another account, because your browser is still signed in to the sign-in service with it. Delete it under “Manage passkeys”, sign out there and add it again.';
+      'The passkey now belongs to another account, because your browser is still signed in to the sign-in service with it. Tap “Sign out in the browser” and add it once more. To delete the other one, sign in to Schplitt with that account.';
 
   @override
   String get passkeyFailed =>
@@ -2633,10 +2630,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get securityTotpUnknown =>
-      'Which apps are set up cannot be read right now.';
-
-  @override
-  String get securityTotpManage => 'See the apps at the sign-in service';
+      'Schplitt cannot read which apps are set up.';
 
   @override
   String get securityBrowserSignOut => 'Sign out in the browser';
@@ -2703,4 +2697,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get securityOtherAccountNothing =>
       'Nothing was changed, because your browser is signed in to the sign-in service with another account. Tap “Sign out in the browser” and try again.';
+
+  @override
+  String get passkeysUnknown => 'Schplitt cannot read which passkeys you have.';
 }

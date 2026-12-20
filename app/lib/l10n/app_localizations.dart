@@ -389,12 +389,6 @@ abstract class AppLocalizations {
   /// **'Passkey hinzufügen'**
   String get passkeyAdd;
 
-  /// No description provided for @passkeysManage.
-  ///
-  /// In de, this message translates to:
-  /// **'Passkeys verwalten'**
-  String get passkeysManage;
-
   /// No description provided for @passkeyUnnamed.
   ///
   /// In de, this message translates to:
@@ -428,7 +422,7 @@ abstract class AppLocalizations {
   /// No description provided for @passkeyDeleteFailed.
   ///
   /// In de, this message translates to:
-  /// **'Der Passkey konnte nicht gelöscht werden. Vielleicht ist dein Browser beim Anmeldedienst mit einem anderen Konto angemeldet. Prüfe das unter „Passkeys verwalten“ und melde dich dort ab.'**
+  /// **'Der Passkey konnte nicht gelöscht werden. Vielleicht ist dein Browser beim Anmeldedienst mit einem anderen Konto angemeldet. Tippe auf „Im Browser abmelden“ und versuche es noch einmal.'**
   String get passkeyDeleteFailed;
 
   /// No description provided for @passkeyAdded.
@@ -446,7 +440,7 @@ abstract class AppLocalizations {
   /// No description provided for @passkeyOtherAccount.
   ///
   /// In de, this message translates to:
-  /// **'Der Passkey gehört jetzt zu einem anderen Konto, weil dein Browser beim Anmeldedienst noch damit angemeldet ist. Lösche ihn unter „Passkeys verwalten“, melde dich dort ab und füge ihn neu hinzu.'**
+  /// **'Der Passkey gehört jetzt zu einem anderen Konto, weil dein Browser beim Anmeldedienst noch damit angemeldet ist. Tippe auf „Im Browser abmelden“ und füge ihn noch einmal hinzu. Löschen kannst du den anderen, wenn du dich mit jenem Konto bei Schplitt anmeldest.'**
   String get passkeyOtherAccount;
 
   /// No description provided for @passkeyFailed.
@@ -4400,14 +4394,8 @@ abstract class AppLocalizations {
   /// No description provided for @securityTotpUnknown.
   ///
   /// In de, this message translates to:
-  /// **'Welche Apps eingerichtet sind, lässt sich gerade nicht abrufen.'**
+  /// **'Welche Apps eingerichtet sind, kann Schplitt nicht abrufen.'**
   String get securityTotpUnknown;
-
-  /// No description provided for @securityTotpManage.
-  ///
-  /// In de, this message translates to:
-  /// **'Apps beim Anmeldedienst ansehen'**
-  String get securityTotpManage;
 
   /// No description provided for @securityBrowserSignOut.
   ///
@@ -4510,6 +4498,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Es wurde nichts geändert, weil dein Browser beim Anmeldedienst mit einem anderen Konto angemeldet ist. Tippe auf „Im Browser abmelden“ und versuche es noch einmal.'**
   String get securityOtherAccountNothing;
+
+  /// No description provided for @passkeysUnknown.
+  ///
+  /// In de, this message translates to:
+  /// **'Welche Passkeys du hast, kann Schplitt nicht abrufen.'**
+  String get passkeysUnknown;
 }
 
 class _AppLocalizationsDelegate

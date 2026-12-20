@@ -93,7 +93,7 @@
 	{#if options.passkeys}
 		<section>
 			<h3>{m.passkey_title()}</h3>
-			<Passkeys {options} {passkeys} />
+			<Passkeys {passkeys} />
 		</section>
 	{/if}
 
@@ -110,11 +110,6 @@
 				{#if known === null}
 					<p class="mt-4 max-w-prose">
 						{m.security_totp_unknown()}
-						{#if options.credentialsUrl}
-							<a href={options.credentialsUrl} rel="external" class="underline"
-								>{m.security_totp_manage()}</a
-							>
-						{/if}
 					</p>
 				{/if}
 			{/await}

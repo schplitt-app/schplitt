@@ -119,20 +119,36 @@ OIDC_ADD_TOTP_PARAMS=kc_action=CONFIGURE_TOTP
 OIDC_CHANGE_EMAIL_PARAMS=kc_action=UPDATE_EMAIL
 ```
 
-An installation from before these settings also runs `docker compose up -d`
-in the example once, which turns changing the address on in the realm and lets the server read
-the login providers.
-Keycloak may ask people to sign in again first, if they last did a while
-ago. The settings list passkeys and authenticator apps and delete them;
-this needs `KEYCLOAK_ACCOUNTS_CLIENT_SECRET`, without which they link to
-Keycloak's account page. With that secret, "Security" also links and
-unlinks accounts of every login provider you turned on in Keycloak, such
-as Google. Someone who lost a phone changes their password
-and ticks "Sign out from other devices".
+An installation from before these settings also runs `docker compose up
+-d` in the example once, which turns changing the address on in the
+realm and lets the server read the login providers. Keycloak may ask
+people to sign in again first, if they last did a while ago. The
+settings list passkeys and authenticator apps and delete them; this
+needs `KEYCLOAK_ACCOUNTS_CLIENT_SECRET`. With that secret, "Security"
+also links and unlinks accounts of every login provider you turned on in
+Keycloak, such as Google. Someone who lost a phone changes their
+password and ticks "Sign out from other devices".
 
-**Passkeys**: the login page offers them next to the password. A passkey belongs to the host name of
-`KEYCLOAK_URL`: changing it makes all passkeys useless, so people then
-need their password, Google or a reset by e-mail.
+**Keycloak's account page** (`/realms/schplitt/account/`) is off in the
+example, as Schplitt's settings take its place. Updating an installation
+that still has it, keep this order, or signed-in people cannot change
+their password in between:
+
+1. Set the variables above in `deploy/.env` and update Schplitt.
+2. Let people update the app: up to 0.1.0-rc.14 it links to the page when
+   a passkey went to another account.
+3. Run `docker compose up -d` in the example, which turns the page off.
+
+To turn it on again, set `enabled: true` for the client `account-console`
+in `config/realm-schplitt.yaml`. With a Keycloak of your own, whose page
+stays on, let "Security" link to it with
+`OIDC_ACCOUNT_URL=<issuer>/account/`; without
+`KEYCLOAK_ACCOUNTS_CLIENT_SECRET` people need it to delete passkeys.
+
+**Passkeys**: the login page offers them next to the password. A passkey
+belongs to the host name of `KEYCLOAK_URL`: changing it makes all
+passkeys useless, so people then need their password, Google or a reset
+by e-mail.
 
 **Sign-in with Google** is off by default. To offer it, create a project
 in the [Google Cloud Console](https://console.cloud.google.com/), set up
