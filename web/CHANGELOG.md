@@ -17,9 +17,8 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
 ### Added
 
 - Group settings → "Categories" lists the usual categories too. Those who
-  may edit all entries can delete the ones the group does not need and
-  restore them under "Deleted categories". Expenses lose a deleted
-  category for good.
+  may edit all entries can delete the ones the group does not need.
+  Expenses lose a deleted category.
 - Own categories get an icon of your choice when you add or edit them,
   on servers that offer it.
 - "About Schplitt" in the account settings: the versions of the web app

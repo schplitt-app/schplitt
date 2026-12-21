@@ -1768,7 +1768,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get categoriesRightsHint =>
-      'Eigene Kategorien umbenennen und löschen dürfen Admins und wer sie angelegt hat, übliche löschen und wiederherstellen nur Admins. Alle dürfen es, wenn Mitglieder alle Einträge bearbeiten dürfen.';
+      'Eigene Kategorien umbenennen und löschen dürfen Admins und wer sie angelegt hat, übliche löschen nur Admins. Alle dürfen es, wenn Mitglieder alle Einträge bearbeiten dürfen.';
 
   @override
   String get categoryAdd => 'Neue Kategorie';
@@ -1808,13 +1808,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get categoryDeleteBuiltInQuestion =>
-      'Ihre Ausgaben verlieren die Kategorie. Du kannst sie wiederherstellen, diese Ausgaben bleiben aber ohne Kategorie.';
-
-  @override
-  String get categoriesDeletedTitle => 'Gelöschte Kategorien';
-
-  @override
-  String get categoryRestore => 'Wiederherstellen';
+      'Ihre Ausgaben verlieren die Kategorie.';
 
   @override
   String get categoryIcon => 'Icon';
@@ -1864,11 +1858,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'other': 'Etikett',
     });
     return '$_temp0';
-  }
-
-  @override
-  String categoryRestoreName(String name) {
-    return '$name wiederherstellen';
   }
 
   @override
@@ -2051,11 +2040,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String activityCategoryChanged(String name) {
     return 'Kategorie umbenannt: $name';
-  }
-
-  @override
-  String activityCategoryRestored(String name) {
-    return 'Kategorie wiederhergestellt: $name';
   }
 
   @override

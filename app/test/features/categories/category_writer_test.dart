@@ -207,58 +207,21 @@ void main() {
               ..where((c) => c.id.equals(groceries) & c.groupId.equals(group)))
             .getSingleOrNull();
 
-    test('go and come back offline, without the expenses', () async {
+    test('are deleted offline, with their expenses losing them', () async {
       await pullGroceries();
       final group = await rom();
-      final row = (await stored(groupId))!;
-
-      await writer.delete(group, row);
-      expect(await stored(groupId), isNull);
-      final [gone] = deletedBuiltInCategories(
-        group,
-        await db.select(db.categories).get(),
-      ).where((c) => c.id == groceries).toList();
-      await writer.restore(group, gone);
-      // Pressed twice before the list updated.
-      await writer.restore(group, gone);
       await writer.delete(group, (await stored(groupId))!);
-      await writer.restore(group, gone);
 
-      expect(await stored(groupId), row);
+      expect(await stored(groupId), isNull);
       expect((await db.select(db.expenses).getSingle()).categoryId, isNull);
-      final types = [
-        for (final row in await db.select(db.outbox).get()) row.type,
-      ];
-      expect(types, [
-        'deleteCategory',
-        'restoreCategory',
-        'deleteCategory',
-        'restoreCategory',
-      ]);
-
-      // Each is sent on its own; none of them refers to a version the
-      // server does not have.
-      for (final type in types) {
-        final batch = await store.nextBatch(10);
-        expect(batch.single.type, type);
-        final mutation = Mutation.fromJson(batch.single.body);
-        expect(mutation.version, type == 'deleteCategory' ? 1 : null);
-        await store.settle(batch, {batch.single.mutationId: const Applied()});
-      }
-    });
-
-    test('a restored one stays until it is sent', () async {
-      await store.applyPull(
-        pullOf(pullJson(complete: true, categories: [skiPassJson()])),
+      expect(
+        deletedBuiltInCategoryIds(await db.select(db.categories).get()),
+        contains(groceries),
       );
-      await writer.restore(
-        await rom(),
-        builtInCategory(groupId, 'groceries', groceries),
+      final deleted = Mutation.fromJson(
+        (await store.nextBatch(10)).single.body,
       );
-      await store.applyPull(
-        pullOf(pullJson(complete: true, categories: [skiPassJson()])),
-      );
-      expect(await stored(groupId), isNotNull);
+      expect((deleted.type, deleted.version), (MutationType.deleteCategory, 1));
     });
 
     test('of one group have nothing to do with those of another', () async {

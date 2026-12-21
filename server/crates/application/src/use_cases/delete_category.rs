@@ -45,15 +45,15 @@ impl DeleteCategory {
     }
 }
 
-/// The built-in category with this ID, if the user may delete and restore
-/// it for the group; `None` if there is no built-in one.
+/// The built-in category with this ID, if the user may delete it for the
+/// group; `None` if there is no built-in one.
 ///
 /// # Errors
 ///
 /// [`GroupError::NotFound`] if the group does not exist or the user is not
 /// a member, [`GroupError::Forbidden`] if they may not change it,
 /// [`GroupError::Storage`].
-pub(crate) async fn built_in_to_change(
+async fn built_in_to_change(
     groups: &Arc<dyn GroupRepository>,
     categories: &Arc<dyn CategoryRepository>,
     user: UserId,

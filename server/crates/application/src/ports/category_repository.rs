@@ -10,7 +10,7 @@ use crate::ports::{RepositoryError, WriteError};
 /// [`WriteError::NotFound`] once the group is deleted. Those to the
 /// group's own categories apply only if the stored version is still the
 /// given one, and increase it. Built-in categories keep their version: a
-/// group only deletes and restores them, which needs none.
+/// group only deletes them, which needs none.
 #[async_trait]
 pub trait CategoryRepository: Send + Sync {
     /// The built-in categories in a fixed order, then the group's own by
@@ -93,19 +93,6 @@ pub trait CategoryRepository: Send + Sync {
     ///
     /// See [`WriteError`].
     async fn delete_built_in(
-        &self,
-        group: GroupId,
-        id: CategoryId,
-        by: UserId,
-    ) -> Result<(), WriteError>;
-
-    /// Brings a built-in category back for this group; its former expenses
-    /// stay without one. Restoring one that is there changes nothing.
-    ///
-    /// # Errors
-    ///
-    /// See [`WriteError`].
-    async fn restore_built_in(
         &self,
         group: GroupId,
         id: CategoryId,

@@ -110,8 +110,7 @@ pub struct MemberSnapshotResponse {
     pub placeholder: bool,
 }
 
-/// One of the group's own categories, or a built-in one the group deleted
-/// (`deleted`) or restored (`created`).
+/// One of the group's own categories, or a built-in one the group deleted.
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CategorySnapshotResponse {

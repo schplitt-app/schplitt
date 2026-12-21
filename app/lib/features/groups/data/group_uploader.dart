@@ -132,12 +132,13 @@ class GroupUploader {
       _db.categories,
     )..where((c) => c.groupId.equals(id))).get();
     if (deletesBuiltIns) {
-      for (final category in deletedBuiltInCategories(group, categories)) {
+      for (final category in deletedBuiltInCategoryIds(categories)) {
         await _store.enqueue(
+          // Built-in categories always have version 1.
           Mutation.deleteCategory(
             groupId: id,
-            categoryId: category.id,
-            version: category.version,
+            categoryId: category,
+            version: 1,
           ),
         );
       }

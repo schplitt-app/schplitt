@@ -20,7 +20,7 @@ part 'group_response.g.dart';
 /// * [baseCurrency]
 /// * [permissions]
 /// * [aiAccess] - How far the members' AI agents may go in the group (ADR 0012): the MCP endpoint and system assistants' app actions. Each member's own limit may lower it further. Servers before 0.1.0-rc.11 leave it out; read it as `add`.
-/// * [builtInCategoriesDeletable] - `true`: those who may edit all entries may also delete and restore built-in categories. Servers before 0.1.0-rc.15 leave it out and refuse that.
+/// * [builtInCategoriesDeletable] - `true`: those who may edit all entries may also delete built-in categories, and own categories have an icon. Servers before 0.1.0-rc.15 leave it out and refuse both.
 /// * [version] - Send it back when changing or deleting the group.
 /// * [me] - The signed-in user's own member.
 /// * [members] - Current members, and removed members who still pay or share in an expense or payment (`removed: true`), ordered by ID.
@@ -44,7 +44,7 @@ abstract class GroupResponse
   AgentAccessDto? get aiAccess;
   // enum aiAccessEnum {  none,  read,  add,  editOwn,  editAll,  };
 
-  /// `true`: those who may edit all entries may also delete and restore built-in categories. Servers before 0.1.0-rc.15 leave it out and refuse that.
+  /// `true`: those who may edit all entries may also delete built-in categories, and own categories have an icon. Servers before 0.1.0-rc.15 leave it out and refuse both.
   @BuiltValueField(wireName: r'builtInCategoriesDeletable')
   bool? get builtInCategoriesDeletable;
 

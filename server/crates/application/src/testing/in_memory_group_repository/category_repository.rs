@@ -247,19 +247,4 @@ impl CategoryRepository for InMemoryGroupRepository {
         state.clear_category(group, id);
         Ok(())
     }
-
-    async fn restore_built_in(
-        &self,
-        group: GroupId,
-        id: CategoryId,
-        _by: UserId,
-    ) -> Result<(), WriteError> {
-        self.check()?;
-        let mut state = self.state.lock().unwrap();
-        state.group(group)?;
-        state
-            .deleted_built_in
-            .retain(|deleted| *deleted != (group, id));
-        Ok(())
-    }
 }

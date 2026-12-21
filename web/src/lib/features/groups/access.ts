@@ -67,7 +67,7 @@ export function canChangeCategory(
 }
 
 /**
- * Deleting and restoring built-in categories: those who may edit all entries,
+ * Deleting built-in categories: those who may edit all entries,
  * once the server knows how (ADR 0005).
  */
 export function canChangeBuiltInCategories(

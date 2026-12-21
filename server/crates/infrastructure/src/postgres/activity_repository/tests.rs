@@ -195,10 +195,10 @@ async fn pages_follow_the_ids_and_stay_in_their_group(pool: PgPool) {
     assert_eq!(elsewhere, ActivityPage::default());
 }
 
-/// Deleting and restoring a built-in category shows with its key; the
-/// expense that lost it does not. Another group's log knows nothing of it.
+/// Deleting a built-in category shows with its key; the expense that lost
+/// it does not. Another group's log knows nothing of it.
 #[sqlx::test(migrator = "MIGRATOR")]
-async fn built_in_categories_show_when_deleted_and_restored(pool: PgPool) {
+async fn built_in_categories_show_when_deleted(pool: PgPool) {
     let (group, alice, _, _, dinner) = history(&pool).await;
     let user: Uuid = sqlx::query_scalar("SELECT user_id FROM group_members WHERE id = $1")
         .bind(alice)
@@ -215,7 +215,8 @@ async fn built_in_categories_show_when_deleted_and_restored(pool: PgPool) {
     let categories = PgCategoryRepository::new(pool.clone());
     let (id, by) = (CategoryId::from_uuid(groceries), UserId::from_uuid(user));
     categories.delete_built_in(group, id, by).await.unwrap();
-    categories.restore_built_in(group, id, by).await.unwrap();
+    // Again, as from another device: nothing new.
+    categories.delete_built_in(group, id, by).await.unwrap();
 
     let page = PgActivityRepository::new(pool)
         .list(group, None, 3)
@@ -225,12 +226,12 @@ async fn built_in_categories_show_when_deleted_and_restored(pool: PgPool) {
     assert_eq!(
         events,
         [
-            (ActivityEvent::Created, groceries),
             (ActivityEvent::Deleted, groceries),
             (ActivityEvent::Changed, dinner),
+            (ActivityEvent::Removed, Uuid::from_u128(0xb0b)),
         ]
     );
-    for activity in &page.items[..2] {
+    for activity in &page.items[..1] {
         assert_eq!(activity.actor, Some(MemberId::from_uuid(alice)));
         assert_eq!(
             activity.after,

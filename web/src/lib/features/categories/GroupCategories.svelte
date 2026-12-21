@@ -2,10 +2,8 @@
 	import { DropdownMenu } from 'bits-ui';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Pencil from '@lucide/svelte/icons/pencil';
-	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Trash from '@lucide/svelte/icons/trash-2';
 
-	import { errorMessage } from '#lib/api/error-message.js';
 	import {
 		canChangeBuiltInCategories,
 		canChangeCategory,
@@ -15,7 +13,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 
-	import { categoryName, deletedBuiltIns, ownCategories, type Category } from './categories.js';
+	import { categoryName, ownCategories, type Category } from './categories.js';
 	import CategoryIcon from './CategoryIcon.svelte';
 
 	let {
@@ -23,8 +21,7 @@
 		access,
 		categories,
 		onrename,
-		ondelete,
-		onrestore
+		ondelete
 	}: {
 		group: Group;
 		access: Access;
@@ -32,8 +29,6 @@
 		categories: Category[];
 		onrename: (category: Category) => void;
 		ondelete: (category: Category) => void;
-		/** Restores a built-in category; a thrown error is shown. */
-		onrestore: (category: Category) => Promise<void>;
 	} = $props();
 
 	const listed = $derived([
@@ -41,24 +36,6 @@
 		...ownCategories(categories, getLocale())
 	]);
 	const changesBuiltIns = $derived(canChangeBuiltInCategories(access, group));
-	const deleted = $derived(
-		group.builtInCategoriesDeletable === true ? deletedBuiltIns(categories) : []
-	);
-
-	let restoring = $state(false);
-	let error: string | null = $state(null);
-
-	async function restore(category: Category) {
-		restoring = true;
-		error = null;
-		try {
-			await onrestore(category);
-		} catch (cause) {
-			error = errorMessage(cause);
-		} finally {
-			restoring = false;
-		}
-	}
 </script>
 
 {#snippet label(category: Category)}
@@ -109,30 +86,4 @@
 			</li>
 		{/each}
 	</ul>
-{/if}
-
-{#if deleted.length > 0}
-	<h3 id="categories-deleted" class="mt-8 mb-2 font-semibold">{m.categories_deleted_title()}</h3>
-	<ul class="divide-y divide-line border-y border-line" aria-labelledby="categories-deleted">
-		{#each deleted as category (category.id)}
-			<li class="flex min-h-14 items-center gap-3 py-2">
-				{@render label(category)}
-				{#if changesBuiltIns}
-					<button
-						type="button"
-						class="btn-quiet shrink-0"
-						aria-label={m.category_restore_name({ name: categoryName(category) })}
-						disabled={restoring}
-						onclick={() => restore(category)}
-					>
-						<RotateCcw class="size-5 max-sm:hidden" aria-hidden="true" />
-						{m.category_restore()}
-					</button>
-				{/if}
-			</li>
-		{/each}
-	</ul>
-{/if}
-{#if error}
-	<p role="alert" class="mt-4 rounded-lg border border-danger/40 px-4 py-3 text-danger">{error}</p>
 {/if}

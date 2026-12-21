@@ -72,25 +72,17 @@ const DELETE_CATEGORY: &str = "
     WHERE group_id = $1 AND id = $2 AND version = $3 AND deleted_at IS NULL
       AND EXISTS (SELECT 1 FROM groups WHERE id = $1 AND deleted_at IS NULL)";
 
-/// Before a built-in category is deleted or restored: expenses being saved
+/// Before a built-in category is deleted: expenses being saved
 /// hold a share lock on the group (see the migration
-/// `built_in_category_deletions`).
+/// `category_deletions_and_icons`).
 const LOCK_GROUP: &str = "
     SELECT 1 FROM groups WHERE id = $1 AND deleted_at IS NULL FOR NO KEY UPDATE";
 
-/// Changes no row if the category is deleted already.
+/// Changes nothing if the category is deleted already.
 const DELETE_BUILT_IN: &str = "
-    INSERT INTO built_in_category_deletions AS d (group_id, category_id, deleted_at, updated_by)
-    SELECT $1, c.id, now(), $3 FROM categories c WHERE c.id = $2 AND c.group_id IS NULL
-    ON CONFLICT (group_id, category_id) DO UPDATE
-    SET deleted_at = now(), updated_at = now(), updated_by = $3
-    WHERE d.deleted_at IS NULL";
-
-/// Changes no row if the category is not deleted.
-const RESTORE_BUILT_IN: &str = "
-    UPDATE built_in_category_deletions
-    SET deleted_at = NULL, updated_at = now(), updated_by = $3
-    WHERE group_id = $1 AND category_id = $2 AND deleted_at IS NOT NULL";
+    INSERT INTO built_in_category_deletions (group_id, category_id, created_by)
+    SELECT $1, c.id, $3 FROM categories c WHERE c.id = $2 AND c.group_id IS NULL
+    ON CONFLICT (group_id, category_id) DO NOTHING";
 
 /// Runs as its own statement after the category is locked by
 /// `DELETE_CATEGORY`, or the group by `LOCK_GROUP`, so it also sees
@@ -176,12 +168,10 @@ impl PgCategoryRepository {
             .collect()
     }
 
-    /// Runs `change` on a built-in category while no expense of the group
-    /// is being saved; `clear` also takes it off the expenses.
-    async fn change_built_in(
+    /// Deletes a built-in category while no expense of the group is being
+    /// saved, and takes it off the expenses.
+    async fn delete_built_in_now(
         &self,
-        change: &'static str,
-        clear: bool,
         group: GroupId,
         id: CategoryId,
         by: UserId,
@@ -193,10 +183,7 @@ impl PgCategoryRepository {
             .await
             .map_err(storage)?
             .ok_or(WriteError::NotFound)?;
-        for statement in [Some(change), clear.then_some(CLEAR_FROM_EXPENSES)]
-            .into_iter()
-            .flatten()
-        {
+        for statement in [DELETE_BUILT_IN, CLEAR_FROM_EXPENSES] {
             sqlx::query(statement)
                 .bind(group.as_uuid())
                 .bind(id.as_uuid())
@@ -340,18 +327,7 @@ impl CategoryRepository for PgCategoryRepository {
         id: CategoryId,
         by: UserId,
     ) -> Result<(), WriteError> {
-        self.change_built_in(DELETE_BUILT_IN, true, group, id, by)
-            .await
-    }
-
-    async fn restore_built_in(
-        &self,
-        group: GroupId,
-        id: CategoryId,
-        by: UserId,
-    ) -> Result<(), WriteError> {
-        self.change_built_in(RESTORE_BUILT_IN, false, group, id, by)
-            .await
+        self.delete_built_in_now(group, id, by).await
     }
 }
 

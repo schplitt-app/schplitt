@@ -64,9 +64,9 @@ pub struct GroupResponse {
     /// limit may lower it further. Servers before 0.1.0-rc.11 leave it
     /// out; read it as `add`.
     pub ai_access: Option<AgentAccessDto>,
-    /// `true`: those who may edit all entries may also delete and restore
-    /// built-in categories. Servers before 0.1.0-rc.15 leave it out and
-    /// refuse that.
+    /// `true`: those who may edit all entries may also delete built-in
+    /// categories, and own categories have an icon. Servers before
+    /// 0.1.0-rc.15 leave it out and refuse both.
     pub built_in_categories_deletable: Option<bool>,
     /// Send it back when changing or deleting the group.
     pub version: i64,

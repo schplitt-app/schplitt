@@ -53,8 +53,7 @@ pub struct MemberSnapshot {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CategorySnapshot {
-    /// A built-in category the group deleted or restored, by its key.
-    /// Restoring it counts as [`ActivityEvent::Created`].
+    /// A built-in category the group deleted, by its key.
     BuiltIn { key: String },
     /// One of the group's own categories.
     Custom { name: String },

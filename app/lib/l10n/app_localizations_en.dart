@@ -1756,7 +1756,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoriesRightsHint =>
-      'Admins and whoever created a category may rename or delete it; only admins may delete and restore the usual ones. Everyone may, if members may edit all entries.';
+      'Admins and whoever created a category may rename or delete it; only admins may delete the usual ones. Everyone may, if members may edit all entries.';
 
   @override
   String get categoryAdd => 'New category';
@@ -1795,14 +1795,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Its expenses lose the category. This cannot be undone.';
 
   @override
-  String get categoryDeleteBuiltInQuestion =>
-      'Its expenses lose the category. You can restore it, but those expenses stay without one.';
-
-  @override
-  String get categoriesDeletedTitle => 'Deleted categories';
-
-  @override
-  String get categoryRestore => 'Restore';
+  String get categoryDeleteBuiltInQuestion => 'Its expenses lose the category.';
 
   @override
   String get categoryIcon => 'Icon';
@@ -1852,11 +1845,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'other': 'Tag',
     });
     return '$_temp0';
-  }
-
-  @override
-  String categoryRestoreName(String name) {
-    return 'Restore $name';
   }
 
   @override
@@ -2039,11 +2027,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String activityCategoryChanged(String name) {
     return 'Category renamed: $name';
-  }
-
-  @override
-  String activityCategoryRestored(String name) {
-    return 'Category restored: $name';
   }
 
   @override

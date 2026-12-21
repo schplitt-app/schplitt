@@ -8,7 +8,7 @@ import 'package:built_value/serializer.dart';
 
 part 'category_snapshot_response.g.dart';
 
-/// One of the group's own categories, or a built-in one the group deleted (`deleted`) or restored (`created`).
+/// One of the group's own categories, or a built-in one the group deleted.
 ///
 /// Properties:
 /// * [name] - For a built-in category its `key`, for clients that do not know that field.

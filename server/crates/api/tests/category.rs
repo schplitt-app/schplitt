@@ -177,7 +177,7 @@ async fn built_in_categories_keep_their_name() {
 }
 
 #[tokio::test]
-async fn built_in_categories_are_deleted_and_restored() {
+async fn built_in_categories_are_deleted() {
     let fakes = Fakes::new();
     let (path, _) = alices_trip(&fakes).await;
     let groceries = format!("{path}/00000000-0000-7000-8000-000000000001");
@@ -198,23 +198,15 @@ async fn built_in_categories_are_deleted_and_restored() {
             .all(|c| c["key"] != "groceries")
     );
 
-    let restored = send(&fakes, Method::POST, &format!("{groceries}/restore"), None).await;
-    assert_eq!(restored.status(), StatusCode::OK);
-    let restored = json_body(restored).await;
-    assert_eq!(restored["key"], "groceries");
-    assert_eq!(restored["version"], 1);
-    let all = json_body(send(&fakes, Method::GET, &path, None).await).await;
-    assert_eq!(all[0], restored);
-
-    let own = add(&fakes, &path, "Fuel").await;
-    let own = send(
+    // Deleting it again changes nothing.
+    let again = send(
         &fakes,
-        Method::POST,
-        &format!("{path}/{}/restore", own["id"].as_str().unwrap()),
+        Method::DELETE,
+        &format!("{groceries}?version=1"),
         None,
     )
     .await;
-    assert_eq!(own.status(), StatusCode::NOT_FOUND);
+    assert_eq!(again.status(), StatusCode::NO_CONTENT);
 }
 
 #[tokio::test]

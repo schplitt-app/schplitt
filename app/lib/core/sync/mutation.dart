@@ -27,8 +27,7 @@ enum MutationType {
   deleteCategory('categoryId', null, _VersionAt.top),
   addPlaceholder('memberId', 'member', _VersionAt.none),
   deleteReceipt('receiptId', null, _VersionAt.top),
-  removeMember('memberId', null, _VersionAt.top),
-  restoreCategory('categoryId', null, _VersionAt.none);
+  removeMember('memberId', null, _VersionAt.top);
 
   MutationType(this._entityKey, this._requestKey, this._versionAt);
 
@@ -36,8 +35,7 @@ enum MutationType {
   final String? _requestKey;
   final _VersionAt _versionAt;
 
-  /// Whether it makes something new, or brings it back, rather than
-  /// changing what is there; it is based on no version then.
+  /// Whether it makes something new rather than changing what is there.
   bool get creates => _versionAt == _VersionAt.none;
 
   static MutationType? fromName(String name) {
@@ -192,16 +190,6 @@ class Mutation {
     groupId: groupId,
     entityId: categoryId,
     version: version,
-  );
-
-  /// Brings back a built-in category the group deleted (ADR 0005).
-  factory Mutation.restoreCategory({
-    required String groupId,
-    required String categoryId,
-  }) => Mutation._make(
-    MutationType.restoreCategory,
-    groupId: groupId,
-    entityId: categoryId,
   );
 
   factory Mutation.addPlaceholder({
