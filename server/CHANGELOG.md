@@ -7,6 +7,15 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.16] - 2026-12-21
+
+### Changed
+
+- The image contains the web app 0.1.0-rc.11: expenses and payments
+  open in a dialog whose "Save" stays in view while the form scrolls.
+  The server itself is unchanged.
+- The Keycloak example and the development stack use Keycloak 26.8.4.
+
 ## [0.1.0-rc.15] - 2026-12-21
 
 ### Added
