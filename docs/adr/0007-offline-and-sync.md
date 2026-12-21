@@ -77,6 +77,12 @@ to use the app without any server.
 The web app needs a network: no service worker, no outbox. Offline
 recording is the app's job.
 
+Reconsidered in December 2026 and kept. The web app computes nothing
+itself: balances, filtered lists and statistics come from the server.
+Recording offline would need the app's store, outbox and balance rules
+again in TypeScript; even reading offline would keep a group's money data
+in the browser's storage, which shared computers do not clear.
+
 ### Guest mode and local groups
 
 - The app works without a server: groups marked `local` live only on the
