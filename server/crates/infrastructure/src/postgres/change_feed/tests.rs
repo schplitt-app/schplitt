@@ -2,12 +2,9 @@
 
 use std::time::Duration;
 
-use application::ports::CategoryRepository;
-use domain::CategoryId;
-
 use super::*;
+use crate::postgres::MIGRATOR;
 use crate::postgres::testing::{Trip, trip, user};
-use crate::postgres::{MIGRATOR, PgCategoryRepository};
 
 /// Alice's trip with Bob as a member who signed up, not a placeholder;
 /// Carol stays a placeholder.
@@ -538,44 +535,4 @@ async fn reminders_to_members_who_muted_the_group_reach_nobody(pool: PgPool) {
 
     assert_eq!(events.len(), 1);
     assert_eq!(events[0].participants, []);
-}
-
-/// Expenses lose a built-in category as a side effect of deleting it, so
-/// nobody is notified about each of them.
-#[sqlx::test(migrator = "MIGRATOR")]
-async fn deleting_a_built_in_category_notifies_nobody(pool: PgPool) {
-    let setup = setup(&pool).await;
-    let groceries = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_0001);
-    let id = setup
-        .expense(setup.trip.alice_member.as_uuid(), &[setup.bob_member])
-        .await;
-    sqlx::query("UPDATE expenses SET category_id = $2 WHERE id = $1")
-        .bind(id)
-        .bind(groceries)
-        .execute(&pool)
-        .await
-        .unwrap();
-    setup.take_settled().await;
-
-    let categories = PgCategoryRepository::new(pool.clone());
-    let category = CategoryId::from_uuid(groceries);
-    categories
-        .delete_built_in(setup.trip.id, category, setup.alice())
-        .await
-        .unwrap();
-    let cleared: Option<Uuid> =
-        sqlx::query_scalar("SELECT category_id FROM expenses WHERE id = $1")
-            .bind(id)
-            .fetch_one(&pool)
-            .await
-            .unwrap();
-    assert_eq!(cleared, None);
-    assert_eq!(summary(&setup.take_settled().await), []);
-
-    // Later changes are news again.
-    setup.update(id, setup.bob, false).await;
-    assert_eq!(
-        summary(&setup.take_settled().await),
-        [(expense(id, ChangeKind::Changed), Some(setup.bob))]
-    );
 }

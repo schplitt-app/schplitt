@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:schplitt/core/db/app_database.dart';
 import 'package:schplitt/core/db/bundled.dart';
+import 'package:schplitt/core/sync/mutation.dart';
 import 'package:schplitt/core/sync/sync_service.dart';
 import 'package:schplitt/core/sync/sync_store.dart';
 import 'package:schplitt/features/categories/data/category_writer.dart';
@@ -53,6 +54,7 @@ void main() {
       name: 'Hütte',
       baseCurrency: 'EUR',
       myName: 'Ich',
+      language: 'de',
     );
     final row = await groupRow(id);
     final bruno = await admin().addPlaceholder(row, 'Bruno');
@@ -101,11 +103,12 @@ void main() {
   }
 
   group('a local group', () {
-    test('has the user as owner and the built-in categories', () async {
+    test('has the user as owner and the default categories', () async {
       final id = await local.create(
         name: 'Hütte',
         baseCurrency: 'EUR',
         myName: 'Ich',
+        language: 'de',
       );
 
       final row = await groupRow(id);
@@ -114,13 +117,26 @@ void main() {
       final [me] = await db.select(db.members).get();
       expect((me.id, me.displayName, me.role), (row.me, 'Ich', 'owner'));
       final categories = await db.select(db.categories).get();
-      expect({for (final c in categories) c.key: c.id}, builtInCategoryIds);
+      expect(categories, hasLength(12));
+      expect(categories.every((c) => c.key == null), isTrue);
+      final groceries = categories.firstWhere((c) => c.name == 'Lebensmittel');
+      expect(groceries.icon, 'basket');
     });
 
     test('lists only the local groups, by name', () async {
       await store.applyPull(pullOf(pullJson(complete: true)));
-      await local.create(name: 'b', baseCurrency: 'EUR', myName: 'Ich');
-      await local.create(name: 'A', baseCurrency: 'EUR', myName: 'Ich');
+      await local.create(
+        name: 'b',
+        baseCurrency: 'EUR',
+        myName: 'Ich',
+        language: 'de',
+      );
+      await local.create(
+        name: 'A',
+        baseCurrency: 'EUR',
+        myName: 'Ich',
+        language: 'de',
+      );
 
       expect([for (final g in await local.all()) g.name], ['A', 'b']);
     });
@@ -138,11 +154,13 @@ void main() {
         name: 'A',
         baseCurrency: 'EUR',
         myName: 'Ich',
+        language: 'de',
       );
       final second = await local.create(
         name: 'B',
         baseCurrency: 'EUR',
         myName: 'Ich',
+        language: 'de',
       );
 
       await local.renameMe('Thomas');
@@ -275,6 +293,15 @@ void main() {
       expect(created['id'], hut.id);
       expect(created['memberId'], hut.me);
       expect(created['name'], 'Hütte');
+      // The categories come with it, its own one among the default ones.
+      final categories = created['categories']! as List<Object?>;
+      expect(categories, hasLength(13));
+      expect(
+        categories.cast<Map<String, Object?>>().where(
+          (c) => c['id'] == hut.category && c['name'] == 'Skipass',
+        ),
+        hasLength(1),
+      );
       final row = await groupRow(hut.id);
       expect(row.local, isFalse);
       expect(row.cursor, isNull);
@@ -283,11 +310,11 @@ void main() {
       )..orderBy([(o) => OrderingTerm.asc(o.seq)])).get();
       expect(
         [for (final o in outbox) o.type],
-        ['addPlaceholder', 'addCategory', 'createExpense', 'createPayment'],
+        ['addPlaceholder', 'createExpense', 'createPayment'],
       );
       expect([for (final o in outbox) o.entityId].first, hut.bruno);
       final expense =
-          (jsonDecode(outbox[2].body) as Map<String, Object?>)['expense']!
+          (jsonDecode(outbox[1].body) as Map<String, Object?>)['expense']!
               as Map<String, Object?>;
       expect(expense['exchangeRate'], '1.06');
       expect(expense['categoryId'], hut.category);
@@ -326,13 +353,7 @@ void main() {
       )..orderBy([(o) => OrderingTerm.asc(o.seq)])).get();
       expect(
         [for (final o in outbox) o.type],
-        [
-          'addPlaceholder',
-          'addCategory',
-          'createExpense',
-          'createPayment',
-          'removeMember',
-        ],
+        ['addPlaceholder', 'createExpense', 'createPayment', 'removeMember'],
       );
       expect(jsonDecode(outbox.last.body), {
         'type': 'removeMember',
@@ -343,47 +364,58 @@ void main() {
       });
     });
 
-    for (final supported in [true, false]) {
-      test('${supported ? 'deletes' : 'keeps'} built-in categories deleted '
-          'here if the server ${supported ? 'knows' : 'does not know'} '
-          'how', () async {
-        final hut = await hutWithEntries();
-        final rent = (await db.select(db.categories).get()).firstWhere(
-          (c) => c.key == 'rent',
-        );
-        await CategoryWriter(db, store).delete(await groupRow(hut.id), rent);
-        final http = FakeHttp(
-          (request) => switch ((request.method, request.path)) {
-            ('POST', '/api/v1/groups') => jsonResponse(
-              groupJson(
-                id: hut.id,
-                builtInCategoriesDeletable: supported ? true : null,
+    for (final (code, byServer) in [(null, true), ('invalid_name', false)]) {
+      test(
+        'falls back when ${code == null ? 'an older server refuses the '
+                  'categories' : 'the server refuses a category'}',
+        () async {
+          final hut = await hutWithEntries();
+          var tries = 0;
+          final http = FakeHttp(
+            (request) => switch ((request.method, request.path)) {
+              ('POST', '/api/v1/groups') when tries++ == 0 => jsonResponse({
+                'status': 422,
+                'code': ?code,
+              }, status: 422),
+              ('POST', '/api/v1/groups') => jsonResponse(
+                groupJson(id: hut.id),
+                status: 201,
               ),
-              status: 201,
-            ),
-            _ => throw DioException.connectionError(
-              requestOptions: request,
-              reason: 'offline',
-            ),
-          },
-        );
-        final api = fakeApi(http);
+              _ => throw DioException.connectionError(
+                requestOptions: request,
+                reason: 'offline',
+              ),
+            },
+          );
+          final api = fakeApi(http);
 
-        await GroupUploader(
-          db,
-          store,
-          api,
-          SyncService(store, api),
-        ).upload(hut.id);
+          await GroupUploader(
+            db,
+            store,
+            api,
+            SyncService(store, api),
+          ).upload(hut.id);
 
-        final deletions = await (db.select(
-          db.outbox,
-        )..where((o) => o.type.equals('deleteCategory'))).get();
-        expect(
-          [for (final o in deletions) o.entityId],
-          [if (supported) rent.id],
-        );
-      });
+          final second = body(http.requests[1]);
+          final outbox = await (db.select(
+            db.outbox,
+          )..orderBy([(o) => OrderingTerm.asc(o.seq)])).get();
+          final added = outbox.where((o) => o.type == 'addCategory');
+          final expense = Mutation.fromJson(
+            outbox.firstWhere((o) => o.type == 'createExpense').body,
+          );
+          if (byServer) {
+            // The older server has the default ones built in: only the
+            // group's own is added.
+            expect(second.containsKey('categories'), isFalse);
+            expect([for (final o in added) o.entityId], [hut.category]);
+          } else {
+            expect(second['categories'], isEmpty);
+            expect(added, hasLength(13));
+          }
+          expect(expense.request?['categoryId'], hut.category);
+        },
+      );
     }
 
     test('sends estimated rates as they are stored', () async {
@@ -430,7 +462,8 @@ void main() {
             'code': 'id_taken',
           }, status: 409),
           ('GET', final path) when path == '/api/v1/groups/${hut.id}' =>
-            jsonResponse(groupJson(id: hut.id)),
+            // A newer server took the categories with the group.
+            jsonResponse(groupJson(id: hut.id, categoryIcons: true)),
           _ => throw DioException.connectionError(
             requestOptions: request,
             reason: 'offline',
@@ -447,7 +480,7 @@ void main() {
       ).upload(hut.id);
 
       expect((await groupRow(hut.id)).local, isFalse);
-      expect(await db.select(db.outbox).get(), hasLength(4));
+      expect(await db.select(db.outbox).get(), hasLength(3));
     });
 
     test("keeps the group local if its ID is someone else's", () async {

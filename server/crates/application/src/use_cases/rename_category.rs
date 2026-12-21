@@ -1,4 +1,4 @@
-//! Use case: rename a category of the group's own, or change its icon.
+//! Use case: rename a category of the group, or change its icon.
 
 use std::sync::Arc;
 
@@ -51,13 +51,13 @@ impl RenameCategory {
     }
 }
 
-/// The group's own category that the user may change, if the request is
-/// based on its current version.
+/// The group's category that the user may change, if the request is based
+/// on its current version.
 ///
 /// # Errors
 ///
 /// [`GroupError::NotFound`] if the group or category does not exist or
-/// the user is not a member, [`GroupError::BuiltInCategory`],
+/// the user is not a member,
 /// [`GroupError::Forbidden`] if the user may not change it,
 /// [`GroupError::VersionConflict`], [`GroupError::Storage`].
 pub(crate) async fn category_to_change(
@@ -74,9 +74,6 @@ pub(crate) async fn category_to_change(
         .find(group, id)
         .await?
         .ok_or(GroupError::NotFound)?;
-    if category.is_built_in() {
-        return Err(GroupError::BuiltInCategory);
-    }
     ensure(access.can_change_category(&category))?;
     ensure_version(category.version, version)?;
     Ok(category)

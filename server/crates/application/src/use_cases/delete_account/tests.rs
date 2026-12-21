@@ -26,6 +26,7 @@ fn solo_group(trip: &Trip) -> Group {
             name: Name::parse("Solo").unwrap(),
             base_currency: Currency::from_code("EUR").unwrap(),
             permissions: GroupPermissions::default(),
+            categories: Vec::new(),
         },
         &trip.alice,
     );

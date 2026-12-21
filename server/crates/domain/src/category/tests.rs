@@ -63,3 +63,59 @@ fn icons_are_keys() {
         assert_eq!(CategoryIcon::parse(key), Err(CategoryIconError));
     }
 }
+
+fn template(key: &str, names: &[(&str, &str)]) -> CategoryTemplate {
+    CategoryTemplate {
+        key: key.to_owned(),
+        icon: None,
+        names: names
+            .iter()
+            .map(|(code, name)| ((*code).to_owned(), CategoryName::parse(name).unwrap()))
+            .collect(),
+    }
+}
+
+#[test]
+fn templates_come_in_the_creators_language_else_english_else_the_first() {
+    let templates = CategoryTemplates::new(vec![
+        template("groceries", &[("de", "Lebensmittel"), ("en", "Groceries")]),
+        template("rent", &[("en", "Rent")]),
+        template("fika", &[("sv", "Fika")]),
+    ])
+    .unwrap();
+    let names = |locale| {
+        templates
+            .for_locale(locale)
+            .into_iter()
+            .map(|(_, name)| name.into_string())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(names("de-AT"), ["Lebensmittel", "Rent", "Fika"]);
+    assert_eq!(names("fr"), ["Groceries", "Rent", "Fika"]);
+}
+
+#[test]
+fn templates_need_distinct_keys_and_a_name() {
+    let invalid = CategoryTemplates::new(vec![template("Rent", &[("en", "Rent")])]);
+    assert_eq!(
+        invalid,
+        Err(CategoryTemplateError::InvalidKey("Rent".into()))
+    );
+    let twice = CategoryTemplates::new(vec![
+        template("rent", &[("en", "Rent")]),
+        template("rent", &[("en", "Flat")]),
+    ]);
+    assert_eq!(
+        twice,
+        Err(CategoryTemplateError::DuplicateKey("rent".into()))
+    );
+    let nameless = CategoryTemplates::new(vec![template("rent", &[])]);
+    assert_eq!(nameless, Err(CategoryTemplateError::NoName("rent".into())));
+    // The same name twice in a language: the second is left out.
+    let same = CategoryTemplates::new(vec![
+        template("rent", &[("en", "Rent")]),
+        template("lease", &[("en", "rent")]),
+    ])
+    .unwrap();
+    assert_eq!(same.for_locale("en").len(), 1);
+}

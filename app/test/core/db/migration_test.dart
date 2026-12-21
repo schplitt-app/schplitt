@@ -19,11 +19,10 @@ void main() {
   /// Makes the current store look like version 6: not known whether the
   /// server lets groups delete built-in categories.
   Future<void> asVersion6(AppDatabase db) async {
-    await db.customStatement(
-      'ALTER TABLE "groups" DROP COLUMN built_in_categories_deletable',
-    );
+    await db.customStatement('ALTER TABLE "groups" DROP COLUMN category_icons');
     await db.customStatement('ALTER TABLE outbox DROP COLUMN cleared_ids');
     await db.customStatement('ALTER TABLE categories DROP COLUMN icon');
+    await db.customStatement('ALTER TABLE categories DROP COLUMN template');
     await db.customStatement('PRAGMA user_version = 6');
   }
 
@@ -256,22 +255,69 @@ void main() {
     expect(currencies, hasLength(bundledCurrencies.length));
   });
 
-  test('a store of version 6 offers no built-in categories to delete until '
-      'the next pull', () async {
+  test('a store of version 6 turns the built-in categories of groups on '
+      'the device into their own, and pulls the others whole', () async {
     final old = AppDatabase(NativeDatabase(file));
     await asVersion6(old);
-    await old.customStatement(
-      'INSERT INTO groups (id, name, base_currency, version, me, my_role, '
-      'members_can_invite, members_can_manage_members, '
-      'members_can_edit_all_entries, local, pulled_at) '
-      "VALUES ('g', 'Rom', 'EUR', 1, 'a', 'owner', 1, 1, 1, 0, 0)",
-    );
+    for (final (id, local) in [('l', 1), ('s', 0)]) {
+      await old.customStatement(
+        'INSERT INTO groups (id, name, base_currency, version, me, my_role, '
+        'members_can_invite, members_can_manage_members, '
+        'members_can_edit_all_entries, local, cursor, pulled_at) '
+        "VALUES ('$id', 'Rom', 'EUR', 1, 'a', 'owner', 1, 1, 1, $local, "
+        "'9', 0)",
+      );
+    }
+    for (final (group, id, key, name) in [
+      ('l', 'b1', 'groceries', null),
+      ('l', 'b8', 'rent', null),
+      ('l', 'own', null, 'miete'),
+      ('s', 'b1', 'groceries', null),
+    ]) {
+      await old.customStatement(
+        'INSERT INTO categories (id, group_id, key, name, version) '
+        'VALUES (?, ?, ?, ?, 1)',
+        [id, group, key, name],
+      );
+    }
+    for (final (id, category) in [('e1', 'b1'), ('e2', 'b8')]) {
+      await old.customStatement(
+        'INSERT INTO expenses (id, group_id, title, category_id, spent_on, '
+        'amount, currency, base_amount, split_method, version) '
+        "VALUES (?, 'l', 'Pizza', ?, '2026-11-14', 100, 'EUR', 100, "
+        "'equal', 1)",
+        [id, category],
+      );
+    }
     await old.close();
 
-    final upgraded = AppDatabase(NativeDatabase(file));
+    final upgraded = AppDatabase(NativeDatabase(file), language: () => 'de');
     addTearDown(upgraded.close);
     expect(await versionOf(upgraded), AppDatabase.latestVersion);
-    final group = await upgraded.select(upgraded.groups).getSingle();
-    expect(group.builtInCategoriesDeletable, isFalse);
+    final local = await (upgraded.select(
+      upgraded.categories,
+    )..where((c) => c.groupId.equals('l'))).get();
+    expect(local.every((c) => c.key == null), isTrue);
+    final names = {for (final c in local) c.name: c};
+    expect(names.keys, unorderedEquals(['Lebensmittel', 'miete']));
+    expect(names['Lebensmittel']!.icon, 'basket');
+    expect(names['Lebensmittel']!.template, 'groceries');
+    // The own "miete" takes the copy's place.
+    expect(names['miete']!.template, 'rent');
+    final expenses = {
+      for (final e in await upgraded.select(upgraded.expenses).get())
+        e.id: e.categoryId,
+    };
+    // The rent goes to the group's own category of that name.
+    expect(expenses, {'e1': names['Lebensmittel']!.id, 'e2': 'own'});
+    final groups = {
+      for (final g in await upgraded.select(upgraded.groups).get())
+        g.id: g.cursor,
+    };
+    expect(groups, {'l': '9', 's': null});
+    expect(
+      (await upgraded.select(upgraded.groups).get()).first.categoryIcons,
+      isFalse,
+    );
   });
 }

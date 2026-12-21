@@ -59,6 +59,7 @@ fn trip(fakes: &Fakes) -> (String, MemberId) {
             name: Name::parse("Trip").unwrap(),
             base_currency: Currency::from_code("EUR").unwrap(),
             permissions: GroupPermissions::default(),
+            categories: Vec::new(),
         },
         &user(1, "Alice"),
     );
@@ -74,10 +75,10 @@ fn trip(fakes: &Fakes) -> (String, MemberId) {
             agent: None,
             event: ActivityEvent::Changed,
             object: Uuid::from_u128(0xca7),
-            before: Some(Snapshot::Category(CategorySnapshot::Custom {
+            before: Some(Snapshot::Category(CategorySnapshot {
                 name: "Fuel".into(),
             })),
-            after: Snapshot::Category(CategorySnapshot::Custom {
+            after: Snapshot::Category(CategorySnapshot {
                 name: "Petrol".into(),
             }),
         },

@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-	accessOf,
-	canChangeBuiltInCategories,
-	canChangeCategory,
-	canRemove,
-	canRevoke
-} from './access';
+import { accessOf, canChangeCategory, canRemove, canRevoke } from './access';
 import type { Group, Member } from './groups';
 
 function member(id: string, role: Member['role'], extra: Partial<Member> = {}): Member {
@@ -131,16 +125,5 @@ describe('canChangeCategory', () => {
 		const owners = group('owner');
 		const builtIn = { key: 'groceries', createdBy: null };
 		expect(canChangeCategory(accessOf(owners), owners, builtIn)).toBe(false);
-	});
-});
-
-describe('canChangeBuiltInCategories', () => {
-	it('follows the right to edit all entries, if the server knows how', () => {
-		const deletable = { builtInCategoriesDeletable: true };
-		const editing = group('member', { ...NOTHING_ALLOWED, membersCanEditAllEntries: true });
-		expect(canChangeBuiltInCategories(accessOf(group('owner')), deletable)).toBe(true);
-		expect(canChangeBuiltInCategories(accessOf(editing), deletable)).toBe(true);
-		expect(canChangeBuiltInCategories(accessOf(group('member')), deletable)).toBe(false);
-		expect(canChangeBuiltInCategories(accessOf(group('owner')), {})).toBe(false);
 	});
 });

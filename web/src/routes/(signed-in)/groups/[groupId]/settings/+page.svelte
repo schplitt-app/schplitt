@@ -12,7 +12,6 @@
 	import {
 		categoryName,
 		deleteCategory,
-		ownCategories,
 		type Category
 	} from '#lib/features/categories/categories.js';
 	import CategoryForm from '#lib/features/categories/CategoryForm.svelte';
@@ -189,7 +188,7 @@
 				icon: Tag,
 				title: m.categories_title(),
 				summary: m.categories_summary({
-					count: ownCategories(data.categories, getLocale()).length
+					count: data.categories.length
 				}),
 				description: m.categories_hint(),
 				content: categories
@@ -219,7 +218,7 @@
 	>
 		<CategoryForm
 			groupId={group.id}
-			withIcons={group.builtInCategoriesDeletable === true}
+			withIcons={group.categoryIcons === true}
 			categories={data.categories}
 			category={editing}
 			ondone={categorySaved}
@@ -228,9 +227,7 @@
 	<ConfirmDialog
 		bind:open={categoryDeleteOpen}
 		title={m.category_delete_title({ name: deleting ? categoryName(deleting) : '' })}
-		question={deleting?.key != null
-			? m.category_delete_built_in_question()
-			: m.category_delete_question()}
+		question={m.category_delete_question()}
 		confirmLabel={m.category_delete()}
 		onconfirm={removeCategory}
 	/>

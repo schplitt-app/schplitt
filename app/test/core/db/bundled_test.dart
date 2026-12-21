@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -18,16 +19,24 @@ void main() {
     expect(bundledCurrencies, server);
   });
 
-  test("the built-in categories are the server's", () {
-    final source = File(
-      '../server/migrations/20261029221843_initial_schema.sql',
-    ).readAsStringSync();
-    final server = {
-      for (final match in RegExp(
-        r"\('(00000000-0000-7000-8000-[0-9a-f]{12})', '(\w+)'\)",
-      ).allMatches(source))
-        match[2]!: match[1]!,
-    };
-    expect(builtInCategoryIds, server);
+  test("the default categories are the server's", () {
+    final source = jsonDecode(
+      File(
+        '../server/crates/infrastructure/src/category_templates/default.json',
+      ).readAsStringSync(),
+    ) as Map<String, Object?>;
+    final server = [
+      for (final category in source['categories']! as List<Object?>)
+        jsonEncode(category),
+    ];
+    expect([
+      for (final category in defaultCategories)
+        jsonEncode({
+          'key': category.key,
+          'icon': category.icon,
+          'names': category.names,
+        }),
+    ], server);
+    expect(defaultCategoryName(defaultCategories.first, 'fr'), 'Groceries');
   });
 }

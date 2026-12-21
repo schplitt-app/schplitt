@@ -3,11 +3,11 @@
 use domain::{CategoryKind, CategoryName};
 
 use super::*;
-use crate::testing::{GROCERIES, OTHER, Trip};
+use crate::testing::{GROCERIES, Trip};
 use crate::use_cases::AddCategory;
 
 #[tokio::test]
-async fn lists_built_in_categories_then_the_groups_own_by_name() {
+async fn lists_the_groups_categories_by_name() {
     let trip = Trip::trusting();
     let add = AddCategory::new(trip.groups.clone(), trip.groups.clone());
     for name in ["Ski pass", "fuel"] {
@@ -26,12 +26,6 @@ async fn lists_built_in_categories_then_the_groups_own_by_name() {
         .execute(trip.bob.id, trip.id)
         .await
         .unwrap();
-    let ids: Vec<_> = categories
-        .iter()
-        .take(2)
-        .map(|category| category.id)
-        .collect();
-    assert_eq!(ids, [GROCERIES, OTHER]);
     let names: Vec<_> = categories
         .iter()
         .filter_map(|category| match &category.kind {
@@ -39,7 +33,9 @@ async fn lists_built_in_categories_then_the_groups_own_by_name() {
             CategoryKind::BuiltIn { .. } => None,
         })
         .collect();
-    assert_eq!(names, ["fuel", "Ski pass"]);
+    // Those the group started with among the others.
+    assert_eq!(names, ["fuel", "Groceries", "Other", "Ski pass"]);
+    assert_eq!(categories[1].id, GROCERIES);
 }
 
 #[tokio::test]

@@ -45,3 +45,26 @@ pub use recording_provider_accounts::RecordingProviderAccounts;
 pub use recording_push_sender::RecordingPushSender;
 pub use trip::Trip;
 pub use users::user;
+
+/// The host's categories for tests: "Groceries" and "Other", also in
+/// German.
+///
+/// # Panics
+///
+/// Never; the names are valid.
+#[must_use]
+pub fn category_templates() -> domain::CategoryTemplates {
+    let template = |key: &str, de: &str, en: &str| domain::CategoryTemplate {
+        key: key.to_owned(),
+        icon: domain::CategoryIcon::parse("tag").ok(),
+        names: vec![
+            ("de".to_owned(), domain::CategoryName::parse(de).unwrap()),
+            ("en".to_owned(), domain::CategoryName::parse(en).unwrap()),
+        ],
+    };
+    domain::CategoryTemplates::new(vec![
+        template("groceries", "Lebensmittel", "Groceries"),
+        template("other", "Sonstiges", "Other"),
+    ])
+    .unwrap()
+}

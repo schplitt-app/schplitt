@@ -1,7 +1,6 @@
-import 'package:drift/drift.dart' show BooleanExpressionOperators, Value;
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:schplitt/core/db/app_database.dart';
-import 'package:schplitt/core/db/bundled.dart';
 import 'package:schplitt/core/sync/mutation.dart';
 import 'package:schplitt/core/sync/sync_store.dart';
 import 'package:schplitt/features/categories/data/category_writer.dart';
@@ -68,7 +67,7 @@ void main() {
     final old = await rom();
     final id = await writer.add(old, 'Putzmittel', icon: 'cleaning');
     expect((await category(id))!.icon, isNull);
-    final modern = old.copyWith(builtInCategoriesDeletable: true);
+    final modern = old.copyWith(categoryIcons: true);
     await writer.rename(
       modern,
       (await category(id))!,
@@ -185,83 +184,7 @@ void main() {
     ]);
   });
 
-  group('built-in categories', () {
-    final groceries = builtInCategoryIds['groceries']!;
-    final json = {'id': groceries, 'key': 'groceries', 'version': 1};
-
-    Future<void> pullGroceries({String? group}) => store.applyPull(
-      pullOf(
-        pullJson(
-          complete: true,
-          group: groupJson(id: group, builtInCategoriesDeletable: true),
-          categories: [json],
-          expenses: [
-            if (group == null) expenseJson(lunch, categoryId: groceries),
-          ],
-        ),
-      ),
-    );
-
-    Future<CategoryRow?> stored(String group) =>
-        (db.select(db.categories)
-              ..where((c) => c.id.equals(groceries) & c.groupId.equals(group)))
-            .getSingleOrNull();
-
-    test('are deleted offline, with their expenses losing them', () async {
-      await pullGroceries();
-      final group = await rom();
-      await writer.delete(group, (await stored(groupId))!);
-
-      expect(await stored(groupId), isNull);
-      expect((await db.select(db.expenses).getSingle()).categoryId, isNull);
-      expect(
-        deletedBuiltInCategoryIds(await db.select(db.categories).get()),
-        contains(groceries),
-      );
-      final deleted = Mutation.fromJson(
-        (await store.nextBatch(10)).single.body,
-      );
-      expect((deleted.type, deleted.version), (MutationType.deleteCategory, 1));
-    });
-
-    test('of one group have nothing to do with those of another', () async {
-      final other = uuid(101);
-      await pullGroceries();
-      await pullGroceries(group: other);
-      final groups = await db.select(db.groups).get();
-      for (final group in groups) {
-        await writer.delete(group, (await stored(group.id))!);
-      }
-
-      final batch = await store.nextBatch(10);
-      expect(batch, hasLength(2));
-      await store.settle(
-        [batch.first],
-        {batch.first.mutationId: const Applied()},
-      );
-      final left = Mutation.fromJson((await store.nextBatch(10)).single.body);
-      expect(left.version, 1);
-    });
-  });
-
   group('rules', () {
-    test('let admins and, with the switch, everyone change built-in ones, '
-        'if the server knows how', () async {
-      final old = await rom();
-      expect(canChangeBuiltInCategories(old), isFalse);
-      expect(canChangeBuiltInCategories(old.copyWith(local: true)), isTrue);
-      final owner = old.copyWith(builtInCategoriesDeletable: true);
-      final member = owner.copyWith(myRole: 'member');
-      expect(canChangeBuiltInCategories(owner), isTrue);
-      expect(canChangeBuiltInCategories(member), isFalse);
-      expect(
-        canChangeBuiltInCategories(
-          member.copyWith(membersCanEditAllEntries: true),
-        ),
-        isTrue,
-      );
-    });
-
     test(
       'let admins, the creator and, with the switch, everyone change it',
       () async {

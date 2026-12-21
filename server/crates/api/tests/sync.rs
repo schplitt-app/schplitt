@@ -128,7 +128,7 @@ async fn an_outbox_is_applied_with_the_ids_the_client_chose() {
     assert_eq!(pulled["group"]["me"], alice.as_str());
     assert_eq!(pulled["group"]["members"].as_array().unwrap().len(), 2);
     let categories = pulled["categories"].as_array().unwrap();
-    assert_eq!(categories.last().unwrap()["id"], id(101));
+    assert!(categories.iter().any(|category| category["id"] == id(101)));
     assert_eq!(pulled["expenses"][0]["id"], id(102));
     assert_eq!(pulled["expenses"][0]["categoryId"], id(101));
     assert_eq!(pulled["payments"][0]["id"], id(103));
@@ -163,6 +163,7 @@ async fn each_failed_mutation_says_why_and_the_others_apply() {
                 name: Name::parse("Flat").unwrap(),
                 base_currency: Currency::from_code("EUR").unwrap(),
                 permissions: GroupPermissions::default(),
+                categories: Vec::new(),
             },
             &user(2, "Bob"),
         )
@@ -471,26 +472,4 @@ async fn a_push_removes_a_member_as_the_upload_of_a_local_group_needs() {
     )
     .await;
     assert_eq!(again[0]["outcome"], "failed");
-}
-
-/// Offline, Alice deletes a built-in category twice, as from two devices.
-#[tokio::test]
-async fn built_in_categories_are_deleted_offline() {
-    let fakes = Fakes::new();
-    let (group, _) = alices_trip(&fakes).await;
-    let groceries = "00000000-0000-7000-8000-000000000001";
-    let delete = |n| {
-        json!({
-            "type": "deleteCategory", "id": id(n), "groupId": group,
-            "categoryId": groceries, "version": 1,
-        })
-    };
-    let results = results(push(&fakes, json!([delete(1), delete(2)])).await).await;
-    assert!(results.iter().all(|result| result["outcome"] == "applied"));
-
-    let pulled = json_body(pull(&fakes, &format!("group={group}")).await).await;
-    assert_eq!(pulled["group"]["builtInCategoriesDeletable"], true);
-    let categories = pulled["categories"].as_array().unwrap();
-    assert_eq!(categories.len(), 1);
-    assert_eq!(categories[0]["key"], "other");
 }

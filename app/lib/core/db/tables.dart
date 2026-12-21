@@ -24,9 +24,9 @@ class Groups extends Table {
   /// (before 0.1.0-rc.11), which counts as the default `add`.
   TextColumn get aiAccess => text().nullable()();
 
-  /// Whether the server lets groups delete built-in categories and give
-  /// their own an icon (ADR 0005); servers before 0.1.0-rc.15 do not.
-  BoolColumn get builtInCategoriesDeletable =>
+  /// Whether the server's categories have icons (ADR 0005); servers
+  /// before 0.1.0-rc.15 refuse them.
+  BoolColumn get categoryIcons =>
       boolean().withDefault(const Constant(false))();
 
   /// Lives only on this device and never syncs (ADR 0007).
@@ -59,19 +59,23 @@ class Categories extends Table {
   TextColumn get id => text()();
   TextColumn get groupId => text().references(Groups, #id)();
 
-  /// Set for built-in categories.
+  /// Set for the built-in categories of servers before 0.1.0-rc.15.
   TextColumn get key => text().nullable()();
 
-  /// Set for the group's own categories.
+  /// Set for all others.
   TextColumn get name => text().nullable()();
 
-  /// The icon a group's own category shows, by its key; `null` for the
-  /// tag.
+  /// The icon the category shows, by its key; `null` for the tag.
   TextColumn get icon => text().nullable()();
+
+  /// For a group on this device: the key of the default category it
+  /// copies, such as `groceries`; the upload hands it on.
+  TextColumn get template => text().nullable()();
   TextColumn get createdBy => text().nullable()();
   IntColumn get version => integer()();
 
-  /// Built-in categories have the same ID in every group.
+  /// Built-in categories of older servers have the same ID in every
+  /// group.
   @override
   Set<Column> get primaryKey => {groupId, id};
 }

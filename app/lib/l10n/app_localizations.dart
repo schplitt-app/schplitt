@@ -2924,7 +2924,7 @@ abstract class AppLocalizations {
   /// No description provided for @categoriesHint.
   ///
   /// In de, this message translates to:
-  /// **'Die üblichen Kategorien hat jede Gruppe. Ergänzt eigene, etwa „Skipass“, und löscht, was ihr nicht braucht.'**
+  /// **'Benennt die Kategorien um, löscht, was ihr nicht braucht, und ergänzt weitere, etwa „Skipass“.'**
   String get categoriesHint;
 
   /// No description provided for @categoriesNone.
@@ -2936,7 +2936,7 @@ abstract class AppLocalizations {
   /// No description provided for @categoriesRightsHint.
   ///
   /// In de, this message translates to:
-  /// **'Eigene Kategorien umbenennen und löschen dürfen Admins und wer sie angelegt hat, übliche löschen nur Admins. Alle dürfen es, wenn Mitglieder alle Einträge bearbeiten dürfen.'**
+  /// **'Umbenennen und löschen dürfen Admins und wer die Kategorie angelegt hat; alle, wenn Mitglieder alle Einträge bearbeiten dürfen.'**
   String get categoriesRightsHint;
 
   /// No description provided for @categoryAdd.
@@ -2996,14 +2996,8 @@ abstract class AppLocalizations {
   /// No description provided for @categoryDeleteQuestion.
   ///
   /// In de, this message translates to:
-  /// **'Ihre Ausgaben verlieren die Kategorie. Das lässt sich nicht rückgängig machen.'**
-  String get categoryDeleteQuestion;
-
-  /// No description provided for @categoryDeleteBuiltInQuestion.
-  ///
-  /// In de, this message translates to:
   /// **'Ihre Ausgaben verlieren die Kategorie.'**
-  String get categoryDeleteBuiltInQuestion;
+  String get categoryDeleteQuestion;
 
   /// No description provided for @categoryIcon.
   ///
@@ -4166,7 +4160,7 @@ abstract class AppLocalizations {
   /// No description provided for @categoriesSummary.
   ///
   /// In de, this message translates to:
-  /// **'Eigene Kategorien: {count}'**
+  /// **'Kategorien: {count}'**
   String categoriesSummary(int count);
 
   /// No description provided for @aiAppsSummaryPending.

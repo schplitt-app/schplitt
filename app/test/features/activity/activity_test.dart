@@ -172,7 +172,7 @@ void main() {
         membersCanInvite: true,
         membersCanManageMembers: true,
         membersCanEditAllEntries: true,
-        builtInCategoriesDeletable: true,
+        categoryIcons: true,
         local: false,
         pulledAt: DateTime.utc(2026),
       ),
@@ -243,28 +243,6 @@ void main() {
         describeActivity(names, activity).headline,
         'Konto gelöscht: Bruno bleibt als Person ohne Konto',
       );
-    });
-
-    test('deleted built-in categories show by their name', () {
-      String headline(String event) {
-        final activity =
-            standardSerializers.deserialize(
-                  _activity(
-                    11,
-                    event: event,
-                    after: {
-                      'type': 'category',
-                      'name': 'groceries',
-                      'key': 'groceries',
-                    },
-                  ),
-                  specifiedType: const FullType(ActivityResponse),
-                )!
-                as ActivityResponse;
-        return describeActivity(names, activity).headline;
-      }
-
-      expect(headline('deleted'), 'Kategorie gelöscht: „Lebensmittel“');
     });
 
     test('lists the changed fields with old and new values', () {

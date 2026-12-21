@@ -1,10 +1,12 @@
 //! Helpers for the adapter tests against `PostgreSQL`.
 
-use application::ports::{GroupRepository, NewGroup, NewUser, UserRepository};
-use domain::{Currency, GroupId, GroupPermissions, MemberId, Name, User};
+use application::ports::{
+    CategoryRepository, GroupRepository, NewCategory, NewGroup, NewUser, UserRepository,
+};
+use domain::{CategoryId, CategoryName, Currency, GroupId, GroupPermissions, MemberId, Name, User};
 use sqlx::PgPool;
 
-use super::{PgGroupRepository, PgUserRepository};
+use super::{PgCategoryRepository, PgGroupRepository, PgUserRepository};
 
 pub fn eur() -> Currency {
     Currency::from_code("EUR").unwrap()
@@ -26,7 +28,8 @@ pub async fn user(pool: &PgPool, subject: &str, name: &str) -> User {
         .user
 }
 
-/// Alice's group "Trip" in euros, with the placeholders Bob and Carol.
+/// Alice's group "Trip" in euros, with the placeholders Bob and Carol and
+/// the category "Groceries" from the host's template `groceries`.
 pub struct Trip {
     pub groups: PgGroupRepository,
     pub id: GroupId,
@@ -34,6 +37,7 @@ pub struct Trip {
     pub alice_member: MemberId,
     pub bob: MemberId,
     pub carol: MemberId,
+    pub groceries: CategoryId,
 }
 
 pub async fn trip(pool: &PgPool) -> Trip {
@@ -47,6 +51,12 @@ pub async fn trip(pool: &PgPool) -> Trip {
                 name: Name::parse("Trip").unwrap(),
                 base_currency: eur(),
                 permissions: GroupPermissions::default(),
+                categories: vec![NewCategory {
+                    id: None,
+                    name: CategoryName::parse("Groceries").unwrap(),
+                    icon: None,
+                    template: Some("groceries".to_owned()),
+                }],
             },
             &alice,
         )
@@ -61,9 +71,15 @@ pub async fn trip(pool: &PgPool) -> Trip {
             .unwrap();
         placeholders.push(member.id);
     }
+    let groceries = PgCategoryRepository::new(pool.clone())
+        .list(id)
+        .await
+        .unwrap()[0]
+        .id;
     Trip {
         groups,
         id,
+        groceries,
         alice_member: created.members[0].id,
         alice,
         bob: placeholders[0],

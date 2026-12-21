@@ -21,11 +21,12 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
   `DELETE /api/v1/me/linked-accounts/{provider}`. Needs
   `KEYCLOAK_ACCOUNTS_CLIENT_SECRET`, whose service account gets the role
   `view-identity-providers` from the Keycloak example.
-- Groups can delete built-in categories they do not need (ADR 0005):
-  `DELETE /api/v1/groups/{groupId}/categories/{categoryId}` takes them now.
-  `builtInCategoriesDeletable` of a group tells clients so.
-- A group's own categories can have an icon (`icon`, a key from
-  `api/category-icons.json`).
+- Categories have an icon (`icon`, a key from `api/category-icons.json`);
+  `categoryIcons` of a group tells clients so.
+- `CATEGORIES_FILE` sets the categories new groups start with
+  (`deploy/schplitt-config/README.md`). Compose now mounts
+  `deploy/schplitt-config` at `/config`: an installation that copied only
+  `compose.yaml` needs that folder, else the server does not start.
 - `OIDC_ACCOUNT_URL` names the account page of other providers, such as
   Rauthy, for the settings to link to.
 - The Keycloak example lets people change their e-mail address if e-mail
@@ -33,6 +34,14 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
 
 ### Changed
 
+- Categories belong to their group (ADR 0005): there are no built-in
+  categories any more. A new group starts with the host's categories in
+  its creator's language, and groups rename and delete them like any
+  other. The update gives every existing group copies of the twelve
+  former built-in ones in its first owner's language (German or English)
+  and moves its expenses there, without notifications. Older apps keep
+  working: expenses they record with a former built-in category get the
+  group's copy.
 - The Keycloak example turns Keycloak's own account page off: "Security" in
   Schplitt's settings takes its place. Set the new `OIDC_*_PARAMS` and
   update Schplitt and the app first (docs/self-hosting.md), or signed-in

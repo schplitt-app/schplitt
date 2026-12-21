@@ -1056,7 +1056,7 @@
             }
           },
           "409": {
-            "description": "`id_taken`: a group or member with the chosen ID exists or existed; `too_many_groups`: the user is in as many groups as the server allows",
+            "description": "`id_taken`: a group, member or category with the chosen ID exists or existed; `name_taken`: two categories have the same name; `too_many_groups`: the user is in as many groups as the server allows",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1066,7 +1066,7 @@
             }
           },
           "422": {
-            "description": "Invalid name or currency, or `invalid_id`: a chosen ID that is no UUIDv7",
+            "description": "Invalid name or currency, `invalid_icon`, `invalid_template`, or `invalid_id`: a chosen ID that is no UUIDv7",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5597,19 +5597,13 @@
       },
       "CategorySnapshotResponse": {
         "type": "object",
-        "description": "One of the group's own categories, or a built-in one the group deleted.",
+        "description": "One of the group's categories.",
         "required": [
           "name"
         ],
         "properties": {
           "name": {
-            "type": "string",
-            "description": "For a built-in category its `key`, for clients that do not know\nthat field."
-          },
-          "key": {
-            "type": "string",
-            "description": "Set for built-in categories; show it in the user's language.",
-            "example": "groceries"
+            "type": "string"
           }
         }
       },
@@ -5817,6 +5811,16 @@
                 "type": "null"
               }
             ]
+          },
+          "categories": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/NewCategoryRequest"
+            },
+            "description": "The categories of a group the app made on the device, with their\nIDs; left out, the group gets the host's categories in the user's\nlanguage. Servers before 0.1.0-rc.15 refuse it."
           }
         },
         "additionalProperties": false
@@ -6539,12 +6543,12 @@
               }
             ]
           },
-          "builtInCategoriesDeletable": {
+          "categoryIcons": {
             "type": [
               "boolean",
               "null"
             ],
-            "description": "`true`: those who may edit all entries may also delete built-in\ncategories, and own categories have an icon. Servers before\n0.1.0-rc.15 leave it out and refuse both."
+            "description": "`true`: categories have an icon, and `createGroup` takes\n`categories`. Servers before 0.1.0-rc.15 leave it out and refuse\nboth."
           },
           "version": {
             "type": "integer",
@@ -7290,6 +7294,41 @@
             "description": "For `failed`: what the operation would answer online, with the\nsame `status` and `code`."
           }
         }
+      },
+      "NewCategoryRequest": {
+        "type": "object",
+        "description": "A category a new group starts with.",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A UUID version 7 the app chose."
+          },
+          "name": {
+            "type": "string",
+            "description": "1 to 50 characters, unique in the group ignoring case."
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "See `CategoryResponse.icon`."
+          },
+          "template": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The key of the host's category it copies, such as `groceries`, for\nthe app's default categories: then it has no creator, and older\nclients that name the former built-in category of that key get it.",
+            "example": "groceries"
+          }
+        },
+        "additionalProperties": false
       },
       "PasskeyResponse": {
         "type": "object",

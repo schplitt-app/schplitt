@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schplitt/core/db/app_database.dart';
-import 'package:schplitt/core/db/bundled.dart';
 import 'package:schplitt/features/categories/domain/category_icons.dart';
 import 'package:schplitt/features/entries/presentation/labels.dart';
 
@@ -14,7 +13,7 @@ void main() {
       File('../api/category-icons.json').readAsStringSync(),
     ) as Map<String, Object?>;
     expect(categoryIcons.keys.toList(), shared['icons']);
-    expect(builtInCategoryIcons.keys, builtInCategoryIds.keys);
+    expect(builtInCategoryIcons, hasLength(12));
     expect(categoryIcons.keys, containsAll(builtInCategoryIcons.values));
   });
 

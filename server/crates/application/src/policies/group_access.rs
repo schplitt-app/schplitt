@@ -81,20 +81,12 @@ impl<'a> GroupAccess<'a> {
         self.me.is_owner() || (invite.created_by.is_some() && invite.created_by == self.me.user)
     }
 
-    /// Rename and delete a group's own category: owners, its creator, and
-    /// everyone if members may edit all entries. Every member may add
-    /// categories (ADR 0005).
+    /// Rename and delete a category: owners, its creator, and everyone if
+    /// members may edit all entries. Those the group started with have no
+    /// creator. Every member may add categories (ADR 0005).
     #[must_use]
     pub fn can_change_category(&self, category: &Category) -> bool {
-        !category.is_built_in()
-            && (self.can_edit_all_entries() || category.created_by == Some(self.me.id))
-    }
-
-    /// Delete built-in categories, which nobody added: owners,
-    /// and everyone if members may edit all entries (ADR 0005).
-    #[must_use]
-    pub fn can_change_built_in_categories(&self) -> bool {
-        self.can_edit_all_entries()
+        self.can_edit_all_entries() || category.created_by == Some(self.me.id)
     }
 
     /// Change and delete an expense: owners, the member who recorded it,

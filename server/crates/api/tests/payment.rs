@@ -307,6 +307,7 @@ async fn strict_groups_let_members_change_only_their_own_payments() {
                 members_can_edit_all_entries: false,
                 ..GroupPermissions::default()
             },
+            categories: Vec::new(),
         },
         &bob,
     );
@@ -357,6 +358,7 @@ async fn strangers_see_neither_payments_nor_balances() {
             name: Name::parse("Others").unwrap(),
             base_currency: Currency::from_code("EUR").unwrap(),
             permissions: GroupPermissions::default(),
+            categories: Vec::new(),
         },
         &user(2, "Bob"),
     );

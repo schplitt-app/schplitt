@@ -1,5 +1,4 @@
 import 'package:schplitt/core/db/app_database.dart';
-import 'package:schplitt/core/db/bundled.dart';
 import 'package:schplitt/core/format/names.dart';
 import 'package:schplitt/features/members/domain/access.dart';
 
@@ -27,10 +26,9 @@ bool isCategoryNameTaken(
   );
 }
 
-/// Renaming and deleting a category of the group's own (ADR 0005):
-/// admins, whoever added it, and everyone while members may edit all
-/// entries. Nobody renames built-in ones; see
-/// [canChangeBuiltInCategories].
+/// Renaming and deleting a category (ADR 0005): admins, whoever added
+/// it, and everyone while members may edit all entries. Servers before
+/// 0.1.0-rc.15 also have built-in categories, which nobody changes there.
 bool canChangeCategory(GroupRow group, CategoryRow category) {
   if (category.key != null) return false;
   return Access.of(group).isOwner ||
@@ -38,24 +36,7 @@ bool canChangeCategory(GroupRow group, CategoryRow category) {
       category.createdBy == group.me;
 }
 
-/// Deleting built-in categories (ADR 0005): admins, and
-/// everyone while members may edit all entries, once the server knows
-/// how. Local groups need no server.
-bool canChangeBuiltInCategories(GroupRow group) =>
-    (group.local || group.builtInCategoriesDeletable) &&
-    (Access.of(group).isOwner || group.membersCanEditAllEntries);
-
-/// The IDs of the built-in categories missing in [categories]: the group
-/// deleted them.
-List<String> deletedBuiltInCategoryIds(Iterable<CategoryRow> categories) {
-  final ids = {for (final category in categories) category.id};
-  return [
-    for (final id in builtInCategoryIds.values)
-      if (!ids.contains(id)) id,
-  ];
-}
-
-/// Whether categories of [group] can have an icon: the server takes them
-/// where it takes deleting built-in ones.
+/// Whether categories of [group] can have an icon: in groups on this
+/// device, and where the server takes them.
 bool canChooseCategoryIcons(GroupRow group) =>
-    group.local || group.builtInCategoriesDeletable;
+    group.local || group.categoryIcons;

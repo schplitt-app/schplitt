@@ -193,6 +193,7 @@ async fn an_id_taken_in_another_group_is_refused() {
             name: Name::parse("Flat").unwrap(),
             base_currency: domain::Currency::from_code("EUR").unwrap(),
             permissions: domain::GroupPermissions::default(),
+            categories: Vec::new(),
         },
         &trip.alice,
     );

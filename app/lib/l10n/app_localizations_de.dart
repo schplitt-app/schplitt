@@ -1761,14 +1761,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get categoriesHint =>
-      'Die üblichen Kategorien hat jede Gruppe. Ergänzt eigene, etwa „Skipass“, und löscht, was ihr nicht braucht.';
+      'Benennt die Kategorien um, löscht, was ihr nicht braucht, und ergänzt weitere, etwa „Skipass“.';
 
   @override
   String get categoriesNone => 'Die Gruppe hat keine Kategorien.';
 
   @override
   String get categoriesRightsHint =>
-      'Eigene Kategorien umbenennen und löschen dürfen Admins und wer sie angelegt hat, übliche löschen nur Admins. Alle dürfen es, wenn Mitglieder alle Einträge bearbeiten dürfen.';
+      'Umbenennen und löschen dürfen Admins und wer die Kategorie angelegt hat; alle, wenn Mitglieder alle Einträge bearbeiten dürfen.';
 
   @override
   String get categoryAdd => 'Neue Kategorie';
@@ -1803,12 +1803,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get categoryDeleteQuestion =>
-      'Ihre Ausgaben verlieren die Kategorie. Das lässt sich nicht rückgängig machen.';
-
-  @override
-  String get categoryDeleteBuiltInQuestion =>
-      'Ihre Ausgaben verlieren die Kategorie.';
+  String get categoryDeleteQuestion => 'Ihre Ausgaben verlieren die Kategorie.';
 
   @override
   String get categoryIcon => 'Icon';
@@ -2562,7 +2557,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String categoriesSummary(int count) {
-    return 'Eigene Kategorien: $count';
+    return 'Kategorien: $count';
   }
 
   @override

@@ -16,6 +16,7 @@ fn trip() -> NewGroup {
         name: Name::parse("Trip").unwrap(),
         base_currency: Currency::from_code("EUR").unwrap(),
         permissions: GroupPermissions::default(),
+        categories: Vec::new(),
     }
 }
 
@@ -23,10 +24,14 @@ fn trip() -> NewGroup {
 async fn the_creator_becomes_the_only_owner() {
     let groups = Arc::new(InMemoryGroupRepository::default());
     let alice = user(1, "Alice");
-    let created = CreateGroup::new(groups.clone(), Limits::default())
-        .execute(&alice, &trip())
-        .await
-        .unwrap();
+    let created = CreateGroup::new(
+        groups.clone(),
+        Limits::default(),
+        std::sync::Arc::new(crate::testing::category_templates()),
+    )
+    .execute(&alice, &trip(), false)
+    .await
+    .unwrap();
     assert_eq!(created.group.name.as_str(), "Trip");
     assert_eq!(created.group.version, 1);
     assert_eq!(created.members.len(), 1);
@@ -46,10 +51,14 @@ async fn the_creator_becomes_the_only_owner() {
 #[tokio::test]
 async fn strangers_cannot_see_a_group() {
     let groups = Arc::new(InMemoryGroupRepository::default());
-    let created = CreateGroup::new(groups.clone(), Limits::default())
-        .execute(&user(1, "Alice"), &trip())
-        .await
-        .unwrap();
+    let created = CreateGroup::new(
+        groups.clone(),
+        Limits::default(),
+        std::sync::Arc::new(crate::testing::category_templates()),
+    )
+    .execute(&user(1, "Alice"), &trip(), false)
+    .await
+    .unwrap();
     let result = GetGroup::new(groups)
         .execute(user(2, "Mallory").id, created.group.id)
         .await;
@@ -60,10 +69,14 @@ async fn strangers_cannot_see_a_group() {
 async fn deleted_groups_are_gone() {
     let groups = Arc::new(InMemoryGroupRepository::default());
     let alice = user(1, "Alice");
-    let created = CreateGroup::new(groups.clone(), Limits::default())
-        .execute(&alice, &trip())
-        .await
-        .unwrap();
+    let created = CreateGroup::new(
+        groups.clone(),
+        Limits::default(),
+        std::sync::Arc::new(crate::testing::category_templates()),
+    )
+    .execute(&alice, &trip(), false)
+    .await
+    .unwrap();
     DeleteGroup::new(groups.clone())
         .execute(alice.id, created.group.id, 1)
         .await

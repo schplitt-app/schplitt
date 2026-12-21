@@ -1294,9 +1294,9 @@
   "groupMuteTitle": "Stummschalten",
   "groupMuteHint": "Keine Benachrichtigungen aus dieser Gruppe, auf all deinen Geräten. Gilt nur für dich.",
   "categoriesTitle": "Kategorien",
-  "categoriesHint": "Die üblichen Kategorien hat jede Gruppe. Ergänzt eigene, etwa „Skipass“, und löscht, was ihr nicht braucht.",
+  "categoriesHint": "Benennt die Kategorien um, löscht, was ihr nicht braucht, und ergänzt weitere, etwa „Skipass“.",
   "categoriesNone": "Die Gruppe hat keine Kategorien.",
-  "categoriesRightsHint": "Eigene Kategorien umbenennen und löschen dürfen Admins und wer sie angelegt hat, übliche löschen nur Admins. Alle dürfen es, wenn Mitglieder alle Einträge bearbeiten dürfen.",
+  "categoriesRightsHint": "Umbenennen und löschen dürfen Admins und wer die Kategorie angelegt hat; alle, wenn Mitglieder alle Einträge bearbeiten dürfen.",
   "categoryAdd": "Neue Kategorie",
   "categoryAddTitle": "Kategorie hinzufügen",
   "categoryAddSubmit": "Hinzufügen",
@@ -1320,8 +1320,7 @@
       }
     }
   },
-  "categoryDeleteQuestion": "Ihre Ausgaben verlieren die Kategorie. Das lässt sich nicht rückgängig machen.",
-  "categoryDeleteBuiltInQuestion": "Ihre Ausgaben verlieren die Kategorie.",
+  "categoryDeleteQuestion": "Ihre Ausgaben verlieren die Kategorie.",
   "categoryIcon": "Icon",
   "categoryIconName": "{icon, select, basket{Einkaufskorb} restaurant{Besteck} bus{Bus} bed{Bett} ticket{Ticket} bag{Einkaufstüte} home{Haus} key{Schlüssel} bolt{Blitz} health{Gesundheit} gift{Geschenk} fuel{Tankstelle} car{Auto} parking{Parken} plane{Flugzeug} train{Zug} bike{Fahrrad} coffee{Kaffee} drinks{Getränke} ski{Ski} beach{Strand} sport{Sport} music{Musik} culture{Kultur} pet{Haustier} child{Kind} education{Bildung} phone{Handy} wifi{Internet} tools{Werkzeug} cleaning{Putzen} clothes{Kleidung} haircut{Friseur} pharmacy{Apotheke} donation{Spende} insurance{Versicherung} camera{Kamera} game{Spiele} film{Film} other{Etikett}}",
   "@categoryIconName": {
@@ -1827,7 +1826,7 @@
   "passkeysTitle": "Passkeys",
   "notificationsSummary": "Worüber dich dieses Gerät informiert",
   "notificationsSummaryOff": "Kommen auf diesem Gerät nicht an",
-  "categoriesSummary": "Eigene Kategorien: {count}",
+  "categoriesSummary": "Kategorien: {count}",
   "@categoriesSummary": {
     "placeholders": {
       "count": {

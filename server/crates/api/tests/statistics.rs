@@ -4,12 +4,12 @@
 mod support;
 
 use application::ports::NewGroup;
-use application::testing::{GROCERIES, user};
+use application::testing::user;
 use axum::body::Body;
 use axum::http::{Method, Request, Response, StatusCode, header};
 use domain::{Currency, GroupPermissions, Name};
 use serde_json::{Value, json};
-use support::{Fakes, header_of, json_body};
+use support::{Fakes, category_id, header_of, json_body};
 
 async fn send(fakes: &Fakes, method: Method, path: &str, body: Option<Value>) -> Response<Body> {
     let builder = Request::builder()
@@ -40,6 +40,8 @@ struct Trip {
     group: String,
     alice: Value,
     carol: Value,
+    /// The category "Lebensmittel" the group started with.
+    groceries: String,
 }
 
 async fn alices_trip(fakes: &Fakes) -> Trip {
@@ -60,10 +62,12 @@ async fn alices_trip(fakes: &Fakes) -> Trip {
     )
     .await;
     let carol = json_body(response).await["id"].clone();
+    let groceries = category_id(fakes, &group, "Lebensmittel").await;
     Trip {
         group,
         alice: trip["me"].clone(),
         carol,
+        groceries,
     }
 }
 
@@ -100,7 +104,7 @@ impl Trip {
             fakes,
             json!({
                 "title": "Groceries",
-                "categoryId": GROCERIES.as_uuid(),
+                "categoryId": self.groceries,
                 "spentOn": "2026-10-30",
                 "amount": 2000,
                 "currency": "EUR",
@@ -139,7 +143,7 @@ async fn sums_expenses_by_category_month_and_member() {
     let response = trip.statistics(&fakes, "").await;
     assert_eq!(response.status(), StatusCode::OK);
     let body = json_body(response).await;
-    let groceries = GROCERIES.as_uuid().to_string();
+    let groceries = trip.groceries.clone();
     assert_eq!(body["currency"], "EUR");
     assert_eq!(body["total"], 11_000);
     assert_eq!(
@@ -177,7 +181,7 @@ async fn filters_by_period_category_and_member() {
     let fakes = Fakes::new();
     let trip = alices_trip(&fakes).await;
     trip.dinner_and_groceries(&fakes).await;
-    let groceries = GROCERIES.as_uuid();
+    let groceries = trip.groceries.clone();
     let carol = trip.carol.as_str().unwrap();
 
     assert_eq!(trip.total(&fakes, "?from=2026-11-01").await, 9000);
@@ -245,6 +249,7 @@ async fn strangers_see_no_statistics() {
             name: Name::parse("Others").unwrap(),
             base_currency: Currency::from_code("EUR").unwrap(),
             permissions: GroupPermissions::default(),
+            categories: Vec::new(),
         },
         &user(2, "Bob"),
     );

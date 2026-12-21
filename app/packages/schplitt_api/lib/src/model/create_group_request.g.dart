@@ -19,6 +19,8 @@ class _$CreateGroupRequest extends CreateGroupRequest {
   final Permissions? permissions;
   @override
   final AgentAccessDto? aiAccess;
+  @override
+  final BuiltList<NewCategoryRequest>? categories;
 
   factory _$CreateGroupRequest([
     void Function(CreateGroupRequestBuilder)? updates,
@@ -31,6 +33,7 @@ class _$CreateGroupRequest extends CreateGroupRequest {
     required this.baseCurrency,
     this.permissions,
     this.aiAccess,
+    this.categories,
   }) : super._();
   @override
   CreateGroupRequest rebuild(
@@ -50,7 +53,8 @@ class _$CreateGroupRequest extends CreateGroupRequest {
         name == other.name &&
         baseCurrency == other.baseCurrency &&
         permissions == other.permissions &&
-        aiAccess == other.aiAccess;
+        aiAccess == other.aiAccess &&
+        categories == other.categories;
   }
 
   @override
@@ -62,6 +66,7 @@ class _$CreateGroupRequest extends CreateGroupRequest {
     _$hash = $jc(_$hash, baseCurrency.hashCode);
     _$hash = $jc(_$hash, permissions.hashCode);
     _$hash = $jc(_$hash, aiAccess.hashCode);
+    _$hash = $jc(_$hash, categories.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -74,7 +79,8 @@ class _$CreateGroupRequest extends CreateGroupRequest {
           ..add('name', name)
           ..add('baseCurrency', baseCurrency)
           ..add('permissions', permissions)
-          ..add('aiAccess', aiAccess))
+          ..add('aiAccess', aiAccess)
+          ..add('categories', categories))
         .toString();
   }
 }
@@ -109,6 +115,12 @@ class CreateGroupRequestBuilder
   AgentAccessDto? get aiAccess => _$this._aiAccess;
   set aiAccess(AgentAccessDto? aiAccess) => _$this._aiAccess = aiAccess;
 
+  ListBuilder<NewCategoryRequest>? _categories;
+  ListBuilder<NewCategoryRequest> get categories =>
+      _$this._categories ??= ListBuilder<NewCategoryRequest>();
+  set categories(ListBuilder<NewCategoryRequest>? categories) =>
+      _$this._categories = categories;
+
   CreateGroupRequestBuilder() {
     CreateGroupRequest._defaults(this);
   }
@@ -122,6 +134,7 @@ class CreateGroupRequestBuilder
       _baseCurrency = $v.baseCurrency;
       _permissions = $v.permissions?.toBuilder();
       _aiAccess = $v.aiAccess;
+      _categories = $v.categories?.toBuilder();
       _$v = null;
     }
     return this;
@@ -160,12 +173,16 @@ class CreateGroupRequestBuilder
             ),
             permissions: _permissions?.build(),
             aiAccess: aiAccess,
+            categories: _categories?.build(),
           );
     } catch (_) {
       late String _$failedField;
       try {
         _$failedField = 'permissions';
         _permissions?.build();
+
+        _$failedField = 'categories';
+        _categories?.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
           r'CreateGroupRequest',

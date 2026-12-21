@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:schplitt/core/db/bundled.dart';
 import 'package:schplitt/core/db/tables.dart';
+import 'package:uuid/uuid.dart';
 
 export 'package:schplitt/core/db/tables.dart';
 
@@ -29,7 +31,11 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase(super.e);
+  /// [language] names the categories of groups on this device when the
+  /// store moves to version 7; by default the device's.
+  AppDatabase(super.e, {String Function()? language})
+    : _language =
+          language ?? (() => PlatformDispatcher.instance.locale.languageCode);
 
   /// The store in the app's private files, which no backup copies
   /// (ADR 0002).
@@ -41,6 +47,10 @@ class AppDatabase extends _$AppDatabase {
       ),
     ),
   );
+
+  final String Function() _language;
+
+  static const _uuid = Uuid();
 
   static const _ownerKey = 'owner';
 
@@ -72,7 +82,10 @@ class AppDatabase extends _$AppDatabase {
       // Each group's next pull brings back those it lost.
       if (from < 4) {
         await migrator.alterTable(
-          TableMigration(categories, newColumns: [categories.icon]),
+          TableMigration(
+            categories,
+            newColumns: [categories.icon, categories.template],
+          ),
         );
       }
       // 5: groups only on this device (ADR 0007).
@@ -82,11 +95,16 @@ class AppDatabase extends _$AppDatabase {
       }
       // The next pull fills it in where the server knows it.
       if (from < 6) await migrator.addColumn(groups, groups.aiAccess);
-      // So do these.
+      // 7: categories belong to their group (ADR 0005); the next pull
+      // brings the server's.
       if (from < 7) {
-        await migrator.addColumn(groups, groups.builtInCategoriesDeletable);
+        await migrator.addColumn(groups, groups.categoryIcons);
         // Step 4 rebuilt the table with it already.
-        if (from >= 4) await migrator.addColumn(categories, categories.icon);
+        if (from >= 4) {
+          await migrator.addColumn(categories, categories.icon);
+          await migrator.addColumn(categories, categories.template);
+        }
+        await _ownCategories();
       }
     },
     beforeOpen: (details) async {
@@ -153,6 +171,64 @@ class AppDatabase extends _$AppDatabase {
     await clear();
     await into(meta).insert(MetaRow(key: _ownerKey, value: owner));
     return true;
+  }
+
+  /// Version 7: groups on this device get their built-in categories as
+  /// their own, named in the device's language, and their expenses move
+  /// to them; a category of the same name the group has already takes
+  /// them instead. Groups from a server pull everything again, their
+  /// categories included.
+  Future<void> _ownCategories() async {
+    final language = _language();
+    final localIds = await localGroupIds();
+    final builtIn = await (select(
+      categories,
+    )..where((c) => c.key.isNotNull() & c.groupId.isIn(localIds))).get();
+    for (final old in builtIn) {
+      final template = defaultCategories
+          .where((category) => category.key == old.key)
+          .firstOrNull;
+      final name = template == null
+          ? old.key!
+          : defaultCategoryName(template, language);
+      final same =
+          await (select(categories)..where(
+                (c) =>
+                    c.groupId.equals(old.groupId) &
+                    c.key.isNull() &
+                    c.name.lower().equals(name.toLowerCase()),
+              ))
+              .getSingleOrNull();
+      final id = same?.id ?? _uuid.v7();
+      if (same == null) {
+        await into(categories).insert(
+          CategoriesCompanion.insert(
+            id: id,
+            groupId: old.groupId,
+            name: Value(name),
+            icon: Value(template?.icon),
+            template: Value(old.key),
+            version: 1,
+          ),
+        );
+      } else if (same.template == null) {
+        // It takes the copy's place.
+        await (update(categories)..where(
+              (c) => c.groupId.equals(old.groupId) & c.id.equals(same.id),
+            ))
+            .write(CategoriesCompanion(template: Value(old.key)));
+      }
+      await (update(expenses)..where(
+            (e) => e.groupId.equals(old.groupId) & e.categoryId.equals(old.id),
+          ))
+          .write(ExpensesCompanion(categoryId: Value(id)));
+      await (delete(categories)
+            ..where((c) => c.groupId.equals(old.groupId) & c.id.equals(old.id)))
+          .go();
+    }
+    await (update(groups)..where((g) => g.local.equals(false))).write(
+      const GroupsCompanion(cursor: Value(null)),
+    );
   }
 
   /// Version 3 keeps who paid in [expensePayers] (ADR 0005): each stored

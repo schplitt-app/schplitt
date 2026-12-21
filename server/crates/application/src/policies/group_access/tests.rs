@@ -191,22 +191,6 @@ fn members_change_all_categories_if_they_may_edit_all_entries() {
     }
 }
 
-#[test]
-fn built_in_categories_belong_to_everyone() {
-    let group = group(true);
-    let groceries = Category {
-        kind: CategoryKind::BuiltIn {
-            key: "groceries".to_owned(),
-        },
-        ..category_by(None)
-    };
-    assert!(!access(&group, OWNER).can_change_category(&groceries));
-    assert!(!access(&group, MEMBER).can_change_category(&groceries));
-    // Deleting them follows the right to edit all entries.
-    assert!(access(&group, OWNER).can_change_built_in_categories());
-    assert!(access(&group, MEMBER).can_change_built_in_categories());
-}
-
 /// 30 € paid by `payer` and recorded by `creator`; the second owner has
 /// the only share.
 fn expense(payer: u128, creator: Option<u128>) -> Expense {

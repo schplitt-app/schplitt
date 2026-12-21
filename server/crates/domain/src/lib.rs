@@ -37,6 +37,7 @@ pub use agent::{
 };
 pub use category::{
     Category, CategoryIcon, CategoryIconError, CategoryId, CategoryKind, CategoryName,
+    CategoryTemplate, CategoryTemplateError, CategoryTemplates, MAX_CATEGORY_TEMPLATES,
 };
 pub use currency::{Currency, UnknownCurrency};
 pub use device::{

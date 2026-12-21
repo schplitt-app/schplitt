@@ -18,7 +18,7 @@ class _$GroupResponse extends GroupResponse {
   @override
   final AgentAccessDto? aiAccess;
   @override
-  final bool? builtInCategoriesDeletable;
+  final bool? categoryIcons;
   @override
   final int version;
   @override
@@ -35,7 +35,7 @@ class _$GroupResponse extends GroupResponse {
     required this.baseCurrency,
     required this.permissions,
     this.aiAccess,
-    this.builtInCategoriesDeletable,
+    this.categoryIcons,
     required this.version,
     required this.me,
     required this.members,
@@ -56,7 +56,7 @@ class _$GroupResponse extends GroupResponse {
         baseCurrency == other.baseCurrency &&
         permissions == other.permissions &&
         aiAccess == other.aiAccess &&
-        builtInCategoriesDeletable == other.builtInCategoriesDeletable &&
+        categoryIcons == other.categoryIcons &&
         version == other.version &&
         me == other.me &&
         members == other.members;
@@ -70,7 +70,7 @@ class _$GroupResponse extends GroupResponse {
     _$hash = $jc(_$hash, baseCurrency.hashCode);
     _$hash = $jc(_$hash, permissions.hashCode);
     _$hash = $jc(_$hash, aiAccess.hashCode);
-    _$hash = $jc(_$hash, builtInCategoriesDeletable.hashCode);
+    _$hash = $jc(_$hash, categoryIcons.hashCode);
     _$hash = $jc(_$hash, version.hashCode);
     _$hash = $jc(_$hash, me.hashCode);
     _$hash = $jc(_$hash, members.hashCode);
@@ -86,7 +86,7 @@ class _$GroupResponse extends GroupResponse {
           ..add('baseCurrency', baseCurrency)
           ..add('permissions', permissions)
           ..add('aiAccess', aiAccess)
-          ..add('builtInCategoriesDeletable', builtInCategoriesDeletable)
+          ..add('categoryIcons', categoryIcons)
           ..add('version', version)
           ..add('me', me)
           ..add('members', members))
@@ -120,10 +120,10 @@ class GroupResponseBuilder
   AgentAccessDto? get aiAccess => _$this._aiAccess;
   set aiAccess(AgentAccessDto? aiAccess) => _$this._aiAccess = aiAccess;
 
-  bool? _builtInCategoriesDeletable;
-  bool? get builtInCategoriesDeletable => _$this._builtInCategoriesDeletable;
-  set builtInCategoriesDeletable(bool? builtInCategoriesDeletable) =>
-      _$this._builtInCategoriesDeletable = builtInCategoriesDeletable;
+  bool? _categoryIcons;
+  bool? get categoryIcons => _$this._categoryIcons;
+  set categoryIcons(bool? categoryIcons) =>
+      _$this._categoryIcons = categoryIcons;
 
   int? _version;
   int? get version => _$this._version;
@@ -151,7 +151,7 @@ class GroupResponseBuilder
       _baseCurrency = $v.baseCurrency;
       _permissions = $v.permissions.toBuilder();
       _aiAccess = $v.aiAccess;
-      _builtInCategoriesDeletable = $v.builtInCategoriesDeletable;
+      _categoryIcons = $v.categoryIcons;
       _version = $v.version;
       _me = $v.me;
       _members = $v.members.toBuilder();
@@ -196,7 +196,7 @@ class GroupResponseBuilder
             ),
             permissions: permissions.build(),
             aiAccess: aiAccess,
-            builtInCategoriesDeletable: builtInCategoriesDeletable,
+            categoryIcons: categoryIcons,
             version: BuiltValueNullFieldError.checkNotNull(
               version,
               r'GroupResponse',

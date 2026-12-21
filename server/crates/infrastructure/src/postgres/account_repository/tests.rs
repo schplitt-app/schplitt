@@ -99,6 +99,7 @@ async fn groups_are_deleted_only_while_nobody_else_has_an_account_there(pool: Pg
                 name: Name::parse("Solo").unwrap(),
                 base_currency: eur(),
                 permissions: GroupPermissions::default(),
+                categories: Vec::new(),
             },
             &trip.alice,
         )

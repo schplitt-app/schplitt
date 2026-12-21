@@ -49,6 +49,7 @@ fn trip(fakes: &Fakes) -> Trip {
             name: Name::parse("Trip").unwrap(),
             base_currency: Currency::from_code("EUR").unwrap(),
             permissions: GroupPermissions::default(),
+            categories: Vec::new(),
         },
         &user(1, "Alice"),
     );
@@ -166,6 +167,7 @@ async fn strangers_cannot_remind_anyone() {
             name: Name::parse("Others").unwrap(),
             base_currency: Currency::from_code("EUR").unwrap(),
             permissions: GroupPermissions::default(),
+            categories: Vec::new(),
         },
         &user(2, "Bob"),
     );

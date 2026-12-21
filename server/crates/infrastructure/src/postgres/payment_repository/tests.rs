@@ -112,6 +112,7 @@ async fn members_of_other_groups_cannot_pay(pool: PgPool) {
                 name: Name::parse("Flat").unwrap(),
                 base_currency: eur(),
                 permissions: GroupPermissions::default(),
+                categories: Vec::new(),
             },
             &trip.alice,
         )

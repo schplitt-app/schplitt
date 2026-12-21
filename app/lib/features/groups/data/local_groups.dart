@@ -17,11 +17,12 @@ class LocalGroups {
   final DateTime Function() _clock;
 
   /// Creates a group with the user as its owner under [myName], with the
-  /// built-in categories, and returns its ID.
+  /// default categories named in [language], and returns its ID.
   Future<String> create({
     required String name,
     required String baseCurrency,
     required String myName,
+    required String language,
   }) => _db.transaction(() async {
     final id = newId();
     final me = newId();
@@ -59,12 +60,13 @@ class LocalGroups {
         );
     await _db.batch(
       (batch) => batch.insertAll(_db.categories, [
-        for (final MapEntry(:key, value: categoryId)
-            in builtInCategoryIds.entries)
+        for (final category in defaultCategories)
           CategoriesCompanion.insert(
-            id: categoryId,
+            id: newId(),
             groupId: id,
-            key: Value(key),
+            name: Value(defaultCategoryName(category, language)),
+            icon: Value(category.icon),
+            template: Value(category.key),
             version: 1,
           ),
       ]),

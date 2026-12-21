@@ -1,0 +1,101 @@
+{
+  "$comment": "The categories every new group starts with (ADR 0005), unless CATEGORIES_FILE names another file of this form. Each has a key, an icon from api/category-icons.json and its name per language; a group gets them in its creator's language, else English, else the first.",
+  "categories": [
+    {
+      "key": "groceries",
+      "icon": "basket",
+      "names": {
+        "de": "Lebensmittel",
+        "en": "Groceries"
+      }
+    },
+    {
+      "key": "restaurants",
+      "icon": "restaurant",
+      "names": {
+        "de": "Restaurant & Café",
+        "en": "Restaurants & cafés"
+      }
+    },
+    {
+      "key": "transport",
+      "icon": "bus",
+      "names": {
+        "de": "Verkehr",
+        "en": "Transport"
+      }
+    },
+    {
+      "key": "accommodation",
+      "icon": "bed",
+      "names": {
+        "de": "Unterkunft",
+        "en": "Accommodation"
+      }
+    },
+    {
+      "key": "activities",
+      "icon": "ticket",
+      "names": {
+        "de": "Freizeit",
+        "en": "Activities"
+      }
+    },
+    {
+      "key": "shopping",
+      "icon": "bag",
+      "names": {
+        "de": "Einkäufe",
+        "en": "Shopping"
+      }
+    },
+    {
+      "key": "household",
+      "icon": "home",
+      "names": {
+        "de": "Haushalt",
+        "en": "Household"
+      }
+    },
+    {
+      "key": "rent",
+      "icon": "key",
+      "names": {
+        "de": "Miete",
+        "en": "Rent"
+      }
+    },
+    {
+      "key": "utilities",
+      "icon": "bolt",
+      "names": {
+        "de": "Nebenkosten",
+        "en": "Utilities"
+      }
+    },
+    {
+      "key": "health",
+      "icon": "health",
+      "names": {
+        "de": "Gesundheit",
+        "en": "Health"
+      }
+    },
+    {
+      "key": "gifts",
+      "icon": "gift",
+      "names": {
+        "de": "Geschenke",
+        "en": "Gifts"
+      }
+    },
+    {
+      "key": "other",
+      "icon": "tag",
+      "names": {
+        "de": "Sonstiges",
+        "en": "Other"
+      }
+    }
+  ]
+}

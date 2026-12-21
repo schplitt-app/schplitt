@@ -110,6 +110,7 @@ lib/src/model/mutation_request_one_of7.dart
 lib/src/model/mutation_request_one_of8.dart
 lib/src/model/mutation_request_one_of9.dart
 lib/src/model/mutation_result_response.dart
+lib/src/model/new_category_request.dart
 lib/src/model/passkey_response.dart
 lib/src/model/payer_request.dart
 lib/src/model/payer_response.dart

@@ -3,6 +3,8 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
+import 'package:schplitt_api/src/model/new_category_request.dart';
 import 'package:schplitt_api/src/model/agent_access_dto.dart';
 import 'package:schplitt_api/src/model/permissions.dart';
 import 'package:built_value/built_value.dart';
@@ -19,6 +21,7 @@ part 'create_group_request.g.dart';
 /// * [baseCurrency] - ISO 4217 code; it cannot change once the group has expenses or payments.
 /// * [permissions] - Defaults to everything allowed.
 /// * [aiAccess] - Defaults to `add`: agents read and record, but change nothing.
+/// * [categories] - The categories of a group the app made on the device, with their IDs; left out, the group gets the host's categories in the user's language. Servers before 0.1.0-rc.15 refuse it.
 @BuiltValue()
 abstract class CreateGroupRequest
     implements Built<CreateGroupRequest, CreateGroupRequestBuilder> {
@@ -46,6 +49,10 @@ abstract class CreateGroupRequest
   @BuiltValueField(wireName: r'aiAccess')
   AgentAccessDto? get aiAccess;
   // enum aiAccessEnum {  none,  read,  add,  editOwn,  editAll,  };
+
+  /// The categories of a group the app made on the device, with their IDs; left out, the group gets the host's categories in the user's language. Servers before 0.1.0-rc.15 refuse it.
+  @BuiltValueField(wireName: r'categories')
+  BuiltList<NewCategoryRequest>? get categories;
 
   CreateGroupRequest._();
 
@@ -109,6 +116,15 @@ class _$CreateGroupRequestSerializer
       yield serializers.serialize(
         object.aiAccess,
         specifiedType: const FullType.nullable(AgentAccessDto),
+      );
+    }
+    if (object.categories != null) {
+      yield r'categories';
+      yield serializers.serialize(
+        object.categories,
+        specifiedType: const FullType.nullable(BuiltList, [
+          FullType(NewCategoryRequest),
+        ]),
       );
     }
   }
@@ -183,6 +199,16 @@ class _$CreateGroupRequestSerializer
           ) as AgentAccessDto?;
           if (valueDes == null) continue;
           result.aiAccess = valueDes;
+          break;
+        case r'categories':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BuiltList, [
+              FullType(NewCategoryRequest),
+            ]),
+          ) as BuiltList<NewCategoryRequest>?;
+          if (valueDes == null) continue;
+          result.categories.replace(valueDes);
           break;
         default:
           unhandled.add(key);

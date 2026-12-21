@@ -34,9 +34,6 @@ pub enum GroupError {
     /// Another category of the group has this name, ignoring case.
     #[error("the name is taken")]
     CategoryNameTaken,
-    /// Built-in categories cannot be renamed.
-    #[error("built-in categories cannot be renamed")]
-    BuiltInCategory,
     /// The amount, exchange rate or split of an expense is not valid.
     #[error(transparent)]
     InvalidEntry(#[from] EntryError),

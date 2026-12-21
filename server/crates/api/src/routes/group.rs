@@ -1,12 +1,14 @@
 //! `/api/v1/groups`: the signed-in user's groups and their settings.
 
-use application::ports::{GroupSummary, NewGroup};
+use application::ports::{GroupSummary, NewCategory, NewGroup};
 use application::use_cases::{GroupDetails, GroupError, GroupUpdate};
 use axum::Json;
 use axum::extract::State;
 use axum::http::{StatusCode, header};
 use axum::response::IntoResponse;
-use domain::{AgentAccess, Currency, EntryError, GroupId, GroupPermissions, MemberId, Name};
+use domain::{
+    AgentAccess, CategoryId, Currency, EntryError, GroupId, GroupPermissions, MemberId, Name,
+};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
@@ -64,10 +66,10 @@ pub struct GroupResponse {
     /// limit may lower it further. Servers before 0.1.0-rc.11 leave it
     /// out; read it as `add`.
     pub ai_access: Option<AgentAccessDto>,
-    /// `true`: those who may edit all entries may also delete built-in
-    /// categories, and own categories have an icon. Servers before
-    /// 0.1.0-rc.15 leave it out and refuse both.
-    pub built_in_categories_deletable: Option<bool>,
+    /// `true`: categories have an icon, and `createGroup` takes
+    /// `categories`. Servers before 0.1.0-rc.15 leave it out and refuse
+    /// both.
+    pub category_icons: Option<bool>,
     /// Send it back when changing or deleting the group.
     pub version: i64,
     /// The signed-in user's own member.
@@ -100,6 +102,30 @@ pub struct CreateGroupRequest {
     /// Defaults to `add`: agents read and record, but change nothing.
     #[serde(default)]
     pub ai_access: Option<AgentAccessDto>,
+    /// The categories of a group the app made on the device, with their
+    /// IDs; left out, the group gets the host's categories in the user's
+    /// language. Servers before 0.1.0-rc.15 refuse it.
+    #[serde(default)]
+    pub categories: Option<Vec<NewCategoryRequest>>,
+}
+
+/// A category a new group starts with.
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NewCategoryRequest {
+    /// A UUID version 7 the app chose.
+    pub id: Uuid,
+    /// 1 to 50 characters, unique in the group ignoring case.
+    pub name: String,
+    /// See `CategoryResponse.icon`.
+    #[serde(default)]
+    pub icon: Option<String>,
+    /// The key of the host's category it copies, such as `groceries`, for
+    /// the app's default categories: then it has no creator, and older
+    /// clients that name the former built-in category of that key get it.
+    #[serde(default)]
+    #[schema(example = "groceries")]
+    pub template: Option<String>,
 }
 
 /// Fields left out stay as they are.
@@ -157,8 +183,8 @@ pub(crate) async fn list_groups(
         (status = CREATED, description = "The new group; the user is its owner", body = GroupResponse,
             headers(("Location" = String, description = "The group's URL"))),
         (status = UNAUTHORIZED, description = "Not signed in", body = ProblemBody, content_type = "application/problem+json"),
-        (status = CONFLICT, description = "`id_taken`: a group or member with the chosen ID exists or existed; `too_many_groups`: the user is in as many groups as the server allows", body = ProblemBody, content_type = "application/problem+json"),
-        (status = UNPROCESSABLE_ENTITY, description = "Invalid name or currency, or `invalid_id`: a chosen ID that is no UUIDv7", body = ProblemBody, content_type = "application/problem+json"),
+        (status = CONFLICT, description = "`id_taken`: a group, member or category with the chosen ID exists or existed; `name_taken`: two categories have the same name; `too_many_groups`: the user is in as many groups as the server allows", body = ProblemBody, content_type = "application/problem+json"),
+        (status = UNPROCESSABLE_ENTITY, description = "Invalid name or currency, `invalid_icon`, `invalid_template`, or `invalid_id`: a chosen ID that is no UUIDv7", body = ProblemBody, content_type = "application/problem+json"),
     ),
 )]
 pub(crate) async fn create_group(
@@ -185,11 +211,24 @@ pub(crate) async fn create_group(
                 .permissions
                 .map_or_else(GroupPermissions::default, Into::into)
         },
+        categories: request
+            .categories
+            .iter()
+            .flatten()
+            .map(|category| {
+                Ok(NewCategory {
+                    id: Some(CategoryId::from_uuid(chosen_id(category.id)?)),
+                    name: crate::routes::category::name(&category.name)?,
+                    icon: crate::routes::category::icon(category.icon.as_deref())?,
+                    template: category.template.as_deref().map(template).transpose()?,
+                })
+            })
+            .collect::<Result<_, Problem>>()?,
     };
     let created = state
         .groups
         .create
-        .execute(&user, &group)
+        .execute(&user, &group, request.categories.is_some())
         .await
         .map_err(problem)?;
     let location = format!("/api/v1/groups/{}", created.group.id);
@@ -200,6 +239,23 @@ pub(crate) async fn create_group(
     ))
 }
 
+/// A template key: 1 to 50 lowercase letters, digits and underscores,
+/// starting with a letter, as the database takes it.
+fn template(key: &str) -> Result<String, Problem> {
+    let mut chars = key.chars();
+    let valid = key.len() <= 50
+        && chars.next().is_some_and(|c| c.is_ascii_lowercase())
+        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
+    if valid {
+        Ok(key.to_owned())
+    } else {
+        Err(Problem::invalid(
+            "invalid_template",
+            "A template is a key of lowercase letters, digits and underscores.",
+        ))
+    }
+}
+
 /// IDs that clients choose are `UUIDv7`s (ADR 0007).
 fn chosen_id(id: Uuid) -> Result<Uuid, Problem> {
     if id.get_version_num() == 7 {
@@ -207,7 +263,7 @@ fn chosen_id(id: Uuid) -> Result<Uuid, Problem> {
     } else {
         Err(Problem::invalid(
             "invalid_id",
-            "A group made on a device needs UUIDv7s as its and its member's ID.",
+            "A group made on a device needs UUIDv7s as its, its member's and its categories' IDs.",
         ))
     }
 }
@@ -336,10 +392,6 @@ pub(crate) fn problem(error: GroupError) -> Problem {
         GroupError::CategoryNameTaken => Problem::conflict(
             "name_taken",
             "Another category of the group has this name, ignoring case.",
-        ),
-        GroupError::BuiltInCategory => Problem::invalid(
-            "built_in_category",
-            "Built-in categories cannot be renamed.",
         ),
         GroupError::InvalidEntry(error) => expense_problem(&error),
         GroupError::UnknownMember => Problem::invalid(
@@ -508,7 +560,7 @@ impl From<GroupDetails> for GroupResponse {
             base_currency: details.group.base_currency.code().to_owned(),
             permissions: details.group.permissions.into(),
             ai_access: Some(details.group.permissions.ai_access.into()),
-            built_in_categories_deletable: Some(true),
+            category_icons: Some(true),
             version: details.group.version,
             me: details.me.as_uuid(),
             members,

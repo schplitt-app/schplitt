@@ -182,7 +182,7 @@ void main() {
     await LocalGroups(
       db,
       SyncStore(db),
-    ).create(name: 'Hütte', baseCurrency: 'EUR', myName: 'Ich');
+    ).create(name: 'Hütte', baseCurrency: 'EUR', myName: 'Ich', language: 'de');
 
     await tester.pumpApp(
       const GroupsPage(),

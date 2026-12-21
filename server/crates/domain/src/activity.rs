@@ -51,12 +51,10 @@ pub struct MemberSnapshot {
     pub placeholder: bool,
 }
 
+/// One of the group's categories.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CategorySnapshot {
-    /// A built-in category the group deleted, by its key.
-    BuiltIn { key: String },
-    /// One of the group's own categories.
-    Custom { name: String },
+pub struct CategorySnapshot {
+    pub name: String,
 }
 
 /// A member who paid part of an expense, in minor units of its currency.
@@ -188,7 +186,7 @@ impl Snapshot {
                 differ(F::Role, old.role != new.role);
             }
             (Self::Category(old), Self::Category(new)) => {
-                differ(F::Name, old != new);
+                differ(F::Name, old.name != new.name);
             }
             (Self::Expense(old), Self::Expense(new)) => {
                 differ(F::Title, old.title != new.title);

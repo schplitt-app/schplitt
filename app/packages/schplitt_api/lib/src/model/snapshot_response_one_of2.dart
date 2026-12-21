@@ -13,8 +13,7 @@ part 'snapshot_response_one_of2.g.dart';
 /// SnapshotResponseOneOf2
 ///
 /// Properties:
-/// * [name] - For a built-in category its `key`, for clients that do not know that field.
-/// * [key] - Set for built-in categories; show it in the user's language.
+/// * [name]
 /// * [type]
 @BuiltValue()
 abstract class SnapshotResponseOneOf2
@@ -65,13 +64,6 @@ class _$SnapshotResponseOneOf2Serializer
       object.name,
       specifiedType: const FullType(String),
     );
-    if (object.key != null) {
-      yield r'key';
-      yield serializers.serialize(
-        object.key,
-        specifiedType: const FullType(String),
-      );
-    }
   }
 
   @override
@@ -112,14 +104,6 @@ class _$SnapshotResponseOneOf2Serializer
             specifiedType: const FullType(String),
           ) as String;
           result.name = valueDes;
-          break;
-        case r'key':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
-          if (valueDes == null) continue;
-          result.key = valueDes;
           break;
         default:
           unhandled.add(key);

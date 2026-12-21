@@ -1,5 +1,5 @@
-//! `CategoryRepository` adapter: built-in categories and those of each
-//! group in `PostgreSQL` (ADR 0005).
+//! `CategoryRepository` adapter: the categories of each group in
+//! `PostgreSQL` (ADR 0005).
 
 use application::ports::{CategoryRepository, RepositoryError, WriteError};
 use async_trait::async_trait;
@@ -30,18 +30,14 @@ const LIST_CATEGORIES: &str = "
     SELECT c.id, c.key, c.name, c.icon, m.id AS created_by, c.version
     FROM categories c
     LEFT JOIN group_members m ON m.group_id = c.group_id AND m.user_id = c.created_by
-    WHERE (c.group_id IS NULL OR c.group_id = $1) AND NOT category_deleted($1, c.id)
-    ORDER BY c.group_id NULLS FIRST, lower(c.name), c.id";
+    WHERE c.group_id = $1 AND c.deleted_at IS NULL
+    ORDER BY lower(c.name), c.id";
 
 const FIND_CATEGORY: &str = "
     SELECT c.id, c.key, c.name, c.icon, m.id AS created_by, c.version
     FROM categories c
     LEFT JOIN group_members m ON m.group_id = c.group_id AND m.user_id = c.created_by
-    WHERE (c.group_id IS NULL OR c.group_id = $1) AND c.id = $2 AND NOT category_deleted($1, c.id)";
-
-const FIND_BUILT_IN: &str = "
-    SELECT id, key, name, icon, NULL::uuid AS created_by, version
-    FROM categories WHERE group_id IS NULL AND id = $1";
+    WHERE c.group_id = $1 AND c.id = $2 AND c.deleted_at IS NULL";
 
 const INSERT_CATEGORY: &str = "
     WITH inserted AS (
@@ -72,22 +68,9 @@ const DELETE_CATEGORY: &str = "
     WHERE group_id = $1 AND id = $2 AND version = $3 AND deleted_at IS NULL
       AND EXISTS (SELECT 1 FROM groups WHERE id = $1 AND deleted_at IS NULL)";
 
-/// Before a built-in category is deleted: expenses being saved
-/// hold a share lock on the group (see the migration
-/// `category_deletions_and_icons`).
-const LOCK_GROUP: &str = "
-    SELECT 1 FROM groups WHERE id = $1 AND deleted_at IS NULL FOR NO KEY UPDATE";
-
-/// Changes nothing if the category is deleted already.
-const DELETE_BUILT_IN: &str = "
-    INSERT INTO built_in_category_deletions (group_id, category_id, created_by)
-    SELECT $1, c.id, $3 FROM categories c WHERE c.id = $2 AND c.group_id IS NULL
-    ON CONFLICT (group_id, category_id) DO NOTHING";
-
 /// Runs as its own statement after the category is locked by
-/// `DELETE_CATEGORY`, or the group by `LOCK_GROUP`, so it also sees
-/// expenses saved while it waited for that lock (see the migration
-/// `category_rules`).
+/// `DELETE_CATEGORY`, so it also sees expenses saved while it waited for
+/// that lock (see the migration `category_rules`).
 const CLEAR_FROM_EXPENSES: &str = "
     UPDATE expenses
     SET category_id = NULL, version = version + 1, updated_at = now(), updated_by = $3
@@ -140,7 +123,7 @@ impl TryFrom<CategoryRow> for Category {
 /// Turns a violation of the unique name index into
 /// [`WriteError::CategoryNameTaken`], and a taken ID into
 /// [`WriteError::IdTaken`].
-fn write_error(error: sqlx::Error) -> WriteError {
+pub(super) fn write_error(error: sqlx::Error) -> WriteError {
     if is_id_taken(&error, "categories_pkey") {
         return WriteError::IdTaken;
     }
@@ -166,34 +149,6 @@ impl PgCategoryRepository {
             .into_iter()
             .map(Category::try_from)
             .collect()
-    }
-
-    /// Deletes a built-in category while no expense of the group is being
-    /// saved, and takes it off the expenses.
-    async fn delete_built_in_now(
-        &self,
-        group: GroupId,
-        id: CategoryId,
-        by: UserId,
-    ) -> Result<(), WriteError> {
-        let mut transaction = self.pool.begin().await.map_err(storage)?;
-        sqlx::query(LOCK_GROUP)
-            .bind(group.as_uuid())
-            .fetch_optional(&mut *transaction)
-            .await
-            .map_err(storage)?
-            .ok_or(WriteError::NotFound)?;
-        for statement in [DELETE_BUILT_IN, CLEAR_FROM_EXPENSES] {
-            sqlx::query(statement)
-                .bind(group.as_uuid())
-                .bind(id.as_uuid())
-                .bind(by.as_uuid())
-                .execute(&mut *transaction)
-                .await
-                .map_err(storage)?;
-        }
-        transaction.commit().await.map_err(storage)?;
-        Ok(())
     }
 
     /// Why a write that named `version` found no category.
@@ -309,25 +264,6 @@ impl CategoryRepository for PgCategoryRepository {
             .map_err(storage)?;
         transaction.commit().await.map_err(storage)?;
         Ok(())
-    }
-
-    async fn find_built_in(&self, id: CategoryId) -> Result<Option<Category>, RepositoryError> {
-        sqlx::query_as::<_, CategoryRow>(FIND_BUILT_IN)
-            .bind(id.as_uuid())
-            .fetch_optional(&self.pool)
-            .await
-            .map_err(storage)?
-            .map(Category::try_from)
-            .transpose()
-    }
-
-    async fn delete_built_in(
-        &self,
-        group: GroupId,
-        id: CategoryId,
-        by: UserId,
-    ) -> Result<(), WriteError> {
-        self.delete_built_in_now(group, id, by).await
     }
 }
 

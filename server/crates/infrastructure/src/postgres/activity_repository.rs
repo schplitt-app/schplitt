@@ -106,10 +106,8 @@ struct MemberJson {
 }
 
 #[derive(Deserialize)]
-#[serde(untagged)]
-enum CategoryJson {
-    BuiltIn { key: String },
-    Custom { name: String },
+struct CategoryJson {
+    name: String,
 }
 
 #[derive(Deserialize)]
@@ -205,10 +203,10 @@ fn snapshot(entity: &str, value: serde_json::Value) -> Result<Snapshot, Reposito
                 placeholder: m.placeholder,
             })
         }
-        "category" => Snapshot::Category(match json(value)? {
-            CategoryJson::BuiltIn { key } => CategorySnapshot::BuiltIn { key },
-            CategoryJson::Custom { name } => CategorySnapshot::Custom { name },
-        }),
+        "category" => {
+            let c: CategoryJson = json(value)?;
+            Snapshot::Category(CategorySnapshot { name: c.name })
+        }
         "expense" => {
             let e: ExpenseJson = json(value)?;
             Snapshot::Expense(ExpenseSnapshot {

@@ -2,7 +2,6 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schplitt/core/db/app_database.dart';
-import 'package:schplitt/core/db/bundled.dart';
 import 'package:schplitt/core/sync/mutation.dart';
 import 'package:schplitt/core/sync/sync_controller.dart';
 import 'package:schplitt/core/sync/sync_store.dart';
@@ -22,11 +21,13 @@ void main() {
     await store.applyPull(
       pullOf(
         pullJson(
-          group: groupJson(builtInCategoriesDeletable: true),
+          group: groupJson(categoryIcons: true),
           categories: [
+            // Without a creator, as the group started with it.
             {
-              'id': builtInCategoryIds['groceries'],
-              'key': 'groceries',
+              'id': uuid(50),
+              'name': 'Lebensmittel',
+              'icon': 'basket',
               'version': 1,
             },
             {
@@ -129,7 +130,7 @@ void main() {
         pullJson(
           categories: [
             {
-              'id': builtInCategoryIds['groceries'],
+              'id': '00000000-0000-7000-8000-000000000001',
               'key': 'groceries',
               'version': 1,
             },

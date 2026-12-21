@@ -253,10 +253,12 @@ void main() {
       final container = containerWith(null);
       final auth = container.read(authControllerProvider.notifier);
       await auth.signIn();
-      final local = await LocalGroups(
-        db,
-        SyncStore(db),
-      ).create(name: 'Hütte', baseCurrency: 'EUR', myName: 'Ich');
+      final local = await LocalGroups(db, SyncStore(db)).create(
+        name: 'Hütte',
+        baseCurrency: 'EUR',
+        myName: 'Ich',
+        language: 'de',
+      );
       await db
           .into(db.receiptUploads)
           .insert(
