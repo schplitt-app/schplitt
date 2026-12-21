@@ -35,7 +35,10 @@ class AdaptiveShell extends StatelessWidget {
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop) _select(0);
     },
-    child: _frame(context),
+    child: _ShellCovered(
+      covered: !(ModalRoute.isCurrentOf(context) ?? true),
+      child: _frame(context),
+    ),
   );
 
   Widget _frame(BuildContext context) {
@@ -99,6 +102,38 @@ class AdaptiveShell extends StatelessWidget {
               ),
       ),
     );
+  }
+}
+
+/// Whether a form, dialog or page that the app opens over the shell (on
+/// the root navigator) covers it.
+class _ShellCovered extends InheritedWidget {
+  const _ShellCovered({required this.covered, required super.child});
+
+  final bool covered;
+
+  @override
+  bool updateShouldNotify(_ShellCovered oldWidget) =>
+      covered != oldWidget.covered;
+}
+
+/// A page within a tab, such as a group. While something covers the
+/// shell, Android's predictive back gesture leaves the page alone: the
+/// page is the top of its tab's navigator, so the gesture would close it
+/// too, unseen, along with what covers it (tester feedback).
+class PageInTab extends StatelessWidget {
+  const PageInTab({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final covered =
+        context.dependOnInheritedWidgetOfExactType<_ShellCovered>()?.covered ??
+        false;
+    // A page that may not pop takes no back gesture; back itself goes to
+    // the root navigator then, which closes what covers the shell.
+    return PopScope(canPop: !covered, child: child);
   }
 }
 

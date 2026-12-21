@@ -30,6 +30,10 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ### Fixed
 
+- With gesture navigation on Android, swiping back on a new entry, a
+  dialog or another page opened from a group closes it again at once and
+  keeps you in the group. Before, the first swipe closed the group
+  unseen behind it, and the next one led to the list of groups.
 - Changing an expense offline after deleting its category no longer ends in
   a conflict when the app syncs.
 - Going back always leads up one level instead of out of the app: from the

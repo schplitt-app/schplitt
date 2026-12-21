@@ -190,7 +190,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                             )
                           : MaterialPage(
                               key: state.pageKey,
-                              child: GroupPage(groupId: id),
+                              child: PageInTab(child: GroupPage(groupId: id)),
                             );
                     },
                   ),
