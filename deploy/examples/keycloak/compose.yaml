@@ -36,7 +36,7 @@ services:
     restart: unless-stopped
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.2
+    image: quay.io/keycloak/keycloak:26.8.4
     command: start
     depends_on:
       keycloak-db:
@@ -146,7 +146,7 @@ services:
   # (AI_APP_REGISTRATION, ADR 0012); see ai-app-registration.sh. Exits
   # once done, on every `up`.
   keycloak-ai-apps:
-    image: quay.io/keycloak/keycloak:26.8.2
+    image: quay.io/keycloak/keycloak:26.8.4
     depends_on: [keycloak]
     entrypoint: ["/bin/bash", "/ai-app-registration.sh"]
     environment:
