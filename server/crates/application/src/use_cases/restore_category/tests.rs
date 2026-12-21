@@ -42,6 +42,7 @@ async fn the_groups_own_categories_do_not_come_back() {
             trip.id,
             None,
             &CategoryName::parse("Fuel").unwrap(),
+            None,
         )
         .await
         .unwrap();

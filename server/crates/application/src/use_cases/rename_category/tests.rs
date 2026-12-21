@@ -14,7 +14,7 @@ fn name(name: &str) -> CategoryName {
 /// Bob adds "Fuel" to the trip.
 async fn bobs_fuel(trip: &Trip) -> Category {
     AddCategory::new(trip.groups.clone(), trip.groups.clone())
-        .execute(trip.bob.id, trip.id, None, &name("Fuel"))
+        .execute(trip.bob.id, trip.id, None, &name("Fuel"), None)
         .await
         .unwrap()
 }
@@ -28,13 +28,14 @@ async fn renames_and_counts_the_version_up() {
     let trip = Trip::trusting();
     let fuel = bobs_fuel(&trip).await;
     let petrol = rename(&trip)
-        .execute(trip.alice.id, trip.id, fuel.id, 1, &name("Petrol"))
+        .execute(trip.alice.id, trip.id, fuel.id, 1, &name("Petrol"), None)
         .await
         .unwrap();
     assert_eq!(
         petrol.kind,
         CategoryKind::Custom {
-            name: name("Petrol")
+            name: name("Petrol"),
+            icon: None
         }
     );
     assert_eq!(petrol.version, 2);
@@ -45,7 +46,7 @@ async fn the_same_name_changes_nothing() {
     let trip = Trip::trusting();
     let fuel = bobs_fuel(&trip).await;
     let same = rename(&trip)
-        .execute(trip.bob.id, trip.id, fuel.id, 1, &name("Fuel"))
+        .execute(trip.bob.id, trip.id, fuel.id, 1, &name("Fuel"), None)
         .await
         .unwrap();
     assert_eq!(same, fuel);
@@ -56,7 +57,7 @@ async fn a_new_case_is_no_other_name() {
     let trip = Trip::trusting();
     let fuel = bobs_fuel(&trip).await;
     let renamed = rename(&trip)
-        .execute(trip.bob.id, trip.id, fuel.id, 1, &name("FUEL"))
+        .execute(trip.bob.id, trip.id, fuel.id, 1, &name("FUEL"), None)
         .await
         .unwrap();
     assert_eq!(renamed.version, 2);
@@ -69,17 +70,24 @@ async fn in_a_strict_group_only_owners_and_creators_rename() {
         ..GroupPermissions::default()
     });
     let alices = AddCategory::new(trip.groups.clone(), trip.groups.clone())
-        .execute(trip.alice.id, trip.id, None, &name("Tolls"))
+        .execute(trip.alice.id, trip.id, None, &name("Tolls"), None)
         .await
         .unwrap();
     let result = rename(&trip)
-        .execute(trip.bob.id, trip.id, alices.id, 1, &name("Road tolls"))
+        .execute(
+            trip.bob.id,
+            trip.id,
+            alices.id,
+            1,
+            &name("Road tolls"),
+            None,
+        )
         .await;
     assert!(matches!(result, Err(GroupError::Forbidden)));
 
     let fuel = bobs_fuel(&trip).await;
     let bob = rename(&trip)
-        .execute(trip.bob.id, trip.id, fuel.id, 1, &name("Petrol"))
+        .execute(trip.bob.id, trip.id, fuel.id, 1, &name("Petrol"), None)
         .await
         .unwrap();
     let alice = rename(&trip)
@@ -89,6 +97,7 @@ async fn in_a_strict_group_only_owners_and_creators_rename() {
             fuel.id,
             bob.version,
             &name("Diesel"),
+            None,
         )
         .await;
     assert!(alice.is_ok());
@@ -98,7 +107,7 @@ async fn in_a_strict_group_only_owners_and_creators_rename() {
 async fn built_in_categories_keep_their_name() {
     let trip = Trip::trusting();
     let result = rename(&trip)
-        .execute(trip.alice.id, trip.id, GROCERIES, 1, &name("Food"))
+        .execute(trip.alice.id, trip.id, GROCERIES, 1, &name("Food"), None)
         .await;
     assert!(matches!(result, Err(GroupError::BuiltInCategory)));
 }
@@ -108,16 +117,16 @@ async fn refuses_outdated_versions_and_taken_names() {
     let trip = Trip::trusting();
     let fuel = bobs_fuel(&trip).await;
     AddCategory::new(trip.groups.clone(), trip.groups.clone())
-        .execute(trip.bob.id, trip.id, None, &name("Tolls"))
+        .execute(trip.bob.id, trip.id, None, &name("Tolls"), None)
         .await
         .unwrap();
 
     let outdated = rename(&trip)
-        .execute(trip.bob.id, trip.id, fuel.id, 2, &name("Petrol"))
+        .execute(trip.bob.id, trip.id, fuel.id, 2, &name("Petrol"), None)
         .await;
     assert!(matches!(outdated, Err(GroupError::VersionConflict)));
     let taken = rename(&trip)
-        .execute(trip.bob.id, trip.id, fuel.id, 1, &name("tolls"))
+        .execute(trip.bob.id, trip.id, fuel.id, 1, &name("tolls"), None)
         .await;
     assert!(matches!(taken, Err(GroupError::CategoryNameTaken)));
 }
@@ -127,7 +136,7 @@ async fn strangers_find_neither_group_nor_category() {
     let trip = Trip::trusting();
     let fuel = bobs_fuel(&trip).await;
     let stranger = rename(&trip)
-        .execute(trip.mallory.id, trip.id, fuel.id, 1, &name("Petrol"))
+        .execute(trip.mallory.id, trip.id, fuel.id, 1, &name("Petrol"), None)
         .await;
     assert!(matches!(stranger, Err(GroupError::NotFound)));
 
@@ -143,7 +152,66 @@ async fn strangers_find_neither_group_nor_category() {
         &trip.alice,
     );
     let elsewhere = rename(&trip)
-        .execute(trip.alice.id, flat.group.id, fuel.id, 1, &name("Petrol"))
+        .execute(
+            trip.alice.id,
+            flat.group.id,
+            fuel.id,
+            1,
+            &name("Petrol"),
+            None,
+        )
         .await;
     assert!(matches!(elsewhere, Err(GroupError::NotFound)));
+}
+
+#[tokio::test]
+async fn the_icon_changes_only_when_given() {
+    let trip = Trip::trusting();
+    let ski = CategoryIcon::parse("ski").unwrap();
+    let fuel = AddCategory::new(trip.groups.clone(), trip.groups.clone())
+        .execute(trip.bob.id, trip.id, None, &name("Fuel"), Some(&ski))
+        .await
+        .unwrap();
+    let rename = RenameCategory::new(trip.groups.clone(), trip.groups.clone());
+    // An older app renames without one: the icon stays.
+    let renamed = rename
+        .execute(trip.bob.id, trip.id, fuel.id, 1, &name("Petrol"), None)
+        .await
+        .unwrap();
+    assert_eq!(
+        renamed.kind,
+        CategoryKind::Custom {
+            name: name("Petrol"),
+            icon: Some(ski.clone())
+        }
+    );
+    // The same icon again changes nothing.
+    let same = rename
+        .execute(
+            trip.bob.id,
+            trip.id,
+            fuel.id,
+            2,
+            &name("Petrol"),
+            Some(&ski),
+        )
+        .await
+        .unwrap();
+    assert_eq!(same.version, 2);
+    let fuel_icon = CategoryIcon::parse("fuel").unwrap();
+    let changed = rename
+        .execute(
+            trip.bob.id,
+            trip.id,
+            fuel.id,
+            2,
+            &name("Petrol"),
+            Some(&fuel_icon),
+        )
+        .await
+        .unwrap();
+    assert_eq!(changed.version, 3);
+    assert!(
+        matches!(changed.kind, CategoryKind::Custom { icon: Some(icon), .. } if icon == fuel_icon)
+    );
 }

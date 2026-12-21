@@ -163,6 +163,7 @@ fn category_by(creator: Option<u128>) -> Category {
         id: CategoryId::from_uuid(Uuid::from_u128(50)),
         kind: CategoryKind::Custom {
             name: CategoryName::parse("Fuel").unwrap(),
+            icon: None,
         },
         created_by: creator.map(|n| MemberId::from_uuid(Uuid::from_u128(100 + n))),
         version: 1,

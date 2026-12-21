@@ -42,6 +42,39 @@ impl fmt::Display for CategoryId {
     }
 }
 
+/// The icon of a group's own category: a key such as `fuel` of 1 to 30
+/// lowercase letters, digits and underscores, starting with a letter.
+/// Clients map the keys they know (`api/category-icons.json`) to their
+/// icon sets and show others as a tag, so newer ones can add icons.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct CategoryIcon(String);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("an icon is a key of 1 to 30 lowercase letters, digits and underscores")]
+pub struct CategoryIconError;
+
+impl CategoryIcon {
+    /// # Errors
+    ///
+    /// [`CategoryIconError`] if `key` does not have that form.
+    pub fn parse(key: &str) -> Result<Self, CategoryIconError> {
+        let mut chars = key.chars();
+        let valid = key.len() <= 30
+            && chars.next().is_some_and(|c| c.is_ascii_lowercase())
+            && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
+        if valid {
+            Ok(Self(key.to_owned()))
+        } else {
+            Err(CategoryIconError)
+        }
+    }
+
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
 /// The name of a group's own category: a [`Name`] of at most
 /// [`MAX_CATEGORY_NAME_CHARS`] characters.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -80,8 +113,12 @@ pub enum CategoryKind {
     /// Every group has it until the group deletes it. Its key, such as `groceries`, never changes;
     /// clients show it in the user's language. Nobody can rename it.
     BuiltIn { key: String },
-    /// Added by a member of the group, with a name in their language.
-    Custom { name: CategoryName },
+    /// Added by a member of the group, with a name in their language and
+    /// an icon, if they chose one.
+    Custom {
+        name: CategoryName,
+        icon: Option<CategoryIcon>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

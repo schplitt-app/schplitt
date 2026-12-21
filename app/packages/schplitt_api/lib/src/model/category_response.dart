@@ -14,6 +14,7 @@ part 'category_response.g.dart';
 /// * [id]
 /// * [key] - Set for built-in categories, which every group has until it deletes them; clients show it in the user's language. Known keys: `groceries`, `restaurants`, `transport`, `accommodation`, `activities`, `shopping`, `household`, `rent`, `utilities`, `health`, `gifts`, `other`; clients show unknown keys as `other`.
 /// * [name] - Set for the group's own categories.
+/// * [icon] - The icon of a group's own category, a key from `api/category-icons.json` such as `ski`; `null` for the tag and for built-in categories, which have theirs by `key`. Show unknown keys as the tag.
 /// * [createdBy] - The member who added a group's own category, also after they left; `null` for built-in categories and once the creator's account is deleted.
 /// * [version] - Send it back when renaming or deleting the category; built-in ones always have the same.
 @BuiltValue()
@@ -29,6 +30,10 @@ abstract class CategoryResponse
   /// Set for the group's own categories.
   @BuiltValueField(wireName: r'name')
   String? get name;
+
+  /// The icon of a group's own category, a key from `api/category-icons.json` such as `ski`; `null` for the tag and for built-in categories, which have theirs by `key`. Show unknown keys as the tag.
+  @BuiltValueField(wireName: r'icon')
+  String? get icon;
 
   /// The member who added a group's own category, also after they left; `null` for built-in categories and once the creator's account is deleted.
   @BuiltValueField(wireName: r'createdBy')
@@ -80,6 +85,13 @@ class _$CategoryResponseSerializer
       yield r'name';
       yield serializers.serialize(
         object.name,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.icon != null) {
+      yield r'icon';
+      yield serializers.serialize(
+        object.icon,
         specifiedType: const FullType.nullable(String),
       );
     }
@@ -144,6 +156,14 @@ class _$CategoryResponseSerializer
           ) as String?;
           if (valueDes == null) continue;
           result.name = valueDes;
+          break;
+        case r'icon':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.icon = valueDes;
           break;
         case r'createdBy':
           final valueDes = serializers.deserialize(

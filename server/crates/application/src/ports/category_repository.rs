@@ -1,7 +1,7 @@
 //! Port: the categories of a group's expenses (ADR 0005).
 
 use async_trait::async_trait;
-use domain::{Category, CategoryId, CategoryName, GroupId, UserId};
+use domain::{Category, CategoryIcon, CategoryId, CategoryName, GroupId, UserId};
 
 use crate::ports::{RepositoryError, WriteError};
 
@@ -43,9 +43,12 @@ pub trait CategoryRepository: Send + Sync {
         group: GroupId,
         id: Option<CategoryId>,
         name: &CategoryName,
+        icon: Option<&CategoryIcon>,
         by: UserId,
     ) -> Result<Category, WriteError>;
 
+    /// Renames the category and, if `icon` is given, changes its icon.
+    ///
     /// # Errors
     ///
     /// [`WriteError::CategoryNameTaken`] as for [`CategoryRepository::add`],
@@ -56,6 +59,7 @@ pub trait CategoryRepository: Send + Sync {
         id: CategoryId,
         version: i64,
         name: &CategoryName,
+        icon: Option<&CategoryIcon>,
         by: UserId,
     ) -> Result<Category, WriteError>;
 

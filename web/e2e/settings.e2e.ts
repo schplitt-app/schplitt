@@ -209,6 +209,8 @@ test('adds a category of the group’s own, refusing a name it has', async ({ pa
 	await expect(own).toHaveText(['Lebensmittel', 'Restaurant & Café', 'Skipass']);
 	await page.getByRole('button', { name: 'Neue Kategorie' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Kategorie hinzufügen' });
+	// An older server takes no icons.
+	await expect(dialog.getByRole('radio')).toHaveCount(0);
 	await dialog.getByLabel('Name').fill('SKIPASS');
 	await dialog.getByRole('button', { name: 'Hinzufügen' }).click();
 	await expect(dialog).toContainText('schon eine Kategorie mit diesem Namen');
@@ -236,8 +238,8 @@ test('renames and deletes a category after asking', async ({ page }) => {
 	await page.goto(`${settingsPath}#categories`);
 
 	await page.getByRole('button', { name: 'Aktionen für Skipass' }).click();
-	await page.getByRole('menuitem', { name: 'Umbenennen' }).click();
-	const dialog = page.getByRole('dialog', { name: 'Kategorie umbenennen' });
+	await page.getByRole('menuitem', { name: 'Bearbeiten' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Kategorie bearbeiten' });
 	await dialog.getByLabel('Name').fill('Liftpass');
 	await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(dialog).toBeHidden();
@@ -286,6 +288,30 @@ test('deletes a built-in category and brings it back', async ({ page }) => {
 	await expect(gone).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Aktionen für Lebensmittel' })).toBeVisible();
 	expect(requests).toEqual([`DELETE ${GROCERIES}`, 'POST restore']);
+});
+
+test('gives a new category an icon where the server takes them', async ({ page }) => {
+	await signIn(page);
+	await serveGroup(page, { ...rome, builtInCategoriesDeletable: true });
+	let sent: unknown;
+	await page.route(`/api/v1/groups/${rome.id}/categories`, (route) => {
+		if (route.request().method() === 'GET') return route.fulfill({ json: categories });
+		sent = route.request().postDataJSON();
+		return route.fulfill({
+			status: 201,
+			json: { id: 'new', name: 'Tanken', icon: 'fuel', createdBy: rome.me, version: 1 }
+		});
+	});
+	await page.goto(`${settingsPath}#categories`);
+	await page.getByRole('button', { name: 'Neue Kategorie' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Kategorie hinzufügen' });
+	await dialog.getByLabel('Name').fill('Tanken');
+	await expect(dialog.getByRole('radio', { name: 'Etikett' })).toBeChecked();
+	await dialog.getByRole('radio', { name: 'Tankstelle' }).check();
+	await expect(dialog.getByRole('radio', { name: 'Etikett' })).not.toBeChecked();
+	await dialog.getByRole('button', { name: 'Hinzufügen' }).click();
+	await expect(dialog).toBeHidden();
+	expect(sent).toEqual({ name: 'Tanken', icon: 'fuel' });
 });
 
 test('offers no changes to built-in categories without the right or the server', async ({

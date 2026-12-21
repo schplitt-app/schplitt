@@ -9,12 +9,14 @@ part of 'add_category_request.dart';
 class _$AddCategoryRequest extends AddCategoryRequest {
   @override
   final String name;
+  @override
+  final String? icon;
 
   factory _$AddCategoryRequest([
     void Function(AddCategoryRequestBuilder)? updates,
   ]) => (AddCategoryRequestBuilder()..update(updates))._build();
 
-  _$AddCategoryRequest._({required this.name}) : super._();
+  _$AddCategoryRequest._({required this.name, this.icon}) : super._();
   @override
   AddCategoryRequest rebuild(
     void Function(AddCategoryRequestBuilder) updates,
@@ -27,22 +29,26 @@ class _$AddCategoryRequest extends AddCategoryRequest {
   @override
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
-    return other is AddCategoryRequest && name == other.name;
+    return other is AddCategoryRequest &&
+        name == other.name &&
+        icon == other.icon;
   }
 
   @override
   int get hashCode {
     var _$hash = 0;
     _$hash = $jc(_$hash, name.hashCode);
+    _$hash = $jc(_$hash, icon.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
 
   @override
   String toString() {
-    return (newBuiltValueToStringHelper(
-      r'AddCategoryRequest',
-    )..add('name', name)).toString();
+    return (newBuiltValueToStringHelper(r'AddCategoryRequest')
+          ..add('name', name)
+          ..add('icon', icon))
+        .toString();
   }
 }
 
@@ -54,6 +60,10 @@ class AddCategoryRequestBuilder
   String? get name => _$this._name;
   set name(String? name) => _$this._name = name;
 
+  String? _icon;
+  String? get icon => _$this._icon;
+  set icon(String? icon) => _$this._icon = icon;
+
   AddCategoryRequestBuilder() {
     AddCategoryRequest._defaults(this);
   }
@@ -62,6 +72,7 @@ class AddCategoryRequestBuilder
     final $v = _$v;
     if ($v != null) {
       _name = $v.name;
+      _icon = $v.icon;
       _$v = null;
     }
     return this;
@@ -89,6 +100,7 @@ class AddCategoryRequestBuilder
             r'AddCategoryRequest',
             'name',
           ),
+          icon: icon,
         );
     replace(_$result);
     return _$result;

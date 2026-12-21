@@ -1780,7 +1780,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get categoryAddSubmit => 'Hinzufügen';
 
   @override
-  String get categoryRenameTitle => 'Kategorie umbenennen';
+  String get categoryRenameTitle => 'Kategorie bearbeiten';
 
   @override
   String get categoryNameInvalid => 'Der Name braucht 1 bis 50 Zeichen.';
@@ -1795,7 +1795,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get categoryRename => 'Umbenennen';
+  String get categoryRename => 'Bearbeiten';
 
   @override
   String categoryDeleteTitle(String name) {
@@ -1815,6 +1815,56 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get categoryRestore => 'Wiederherstellen';
+
+  @override
+  String get categoryIcon => 'Icon';
+
+  @override
+  String categoryIconName(String icon) {
+    String _temp0 = intl.Intl.selectLogic(icon, {
+      'basket': 'Einkaufskorb',
+      'restaurant': 'Besteck',
+      'bus': 'Bus',
+      'bed': 'Bett',
+      'ticket': 'Ticket',
+      'bag': 'Einkaufstüte',
+      'home': 'Haus',
+      'key': 'Schlüssel',
+      'bolt': 'Blitz',
+      'health': 'Gesundheit',
+      'gift': 'Geschenk',
+      'fuel': 'Tankstelle',
+      'car': 'Auto',
+      'parking': 'Parken',
+      'plane': 'Flugzeug',
+      'train': 'Zug',
+      'bike': 'Fahrrad',
+      'coffee': 'Kaffee',
+      'drinks': 'Getränke',
+      'ski': 'Ski',
+      'beach': 'Strand',
+      'sport': 'Sport',
+      'music': 'Musik',
+      'culture': 'Kultur',
+      'pet': 'Haustier',
+      'child': 'Kind',
+      'education': 'Bildung',
+      'phone': 'Handy',
+      'wifi': 'Internet',
+      'tools': 'Werkzeug',
+      'cleaning': 'Putzen',
+      'clothes': 'Kleidung',
+      'haircut': 'Friseur',
+      'pharmacy': 'Apotheke',
+      'donation': 'Spende',
+      'insurance': 'Versicherung',
+      'camera': 'Kamera',
+      'game': 'Spiele',
+      'film': 'Film',
+      'other': 'Etikett',
+    });
+    return '$_temp0';
+  }
 
   @override
   String categoryRestoreName(String name) {

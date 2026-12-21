@@ -13,7 +13,8 @@ use uuid::Uuid;
 use crate::extractors::{CurrentUser, JsonBody, QueryParams};
 use crate::problem_details::{Problem, ProblemBody};
 use crate::routes::category::{
-    AddCategoryRequest, CategoryResponse, RenameCategoryRequest, name as category_name,
+    AddCategoryRequest, CategoryResponse, RenameCategoryRequest, icon as category_icon,
+    name as category_name,
 };
 use crate::routes::expense::{
     CreateExpenseRequest, ExpenseFields, ExpenseResponse, UpdateExpenseRequest,
@@ -500,6 +501,15 @@ fn remove_member(mutation: &RemoveMemberMutation) -> Change {
     }
 }
 
+fn rename_category(m: &RenameCategoryMutation) -> Result<Change, Problem> {
+    Ok(Change::RenameCategory {
+        id: CategoryId::from_uuid(m.category_id),
+        version: m.category.version,
+        name: category_name(&m.category.name)?,
+        icon: category_icon(m.category.icon.as_deref())?,
+    })
+}
+
 fn restore_category(mutation: &RestoreCategoryMutation) -> Change {
     Change::RestoreCategory {
         id: CategoryId::from_uuid(mutation.category_id),
@@ -556,16 +566,13 @@ fn mutation(request: MutationRequest) -> (Uuid, Result<Mutation, Problem>) {
                 Ok(Change::AddCategory {
                     id: CategoryId::from_uuid(id),
                     name: category_name(&m.category.name)?,
+                    icon: category_icon(m.category.icon.as_deref())?,
                 })
             });
             (m.id, m.group_id, change)
         }
         MutationRequest::RenameCategory(m) => {
-            let change = category_name(&m.category.name).map(|name| Change::RenameCategory {
-                id: CategoryId::from_uuid(m.category_id),
-                version: m.category.version,
-                name,
-            });
+            let change = rename_category(&m);
             (m.id, m.group_id, change)
         }
         MutationRequest::DeleteCategory(m) => (

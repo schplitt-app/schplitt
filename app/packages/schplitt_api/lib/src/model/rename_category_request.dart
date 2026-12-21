@@ -13,6 +13,7 @@ part 'rename_category_request.g.dart';
 /// Properties:
 /// * [version] - The version the change is based on.
 /// * [name] - 1 to 50 characters, unique in the group ignoring case.
+/// * [icon] - A new icon; left out, the category keeps its own. Servers before 0.1.0-rc.15 refuse it.
 @BuiltValue()
 abstract class RenameCategoryRequest
     implements Built<RenameCategoryRequest, RenameCategoryRequestBuilder> {
@@ -23,6 +24,10 @@ abstract class RenameCategoryRequest
   /// 1 to 50 characters, unique in the group ignoring case.
   @BuiltValueField(wireName: r'name')
   String get name;
+
+  /// A new icon; left out, the category keeps its own. Servers before 0.1.0-rc.15 refuse it.
+  @BuiltValueField(wireName: r'icon')
+  String? get icon;
 
   RenameCategoryRequest._();
 
@@ -64,6 +69,13 @@ class _$RenameCategoryRequestSerializer
       object.name,
       specifiedType: const FullType(String),
     );
+    if (object.icon != null) {
+      yield r'icon';
+      yield serializers.serialize(
+        object.icon,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
   }
 
   @override
@@ -104,6 +116,14 @@ class _$RenameCategoryRequestSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.name = valueDes;
+          break;
+        case r'icon':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.icon = valueDes;
           break;
         default:
           unhandled.add(key);

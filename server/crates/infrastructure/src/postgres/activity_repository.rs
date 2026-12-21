@@ -55,7 +55,7 @@ const NAMED_MEMBERS: &str = "
 
 /// Deleted categories too; built-in ones have no group.
 const NAMED_CATEGORIES: &str = "
-    SELECT c.id, c.key, c.name, m.id AS created_by, c.version
+    SELECT c.id, c.key, c.name, c.icon, m.id AS created_by, c.version
     FROM categories c
     LEFT JOIN group_members m ON m.group_id = c.group_id AND m.user_id = c.created_by
     WHERE (c.group_id IS NULL OR c.group_id = $1) AND c.id = ANY($2)

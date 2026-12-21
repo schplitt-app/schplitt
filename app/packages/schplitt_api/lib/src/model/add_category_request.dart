@@ -12,12 +12,17 @@ part 'add_category_request.g.dart';
 ///
 /// Properties:
 /// * [name] - 1 to 50 characters, unique in the group ignoring case.
+/// * [icon] - See `CategoryResponse.icon`; left out for the tag. Servers before 0.1.0-rc.15 refuse it.
 @BuiltValue()
 abstract class AddCategoryRequest
     implements Built<AddCategoryRequest, AddCategoryRequestBuilder> {
   /// 1 to 50 characters, unique in the group ignoring case.
   @BuiltValueField(wireName: r'name')
   String get name;
+
+  /// See `CategoryResponse.icon`; left out for the tag. Servers before 0.1.0-rc.15 refuse it.
+  @BuiltValueField(wireName: r'icon')
+  String? get icon;
 
   AddCategoryRequest._();
 
@@ -50,6 +55,13 @@ class _$AddCategoryRequestSerializer
       object.name,
       specifiedType: const FullType(String),
     );
+    if (object.icon != null) {
+      yield r'icon';
+      yield serializers.serialize(
+        object.icon,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
   }
 
   @override
@@ -83,6 +95,14 @@ class _$AddCategoryRequestSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.name = valueDes;
+          break;
+        case r'icon':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.icon = valueDes;
           break;
         default:
           unhandled.add(key);

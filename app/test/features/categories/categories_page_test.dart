@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schplitt/core/db/app_database.dart';
@@ -74,11 +75,15 @@ void main() {
     );
 
     await tester.enterText(find.byType(TextFormField), 'Putzmittel ');
+    await tester.ensureVisible(find.byTooltip('Putzen'));
+    await tester.tap(find.byTooltip('Putzen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Etikett'));
     await tester.tap(find.text('Hinzufügen'));
     await tester.pumpAndSettle();
     expect(find.text('Putzmittel'), findsOneWidget);
     final queued = Mutation.fromJson((await store.nextBatch(10)).single.body);
-    expect(queued.request, {'name': 'Putzmittel'});
+    expect(queued.request, {'name': 'Putzmittel', 'icon': 'tag'});
   });
 
   testWidgets('deletes a category after asking', (tester) async {
@@ -169,5 +174,23 @@ void main() {
 
     expect(find.text('Lebensmittel'), findsNothing);
     expect(find.text('Gelöschte Kategorien'), findsNothing);
+  });
+
+  testWidgets('keeps an icon this version does not know', (tester) async {
+    await db
+        .update(db.categories)
+        .write(const CategoriesCompanion(icon: Value('scooter')));
+    await pumpPage(tester);
+
+    await tester.tap(find.byTooltip('Aktionen für Skipass'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bearbeiten'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Liftpass');
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+
+    final renamed = Mutation.fromJson((await store.nextBatch(10)).single.body);
+    expect(renamed.request, {'version': 1, 'name': 'Liftpass'});
   });
 }

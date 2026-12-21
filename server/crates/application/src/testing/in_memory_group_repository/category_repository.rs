@@ -3,7 +3,9 @@
 //! the groups add.
 
 use async_trait::async_trait;
-use domain::{Category, CategoryId, CategoryKind, CategoryName, GroupId, MemberId, UserId};
+use domain::{
+    Category, CategoryIcon, CategoryId, CategoryKind, CategoryName, GroupId, MemberId, UserId,
+};
 use uuid::Uuid;
 
 use super::{InMemoryGroupRepository, State};
@@ -22,6 +24,7 @@ pub(super) struct StoredCategory {
     group: GroupId,
     id: CategoryId,
     name: CategoryName,
+    icon: Option<CategoryIcon>,
     created_by: UserId,
     version: i64,
     deleted: bool,
@@ -72,6 +75,7 @@ impl State {
             id: stored.id,
             kind: CategoryKind::Custom {
                 name: stored.name.clone(),
+                icon: stored.icon.clone(),
             },
             created_by: self.member_id_of(stored.group, stored.created_by),
             version: stored.version,
@@ -157,6 +161,7 @@ impl CategoryRepository for InMemoryGroupRepository {
         group: GroupId,
         id: Option<CategoryId>,
         name: &CategoryName,
+        icon: Option<&CategoryIcon>,
         by: UserId,
     ) -> Result<Category, WriteError> {
         self.check()?;
@@ -173,6 +178,7 @@ impl CategoryRepository for InMemoryGroupRepository {
             group,
             id: id.unwrap_or_else(|| CategoryId::from_uuid(state.next_id())),
             name: name.clone(),
+            icon: icon.cloned(),
             created_by: by,
             version: 1,
             deleted: false,
@@ -188,6 +194,7 @@ impl CategoryRepository for InMemoryGroupRepository {
         id: CategoryId,
         version: i64,
         name: &CategoryName,
+        icon: Option<&CategoryIcon>,
         _by: UserId,
     ) -> Result<Category, WriteError> {
         self.check()?;
@@ -196,6 +203,9 @@ impl CategoryRepository for InMemoryGroupRepository {
         state.ensure_free(group, name, Some(id))?;
         let stored = &mut state.categories[index];
         stored.name = name.clone();
+        if let Some(icon) = icon {
+            stored.icon = Some(icon.clone());
+        }
         stored.version += 1;
         Ok(state.category(&state.categories[index]))
     }

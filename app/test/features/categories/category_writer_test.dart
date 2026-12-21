@@ -64,6 +64,27 @@ void main() {
     expect((await category(id))?.name, 'Putzmittel');
   });
 
+  test('icons go along only where the server takes them', () async {
+    final old = await rom();
+    final id = await writer.add(old, 'Putzmittel', icon: 'cleaning');
+    expect((await category(id))!.icon, isNull);
+    final modern = old.copyWith(builtInCategoriesDeletable: true);
+    await writer.rename(
+      modern,
+      (await category(id))!,
+      'Putzzeug',
+      icon: 'tools',
+    );
+    // Renamed without one, it keeps it.
+    await writer.rename(modern, (await category(id))!, 'Putzsachen');
+
+    expect((await category(id))!.icon, 'tools');
+    final [added, renamed, again] = await db.select(db.outbox).get();
+    expect(Mutation.fromJson(added.body).request, {'name': 'Putzmittel'});
+    expect(Mutation.fromJson(renamed.body).request?['icon'], 'tools');
+    expect(Mutation.fromJson(again.body).request?.containsKey('icon'), isFalse);
+  });
+
   test('renames based on the stored version', () async {
     final stale = (await category(skiPass))!.copyWith(version: 1);
 

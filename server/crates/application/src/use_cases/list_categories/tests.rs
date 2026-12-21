@@ -16,6 +16,7 @@ async fn lists_built_in_categories_then_the_groups_own_by_name() {
             trip.id,
             None,
             &CategoryName::parse(name).unwrap(),
+            None,
         )
         .await
         .unwrap();
@@ -34,7 +35,7 @@ async fn lists_built_in_categories_then_the_groups_own_by_name() {
     let names: Vec<_> = categories
         .iter()
         .filter_map(|category| match &category.kind {
-            CategoryKind::Custom { name } => Some(name.as_str()),
+            CategoryKind::Custom { name, .. } => Some(name.as_str()),
             CategoryKind::BuiltIn { .. } => None,
         })
         .collect();

@@ -61,3 +61,8 @@ List<CategoryRow> deletedBuiltInCategories(
 /// A built-in category as the server lists it; it only has version 1.
 CategoryRow builtInCategory(String groupId, String key, String id) =>
     CategoryRow(id: id, groupId: groupId, key: key, version: 1);
+
+/// Whether categories of [group] can have an icon: the server takes them
+/// where it takes deleting built-in ones.
+bool canChooseCategoryIcons(GroupRow group) =>
+    group.local || group.builtInCategoriesDeletable;

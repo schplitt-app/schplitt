@@ -70,7 +70,11 @@ class AppDatabase extends _$AppDatabase {
       if (from < 3) await _movePayers(migrator);
       // 4: built-in categories in every group, not just the last pulled.
       // Each group's next pull brings back those it lost.
-      if (from < 4) await migrator.alterTable(TableMigration(categories));
+      if (from < 4) {
+        await migrator.alterTable(
+          TableMigration(categories, newColumns: [categories.icon]),
+        );
+      }
       // 5: groups only on this device (ADR 0007).
       if (from < 5) {
         await migrator.addColumn(groups, groups.local);
@@ -78,9 +82,11 @@ class AppDatabase extends _$AppDatabase {
       }
       // The next pull fills it in where the server knows it.
       if (from < 6) await migrator.addColumn(groups, groups.aiAccess);
-      // So does this one.
+      // So do these.
       if (from < 7) {
         await migrator.addColumn(groups, groups.builtInCategoriesDeletable);
+        // Step 4 rebuilt the table with it already.
+        if (from >= 4) await migrator.addColumn(categories, categories.icon);
       }
     },
     beforeOpen: (details) async {

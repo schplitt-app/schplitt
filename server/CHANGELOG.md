@@ -25,6 +25,8 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
   `DELETE /api/v1/groups/{groupId}/categories/{categoryId}` takes them now,
   `POST …/restore` and the mutation `restoreCategory` bring them back.
   `builtInCategoriesDeletable` of a group tells clients so.
+- A group's own categories can have an icon (`icon`, a key from
+  `api/category-icons.json`).
 - `OIDC_ACCOUNT_URL` names the account page of other providers, such as
   Rauthy, for the settings to link to.
 - The Keycloak example lets people change their e-mail address if e-mail

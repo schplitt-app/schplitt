@@ -63,7 +63,7 @@ fn name(name: &str) -> CategoryName {
 impl Trip {
     async fn add(&self, category: &str) -> Category {
         self.categories
-            .add(self.id, None, &name(category), self.alice.id)
+            .add(self.id, None, &name(category), None, self.alice.id)
             .await
             .unwrap()
     }
@@ -95,12 +95,16 @@ async fn lists_built_in_categories_then_the_groups_own_by_name(pool: PgPool) {
     assert!(categories[..12].iter().all(|c| c.created_by.is_none()));
     assert_eq!(
         categories[12].kind,
-        CategoryKind::Custom { name: name("fuel") }
+        CategoryKind::Custom {
+            name: name("fuel"),
+            icon: None
+        }
     );
     assert_eq!(
         categories[13].kind,
         CategoryKind::Custom {
-            name: name("Tolls")
+            name: name("Tolls"),
+            icon: None
         }
     );
     assert_eq!(categories[13].created_by, Some(trip.alice_member));
@@ -131,13 +135,13 @@ async fn groups_only_see_their_own_categories(pool: PgPool) {
     assert_eq!(trip.categories.find(flat, fuel.id).await.unwrap(), None);
     let renamed = trip
         .categories
-        .rename(flat, fuel.id, 1, &name("Petrol"), trip.alice.id)
+        .rename(flat, fuel.id, 1, &name("Petrol"), None, trip.alice.id)
         .await;
     assert!(matches!(renamed, Err(WriteError::NotFound)));
     // The same name is free in another group.
     assert!(
         trip.categories
-            .add(flat, None, &name("Fuel"), trip.alice.id)
+            .add(flat, None, &name("Fuel"), None, trip.alice.id)
             .await
             .is_ok()
     );
@@ -151,18 +155,18 @@ async fn names_differ_in_more_than_case(pool: PgPool) {
 
     let added = trip
         .categories
-        .add(trip.id, None, &name("FUEL"), trip.alice.id)
+        .add(trip.id, None, &name("FUEL"), None, trip.alice.id)
         .await;
     assert!(matches!(added, Err(WriteError::CategoryNameTaken)));
     let renamed = trip
         .categories
-        .rename(trip.id, tolls.id, 1, &name("fuel"), trip.alice.id)
+        .rename(trip.id, tolls.id, 1, &name("fuel"), None, trip.alice.id)
         .await;
     assert!(matches!(renamed, Err(WriteError::CategoryNameTaken)));
     // A category may change the case of its own name.
     let renamed = trip
         .categories
-        .rename(trip.id, tolls.id, 1, &name("TOLLS"), trip.alice.id)
+        .rename(trip.id, tolls.id, 1, &name("TOLLS"), None, trip.alice.id)
         .await
         .unwrap();
     assert_eq!(renamed.version, 2);
@@ -175,7 +179,7 @@ async fn writes_check_the_version(pool: PgPool) {
 
     let outdated = trip
         .categories
-        .rename(trip.id, fuel.id, 2, &name("Petrol"), trip.alice.id)
+        .rename(trip.id, fuel.id, 2, &name("Petrol"), None, trip.alice.id)
         .await;
     assert!(matches!(outdated, Err(WriteError::VersionConflict)));
     let outdated = trip
@@ -187,7 +191,7 @@ async fn writes_check_the_version(pool: PgPool) {
     let built_in = trip.categories.list(trip.id).await.unwrap()[0].id;
     let renamed = trip
         .categories
-        .rename(trip.id, built_in, 1, &name("Food"), trip.alice.id)
+        .rename(trip.id, built_in, 1, &name("Food"), None, trip.alice.id)
         .await;
     assert!(matches!(renamed, Err(WriteError::NotFound)));
 }
@@ -430,7 +434,7 @@ async fn creators_stay_known_after_they_leave(pool: PgPool) {
         .clone();
     let fuel = trip
         .categories
-        .add(trip.id, None, &name("Fuel"), bob.id)
+        .add(trip.id, None, &name("Fuel"), None, bob.id)
         .await
         .unwrap();
     assert_eq!(fuel.created_by, Some(bob_member.id));
@@ -454,7 +458,7 @@ async fn deleted_groups_get_no_categories(pool: PgPool) {
     trip.groups.delete(trip.id, 1, trip.alice.id).await.unwrap();
     let added = trip
         .categories
-        .add(trip.id, None, &name("Fuel"), trip.alice.id)
+        .add(trip.id, None, &name("Fuel"), None, trip.alice.id)
         .await;
     assert!(matches!(added, Err(WriteError::NotFound)));
     let groceries = trip.categories.list(trip.id).await.unwrap()[0].id;
@@ -471,13 +475,13 @@ async fn keeps_the_id_a_client_chose_once(pool: PgPool) {
     let id = CategoryId::from_uuid(Uuid::from_u128(0x0190_0000_0000_7000_8000_0000_0000_0001));
     let added = trip
         .categories
-        .add(trip.id, Some(id), &name("Fuel"), trip.alice.id)
+        .add(trip.id, Some(id), &name("Fuel"), None, trip.alice.id)
         .await
         .unwrap();
     assert_eq!(added.id, id);
     let again = trip
         .categories
-        .add(trip.id, Some(id), &name("Tolls"), trip.alice.id)
+        .add(trip.id, Some(id), &name("Tolls"), None, trip.alice.id)
         .await;
     assert!(matches!(again, Err(WriteError::IdTaken)));
     // A built-in category's ID is taken too.
@@ -485,7 +489,51 @@ async fn keeps_the_id_a_client_chose_once(pool: PgPool) {
         CategoryId::from_uuid(Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_0001));
     let built_in = trip
         .categories
-        .add(trip.id, Some(groceries), &name("Tolls"), trip.alice.id)
+        .add(
+            trip.id,
+            Some(groceries),
+            &name("Tolls"),
+            None,
+            trip.alice.id,
+        )
         .await;
     assert!(matches!(built_in, Err(WriteError::IdTaken)));
+}
+
+#[sqlx::test(migrator = "MIGRATOR")]
+async fn keeps_the_icon_until_another_is_given(pool: PgPool) {
+    let trip = trip(&pool).await;
+    let ski = CategoryIcon::parse("ski").unwrap();
+    let pass = trip
+        .categories
+        .add(trip.id, None, &name("Ski pass"), Some(&ski), trip.alice.id)
+        .await
+        .unwrap();
+    let icon_of = |category: &Category| match &category.kind {
+        CategoryKind::Custom { icon, .. } => icon.clone(),
+        CategoryKind::BuiltIn { .. } => panic!("not the group's own"),
+    };
+    assert_eq!(icon_of(&pass), Some(ski.clone()));
+    let renamed = trip
+        .categories
+        .rename(trip.id, pass.id, 1, &name("Lift pass"), None, trip.alice.id)
+        .await
+        .unwrap();
+    assert_eq!(icon_of(&renamed), Some(ski));
+    let tag = CategoryIcon::parse("tag").unwrap();
+    let changed = trip
+        .categories
+        .rename(
+            trip.id,
+            pass.id,
+            2,
+            &name("Lift pass"),
+            Some(&tag),
+            trip.alice.id,
+        )
+        .await
+        .unwrap();
+    let listed = trip.categories.list(trip.id).await.unwrap();
+    assert_eq!(listed.last(), Some(&changed));
+    assert_eq!(icon_of(&changed), Some(tag));
 }

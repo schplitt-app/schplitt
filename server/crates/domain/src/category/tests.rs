@@ -40,7 +40,26 @@ fn tells_built_in_categories_apart() {
     });
     let ski_pass = category(CategoryKind::Custom {
         name: CategoryName::parse("Ski pass").unwrap(),
+        icon: None,
     });
     assert!(groceries.is_built_in());
     assert!(!ski_pass.is_built_in());
+}
+
+#[test]
+fn icons_are_keys() {
+    for key in ["fuel", "a", "ski_2", &"x".repeat(30)] {
+        assert_eq!(CategoryIcon::parse(key).unwrap().as_str(), key);
+    }
+    for key in [
+        "",
+        "Fuel",
+        "2ski",
+        "_ski",
+        "ski-pass",
+        "ski pass",
+        &"x".repeat(31),
+    ] {
+        assert_eq!(CategoryIcon::parse(key), Err(CategoryIconError));
+    }
 }

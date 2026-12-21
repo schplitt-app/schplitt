@@ -173,7 +173,7 @@ async fn reads_the_log_newest_first_with_what_changed(pool: PgPool) {
     assert_eq!(page.categories.len(), 1);
     assert!(matches!(
         &page.categories[0].kind,
-        CategoryKind::Custom { name } if name.as_str() == "Petrol"
+        CategoryKind::Custom { name, icon } if name.as_str() == "Petrol"
     ));
 }
 

@@ -14,6 +14,8 @@ class _$CategoryResponse extends CategoryResponse {
   @override
   final String? name;
   @override
+  final String? icon;
+  @override
   final String? createdBy;
   @override
   final int version;
@@ -26,6 +28,7 @@ class _$CategoryResponse extends CategoryResponse {
     required this.id,
     this.key,
     this.name,
+    this.icon,
     this.createdBy,
     required this.version,
   }) : super._();
@@ -44,6 +47,7 @@ class _$CategoryResponse extends CategoryResponse {
         id == other.id &&
         key == other.key &&
         name == other.name &&
+        icon == other.icon &&
         createdBy == other.createdBy &&
         version == other.version;
   }
@@ -54,6 +58,7 @@ class _$CategoryResponse extends CategoryResponse {
     _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, key.hashCode);
     _$hash = $jc(_$hash, name.hashCode);
+    _$hash = $jc(_$hash, icon.hashCode);
     _$hash = $jc(_$hash, createdBy.hashCode);
     _$hash = $jc(_$hash, version.hashCode);
     _$hash = $jf(_$hash);
@@ -66,6 +71,7 @@ class _$CategoryResponse extends CategoryResponse {
           ..add('id', id)
           ..add('key', key)
           ..add('name', name)
+          ..add('icon', icon)
           ..add('createdBy', createdBy)
           ..add('version', version))
         .toString();
@@ -88,6 +94,10 @@ class CategoryResponseBuilder
   String? get name => _$this._name;
   set name(String? name) => _$this._name = name;
 
+  String? _icon;
+  String? get icon => _$this._icon;
+  set icon(String? icon) => _$this._icon = icon;
+
   String? _createdBy;
   String? get createdBy => _$this._createdBy;
   set createdBy(String? createdBy) => _$this._createdBy = createdBy;
@@ -106,6 +116,7 @@ class CategoryResponseBuilder
       _id = $v.id;
       _key = $v.key;
       _name = $v.name;
+      _icon = $v.icon;
       _createdBy = $v.createdBy;
       _version = $v.version;
       _$v = null;
@@ -137,6 +148,7 @@ class CategoryResponseBuilder
           ),
           key: key,
           name: name,
+          icon: icon,
           createdBy: createdBy,
           version: BuiltValueNullFieldError.checkNotNull(
             version,

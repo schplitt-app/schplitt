@@ -43,7 +43,11 @@ each other without asking, members leave, and the app must work offline.
   succeed when repeated. The activity log shows restoring as `created`,
   which older apps know.
 - Groups add their own (1–50 characters, unique ignoring case, 409
-  `name_taken`). Every member may add; the creator and owners, or everyone
+  `name_taken`), each with an icon if they like: a key from
+  `api/category-icons.json` that web and app map to their icon sets. The
+  server checks only the key's form, clients show keys they do not know
+  as the tag. Renaming without an icon keeps it, so older clients do not
+  lose it. The activity log leaves icons out. Every member may add; the creator and owners, or everyone
   with *edit all entries*, rename and delete.
 - Deleting a category, built-in or not, removes it from its expenses in
   the same transaction, which gives them a new version. Nobody is notified

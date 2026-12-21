@@ -5,8 +5,8 @@
 use std::sync::Arc;
 
 use domain::{
-    CategoryId, CategoryName, ExpenseDetails, ExpenseId, GroupId, MemberId, Name, PaymentDetails,
-    PaymentId, ReceiptId, UserId,
+    CategoryIcon, CategoryId, CategoryName, ExpenseDetails, ExpenseId, GroupId, MemberId, Name,
+    PaymentDetails, PaymentId, ReceiptId, UserId,
 };
 
 use crate::policies::GroupAccess;
@@ -61,11 +61,13 @@ pub enum Change {
     AddCategory {
         id: CategoryId,
         name: CategoryName,
+        icon: Option<CategoryIcon>,
     },
     RenameCategory {
         id: CategoryId,
         version: i64,
         name: CategoryName,
+        icon: Option<CategoryIcon>,
     },
     DeleteCategory {
         id: CategoryId,
@@ -225,14 +227,19 @@ impl ApplyMutation {
                     .execute(user, group, *id, *version)
                     .await?;
             }
-            Change::AddCategory { id, name } => {
+            Change::AddCategory { id, name, icon } => {
                 AddCategory::new(groups, categories)
-                    .execute(user, group, Some(*id), name)
+                    .execute(user, group, Some(*id), name, icon.as_ref())
                     .await?;
             }
-            Change::RenameCategory { id, version, name } => {
+            Change::RenameCategory {
+                id,
+                version,
+                name,
+                icon,
+            } => {
                 RenameCategory::new(groups, categories)
-                    .execute(user, group, *id, *version, name)
+                    .execute(user, group, *id, *version, name, icon.as_ref())
                     .await?;
             }
             Change::DeleteCategory { id, version } => {

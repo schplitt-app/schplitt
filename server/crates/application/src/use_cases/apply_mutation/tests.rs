@@ -155,6 +155,7 @@ async fn an_expense_applied_but_not_recorded_is_not_checked_again() {
             trip.id,
             None,
             &CategoryName::parse("Fuel").unwrap(),
+            None,
         )
         .await
         .unwrap();
@@ -201,6 +202,7 @@ async fn an_id_taken_in_another_group_is_refused() {
         change: Change::AddCategory {
             id: CategoryId::from_uuid(uuid(100)),
             name: CategoryName::parse("Fuel").unwrap(),
+            icon: None,
         },
     };
     outbox.apply.execute(trip.alice.id, &in_flat).await.unwrap();
@@ -209,6 +211,7 @@ async fn an_id_taken_in_another_group_is_refused() {
         Change::AddCategory {
             id: CategoryId::from_uuid(uuid(100)),
             name: CategoryName::parse("Fuel").unwrap(),
+            icon: None,
         },
     );
     let result = outbox.apply.execute(trip.alice.id, &in_trip).await;

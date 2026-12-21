@@ -24,8 +24,8 @@ class Groups extends Table {
   /// (before 0.1.0-rc.11), which counts as the default `add`.
   TextColumn get aiAccess => text().nullable()();
 
-  /// Whether the server lets groups delete built-in categories (ADR
-  /// 0005); servers before 0.1.0-rc.15 do not.
+  /// Whether the server lets groups delete built-in categories and give
+  /// their own an icon (ADR 0005); servers before 0.1.0-rc.15 do not.
   BoolColumn get builtInCategoriesDeletable =>
       boolean().withDefault(const Constant(false))();
 
@@ -64,6 +64,10 @@ class Categories extends Table {
 
   /// Set for the group's own categories.
   TextColumn get name => text().nullable()();
+
+  /// The icon a group's own category shows, by its key; `null` for the
+  /// tag.
+  TextColumn get icon => text().nullable()();
   TextColumn get createdBy => text().nullable()();
   IntColumn get version => integer()();
 
