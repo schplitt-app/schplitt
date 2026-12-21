@@ -54,7 +54,7 @@ Map<String, Object?> groupJson({
   String? id,
   String name = 'Rom 2027',
   List<Map<String, Object?>>? members,
-  bool? builtInCategoriesDeletable,
+  bool? categoryIcons,
 }) => {
   'id': id ?? groupId,
   'name': name,
@@ -64,7 +64,7 @@ Map<String, Object?> groupJson({
     'membersCanManageMembers': false,
     'membersCanEditAllEntries': false,
   },
-  'builtInCategoriesDeletable': ?builtInCategoriesDeletable,
+  'categoryIcons': ?categoryIcons,
   'version': 1,
   'me': alice,
   'members':

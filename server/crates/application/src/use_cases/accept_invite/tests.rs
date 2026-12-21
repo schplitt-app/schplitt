@@ -251,6 +251,7 @@ async fn nobody_joins_beyond_the_servers_limit_of_groups() {
             name: Name::parse("Ski").unwrap(),
             base_currency: Currency::from_code("CHF").unwrap(),
             permissions: GroupPermissions::default(),
+            categories: Vec::new(),
         },
         &trip.alice,
     )

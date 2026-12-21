@@ -16,11 +16,11 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ### Added
 
-- Group settings → "Categories" lists the usual categories too. Those who
-  may edit all entries can delete the ones the group does not need.
-  Expenses lose a deleted category.
-- Own categories get an icon of your choice when you add or edit them,
-  on servers that offer it. Works offline
+- Group settings → "Categories": all of a group's categories are its
+  own now, the usual ones it started with included. Rename them, delete
+  those you do not need and give each an icon, on servers that offer
+  it. Works
+  offline and in groups without an account. Works offline
   and in groups without an account.
 - "About Schplitt" in the account settings, also without an account: the
   versions of the app and the server, the variant, the system and the

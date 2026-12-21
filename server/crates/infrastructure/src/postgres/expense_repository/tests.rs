@@ -51,6 +51,7 @@ async fn trip(pool: &PgPool) -> Trip {
                 name: Name::parse("Trip").unwrap(),
                 base_currency: eur(),
                 permissions: GroupPermissions::default(),
+                categories: Vec::new(),
             },
             &alice,
         )
@@ -250,6 +251,7 @@ async fn groups_only_see_their_own_expenses(pool: PgPool) {
                 name: Name::parse("Flat").unwrap(),
                 base_currency: eur(),
                 permissions: GroupPermissions::default(),
+                categories: Vec::new(),
             },
             &trip.alice,
         )
@@ -276,7 +278,10 @@ async fn deleted_groups_get_no_expenses(pool: PgPool) {
 async fn categories_must_be_available(pool: PgPool) {
     let trip = trip(&pool).await;
     let categories = PgCategoryRepository::new(pool.clone());
-    let groceries = categories.list(trip.id).await.unwrap()[0].id;
+    // The former built-in category is the group's copy, or none.
+    let groceries = CategoryId::from_uuid(sqlx::types::Uuid::from_u128(
+        0x0000_0000_0000_7000_8000_0000_0000_0001,
+    ));
     let fuel = categories
         .add(
             trip.id,

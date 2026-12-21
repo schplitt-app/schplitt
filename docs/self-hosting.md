@@ -33,7 +33,9 @@ with `openssl rand -hex 24`. A server open to everyone may want to limit
 what one user takes up: `MAX_GROUPS_PER_USER` bounds the groups a user is
 in, `MAX_GROUP_MEMBERS` the members with an account per group (default
 100), `MAX_AI_CLIENTS_PER_USER` the AI apps and agent keys a user lets in
-(default 3).
+(default 3). New groups start with twelve usual categories in their
+creator's language; `CATEGORIES_FILE` sets others
+(`deploy/schplitt-config/README.md`).
 
 ## 2. Identity provider
 

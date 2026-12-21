@@ -109,6 +109,7 @@ Serializers _$serializers =
           ..add(MutationRequestOneOf9TypeEnum.serializer)
           ..add(MutationRequestOneOfTypeEnum.serializer)
           ..add(MutationResultResponse.serializer)
+          ..add(NewCategoryRequest.serializer)
           ..add(PasskeyResponse.serializer)
           ..add(PayerRequest.serializer)
           ..add(PayerResponse.serializer)
@@ -277,6 +278,12 @@ Serializers _$serializers =
               const FullType(MutationResultResponse),
             ]),
             () => ListBuilder<MutationResultResponse>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, const [
+              const FullType(NewCategoryRequest),
+            ]),
+            () => ListBuilder<NewCategoryRequest>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(PayerRequest)]),

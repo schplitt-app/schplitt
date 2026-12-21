@@ -10,10 +10,6 @@ use super::*;
 use crate::postgres::testing::{Trip, eur, trip};
 use crate::postgres::{MIGRATOR, PgExpenseRepository, PgPaymentRepository};
 
-/// The built-in category `groceries`.
-const GROCERIES: CategoryId =
-    CategoryId::from_uuid(Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_0001));
-
 fn day(month: u32, day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(2026, month, day).unwrap()
 }
@@ -44,7 +40,7 @@ async fn record(pool: &PgPool, trip: &Trip) -> domain::Expense {
         .await
         .unwrap();
     let groceries = ExpenseDetails {
-        category: Some(GROCERIES),
+        category: Some(trip.groceries),
         spent_on: day(10, 20),
         amount: Money::new(10_000, Currency::from_code("USD").unwrap()),
         rate: Some(RateSnapshot {
@@ -108,7 +104,7 @@ async fn adds_up_expenses_by_category_month_and_member(pool: PgPool) {
         sums.categories(),
         [
             CategorySum {
-                category: Some(GROCERIES),
+                category: Some(trip.groceries),
                 amount: euros(9_234)
             },
             CategorySum {
@@ -168,7 +164,7 @@ async fn filters_by_period_category_and_member(pool: PgPool) {
     assert_eq!(total(from).await, 9_000);
 
     let groceries = StatisticsFilter {
-        category: CategoryFilter::Only(GROCERIES),
+        category: CategoryFilter::Only(trip.groceries),
         ..StatisticsFilter::default()
     };
     assert_eq!(total(groceries).await, 9_234);

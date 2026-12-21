@@ -92,7 +92,7 @@ export const CATEGORY_ICONS = {
 
 export type CategoryIconKey = keyof typeof CATEGORY_ICONS;
 
-/** The icon of each built-in category. */
+/** The icon of each built-in category of servers before 0.1.0-rc.15. */
 export const BUILT_IN_ICONS: Record<CategoryKey, CategoryIconKey> = {
 	groceries: 'basket',
 	restaurants: 'restaurant',

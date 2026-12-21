@@ -293,11 +293,7 @@ impl ApplyMutation {
         Ok(match change {
             Change::AddExpense { id, .. } => self.expenses.find(group, *id).await?.is_some(),
             Change::AddPayment { id, .. } => self.payments.find(group, *id).await?.is_some(),
-            Change::AddCategory { id, .. } => self
-                .categories
-                .find(group, *id)
-                .await?
-                .is_some_and(|category| !category.is_built_in()),
+            Change::AddCategory { id, .. } => self.categories.find(group, *id).await?.is_some(),
             Change::AddPlaceholder { id, .. } => current.member(*id).is_some(),
             _ => false,
         })

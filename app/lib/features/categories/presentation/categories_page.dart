@@ -15,9 +15,8 @@ import 'package:schplitt/features/entries/presentation/labels.dart';
 import 'package:schplitt/features/groups/data/groups_repository.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
 
-/// The group's categories (ADR 0005), built-in ones and its own: every
-/// member adds some, and changes them as [canChangeCategory] and
-/// [canChangeBuiltInCategories] allow. Works offline; the sync
+/// The group's categories (ADR 0005): every member adds some, and
+/// changes them as [canChangeCategory] allows. Works offline; the sync
 /// sends the changes.
 class CategoriesPage extends ConsumerWidget {
   const CategoriesPage({required this.group, super.key});
@@ -144,9 +143,7 @@ class _CategoryTile extends ConsumerWidget {
       case _Action.delete:
         final confirmed = await confirmDelete(
           context,
-          category.key == null
-              ? l10n.categoryDeleteQuestion
-              : l10n.categoryDeleteBuiltInQuestion,
+          l10n.categoryDeleteQuestion,
           title: l10n.categoryDeleteTitle(name),
         );
         if (!confirmed || !context.mounted) return;
@@ -158,10 +155,7 @@ class _CategoryTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final name = categoryName(l10n, category);
-    final renamable = canChangeCategory(group, category);
-    final deletable =
-        renamable ||
-        (category.key != null && canChangeBuiltInCategories(group));
+    final changeable = canChangeCategory(group, category);
     return ListTile(
       minTileHeight: 56,
       leading: _Icon(category),
@@ -170,16 +164,15 @@ class _CategoryTile extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (pending) const _Pending(),
-          if (deletable)
+          if (changeable)
             PopupMenuButton<_Action>(
               tooltip: l10n.categoryActions(name),
               onSelected: (action) => _run(context, ref, action),
               itemBuilder: (context) => [
-                if (renamable)
-                  PopupMenuItem(
-                    value: _Action.rename,
-                    child: Text(l10n.categoryRename),
-                  ),
+                PopupMenuItem(
+                  value: _Action.rename,
+                  child: Text(l10n.categoryRename),
+                ),
                 PopupMenuItem(value: _Action.delete, child: Text(l10n.delete)),
               ],
             ),

@@ -95,6 +95,7 @@ import 'package:schplitt_api/src/model/mutation_request_one_of7.dart';
 import 'package:schplitt_api/src/model/mutation_request_one_of8.dart';
 import 'package:schplitt_api/src/model/mutation_request_one_of9.dart';
 import 'package:schplitt_api/src/model/mutation_result_response.dart';
+import 'package:schplitt_api/src/model/new_category_request.dart';
 import 'package:schplitt_api/src/model/passkey_response.dart';
 import 'package:schplitt_api/src/model/payer_request.dart';
 import 'package:schplitt_api/src/model/payer_response.dart';
@@ -245,6 +246,7 @@ part 'serializers.g.dart';
   MutationRequestOneOf8,
   MutationRequestOneOf9,
   MutationResultResponse,
+  NewCategoryRequest,
   PasskeyResponse,
   PayerRequest,
   PayerResponse,
@@ -353,6 +355,10 @@ Serializers serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(TransferResponse)]),
             () => ListBuilder<TransferResponse>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, [FullType(NewCategoryRequest)]),
+            () => ListBuilder<NewCategoryRequest>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(ActivityResponse)]),

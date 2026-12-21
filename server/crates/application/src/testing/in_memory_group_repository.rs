@@ -21,9 +21,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use async_trait::async_trait;
-use domain::{
-    CategoryId, Group, GroupId, GroupPermissions, Member, MemberId, Name, Role, User, UserId,
-};
+use domain::{Group, GroupId, GroupPermissions, Member, MemberId, Name, Role, User, UserId};
 use uuid::Uuid;
 
 use crate::ports::{
@@ -53,8 +51,6 @@ struct State {
     groups: Vec<StoredGroup>,
     invites: Vec<StoredInvite>,
     categories: Vec<category_repository::StoredCategory>,
-    /// Built-in categories a group deleted.
-    deleted_built_in: Vec<(GroupId, CategoryId)>,
     expenses: Vec<expense_repository::StoredExpense>,
     payments: Vec<payment_repository::StoredPayment>,
     receipts: Vec<receipt_repository::StoredReceiptRow>,
@@ -224,6 +220,7 @@ impl InMemoryGroupRepository {
             permissions: new.permissions,
             version: 1,
         };
+        let owner_user = owner.id;
         let owner = Member {
             id: new
                 .owner_member
@@ -240,7 +237,11 @@ impl InMemoryGroupRepository {
             members: vec![(owner, false)],
         };
         let created = stored.with_members();
+        let (id, owner) = (stored.group.id, owner_user);
         state.groups.push(stored);
+        for category in &new.categories {
+            state.add_new_category(id, category, owner);
+        }
         created
     }
 

@@ -83,6 +83,8 @@ services:
       MAX_GROUPS_PER_USER: ${MAX_GROUPS_PER_USER:-}
       MAX_GROUP_MEMBERS: ${MAX_GROUP_MEMBERS:-}
       MAX_AI_CLIENTS_PER_USER: ${MAX_AI_CLIENTS_PER_USER:-}
+      # A path below /config, such as /config/categories.json.
+      CATEGORIES_FILE: ${CATEGORIES_FILE:-}
       TRUSTED_AI_APP_CALLBACKS: ${TRUSTED_AI_APP_CALLBACKS:-}
       UNUSED_AI_CLIENT_DAYS: ${UNUSED_AI_CLIENT_DAYS:-7}
       ECB_RATES: ${ECB_RATES:-on}
@@ -93,6 +95,9 @@ services:
       RUST_LOG: ${RUST_LOG:-info}
     ports:
       - "${SCHPLITT_BIND:-127.0.0.1}:${SCHPLITT_PORT:-8080}:8080"
+    volumes:
+      # Configuration files such as categories.json (schplitt-config/README.md).
+      - ${SCHPLITT_CONFIG:-./schplitt-config}:/config:ro
     healthcheck:
       test: ["CMD", "/usr/local/bin/schplitt", "healthcheck"]
       interval: 30s

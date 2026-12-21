@@ -5,12 +5,12 @@
 mod support;
 
 use application::ports::NewGroup;
-use application::testing::{GROCERIES, user};
+use application::testing::user;
 use axum::body::Body;
 use axum::http::{Method, Request, Response, StatusCode, header};
 use domain::{Currency, GroupPermissions, Name};
 use serde_json::{Value, json};
-use support::{Fakes, header_of, json_body};
+use support::{Fakes, category_id, header_of, json_body};
 
 async fn send(fakes: &Fakes, method: Method, path: &str, body: Option<Value>) -> Response<Body> {
     let builder = Request::builder()
@@ -45,6 +45,8 @@ struct Trip {
     carol: Value,
     dinner: Value,
     groceries: Value,
+    /// The category "Lebensmittel" the group started with.
+    groceries_category: String,
     payment: Value,
 }
 
@@ -85,12 +87,13 @@ async fn alices_trip(fakes: &Fakes) -> Trip {
         }),
     )
     .await;
+    let groceries_category = category_id(fakes, &group, "Lebensmittel").await;
     let groceries = post(
         fakes,
         &format!("{group}/expenses"),
         json!({
             "title": "Groceries",
-            "categoryId": GROCERIES.as_uuid(),
+            "categoryId": groceries_category,
             "spentOn": "2026-10-30",
             "amount": 2000,
             "currency": "EUR",
@@ -119,6 +122,7 @@ async fn alices_trip(fakes: &Fakes) -> Trip {
         carol,
         dinner,
         groceries,
+        groceries_category,
         payment,
     }
 }
@@ -195,7 +199,7 @@ async fn filters_by_text_category_member_and_period() {
     // Nothing left after trimming is no search.
     assert_eq!(trip.ids(&fakes, "?q=%20").await.len(), 3);
     assert_eq!(
-        trip.ids(&fakes, &format!("?category={}", GROCERIES.as_uuid()))
+        trip.ids(&fakes, &format!("?category={}", trip.groceries_category))
             .await,
         [groceries]
     );
@@ -262,6 +266,7 @@ async fn strangers_see_no_entries() {
             name: Name::parse("Others").unwrap(),
             base_currency: Currency::from_code("EUR").unwrap(),
             permissions: GroupPermissions::default(),
+            categories: Vec::new(),
         },
         &user(2, "Bob"),
     );

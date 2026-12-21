@@ -44,6 +44,8 @@ use application::use_cases::{
     UpdateProfile,
 };
 use axum::http::{HeaderValue, header};
+use domain::CategoryTemplates;
+use infrastructure::category_templates;
 use infrastructure::ecb::EcbReferenceRateSource;
 use infrastructure::image::ImageThumbnailMaker;
 use infrastructure::keycloak::{KeycloakAccounts, KeycloakAccountsConfig, KeycloakSetupError};
@@ -106,6 +108,8 @@ struct Config {
     /// What one user may take up (`MAX_GROUPS_PER_USER`, `MAX_GROUP_MEMBERS`,
     /// `MAX_AI_CLIENTS_PER_USER`).
     limits: Limits,
+    /// The categories new groups start with (`CATEGORIES_FILE`).
+    categories: CategoryTemplates,
     /// Whether new accounts wait for an admin (ADR 0004).
     account_approval: AccountApproval,
     /// Where mail goes out; `None` sends none. Its `Debug` hides the
@@ -257,6 +261,7 @@ impl Config {
             receipt_uploads_per_hour,
             push,
             limits: limits()?,
+            categories: categories()?,
             account_approval: account_approval()?,
             smtp,
             agents,
@@ -425,6 +430,17 @@ fn optional(name: &str) -> Option<String> {
 
 /// `MAX_GROUPS_PER_USER` (empty: no limit) and `MAX_GROUP_MEMBERS` (members
 /// with an account per group, default 100).
+/// The host's categories for new groups from `CATEGORIES_FILE`, or the
+/// default (ADR 0005).
+fn categories() -> anyhow::Result<CategoryTemplates> {
+    let Some(path) = optional("CATEGORIES_FILE") else {
+        return Ok(category_templates::parse(category_templates::DEFAULT)?);
+    };
+    let json = std::fs::read_to_string(&path)
+        .with_context(|| format!("CATEGORIES_FILE {path} cannot be read"))?;
+    category_templates::parse(&json).with_context(|| format!("CATEGORIES_FILE {path}"))
+}
+
 fn limits() -> anyhow::Result<Limits> {
     let positive = |name: &str, value: String| -> anyhow::Result<usize> {
         match value.trim().parse::<usize>() {
@@ -667,7 +683,7 @@ async fn run() -> anyhow::Result<()> {
         logout: Arc::new(Logout::new(provider.clone(), sessions.clone())),
         end_provider_session: Arc::new(EndProviderSession::new(provider, sessions.clone())),
         session_lifetime,
-        groups: GroupUseCases::new(&groups, config.limits),
+        groups: GroupUseCases::new(&groups, config.limits, Arc::new(config.categories.clone())),
         invites: InviteUseCases::new(&groups, &invites, config.limits),
         categories: CategoryUseCases::new(&groups, &categories),
         expenses: ExpenseUseCases::new(&groups, &expenses, &rates),

@@ -4,16 +4,12 @@
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Trash from '@lucide/svelte/icons/trash-2';
 
-	import {
-		canChangeBuiltInCategories,
-		canChangeCategory,
-		type Access
-	} from '#lib/features/groups/access.js';
+	import { canChangeCategory, type Access } from '#lib/features/groups/access.js';
 	import type { Group } from '#lib/features/groups/groups.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 
-	import { categoryName, ownCategories, type Category } from './categories.js';
+	import { categoryName, sortedCategories, type Category } from './categories.js';
 	import CategoryIcon from './CategoryIcon.svelte';
 
 	let {
@@ -25,17 +21,13 @@
 	}: {
 		group: Group;
 		access: Access;
-		/** All of the group's categories, without deleted ones. */
+		/** The group's categories, without deleted ones. */
 		categories: Category[];
 		onrename: (category: Category) => void;
 		ondelete: (category: Category) => void;
 	} = $props();
 
-	const listed = $derived([
-		...categories.filter((category) => category.key != null),
-		...ownCategories(categories, getLocale())
-	]);
-	const changesBuiltIns = $derived(canChangeBuiltInCategories(access, group));
+	const listed = $derived(sortedCategories(categories, getLocale()));
 </script>
 
 {#snippet label(category: Category)}
@@ -53,10 +45,10 @@
 {:else}
 	<ul class="divide-y divide-line border-y border-line">
 		{#each listed as category (category.id)}
-			{@const renamable = canChangeCategory(access, group, category)}
+			{@const changeable = canChangeCategory(access, group, category)}
 			<li class="flex min-h-14 items-center gap-3 py-2">
 				{@render label(category)}
-				{#if renamable || (category.key != null && changesBuiltIns)}
+				{#if changeable}
 					<DropdownMenu.Root>
 						<DropdownMenu.Trigger
 							class="btn-quiet size-11 px-0"
@@ -66,12 +58,10 @@
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Portal>
 							<DropdownMenu.Content class="menu-panel" align="end" sideOffset={6}>
-								{#if renamable}
-									<DropdownMenu.Item class="menu-item" onSelect={() => onrename(category)}>
-										<Pencil class="size-4" aria-hidden="true" />
-										{m.category_rename()}
-									</DropdownMenu.Item>
-								{/if}
+								<DropdownMenu.Item class="menu-item" onSelect={() => onrename(category)}>
+									<Pencil class="size-4" aria-hidden="true" />
+									{m.category_rename()}
+								</DropdownMenu.Item>
 								<DropdownMenu.Item
 									class="menu-item text-danger"
 									onSelect={() => ondelete(category)}

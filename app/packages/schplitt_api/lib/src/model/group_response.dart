@@ -20,7 +20,7 @@ part 'group_response.g.dart';
 /// * [baseCurrency]
 /// * [permissions]
 /// * [aiAccess] - How far the members' AI agents may go in the group (ADR 0012): the MCP endpoint and system assistants' app actions. Each member's own limit may lower it further. Servers before 0.1.0-rc.11 leave it out; read it as `add`.
-/// * [builtInCategoriesDeletable] - `true`: those who may edit all entries may also delete built-in categories, and own categories have an icon. Servers before 0.1.0-rc.15 leave it out and refuse both.
+/// * [categoryIcons] - `true`: categories have an icon, and `createGroup` takes `categories`. Servers before 0.1.0-rc.15 leave it out and refuse both.
 /// * [version] - Send it back when changing or deleting the group.
 /// * [me] - The signed-in user's own member.
 /// * [members] - Current members, and removed members who still pay or share in an expense or payment (`removed: true`), ordered by ID.
@@ -44,9 +44,9 @@ abstract class GroupResponse
   AgentAccessDto? get aiAccess;
   // enum aiAccessEnum {  none,  read,  add,  editOwn,  editAll,  };
 
-  /// `true`: those who may edit all entries may also delete built-in categories, and own categories have an icon. Servers before 0.1.0-rc.15 leave it out and refuse both.
-  @BuiltValueField(wireName: r'builtInCategoriesDeletable')
-  bool? get builtInCategoriesDeletable;
+  /// `true`: categories have an icon, and `createGroup` takes `categories`. Servers before 0.1.0-rc.15 leave it out and refuse both.
+  @BuiltValueField(wireName: r'categoryIcons')
+  bool? get categoryIcons;
 
   /// Send it back when changing or deleting the group.
   @BuiltValueField(wireName: r'version')
@@ -112,10 +112,10 @@ class _$GroupResponseSerializer implements PrimitiveSerializer<GroupResponse> {
         specifiedType: const FullType.nullable(AgentAccessDto),
       );
     }
-    if (object.builtInCategoriesDeletable != null) {
-      yield r'builtInCategoriesDeletable';
+    if (object.categoryIcons != null) {
+      yield r'categoryIcons';
       yield serializers.serialize(
-        object.builtInCategoriesDeletable,
+        object.categoryIcons,
         specifiedType: const FullType.nullable(bool),
       );
     }
@@ -197,13 +197,13 @@ class _$GroupResponseSerializer implements PrimitiveSerializer<GroupResponse> {
           if (valueDes == null) continue;
           result.aiAccess = valueDes;
           break;
-        case r'builtInCategoriesDeletable':
+        case r'categoryIcons':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(bool),
           ) as bool?;
           if (valueDes == null) continue;
-          result.builtInCategoriesDeletable = valueDes;
+          result.categoryIcons = valueDes;
           break;
         case r'version':
           final valueDes = serializers.deserialize(

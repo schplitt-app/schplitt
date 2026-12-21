@@ -47,10 +47,8 @@ to use the app without any server.
   400 to `limit`; apps then pull whole.
 - New fields in responses are optional in the OpenAPI document, so an
   app keeps reading an older server that does not send them.
-  `builtInCategoriesDeletable` of a group tells clients that the server
-  takes deletions of built-in categories and icons; without it they offer
-  neither. Pulls leave deleted built-in categories out, and the
-  clients know from the fixed IDs which those are.
+  `categoryIcons` of a group tells clients that the server takes icons
+  and `createGroup` takes `categories`; without it they offer neither.
 - **Change log:** triggers on `expenses` and `settlements` write
   `change_log` rows keyed by transaction ID (`xid8`). The next cursor is
   the oldest running transaction (`pg_snapshot_xmin`), so no commit is
@@ -89,10 +87,13 @@ recording is the app's job.
   `memberId`, so IDs stay; the rest is queued as mutations with the
   stored rates. A lost answer is detected by `409 id_taken` plus
   membership.
+- A local group starts with the app's default categories (the server's
+  default), named in the device's language; the upload sends them with
+  `createGroup`, so they keep their IDs. Servers before 0.1.0-rc.15 refuse
+  them there; the app then adds them one by one.
 - A placeholder removed from a local group stays in its entries, marked
   removed, as on the server; the upload adds it and removes it again
-  with `removeMember` after the entries. Built-in categories deleted in a
-  local group are deleted on the server too.
+  with `removeMember` after the entries.
 - Invites, activity log and reminders are not offered for local groups.
 
 ## Consequences

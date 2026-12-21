@@ -231,10 +231,6 @@ String _headline(ActivityNames n, ActivityResponse a) {
       ),
       _ => l10n.activityMemberChanged(n.member(a.objectId)),
     },
-    // Groups only delete built-in categories.
-    CategorySnapshotResponse(key: final key?) => l10n.activityCategoryDeleted(
-      _quoted(n, builtInCategoryName(l10n, key)),
-    ),
     CategorySnapshotResponse(:final name) => switch (event) {
       ActivityEventDto.created => l10n.activityCategoryCreated(
         _quoted(n, name),

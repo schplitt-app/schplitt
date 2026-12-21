@@ -7,7 +7,7 @@
 	let { category, class: className = 'size-5' }: { category?: Category; class?: string } = $props();
 
 	const key = $derived(category ? categoryKey(category) : null);
-	// Built-in ones by their key, own ones as chosen, expenses without one a receipt.
+	// Built-in ones of older servers by their key, others as chosen, expenses without one a receipt.
 	const Icon = $derived(
 		key
 			? CATEGORY_ICONS[BUILT_IN_ICONS[key]].icon

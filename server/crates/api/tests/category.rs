@@ -59,7 +59,7 @@ async fn add(fakes: &Fakes, path: &str, name: &str) -> Value {
 }
 
 #[tokio::test]
-async fn lists_built_in_categories_then_the_groups_own() {
+async fn lists_the_groups_categories_by_name() {
     let fakes = Fakes::new();
     let (path, me) = alices_trip(&fakes).await;
     let fuel = add(&fakes, &path, "  Fuel ").await;
@@ -78,19 +78,17 @@ async fn lists_built_in_categories_then_the_groups_own() {
     let response = send(&fakes, Method::GET, &path, None).await;
     assert_eq!(response.status(), StatusCode::OK);
     let categories = json_body(response).await;
-    assert_eq!(
-        categories[0],
-        json!({
-            "id": "00000000-0000-7000-8000-000000000001",
-            "key": "groceries",
-            "name": null,
-            "icon": null,
-            "createdBy": null,
-            "version": 1,
-        })
-    );
-    assert_eq!(categories[1]["key"], "other");
-    assert_eq!(categories[2], fuel);
+    // The host's categories in Alice's language, made with the group.
+    let names: Vec<&str> = categories
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|category| category["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["Fuel", "Lebensmittel", "Sonstiges"]);
+    assert_eq!(categories[0], fuel);
+    assert_eq!(categories[1]["createdBy"], Value::Null);
+    assert_eq!(categories[1]["icon"], "tag");
 }
 
 #[tokio::test]
@@ -158,58 +156,6 @@ async fn refuses_taken_and_invalid_names() {
 }
 
 #[tokio::test]
-async fn built_in_categories_keep_their_name() {
-    let fakes = Fakes::new();
-    let (path, _) = alices_trip(&fakes).await;
-    let groceries = format!("{path}/00000000-0000-7000-8000-000000000001");
-
-    let renamed = send(
-        &fakes,
-        Method::PATCH,
-        &groceries,
-        Some(json!({ "version": 1, "name": "Food" })),
-    )
-    .await;
-    assert_eq!(
-        problem_code(renamed, StatusCode::UNPROCESSABLE_ENTITY).await,
-        "built_in_category"
-    );
-}
-
-#[tokio::test]
-async fn built_in_categories_are_deleted() {
-    let fakes = Fakes::new();
-    let (path, _) = alices_trip(&fakes).await;
-    let groceries = format!("{path}/00000000-0000-7000-8000-000000000001");
-
-    let deleted = send(
-        &fakes,
-        Method::DELETE,
-        &format!("{groceries}?version=1"),
-        None,
-    )
-    .await;
-    assert_eq!(deleted.status(), StatusCode::NO_CONTENT);
-    let left = json_body(send(&fakes, Method::GET, &path, None).await).await;
-    assert!(
-        left.as_array()
-            .unwrap()
-            .iter()
-            .all(|c| c["key"] != "groceries")
-    );
-
-    // Deleting it again changes nothing.
-    let again = send(
-        &fakes,
-        Method::DELETE,
-        &format!("{groceries}?version=1"),
-        None,
-    )
-    .await;
-    assert_eq!(again.status(), StatusCode::NO_CONTENT);
-}
-
-#[tokio::test]
 async fn strict_groups_let_members_change_only_their_own_categories() {
     let fakes = Fakes::new();
     let bob = user(2, "Bob");
@@ -223,6 +169,7 @@ async fn strict_groups_let_members_change_only_their_own_categories() {
                 members_can_edit_all_entries: false,
                 ..GroupPermissions::default()
             },
+            categories: Vec::new(),
         },
         &bob,
     );

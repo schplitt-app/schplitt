@@ -34,7 +34,7 @@ use application::testing::{
     InMemoryCredentials, InMemoryDeviceRepository, InMemoryGroupRepository, InMemoryLinkedAccounts,
     InMemoryPayees, InMemoryPendingAccounts, InMemoryProcessedMutations, InMemoryProfiles,
     InMemoryReceiptStorage, InMemoryReferenceRates, RecordingAccountMailer,
-    RecordingProviderAccounts,
+    RecordingProviderAccounts, category_templates,
 };
 use application::use_cases::{
     ApproveAccount, AuthenticateSession, DeleteAccount, Directories, EndProviderSession,
@@ -705,7 +705,7 @@ impl Fakes {
                 sessions.clone(),
             )),
             session_lifetime: SessionLifetime::default(),
-            groups: GroupUseCases::new(&group_port, limits),
+            groups: GroupUseCases::new(&group_port, limits, Arc::new(category_templates())),
             invites: InviteUseCases::new(&group_port, &invite_port, limits),
             categories: CategoryUseCases::new(&group_port, &category_port),
             expenses: ExpenseUseCases::new(&group_port, &expense_port, &rate_port),
@@ -784,4 +784,28 @@ pub fn set_cookies(response: &Response<Body>) -> Vec<String> {
         .collect();
     cookies.sort();
     cookies
+}
+
+/// The ID of the group's category `name`, as `listCategories` names it;
+/// `group` is the group's path, such as `/api/v1/groups/{id}`.
+///
+/// # Panics
+///
+/// If the group has no such category.
+pub async fn category_id(fakes: &Fakes, group: &str, name: &str) -> String {
+    let request = Request::builder()
+        .uri(format!("{group}/categories"))
+        .header(header::AUTHORIZATION, "Bearer good")
+        .body(Body::empty())
+        .unwrap();
+    let categories = json_body(fakes.send(request).await).await;
+    categories
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|category| category["name"] == name)
+        .unwrap_or_else(|| panic!("no category {name}"))["id"]
+        .as_str()
+        .unwrap()
+        .to_owned()
 }

@@ -92,6 +92,7 @@ class _CreateGroupFormState extends ConsumerState<CreateGroupForm> {
               myName:
                   ref.read(deviceSettingsProvider).guestName ??
                   l10n.guestNameDefault,
+              language: Localizations.localeOf(context).languageCode,
             );
         if (!mounted) return;
         final router = GoRouter.of(context);

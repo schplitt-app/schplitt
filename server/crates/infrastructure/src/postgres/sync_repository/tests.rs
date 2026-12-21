@@ -126,7 +126,7 @@ async fn the_first_pull_has_the_whole_group(pool: PgPool) {
         trip.groups.find(trip.id).await.unwrap().unwrap()
     );
     assert_eq!(pulled.removed_members, []);
-    assert_eq!(pulled.categories.last(), Some(&fuel));
+    assert!(pulled.categories.contains(&fuel));
     assert_eq!(pulled.expenses, vec![dinner]);
     assert_eq!(pulled.payments, vec![payment]);
     assert_eq!(pulled.deleted_expenses, []);

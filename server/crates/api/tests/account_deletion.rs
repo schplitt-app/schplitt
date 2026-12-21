@@ -26,6 +26,7 @@ fn group(fakes: &Fakes, name: &str) -> GroupId {
                 name: Name::parse(name).unwrap(),
                 base_currency: Currency::from_code("EUR").unwrap(),
                 permissions: GroupPermissions::default(),
+                categories: Vec::new(),
             },
             &user(1, "Alice"),
         )

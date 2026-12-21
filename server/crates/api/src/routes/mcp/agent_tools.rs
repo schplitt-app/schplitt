@@ -228,7 +228,7 @@ impl AgentTools {
     }
 
     #[tool(
-        description = "The group's categories for expenses, built-in and its own.",
+        description = "The group's categories for expenses.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn list_categories(

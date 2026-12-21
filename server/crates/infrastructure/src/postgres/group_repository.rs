@@ -5,8 +5,8 @@ use application::ports::{
 };
 use async_trait::async_trait;
 use domain::{
-    AgentAccess, Currency, Group, GroupId, GroupPermissions, Member, MemberId, Name, Role, User,
-    UserId,
+    AgentAccess, CategoryIcon, CategoryId, Currency, Group, GroupId, GroupPermissions, Member,
+    MemberId, Name, Role, User, UserId,
 };
 use sqlx::types::Uuid;
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
@@ -42,6 +42,11 @@ const INSERT_GROUP: &str = "
 const INSERT_OWNER: &str = "
     INSERT INTO group_members (id, group_id, user_id, role, created_by, updated_by)
     VALUES (coalesce($3, uuidv7()), $1, $2, 'owner', $2, $2)";
+
+/// A category the group starts with: the host's have no creator.
+const INSERT_CATEGORY: &str = "
+    INSERT INTO categories (id, group_id, name, icon, template, created_by, updated_by)
+    VALUES (coalesce($1, uuidv7()), $2, $3, $4, $5, $6, $6)";
 
 /// With the user's net balance, added up like the balances of
 /// `PgBalanceRepository`: payers get the expense, participants owe their
@@ -349,6 +354,19 @@ impl GroupRepository for PgGroupRepository {
             .execute(&mut *transaction)
             .await
             .map_err(|error| id_taken_or_storage(error, "group_members_pkey"))?;
+        for category in &group.categories {
+            let creator = category.template.is_none().then_some(owner.id.as_uuid());
+            sqlx::query(INSERT_CATEGORY)
+                .bind(category.id.map(CategoryId::as_uuid))
+                .bind(id)
+                .bind(category.name.as_str())
+                .bind(category.icon.as_ref().map(CategoryIcon::as_str))
+                .bind(category.template.as_deref())
+                .bind(creator)
+                .execute(&mut *transaction)
+                .await
+                .map_err(super::category_repository::write_error)?;
+        }
         let created = Self::find_in(&mut transaction, GroupId::from_uuid(id)).await?;
         transaction.commit().await.map_err(storage)?;
         created.ok_or_else(|| RepositoryError("group missing after insert".into()).into())

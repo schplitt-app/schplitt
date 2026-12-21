@@ -104,12 +104,17 @@ async fn in_a_strict_group_only_owners_and_creators_rename() {
 }
 
 #[tokio::test]
-async fn built_in_categories_keep_their_name() {
-    let trip = Trip::trusting();
-    let result = rename(&trip)
-        .execute(trip.alice.id, trip.id, GROCERIES, 1, &name("Food"), None)
+async fn categories_the_group_started_with_are_renamed_like_any() {
+    let trip = Trip::strict();
+    let member = rename(&trip)
+        .execute(trip.bob.id, trip.id, GROCERIES, 1, &name("Food"), None)
         .await;
-    assert!(matches!(result, Err(GroupError::BuiltInCategory)));
+    assert!(matches!(member, Err(GroupError::Forbidden)));
+    let renamed = rename(&trip)
+        .execute(trip.alice.id, trip.id, GROCERIES, 1, &name("Food"), None)
+        .await
+        .unwrap();
+    assert_eq!(renamed.version, 2);
 }
 
 #[tokio::test]
@@ -148,6 +153,7 @@ async fn strangers_find_neither_group_nor_category() {
             name: Name::parse("Flat").unwrap(),
             base_currency: Currency::from_code("EUR").unwrap(),
             permissions: GroupPermissions::default(),
+            categories: Vec::new(),
         },
         &trip.alice,
     );

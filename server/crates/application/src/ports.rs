@@ -58,7 +58,9 @@ pub use credential_directory::{Credential, CredentialDirectory, Credentials};
 pub use device_repository::{DeviceRepository, Registration};
 pub use entry_repository::{EntryPage, EntryRepository};
 pub use expense_repository::{ExpensePage, ExpenseRepository};
-pub use group_repository::{GroupRepository, GroupSummary, GroupWithMembers, NewGroup, WriteError};
+pub use group_repository::{
+    GroupRepository, GroupSummary, GroupWithMembers, NewCategory, NewGroup, WriteError,
+};
 pub use identity_provider::{
     AccountAction, AccountActions, AuthorizationParameters, AuthorizationRequest, IdentityProvider,
     InvalidAuthorizationParameters, LoginError, PendingLogin, ProviderLogin, ProviderLogout,

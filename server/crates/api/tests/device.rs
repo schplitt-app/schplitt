@@ -247,6 +247,7 @@ async fn strangers_cannot_mute_a_group() {
             name: Name::parse("Others").unwrap(),
             base_currency: Currency::from_code("EUR").unwrap(),
             permissions: GroupPermissions::default(),
+            categories: Vec::new(),
         },
         &user(2, "Bob"),
     );

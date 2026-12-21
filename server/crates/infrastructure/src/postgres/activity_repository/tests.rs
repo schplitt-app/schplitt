@@ -1,11 +1,11 @@
 //! `PgActivityRepository` against `PostgreSQL`: what the triggers write,
 //! read back with the state before each change.
 
-use application::ports::{CategoryRepository, GroupRepository, NewGroup, NewUser, UserRepository};
-use domain::{ActivityField, CategoryKind, Currency, GroupPermissions, Name, User, UserId};
+use application::ports::{GroupRepository, NewGroup, NewUser, UserRepository};
+use domain::{ActivityField, CategoryKind, Currency, GroupPermissions, Name, User};
 
 use super::*;
-use crate::postgres::{MIGRATOR, PgCategoryRepository, PgGroupRepository, PgUserRepository};
+use crate::postgres::{MIGRATOR, PgGroupRepository, PgUserRepository};
 
 async fn user(pool: &PgPool, subject: &str, name: &str) -> User {
     PgUserRepository::new(pool.clone())
@@ -45,6 +45,7 @@ async fn history(pool: &PgPool) -> (GroupId, Uuid, Uuid, Uuid, Uuid) {
                 name: Name::parse("Trip").unwrap(),
                 base_currency: Currency::from_code("EUR").unwrap(),
                 permissions: GroupPermissions::default(),
+                categories: Vec::new(),
             },
             &alice,
         )
@@ -141,7 +142,7 @@ async fn reads_the_log_newest_first_with_what_changed(pool: PgPool) {
     let renamed = &page.items[2];
     assert_eq!(
         renamed.before,
-        Some(Snapshot::Category(CategorySnapshot::Custom {
+        Some(Snapshot::Category(CategorySnapshot {
             name: "Fuel".into()
         }))
     );
@@ -193,51 +194,4 @@ async fn pages_follow_the_ids_and_stay_in_their_group(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(elsewhere, ActivityPage::default());
-}
-
-/// Deleting a built-in category shows with its key; the expense that lost
-/// it does not. Another group's log knows nothing of it.
-#[sqlx::test(migrator = "MIGRATOR")]
-async fn built_in_categories_show_when_deleted(pool: PgPool) {
-    let (group, alice, _, _, dinner) = history(&pool).await;
-    let user: Uuid = sqlx::query_scalar("SELECT user_id FROM group_members WHERE id = $1")
-        .bind(alice)
-        .fetch_one(&pool)
-        .await
-        .unwrap();
-    let groceries = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_0001);
-    execute(
-        &pool,
-        "UPDATE expenses SET category_id = $2, updated_by = $3 WHERE id = $1",
-        &[dinner, groceries, user],
-    )
-    .await;
-    let categories = PgCategoryRepository::new(pool.clone());
-    let (id, by) = (CategoryId::from_uuid(groceries), UserId::from_uuid(user));
-    categories.delete_built_in(group, id, by).await.unwrap();
-    // Again, as from another device: nothing new.
-    categories.delete_built_in(group, id, by).await.unwrap();
-
-    let page = PgActivityRepository::new(pool)
-        .list(group, None, 3)
-        .await
-        .unwrap();
-    let events: Vec<_> = page.items.iter().map(|a| (a.event, a.object)).collect();
-    assert_eq!(
-        events,
-        [
-            (ActivityEvent::Deleted, groceries),
-            (ActivityEvent::Changed, dinner),
-            (ActivityEvent::Removed, Uuid::from_u128(0xb0b)),
-        ]
-    );
-    for activity in &page.items[..1] {
-        assert_eq!(activity.actor, Some(MemberId::from_uuid(alice)));
-        assert_eq!(
-            activity.after,
-            Snapshot::Category(CategorySnapshot::BuiltIn {
-                key: "groceries".into()
-            })
-        );
-    }
 }

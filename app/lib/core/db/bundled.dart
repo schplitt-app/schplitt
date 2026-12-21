@@ -1,4 +1,4 @@
-// The server's currencies and built-in categories, so groups on the
+// The server's currencies and default categories, so groups on the
 // device work before any sync (ADR 0007). A test compares them with the
 // server's sources.
 
@@ -161,9 +161,72 @@ const bundledCurrencies = <String, int>{
   'ZWG': 2,
 };
 
-/// The built-in categories' fixed IDs by key (ADR 0005), as the
-/// initial migration stores them.
-const builtInCategoryIds = <String, String>{
+/// The categories a group made on this device starts with, as the
+/// server's default (ADR 0005), with their icon and name per language.
+const defaultCategories =
+    <({String key, String icon, Map<String, String> names})>[
+      (
+        key: 'groceries',
+        icon: 'basket',
+        names: {'de': 'Lebensmittel', 'en': 'Groceries'},
+      ),
+      (
+        key: 'restaurants',
+        icon: 'restaurant',
+        names: {'de': 'Restaurant & Café', 'en': 'Restaurants & cafés'},
+      ),
+      (
+        key: 'transport',
+        icon: 'bus',
+        names: {'de': 'Verkehr', 'en': 'Transport'},
+      ),
+      (
+        key: 'accommodation',
+        icon: 'bed',
+        names: {'de': 'Unterkunft', 'en': 'Accommodation'},
+      ),
+      (
+        key: 'activities',
+        icon: 'ticket',
+        names: {'de': 'Freizeit', 'en': 'Activities'},
+      ),
+      (
+        key: 'shopping',
+        icon: 'bag',
+        names: {'de': 'Einkäufe', 'en': 'Shopping'},
+      ),
+      (
+        key: 'household',
+        icon: 'home',
+        names: {'de': 'Haushalt', 'en': 'Household'},
+      ),
+      (key: 'rent', icon: 'key', names: {'de': 'Miete', 'en': 'Rent'}),
+      (
+        key: 'utilities',
+        icon: 'bolt',
+        names: {'de': 'Nebenkosten', 'en': 'Utilities'},
+      ),
+      (
+        key: 'health',
+        icon: 'health',
+        names: {'de': 'Gesundheit', 'en': 'Health'},
+      ),
+      (key: 'gifts', icon: 'gift', names: {'de': 'Geschenke', 'en': 'Gifts'}),
+      (key: 'other', icon: 'tag', names: {'de': 'Sonstiges', 'en': 'Other'}),
+    ];
+
+/// [category]'s name in [language], else in English, else its first.
+String defaultCategoryName(
+  ({String key, String icon, Map<String, String> names}) category,
+  String language,
+) =>
+    category.names[language] ??
+    category.names['en'] ??
+    category.names.values.first;
+
+/// The built-in categories' fixed IDs on servers before 0.1.0-rc.15, by
+/// key: a group uploaded there uses them for its default categories.
+const legacyCategoryIds = <String, String>{
   'groceries': '00000000-0000-7000-8000-000000000001',
   'restaurants': '00000000-0000-7000-8000-000000000002',
   'transport': '00000000-0000-7000-8000-000000000003',

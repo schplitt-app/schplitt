@@ -6,7 +6,10 @@ import { m } from '#lib/paraglide/messages.js';
 
 export type Category = components['schemas']['CategoryResponse'];
 
-/** Built-in categories every group has until it deletes them; clients show unknown keys as `other`. */
+/**
+ * The built-in categories of servers before 0.1.0-rc.15, by key; clients show unknown keys as
+ * `other`. Newer servers have none.
+ */
 const BUILT_IN = {
 	groceries: m.category_groceries,
 	restaurants: m.category_restaurants,
@@ -24,7 +27,7 @@ const BUILT_IN = {
 
 export type CategoryKey = keyof typeof BUILT_IN;
 
-/** Built-in ones in a fixed order, then the group's own by name; deleted ones are left out. */
+/** The group's categories by name; deleted ones are left out. */
 export async function listCategories(
 	groupId: string,
 	fetcher: typeof fetch = fetch
@@ -71,15 +74,13 @@ export function isCategoryNameTaken(
 	);
 }
 
-/** The group's own categories by name, in the user's language. */
-export function ownCategories(categories: Category[], locale: string): Category[] {
+/** The categories by name in the user's language. */
+export function sortedCategories(categories: Category[], locale: string): Category[] {
 	const collator = new Intl.Collator(locale, { sensitivity: 'base' });
-	return categories
-		.filter((category) => category.key == null)
-		.sort((a, b) => collator.compare(a.name ?? '', b.name ?? ''));
+	return [...categories].sort((a, b) => collator.compare(categoryName(a), categoryName(b)));
 }
 
-/** Adds a category of the group's own; every member may (ADR 0005). */
+/** Adds a category to the group; every member may (ADR 0005). */
 export async function addCategory(
 	groupId: string,
 	name: string,
@@ -94,7 +95,7 @@ export async function addCategory(
 }
 
 /**
- * Renames a category of the group's own, based on its `version`, and gives it
+ * Renames a category, based on its `version`, and gives it
  * `icon`; without one it keeps its own.
  */
 export async function renameCategory(
@@ -111,7 +112,7 @@ export async function renameCategory(
 	);
 }
 
-/** Deletes a category, the group's own or a built-in one; its expenses keep no category. */
+/** Deletes a category; its expenses keep no category. */
 export async function deleteCategory(
 	groupId: string,
 	category: Pick<Category, 'id' | 'version'>

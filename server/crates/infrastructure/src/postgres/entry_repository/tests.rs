@@ -10,10 +10,6 @@ use super::*;
 use crate::postgres::testing::{Trip, eur, trip};
 use crate::postgres::{MIGRATOR, PgExpenseRepository, PgPaymentRepository};
 
-/// The built-in category `groceries`.
-const GROCERIES: CategoryId =
-    CategoryId::from_uuid(Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_0001));
-
 fn day(day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(2026, 11, day).unwrap()
 }
@@ -132,7 +128,7 @@ async fn filters_combine(pool: PgPool) {
         &trip,
         &ExpenseDetails {
             title: ExpenseTitle::parse("Mercado da Ribeira").unwrap(),
-            category: Some(GROCERIES),
+            category: Some(trip.groceries),
             spent_on: day(3),
             payers: Payers::one(trip.bob, Money::new(9_000, eur())).unwrap(),
             split: Split::Equal(vec![trip.bob, trip.carol]),
@@ -180,7 +176,7 @@ async fn filters_combine(pool: PgPool) {
     assert_eq!(ids(&pool, &trip, &search("%")).await, Vec::<Uuid>::new());
 
     let groceries = EntryFilter {
-        category: CategoryFilter::Only(GROCERIES),
+        category: CategoryFilter::Only(trip.groceries),
         ..EntryFilter::default()
     };
     assert_eq!(ids(&pool, &trip, &groceries).await, [market.id.as_uuid()]);

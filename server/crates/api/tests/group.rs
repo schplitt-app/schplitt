@@ -88,7 +88,7 @@ async fn creating_a_group_makes_the_user_its_owner() {
                 "membersCanEditAllEntries": true,
             },
             "aiAccess": "add",
-            "builtInCategoriesDeletable": true,
+            "categoryIcons": true,
             "version": 1,
             "me": "00000000-0000-0000-0000-000000001002",
             "members": [{
@@ -337,6 +337,7 @@ fn bobs_strict_group(fakes: &Fakes) -> (String, String) {
                 members_can_manage_members: false,
                 ..GroupPermissions::default()
             },
+            categories: Vec::new(),
         },
         &user(2, "Bob"),
     );
@@ -518,4 +519,70 @@ async fn too_large_bodies_say_so() {
     .await;
     let body = problem(response, StatusCode::PAYLOAD_TOO_LARGE).await;
     assert_eq!(body["title"], "Request too large");
+}
+
+#[tokio::test]
+async fn a_group_made_on_a_device_brings_its_categories() {
+    let fakes = Fakes::new();
+    let category = "0190a000-0000-7000-8000-000000000200";
+    let body = |categories: Value| {
+        json!({
+            "id": "0190a000-0000-7000-8000-000000000100",
+            "memberId": "0190a000-0000-7000-8000-000000000001",
+            "name": "Hut",
+            "baseCurrency": "EUR",
+            "categories": categories,
+        })
+    };
+    // Two of the same name are refused, the whole group with them.
+    let twice = json!([
+        { "id": category, "name": "Ski" },
+        { "id": "0190a000-0000-7000-8000-000000000201", "name": "SKI" },
+    ]);
+    let refused = send(&fakes, Method::POST, "/api/v1/groups", Some(body(twice))).await;
+    assert_eq!(
+        problem(refused, StatusCode::CONFLICT).await["code"],
+        "name_taken"
+    );
+
+    let own = json!([
+        { "id": category, "name": "Skipass", "icon": "ski" },
+        {
+            "id": "0190a000-0000-7000-8000-000000000202",
+            "name": "Miete",
+            "icon": "key",
+            "template": "rent",
+        },
+    ]);
+    let response = send(&fakes, Method::POST, "/api/v1/groups", Some(body(own))).await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let request = Request::builder()
+        .uri("/api/v1/groups/0190a000-0000-7000-8000-000000000100/categories")
+        .header(header::AUTHORIZATION, "Bearer good")
+        .body(Body::empty())
+        .unwrap();
+    let categories = json_body(fakes.send(request).await).await;
+    // Only those it brought: none of the host's. A copy of a default one
+    // has no creator.
+    assert_eq!(
+        categories,
+        json!([
+            {
+                "id": "0190a000-0000-7000-8000-000000000202",
+                "key": null,
+                "name": "Miete",
+                "icon": "key",
+                "createdBy": null,
+                "version": 1,
+            },
+            {
+                "id": category,
+                "key": null,
+                "name": "Skipass",
+                "icon": "ski",
+                "createdBy": "0190a000-0000-7000-8000-000000000001",
+                "version": 1,
+            },
+        ])
+    );
 }

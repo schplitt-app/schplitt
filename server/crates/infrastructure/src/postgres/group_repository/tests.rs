@@ -28,6 +28,7 @@ fn named(name: &str) -> NewGroup {
         name: Name::parse(name).unwrap(),
         base_currency: Currency::from_code("EUR").unwrap(),
         permissions: GroupPermissions::default(),
+        categories: Vec::new(),
     }
 }
 

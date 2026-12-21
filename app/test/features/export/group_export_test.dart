@@ -42,7 +42,7 @@ void main() {
     membersCanInvite: true,
     membersCanManageMembers: true,
     membersCanEditAllEntries: true,
-    builtInCategoriesDeletable: true,
+    categoryIcons: true,
     local: false,
     pulledAt: DateTime.utc(2026),
   );

@@ -306,9 +306,7 @@ class SyncStore {
             membersCanEditAllEntries:
                 group.permissions.membersCanEditAllEntries,
             aiAccess: Value(group.aiAccess?.name),
-            builtInCategoriesDeletable: Value(
-              group.builtInCategoriesDeletable ?? false,
-            ),
+            categoryIcons: Value(group.categoryIcons ?? false),
             cursor: Value(pull.cursor),
             pulledAt: _clock(),
           ),

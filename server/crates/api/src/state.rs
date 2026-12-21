@@ -24,6 +24,7 @@ use application::use_cases::{
     UpdateDeviceNotifications, UpdateExpense, UpdateGroup, UpdateGroupNotifications, UpdateMember,
     UpdatePayeeDetails, UpdatePayment, UpdateProfile,
 };
+use domain::CategoryTemplates;
 
 use domain::TrustedAgentCallbacks;
 
@@ -117,9 +118,13 @@ pub struct GroupUseCases {
 
 impl GroupUseCases {
     #[must_use]
-    pub fn new(groups: &Arc<dyn GroupRepository>, limits: Limits) -> Self {
+    pub fn new(
+        groups: &Arc<dyn GroupRepository>,
+        limits: Limits,
+        templates: Arc<CategoryTemplates>,
+    ) -> Self {
         Self {
-            create: Arc::new(CreateGroup::new(groups.clone(), limits)),
+            create: Arc::new(CreateGroup::new(groups.clone(), limits, templates)),
             list: Arc::new(ListGroups::new(groups.clone())),
             get: Arc::new(GetGroup::new(groups.clone())),
             update: Arc::new(UpdateGroup::new(groups.clone())),

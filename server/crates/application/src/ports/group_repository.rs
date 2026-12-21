@@ -2,7 +2,8 @@
 
 use async_trait::async_trait;
 use domain::{
-    Currency, Group, GroupId, GroupPermissions, Member, MemberId, Name, Role, User, UserId,
+    CategoryIcon, CategoryId, CategoryName, Currency, Group, GroupId, GroupPermissions, Member,
+    MemberId, Name, Role, User, UserId,
 };
 
 use crate::ports::RepositoryError;
@@ -18,6 +19,24 @@ pub struct NewGroup {
     pub name: Name,
     pub base_currency: Currency,
     pub permissions: GroupPermissions,
+    /// The categories it starts with, in this order; names differ,
+    /// ignoring case.
+    pub categories: Vec<NewCategory>,
+}
+
+/// A category a new group starts with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewCategory {
+    /// Chosen by a client that made the group offline; otherwise the
+    /// storage picks one.
+    pub id: Option<CategoryId>,
+    pub name: CategoryName,
+    pub icon: Option<CategoryIcon>,
+    /// The key of the host's template it comes from: it has no creator,
+    /// and expenses of older clients that name the former built-in
+    /// category of this key get it. `None` for a client's own, whose
+    /// creator is the group's.
+    pub template: Option<String>,
 }
 
 /// A group with its current members, ordered by member ID.

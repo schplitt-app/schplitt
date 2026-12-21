@@ -119,21 +119,21 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, GroupRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _builtInCategoriesDeletableMeta =
-      const VerificationMeta('builtInCategoriesDeletable');
+  static const VerificationMeta _categoryIconsMeta = const VerificationMeta(
+    'categoryIcons',
+  );
   @override
-  late final GeneratedColumn<bool> builtInCategoriesDeletable =
-      GeneratedColumn<bool>(
-        'built_in_categories_deletable',
-        aliasedName,
-        false,
-        type: DriftSqlType.bool,
-        requiredDuringInsert: false,
-        defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'CHECK ("built_in_categories_deletable" IN (0, 1))',
-        ),
-        defaultValue: const Constant(false),
-      );
+  late final GeneratedColumn<bool> categoryIcons = GeneratedColumn<bool>(
+    'category_icons',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("category_icons" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _localMeta = const VerificationMeta('local');
   @override
   late final GeneratedColumn<bool> local = GeneratedColumn<bool>(
@@ -179,7 +179,7 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, GroupRow> {
     membersCanManageMembers,
     membersCanEditAllEntries,
     aiAccess,
-    builtInCategoriesDeletable,
+    categoryIcons,
     local,
     cursor,
     pulledAt,
@@ -280,12 +280,12 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, GroupRow> {
         aiAccess.isAcceptableOrUnknown(data['ai_access']!, _aiAccessMeta),
       );
     }
-    if (data.containsKey('built_in_categories_deletable')) {
+    if (data.containsKey('category_icons')) {
       context.handle(
-        _builtInCategoriesDeletableMeta,
-        builtInCategoriesDeletable.isAcceptableOrUnknown(
-          data['built_in_categories_deletable']!,
-          _builtInCategoriesDeletableMeta,
+        _categoryIconsMeta,
+        categoryIcons.isAcceptableOrUnknown(
+          data['category_icons']!,
+          _categoryIconsMeta,
         ),
       );
     }
@@ -358,9 +358,9 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, GroupRow> {
         DriftSqlType.string,
         data['${effectivePrefix}ai_access'],
       ),
-      builtInCategoriesDeletable: attachedDatabase.typeMapping.read(
+      categoryIcons: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
-        data['${effectivePrefix}built_in_categories_deletable'],
+        data['${effectivePrefix}category_icons'],
       )!,
       local: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
@@ -401,9 +401,9 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
   /// (before 0.1.0-rc.11), which counts as the default `add`.
   final String? aiAccess;
 
-  /// Whether the server lets groups delete built-in categories and give
-  /// their own an icon (ADR 0005); servers before 0.1.0-rc.15 do not.
-  final bool builtInCategoriesDeletable;
+  /// Whether the server's categories have icons (ADR 0005); servers
+  /// before 0.1.0-rc.15 refuse them.
+  final bool categoryIcons;
 
   /// Lives only on this device and never syncs (ADR 0007).
   final bool local;
@@ -422,7 +422,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
     required this.membersCanManageMembers,
     required this.membersCanEditAllEntries,
     this.aiAccess,
-    required this.builtInCategoriesDeletable,
+    required this.categoryIcons,
     required this.local,
     this.cursor,
     required this.pulledAt,
@@ -444,9 +444,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
     if (!nullToAbsent || aiAccess != null) {
       map['ai_access'] = Variable<String>(aiAccess);
     }
-    map['built_in_categories_deletable'] = Variable<bool>(
-      builtInCategoriesDeletable,
-    );
+    map['category_icons'] = Variable<bool>(categoryIcons);
     map['local'] = Variable<bool>(local);
     if (!nullToAbsent || cursor != null) {
       map['cursor'] = Variable<String>(cursor);
@@ -469,7 +467,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
       aiAccess: aiAccess == null && nullToAbsent
           ? const Value.absent()
           : Value(aiAccess),
-      builtInCategoriesDeletable: Value(builtInCategoriesDeletable),
+      categoryIcons: Value(categoryIcons),
       local: Value(local),
       cursor: cursor == null && nullToAbsent
           ? const Value.absent()
@@ -498,9 +496,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
         json['membersCanEditAllEntries'],
       ),
       aiAccess: serializer.fromJson<String?>(json['aiAccess']),
-      builtInCategoriesDeletable: serializer.fromJson<bool>(
-        json['builtInCategoriesDeletable'],
-      ),
+      categoryIcons: serializer.fromJson<bool>(json['categoryIcons']),
       local: serializer.fromJson<bool>(json['local']),
       cursor: serializer.fromJson<String?>(json['cursor']),
       pulledAt: serializer.fromJson<DateTime>(json['pulledAt']),
@@ -524,9 +520,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
         membersCanEditAllEntries,
       ),
       'aiAccess': serializer.toJson<String?>(aiAccess),
-      'builtInCategoriesDeletable': serializer.toJson<bool>(
-        builtInCategoriesDeletable,
-      ),
+      'categoryIcons': serializer.toJson<bool>(categoryIcons),
       'local': serializer.toJson<bool>(local),
       'cursor': serializer.toJson<String?>(cursor),
       'pulledAt': serializer.toJson<DateTime>(pulledAt),
@@ -544,7 +538,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
     bool? membersCanManageMembers,
     bool? membersCanEditAllEntries,
     Value<String?> aiAccess = const Value.absent(),
-    bool? builtInCategoriesDeletable,
+    bool? categoryIcons,
     bool? local,
     Value<String?> cursor = const Value.absent(),
     DateTime? pulledAt,
@@ -561,8 +555,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
     membersCanEditAllEntries:
         membersCanEditAllEntries ?? this.membersCanEditAllEntries,
     aiAccess: aiAccess.present ? aiAccess.value : this.aiAccess,
-    builtInCategoriesDeletable:
-        builtInCategoriesDeletable ?? this.builtInCategoriesDeletable,
+    categoryIcons: categoryIcons ?? this.categoryIcons,
     local: local ?? this.local,
     cursor: cursor.present ? cursor.value : this.cursor,
     pulledAt: pulledAt ?? this.pulledAt,
@@ -587,9 +580,9 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
           ? data.membersCanEditAllEntries.value
           : this.membersCanEditAllEntries,
       aiAccess: data.aiAccess.present ? data.aiAccess.value : this.aiAccess,
-      builtInCategoriesDeletable: data.builtInCategoriesDeletable.present
-          ? data.builtInCategoriesDeletable.value
-          : this.builtInCategoriesDeletable,
+      categoryIcons: data.categoryIcons.present
+          ? data.categoryIcons.value
+          : this.categoryIcons,
       local: data.local.present ? data.local.value : this.local,
       cursor: data.cursor.present ? data.cursor.value : this.cursor,
       pulledAt: data.pulledAt.present ? data.pulledAt.value : this.pulledAt,
@@ -609,7 +602,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
           ..write('membersCanManageMembers: $membersCanManageMembers, ')
           ..write('membersCanEditAllEntries: $membersCanEditAllEntries, ')
           ..write('aiAccess: $aiAccess, ')
-          ..write('builtInCategoriesDeletable: $builtInCategoriesDeletable, ')
+          ..write('categoryIcons: $categoryIcons, ')
           ..write('local: $local, ')
           ..write('cursor: $cursor, ')
           ..write('pulledAt: $pulledAt')
@@ -629,7 +622,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
     membersCanManageMembers,
     membersCanEditAllEntries,
     aiAccess,
-    builtInCategoriesDeletable,
+    categoryIcons,
     local,
     cursor,
     pulledAt,
@@ -648,7 +641,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
           other.membersCanManageMembers == this.membersCanManageMembers &&
           other.membersCanEditAllEntries == this.membersCanEditAllEntries &&
           other.aiAccess == this.aiAccess &&
-          other.builtInCategoriesDeletable == this.builtInCategoriesDeletable &&
+          other.categoryIcons == this.categoryIcons &&
           other.local == this.local &&
           other.cursor == this.cursor &&
           other.pulledAt == this.pulledAt);
@@ -665,7 +658,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
   final Value<bool> membersCanManageMembers;
   final Value<bool> membersCanEditAllEntries;
   final Value<String?> aiAccess;
-  final Value<bool> builtInCategoriesDeletable;
+  final Value<bool> categoryIcons;
   final Value<bool> local;
   final Value<String?> cursor;
   final Value<DateTime> pulledAt;
@@ -681,7 +674,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
     this.membersCanManageMembers = const Value.absent(),
     this.membersCanEditAllEntries = const Value.absent(),
     this.aiAccess = const Value.absent(),
-    this.builtInCategoriesDeletable = const Value.absent(),
+    this.categoryIcons = const Value.absent(),
     this.local = const Value.absent(),
     this.cursor = const Value.absent(),
     this.pulledAt = const Value.absent(),
@@ -698,7 +691,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
     required bool membersCanManageMembers,
     required bool membersCanEditAllEntries,
     this.aiAccess = const Value.absent(),
-    this.builtInCategoriesDeletable = const Value.absent(),
+    this.categoryIcons = const Value.absent(),
     this.local = const Value.absent(),
     this.cursor = const Value.absent(),
     required DateTime pulledAt,
@@ -724,7 +717,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
     Expression<bool>? membersCanManageMembers,
     Expression<bool>? membersCanEditAllEntries,
     Expression<String>? aiAccess,
-    Expression<bool>? builtInCategoriesDeletable,
+    Expression<bool>? categoryIcons,
     Expression<bool>? local,
     Expression<String>? cursor,
     Expression<DateTime>? pulledAt,
@@ -743,8 +736,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
       if (membersCanEditAllEntries != null)
         'members_can_edit_all_entries': membersCanEditAllEntries,
       if (aiAccess != null) 'ai_access': aiAccess,
-      if (builtInCategoriesDeletable != null)
-        'built_in_categories_deletable': builtInCategoriesDeletable,
+      if (categoryIcons != null) 'category_icons': categoryIcons,
       if (local != null) 'local': local,
       if (cursor != null) 'cursor': cursor,
       if (pulledAt != null) 'pulled_at': pulledAt,
@@ -763,7 +755,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
     Value<bool>? membersCanManageMembers,
     Value<bool>? membersCanEditAllEntries,
     Value<String?>? aiAccess,
-    Value<bool>? builtInCategoriesDeletable,
+    Value<bool>? categoryIcons,
     Value<bool>? local,
     Value<String?>? cursor,
     Value<DateTime>? pulledAt,
@@ -782,8 +774,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
       membersCanEditAllEntries:
           membersCanEditAllEntries ?? this.membersCanEditAllEntries,
       aiAccess: aiAccess ?? this.aiAccess,
-      builtInCategoriesDeletable:
-          builtInCategoriesDeletable ?? this.builtInCategoriesDeletable,
+      categoryIcons: categoryIcons ?? this.categoryIcons,
       local: local ?? this.local,
       cursor: cursor ?? this.cursor,
       pulledAt: pulledAt ?? this.pulledAt,
@@ -828,10 +819,8 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
     if (aiAccess.present) {
       map['ai_access'] = Variable<String>(aiAccess.value);
     }
-    if (builtInCategoriesDeletable.present) {
-      map['built_in_categories_deletable'] = Variable<bool>(
-        builtInCategoriesDeletable.value,
-      );
+    if (categoryIcons.present) {
+      map['category_icons'] = Variable<bool>(categoryIcons.value);
     }
     if (local.present) {
       map['local'] = Variable<bool>(local.value);
@@ -861,7 +850,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
           ..write('membersCanManageMembers: $membersCanManageMembers, ')
           ..write('membersCanEditAllEntries: $membersCanEditAllEntries, ')
           ..write('aiAccess: $aiAccess, ')
-          ..write('builtInCategoriesDeletable: $builtInCategoriesDeletable, ')
+          ..write('categoryIcons: $categoryIcons, ')
           ..write('local: $local, ')
           ..write('cursor: $cursor, ')
           ..write('pulledAt: $pulledAt, ')
@@ -1407,6 +1396,17 @@ class $CategoriesTable extends Categories
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _templateMeta = const VerificationMeta(
+    'template',
+  );
+  @override
+  late final GeneratedColumn<String> template = GeneratedColumn<String>(
+    'template',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdByMeta = const VerificationMeta(
     'createdBy',
   );
@@ -1436,6 +1436,7 @@ class $CategoriesTable extends Categories
     key,
     name,
     icon,
+    template,
     createdBy,
     version,
   ];
@@ -1482,6 +1483,12 @@ class $CategoriesTable extends Categories
         icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
       );
     }
+    if (data.containsKey('template')) {
+      context.handle(
+        _templateMeta,
+        template.isAcceptableOrUnknown(data['template']!, _templateMeta),
+      );
+    }
     if (data.containsKey('created_by')) {
       context.handle(
         _createdByMeta,
@@ -1525,6 +1532,10 @@ class $CategoriesTable extends Categories
         DriftSqlType.string,
         data['${effectivePrefix}icon'],
       ),
+      template: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}template'],
+      ),
       createdBy: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}created_by'],
@@ -1546,15 +1557,18 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
   final String id;
   final String groupId;
 
-  /// Set for built-in categories.
+  /// Set for the built-in categories of servers before 0.1.0-rc.15.
   final String? key;
 
-  /// Set for the group's own categories.
+  /// Set for all others.
   final String? name;
 
-  /// The icon a group's own category shows, by its key; `null` for the
-  /// tag.
+  /// The icon the category shows, by its key; `null` for the tag.
   final String? icon;
+
+  /// For a group on this device: the key of the default category it
+  /// copies, such as `groceries`; the upload hands it on.
+  final String? template;
   final String? createdBy;
   final int version;
   const CategoryRow({
@@ -1563,6 +1577,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     this.key,
     this.name,
     this.icon,
+    this.template,
     this.createdBy,
     required this.version,
   });
@@ -1580,6 +1595,9 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     if (!nullToAbsent || icon != null) {
       map['icon'] = Variable<String>(icon);
     }
+    if (!nullToAbsent || template != null) {
+      map['template'] = Variable<String>(template);
+    }
     if (!nullToAbsent || createdBy != null) {
       map['created_by'] = Variable<String>(createdBy);
     }
@@ -1594,6 +1612,9 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       key: key == null && nullToAbsent ? const Value.absent() : Value(key),
       name: name == null && nullToAbsent ? const Value.absent() : Value(name),
       icon: icon == null && nullToAbsent ? const Value.absent() : Value(icon),
+      template: template == null && nullToAbsent
+          ? const Value.absent()
+          : Value(template),
       createdBy: createdBy == null && nullToAbsent
           ? const Value.absent()
           : Value(createdBy),
@@ -1612,6 +1633,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       key: serializer.fromJson<String?>(json['key']),
       name: serializer.fromJson<String?>(json['name']),
       icon: serializer.fromJson<String?>(json['icon']),
+      template: serializer.fromJson<String?>(json['template']),
       createdBy: serializer.fromJson<String?>(json['createdBy']),
       version: serializer.fromJson<int>(json['version']),
     );
@@ -1625,6 +1647,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       'key': serializer.toJson<String?>(key),
       'name': serializer.toJson<String?>(name),
       'icon': serializer.toJson<String?>(icon),
+      'template': serializer.toJson<String?>(template),
       'createdBy': serializer.toJson<String?>(createdBy),
       'version': serializer.toJson<int>(version),
     };
@@ -1636,6 +1659,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     Value<String?> key = const Value.absent(),
     Value<String?> name = const Value.absent(),
     Value<String?> icon = const Value.absent(),
+    Value<String?> template = const Value.absent(),
     Value<String?> createdBy = const Value.absent(),
     int? version,
   }) => CategoryRow(
@@ -1644,6 +1668,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     key: key.present ? key.value : this.key,
     name: name.present ? name.value : this.name,
     icon: icon.present ? icon.value : this.icon,
+    template: template.present ? template.value : this.template,
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     version: version ?? this.version,
   );
@@ -1654,6 +1679,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       key: data.key.present ? data.key.value : this.key,
       name: data.name.present ? data.name.value : this.name,
       icon: data.icon.present ? data.icon.value : this.icon,
+      template: data.template.present ? data.template.value : this.template,
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       version: data.version.present ? data.version.value : this.version,
     );
@@ -1667,6 +1693,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           ..write('key: $key, ')
           ..write('name: $name, ')
           ..write('icon: $icon, ')
+          ..write('template: $template, ')
           ..write('createdBy: $createdBy, ')
           ..write('version: $version')
           ..write(')'))
@@ -1675,7 +1702,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
 
   @override
   int get hashCode =>
-      Object.hash(id, groupId, key, name, icon, createdBy, version);
+      Object.hash(id, groupId, key, name, icon, template, createdBy, version);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1685,6 +1712,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           other.key == this.key &&
           other.name == this.name &&
           other.icon == this.icon &&
+          other.template == this.template &&
           other.createdBy == this.createdBy &&
           other.version == this.version);
 }
@@ -1695,6 +1723,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
   final Value<String?> key;
   final Value<String?> name;
   final Value<String?> icon;
+  final Value<String?> template;
   final Value<String?> createdBy;
   final Value<int> version;
   final Value<int> rowid;
@@ -1704,6 +1733,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     this.key = const Value.absent(),
     this.name = const Value.absent(),
     this.icon = const Value.absent(),
+    this.template = const Value.absent(),
     this.createdBy = const Value.absent(),
     this.version = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1714,6 +1744,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     this.key = const Value.absent(),
     this.name = const Value.absent(),
     this.icon = const Value.absent(),
+    this.template = const Value.absent(),
     this.createdBy = const Value.absent(),
     required int version,
     this.rowid = const Value.absent(),
@@ -1726,6 +1757,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     Expression<String>? key,
     Expression<String>? name,
     Expression<String>? icon,
+    Expression<String>? template,
     Expression<String>? createdBy,
     Expression<int>? version,
     Expression<int>? rowid,
@@ -1736,6 +1768,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
       if (key != null) 'key': key,
       if (name != null) 'name': name,
       if (icon != null) 'icon': icon,
+      if (template != null) 'template': template,
       if (createdBy != null) 'created_by': createdBy,
       if (version != null) 'version': version,
       if (rowid != null) 'rowid': rowid,
@@ -1748,6 +1781,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     Value<String?>? key,
     Value<String?>? name,
     Value<String?>? icon,
+    Value<String?>? template,
     Value<String?>? createdBy,
     Value<int>? version,
     Value<int>? rowid,
@@ -1758,6 +1792,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
       key: key ?? this.key,
       name: name ?? this.name,
       icon: icon ?? this.icon,
+      template: template ?? this.template,
       createdBy: createdBy ?? this.createdBy,
       version: version ?? this.version,
       rowid: rowid ?? this.rowid,
@@ -1782,6 +1817,9 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     if (icon.present) {
       map['icon'] = Variable<String>(icon.value);
     }
+    if (template.present) {
+      map['template'] = Variable<String>(template.value);
+    }
     if (createdBy.present) {
       map['created_by'] = Variable<String>(createdBy.value);
     }
@@ -1802,6 +1840,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
           ..write('key: $key, ')
           ..write('name: $name, ')
           ..write('icon: $icon, ')
+          ..write('template: $template, ')
           ..write('createdBy: $createdBy, ')
           ..write('version: $version, ')
           ..write('rowid: $rowid')
@@ -6632,7 +6671,7 @@ typedef $$GroupsTableCreateCompanionBuilder = GroupsCompanion Function({
   required bool membersCanManageMembers,
   required bool membersCanEditAllEntries,
   Value<String?> aiAccess,
-  Value<bool> builtInCategoriesDeletable,
+  Value<bool> categoryIcons,
   Value<bool> local,
   Value<String?> cursor,
   required DateTime pulledAt,
@@ -6649,7 +6688,7 @@ typedef $$GroupsTableUpdateCompanionBuilder = GroupsCompanion Function({
   Value<bool> membersCanManageMembers,
   Value<bool> membersCanEditAllEntries,
   Value<String?> aiAccess,
-  Value<bool> builtInCategoriesDeletable,
+  Value<bool> categoryIcons,
   Value<bool> local,
   Value<String?> cursor,
   Value<DateTime> pulledAt,
@@ -6829,8 +6868,8 @@ class $$GroupsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<bool> get builtInCategoriesDeletable => $composableBuilder(
-    column: $table.builtInCategoriesDeletable,
+  ColumnFilters<bool> get categoryIcons => $composableBuilder(
+    column: $table.categoryIcons,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7059,8 +7098,8 @@ class $$GroupsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<bool> get builtInCategoriesDeletable => $composableBuilder(
-    column: $table.builtInCategoriesDeletable,
+  ColumnOrderings<bool> get categoryIcons => $composableBuilder(
+    column: $table.categoryIcons,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -7127,8 +7166,8 @@ class $$GroupsTableAnnotationComposer
   GeneratedColumn<String> get aiAccess =>
       $composableBuilder(column: $table.aiAccess, builder: (column) => column);
 
-  GeneratedColumn<bool> get builtInCategoriesDeletable => $composableBuilder(
-    column: $table.builtInCategoriesDeletable,
+  GeneratedColumn<bool> get categoryIcons => $composableBuilder(
+    column: $table.categoryIcons,
     builder: (column) => column,
   );
 
@@ -7337,7 +7376,7 @@ class $$GroupsTableTableManager
                 Value<bool> membersCanManageMembers = const Value.absent(),
                 Value<bool> membersCanEditAllEntries = const Value.absent(),
                 Value<String?> aiAccess = const Value.absent(),
-                Value<bool> builtInCategoriesDeletable = const Value.absent(),
+                Value<bool> categoryIcons = const Value.absent(),
                 Value<bool> local = const Value.absent(),
                 Value<String?> cursor = const Value.absent(),
                 Value<DateTime> pulledAt = const Value.absent(),
@@ -7353,7 +7392,7 @@ class $$GroupsTableTableManager
                 membersCanManageMembers: membersCanManageMembers,
                 membersCanEditAllEntries: membersCanEditAllEntries,
                 aiAccess: aiAccess,
-                builtInCategoriesDeletable: builtInCategoriesDeletable,
+                categoryIcons: categoryIcons,
                 local: local,
                 cursor: cursor,
                 pulledAt: pulledAt,
@@ -7371,7 +7410,7 @@ class $$GroupsTableTableManager
                 required bool membersCanManageMembers,
                 required bool membersCanEditAllEntries,
                 Value<String?> aiAccess = const Value.absent(),
-                Value<bool> builtInCategoriesDeletable = const Value.absent(),
+                Value<bool> categoryIcons = const Value.absent(),
                 Value<bool> local = const Value.absent(),
                 Value<String?> cursor = const Value.absent(),
                 required DateTime pulledAt,
@@ -7387,7 +7426,7 @@ class $$GroupsTableTableManager
                 membersCanManageMembers: membersCanManageMembers,
                 membersCanEditAllEntries: membersCanEditAllEntries,
                 aiAccess: aiAccess,
-                builtInCategoriesDeletable: builtInCategoriesDeletable,
+                categoryIcons: categoryIcons,
                 local: local,
                 cursor: cursor,
                 pulledAt: pulledAt,
@@ -7934,6 +7973,7 @@ typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
   Value<String?> key,
   Value<String?> name,
   Value<String?> icon,
+  Value<String?> template,
   Value<String?> createdBy,
   required int version,
   Value<int> rowid,
@@ -7944,6 +7984,7 @@ typedef $$CategoriesTableUpdateCompanionBuilder = CategoriesCompanion Function({
   Value<String?> key,
   Value<String?> name,
   Value<String?> icon,
+  Value<String?> template,
   Value<String?> createdBy,
   Value<int> version,
   Value<int> rowid,
@@ -7997,6 +8038,11 @@ class $$CategoriesTableFilterComposer
 
   ColumnFilters<String> get icon => $composableBuilder(
     column: $table.icon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get template => $composableBuilder(
+    column: $table.template,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8063,6 +8109,11 @@ class $$CategoriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get template => $composableBuilder(
+    column: $table.template,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get createdBy => $composableBuilder(
     column: $table.createdBy,
     builder: (column) => ColumnOrderings(column),
@@ -8117,6 +8168,9 @@ class $$CategoriesTableAnnotationComposer
 
   GeneratedColumn<String> get icon =>
       $composableBuilder(column: $table.icon, builder: (column) => column);
+
+  GeneratedColumn<String> get template =>
+      $composableBuilder(column: $table.template, builder: (column) => column);
 
   GeneratedColumn<String> get createdBy =>
       $composableBuilder(column: $table.createdBy, builder: (column) => column);
@@ -8181,6 +8235,7 @@ class $$CategoriesTableTableManager
                 Value<String?> key = const Value.absent(),
                 Value<String?> name = const Value.absent(),
                 Value<String?> icon = const Value.absent(),
+                Value<String?> template = const Value.absent(),
                 Value<String?> createdBy = const Value.absent(),
                 Value<int> version = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -8190,6 +8245,7 @@ class $$CategoriesTableTableManager
                 key: key,
                 name: name,
                 icon: icon,
+                template: template,
                 createdBy: createdBy,
                 version: version,
                 rowid: rowid,
@@ -8201,6 +8257,7 @@ class $$CategoriesTableTableManager
                 Value<String?> key = const Value.absent(),
                 Value<String?> name = const Value.absent(),
                 Value<String?> icon = const Value.absent(),
+                Value<String?> template = const Value.absent(),
                 Value<String?> createdBy = const Value.absent(),
                 required int version,
                 Value<int> rowid = const Value.absent(),
@@ -8210,6 +8267,7 @@ class $$CategoriesTableTableManager
                 key: key,
                 name: name,
                 icon: icon,
+                template: template,
                 createdBy: createdBy,
                 version: version,
                 rowid: rowid,

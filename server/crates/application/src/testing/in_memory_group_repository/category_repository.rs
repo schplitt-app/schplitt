@@ -1,6 +1,9 @@
-//! The categories of [`InMemoryGroupRepository`]: two built-in ones,
-//! [`GROCERIES`] and [`OTHER`], with the IDs the database uses, and those
-//! the groups add.
+//! The categories of [`InMemoryGroupRepository`]. [`Trip`] starts with
+//! [`GROCERIES`] and [`OTHER`]; unlike the database, the store does not
+//! take expenses that name the built-in categories of servers before
+//! 0.1.0-rc.15 to the group's copy.
+//!
+//! [`Trip`]: crate::testing::Trip
 
 use async_trait::async_trait;
 use domain::{
@@ -11,10 +14,10 @@ use uuid::Uuid;
 use super::{InMemoryGroupRepository, State};
 use crate::ports::{CategoryRepository, RepositoryError, WriteError};
 
-/// The built-in category `groceries`.
+/// [`Trip`](crate::testing::Trip)'s category "Groceries".
 pub const GROCERIES: CategoryId =
     CategoryId::from_uuid(Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_0001));
-/// The built-in category `other`.
+/// [`Trip`](crate::testing::Trip)'s category "Other".
 pub const OTHER: CategoryId =
     CategoryId::from_uuid(Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_000c));
 
@@ -25,27 +28,10 @@ pub(super) struct StoredCategory {
     id: CategoryId,
     name: CategoryName,
     icon: Option<CategoryIcon>,
-    created_by: UserId,
+    /// `None` for those from the host's templates.
+    created_by: Option<UserId>,
     version: i64,
     deleted: bool,
-}
-
-fn built_in() -> Vec<Category> {
-    [(GROCERIES, "groceries"), (OTHER, "other")]
-        .into_iter()
-        .map(|(id, key)| Category {
-            id,
-            kind: CategoryKind::BuiltIn {
-                key: key.to_owned(),
-            },
-            created_by: None,
-            version: 1,
-        })
-        .collect()
-}
-
-fn is_built_in(id: CategoryId) -> bool {
-    id == GROCERIES || id == OTHER
 }
 
 impl State {
@@ -60,14 +46,33 @@ impl State {
             .map(|(member, _)| member.id)
     }
 
-    /// Whether expenses of the group may use the category: a built-in
-    /// one, or one of the group's own that is not deleted.
+    /// Whether expenses of the group may use the category: one of the
+    /// group's that is not deleted.
     pub(super) fn category_available(&self, group: GroupId, id: CategoryId) -> bool {
-        (is_built_in(id) && !self.deleted_built_in.contains(&(group, id)))
-            || self
-                .categories
-                .iter()
-                .any(|stored| stored.group == group && stored.id == id && !stored.deleted)
+        self.categories
+            .iter()
+            .any(|stored| stored.group == group && stored.id == id && !stored.deleted)
+    }
+
+    /// Stores a category the new group `group` starts with.
+    pub(super) fn add_new_category(
+        &mut self,
+        group: GroupId,
+        category: &crate::ports::NewCategory,
+        owner: UserId,
+    ) {
+        let id = category
+            .id
+            .unwrap_or_else(|| CategoryId::from_uuid(self.next_id()));
+        self.categories.push(StoredCategory {
+            group,
+            id,
+            name: category.name.clone(),
+            icon: category.icon.clone(),
+            created_by: category.template.is_none().then_some(owner),
+            version: 1,
+            deleted: false,
+        });
     }
 
     fn category(&self, stored: &StoredCategory) -> Category {
@@ -77,7 +82,9 @@ impl State {
                 name: stored.name.clone(),
                 icon: stored.icon.clone(),
             },
-            created_by: self.member_id_of(stored.group, stored.created_by),
+            created_by: stored
+                .created_by
+                .and_then(|user| self.member_id_of(stored.group, user)),
             version: stored.version,
         }
     }
@@ -137,11 +144,7 @@ impl CategoryRepository for InMemoryGroupRepository {
             .collect();
         own.sort_by_key(|stored| (stored.name.as_str().to_lowercase(), stored.id));
         let own = own.into_iter().map(|stored| state.category(stored));
-        Ok(built_in()
-            .into_iter()
-            .filter(|category| state.category_available(group, category.id))
-            .chain(own)
-            .collect())
+        Ok(own.collect())
     }
 
     async fn find(
@@ -168,9 +171,7 @@ impl CategoryRepository for InMemoryGroupRepository {
         let mut state = self.state.lock().unwrap();
         state.group(group)?;
         // The database checks the primary key before the names.
-        if id.is_some_and(|id| {
-            state.categories.iter().any(|stored| stored.id == id) || is_built_in(id)
-        }) {
+        if id.is_some_and(|id| state.categories.iter().any(|stored| stored.id == id)) {
             return Err(WriteError::IdTaken);
         }
         state.ensure_free(group, name, None)?;
@@ -179,7 +180,7 @@ impl CategoryRepository for InMemoryGroupRepository {
             id: id.unwrap_or_else(|| CategoryId::from_uuid(state.next_id())),
             name: name.clone(),
             icon: icon.cloned(),
-            created_by: by,
+            created_by: Some(by),
             version: 1,
             deleted: false,
         };
@@ -223,27 +224,6 @@ impl CategoryRepository for InMemoryGroupRepository {
         let stored = &mut state.categories[index];
         stored.deleted = true;
         stored.version += 1;
-        state.clear_category(group, id);
-        Ok(())
-    }
-
-    async fn find_built_in(&self, id: CategoryId) -> Result<Option<Category>, RepositoryError> {
-        self.check()?;
-        Ok(built_in().into_iter().find(|category| category.id == id))
-    }
-
-    async fn delete_built_in(
-        &self,
-        group: GroupId,
-        id: CategoryId,
-        _by: UserId,
-    ) -> Result<(), WriteError> {
-        self.check()?;
-        let mut state = self.state.lock().unwrap();
-        state.group(group)?;
-        if state.category_available(group, id) {
-            state.deleted_built_in.push((group, id));
-        }
         state.clear_category(group, id);
         Ok(())
     }

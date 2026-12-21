@@ -43,6 +43,7 @@ async fn trip(pool: &PgPool) -> Trip {
                 name: Name::parse("Trip").unwrap(),
                 base_currency: Currency::from_code("EUR").unwrap(),
                 permissions: GroupPermissions::default(),
+                categories: Vec::new(),
             },
             &alice,
         )

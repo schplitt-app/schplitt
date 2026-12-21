@@ -15,7 +15,7 @@ use domain::{
     Split,
 };
 use serde_json::{Value, json};
-use support::{Fakes, header_of, json_body};
+use support::{Fakes, category_id, header_of, json_body};
 use uuid::Uuid;
 
 async fn send(fakes: &Fakes, method: Method, path: &str, body: Option<Value>) -> Response<Body> {
@@ -117,13 +117,14 @@ impl Trip {
 async fn records_reads_changes_and_deletes_an_expense() {
     let fakes = Fakes::new();
     let trip = alices_trip(&fakes).await;
+    let groceries = category_id(&fakes, &trip.group, "Lebensmittel").await;
     let response = send(
         &fakes,
         Method::POST,
         &trip.expenses,
         Some(trip.dinner_with(json!({
             "title": "  Dinner ",
-            "categoryId": "00000000-0000-7000-8000-000000000001",
+            "categoryId": groceries,
             "note": "Pizza\r\nand wine",
         }))),
     )
@@ -142,7 +143,7 @@ async fn records_reads_changes_and_deletes_an_expense() {
         json!({
             "id": dinner["id"],
             "title": "Dinner",
-            "categoryId": "00000000-0000-7000-8000-000000000001",
+            "categoryId": groceries,
             "spentOn": "2026-11-01",
             "amount": 9000,
             "currency": "EUR",
@@ -471,6 +472,7 @@ async fn strict_groups_let_members_change_only_their_own_expenses() {
                 members_can_edit_all_entries: false,
                 ..GroupPermissions::default()
             },
+            categories: Vec::new(),
         },
         &bob,
     );
@@ -578,6 +580,7 @@ async fn strangers_find_no_expenses() {
             name: Name::parse("Others").unwrap(),
             base_currency: Currency::from_code("EUR").unwrap(),
             permissions: GroupPermissions::default(),
+            categories: Vec::new(),
         },
         &bob,
     );

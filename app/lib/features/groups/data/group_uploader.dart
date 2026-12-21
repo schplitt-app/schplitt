@@ -5,11 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:schplitt/core/api/api_client.dart';
 import 'package:schplitt/core/api/api_failure.dart';
 import 'package:schplitt/core/db/app_database.dart';
+import 'package:schplitt/core/db/bundled.dart';
 import 'package:schplitt/core/sync/mutation.dart';
 import 'package:schplitt/core/sync/sync_service.dart';
 import 'package:schplitt/core/sync/sync_store.dart';
 import 'package:schplitt/features/ai_apps/domain/agent_access.dart';
-import 'package:schplitt/features/categories/domain/categories.dart';
 import 'package:schplitt/features/entries/data/entry_writer.dart';
 import 'package:schplitt_api/schplitt_api.dart';
 
@@ -40,11 +40,8 @@ class GroupUploader {
     // Not while a sync runs: it may have listed the user's groups before
     // the server had this one, and would drop it once it is the server's.
     await _sync.exclusive(() async {
-      final created = await _create(group);
-      await _queue(
-        group,
-        deletesBuiltIns: created.builtInCategoriesDeletable ?? false,
-      );
+      final categories = await _create(group);
+      await _queue(group, categories);
     });
     try {
       await _sync.syncAll();
@@ -53,11 +50,14 @@ class GroupUploader {
     }
   }
 
-  /// The group as the server has it.
-  Future<GroupResponse> _create(GroupRow group) async {
-    try {
-      final created = await _api.getGroupsApi().createGroup(
-        createGroupRequest: CreateGroupRequest(
+  /// Creates the group on the server, with its categories where it takes
+  /// them, and says how they get there.
+  Future<_CategoriesBy> _create(GroupRow group) async {
+    final categories = await (_db.select(
+      _db.categories,
+    )..where((c) => c.groupId.equals(group.id) & c.key.isNull())).get();
+    CreateGroupRequest request(List<CategoryRow>? categories) =>
+        CreateGroupRequest(
           (b) => b
             ..id = group.id
             ..memberId = group.me
@@ -76,17 +76,51 @@ class GroupUploader {
                 group.aiAccess == null ||
                     group.aiAccess == defaultAgentAccess.name
                 ? null
-                : AgentAccessDto.valueOf(group.aiAccess!),
-        ),
-      );
-      return created.requireData;
+                : AgentAccessDto.valueOf(group.aiAccess!)
+            ..categories = categories == null
+                ? null
+                : ListBuilder([
+                    for (final category in categories)
+                      NewCategoryRequest(
+                        (c) => c
+                          ..id = category.id
+                          ..name = category.name
+                          ..icon = category.icon
+                          ..template = category.template,
+                      ),
+                  ]),
+        );
+    final groups = _api.getGroupsApi();
+    try {
+      try {
+        await groups.createGroup(createGroupRequest: request(categories));
+        return _CategoriesBy.group;
+      } on DioException catch (error) {
+        final status = error.response?.statusCode;
+        if (status != 409 && status != 422) rethrow;
+        final code = problemCodeOf(error);
+        if (code == 'id_taken') rethrow;
+        // Servers before 0.1.0-rc.15 refuse `categories` as unknown,
+        // without a code; they have built-in categories instead.
+        if (code == null) {
+          await groups.createGroup(createGroupRequest: request(null));
+          return _CategoriesBy.builtInCategories;
+        }
+        // A category the server refuses keeps the others from coming
+        // with the group; one by one, only it fails.
+        await groups.createGroup(createGroupRequest: request(const []));
+        return _CategoriesBy.mutations;
+      }
     } on DioException catch (error) {
       if (problemCodeOf(error) != 'id_taken') rethrow;
       // An earlier upload made it and its answer got lost, if the user is
       // in it; otherwise the ID belongs to someone else's group.
       try {
         final made = await _api.getGroupsApi().getGroup(groupId: group.id);
-        return made.requireData;
+        // Newer servers took the categories with the group.
+        return made.requireData.categoryIcons ?? false
+            ? _CategoriesBy.group
+            : _CategoriesBy.builtInCategories;
       } on DioException catch (error) {
         if (error.response?.statusCode == 404) {
           throw const GroupIdTakenException();
@@ -103,13 +137,11 @@ class GroupUploader {
   /// so the group keeps the amounts the device showed: the server may
   /// have no ECB rate for an old day, and refusing an entry would delete
   /// it here with the next pull. Receipts follow through their queue.
-  /// Built-in categories deleted here are deleted there too; without
-  /// [deletesBuiltIns] the server cannot, and the next pull brings them
-  /// back.
+  /// The categories come as [by] says.
   Future<void> _queue(
-    GroupRow group, {
-    required bool deletesBuiltIns,
-  }) => _db.transaction(() async {
+    GroupRow group,
+    _CategoriesBy by,
+  ) => _db.transaction(() async {
     final id = group.id;
     await (_db.update(_db.groups)..where((g) => g.id.equals(id))).write(
       const GroupsCompanion(local: Value(false), cursor: Value(null)),
@@ -128,32 +160,25 @@ class GroupUploader {
         ),
       );
     }
-    final categories = await (_db.select(
-      _db.categories,
-    )..where((c) => c.groupId.equals(id))).get();
-    if (deletesBuiltIns) {
-      for (final category in deletedBuiltInCategoryIds(categories)) {
-        await _store.enqueue(
-          // Built-in categories always have version 1.
-          Mutation.deleteCategory(
-            groupId: id,
-            categoryId: category,
-            version: 1,
-          ),
-        );
-      }
-    }
-    for (final category in categories.where((c) => c.key == null)) {
+    final categories = by == _CategoriesBy.group
+        ? const <CategoryRow>[]
+        : await (_db.select(
+            _db.categories,
+          )..where((c) => c.groupId.equals(id) & c.key.isNull())).get();
+    // Older servers have the default categories built in.
+    final builtIn = {
+      if (by == _CategoriesBy.builtInCategories)
+        for (final category in categories)
+          category.id: ?legacyCategoryIds[category.template],
+    };
+    for (final category in categories.where(
+      (c) => !builtIn.containsKey(c.id),
+    )) {
       await _store.enqueue(
         Mutation.addCategory(
           groupId: id,
           categoryId: category.id,
-          category: AddCategoryRequest(
-            (b) => b
-              ..name = category.name
-              // Servers that take deletions take icons too.
-              ..icon = deletesBuiltIns ? category.icon : null,
-          ),
+          category: AddCategoryRequest((b) => b..name = category.name),
         ),
       );
     }
@@ -176,7 +201,7 @@ class GroupUploader {
           expense: CreateExpenseRequest(
             (b) => b
               ..title = expense.title
-              ..categoryId = expense.categoryId
+              ..categoryId = builtIn[expense.categoryId] ?? expense.categoryId
               ..spentOn = apiDate(expense.spentOn)
               ..amount = expense.amount
               ..currency = expense.currency
@@ -247,3 +272,16 @@ final groupUploaderProvider = Provider<GroupUploader>(
     ref.watch(syncServiceProvider),
   ),
 );
+
+/// How the categories of an uploaded group reach the server.
+enum _CategoriesBy {
+  /// With the group itself.
+  group,
+
+  /// One mutation each.
+  mutations,
+
+  /// The server has the default ones built in; the others come one by
+  /// one.
+  builtInCategories,
+}

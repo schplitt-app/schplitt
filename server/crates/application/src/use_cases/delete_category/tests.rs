@@ -3,7 +3,7 @@
 use domain::{CategoryName, GroupPermissions};
 
 use super::*;
-use crate::testing::{OTHER, Trip};
+use crate::testing::Trip;
 use crate::use_cases::{AddCategory, ListCategories};
 
 async fn fuel_by(trip: &Trip, user: UserId) -> CategoryId {
@@ -64,30 +64,6 @@ async fn in_a_strict_group_members_only_delete_their_own() {
             .await
             .is_ok()
     );
-}
-
-#[tokio::test]
-async fn a_group_deletes_built_in_categories_for_itself() {
-    let trip = Trip::trusting();
-    // Deleting it again, and from any version, succeeds.
-    for version in [1, 2] {
-        delete(&trip)
-            .execute(trip.bob.id, trip.id, OTHER, version)
-            .await
-            .unwrap();
-    }
-    let categories = trip.groups.list(trip.id).await.unwrap();
-    assert!(categories.iter().all(|category| category.id != OTHER));
-
-    let strict = Trip::strict();
-    let member = delete(&strict)
-        .execute(strict.bob.id, strict.id, OTHER, 1)
-        .await;
-    assert!(matches!(member, Err(GroupError::Forbidden)));
-    delete(&strict)
-        .execute(strict.alice.id, strict.id, OTHER, 1)
-        .await
-        .unwrap();
 }
 
 #[tokio::test]

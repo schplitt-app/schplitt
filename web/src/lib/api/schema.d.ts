@@ -1308,18 +1308,9 @@ export interface components {
 			 */
 			version: number;
 		};
-		/** @description One of the group's own categories, or a built-in one the group deleted. */
+		/** @description One of the group's categories. */
 		CategorySnapshotResponse: {
-			/**
-			 * @description For a built-in category its `key`, for clients that do not know
-			 *     that field.
-			 */
 			name: string;
-			/**
-			 * @description Set for built-in categories; show it in the user's language.
-			 * @example groceries
-			 */
-			key?: string;
 		};
 		/** @description What counted in one category. */
 		CategorySumResponse: {
@@ -1428,6 +1419,12 @@ export interface components {
 			baseCurrency: string;
 			permissions?: components['schemas']['Permissions'] | null;
 			aiAccess?: components['schemas']['AgentAccessDto'] | null;
+			/**
+			 * @description The categories of a group the app made on the device, with their
+			 *     IDs; left out, the group gets the host's categories in the user's
+			 *     language. Servers before 0.1.0-rc.15 refuse it.
+			 */
+			categories?: components['schemas']['NewCategoryRequest'][] | null;
 		};
 		/** @description Fields left out get their defaults. */
 		CreateInviteRequest: {
@@ -1746,11 +1743,11 @@ export interface components {
 			permissions: components['schemas']['Permissions'];
 			aiAccess?: components['schemas']['AgentAccessDto'] | null;
 			/**
-			 * @description `true`: those who may edit all entries may also delete built-in
-			 *     categories, and own categories have an icon. Servers before
-			 *     0.1.0-rc.15 leave it out and refuse both.
+			 * @description `true`: categories have an icon, and `createGroup` takes
+			 *     `categories`. Servers before 0.1.0-rc.15 leave it out and refuse
+			 *     both.
 			 */
-			builtInCategoriesDeletable?: boolean | null;
+			categoryIcons?: boolean | null;
 			/**
 			 * Format: int64
 			 * @description Send it back when changing or deleting the group.
@@ -2056,6 +2053,25 @@ export interface components {
 			 *     same `status` and `code`.
 			 */
 			problem?: components['schemas']['Problem'];
+		};
+		/** @description A category a new group starts with. */
+		NewCategoryRequest: {
+			/**
+			 * Format: uuid
+			 * @description A UUID version 7 the app chose.
+			 */
+			id: string;
+			/** @description 1 to 50 characters, unique in the group ignoring case. */
+			name: string;
+			/** @description See `CategoryResponse.icon`. */
+			icon?: string | null;
+			/**
+			 * @description The key of the host's category it copies, such as `groceries`, for
+			 *     the app's default categories: then it has no creator, and older
+			 *     clients that name the former built-in category of that key get it.
+			 * @example groceries
+			 */
+			template?: string | null;
 		};
 		PasskeyResponse: {
 			/** Format: uuid */
@@ -3654,7 +3670,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description `id_taken`: a group or member with the chosen ID exists or existed; `too_many_groups`: the user is in as many groups as the server allows */
+			/** @description `id_taken`: a group, member or category with the chosen ID exists or existed; `name_taken`: two categories have the same name; `too_many_groups`: the user is in as many groups as the server allows */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -3663,7 +3679,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description Invalid name or currency, or `invalid_id`: a chosen ID that is no UUIDv7 */
+			/** @description Invalid name or currency, `invalid_icon`, `invalid_template`, or `invalid_id`: a chosen ID that is no UUIDv7 */
 			422: {
 				headers: {
 					[name: string]: unknown;

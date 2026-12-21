@@ -5,7 +5,6 @@ import {
 	BRUNO,
 	CARLA,
 	categories,
-	GROCERIES,
 	problem,
 	rome,
 	serveGroup,
@@ -218,7 +217,7 @@ test('adds a category of the group’s own, refusing a name it has', async ({ pa
 	await dialog.getByRole('button', { name: 'Hinzufügen' }).click();
 	await expect(dialog).toBeHidden();
 	expect(sent).toEqual({ name: 'Putzmittel' });
-	await expect(own).toHaveText(['Lebensmittel', 'Restaurant & Café', 'Putzmittel', 'Skipass']);
+	await expect(own).toHaveText(['Lebensmittel', 'Putzmittel', 'Restaurant & Café', 'Skipass']);
 });
 
 test('renames and deletes a category after asking', async ({ page }) => {
@@ -251,30 +250,44 @@ test('renames and deletes a category after asking', async ({ page }) => {
 	expect(requests).toEqual(['PATCH  {"name":"Liftpass","version":1}', 'DELETE ?version=1']);
 });
 
-test('deletes a built-in category after asking', async ({ page }) => {
+test('changes the categories the group started with like any other', async ({ page }) => {
 	await signIn(page);
-	await serveGroup(page, { ...rome, builtInCategoriesDeletable: true });
-	let deleted = '';
-	await page.route(`/api/v1/groups/${rome.id}/categories/${GROCERIES}*`, (route) => {
-		deleted = `${route.request().method()} ${new URL(route.request().url()).search}`;
-		return route.fulfill({ status: 204 });
+	await serveGroup(page, { ...rome, categoryIcons: true });
+	const rent = { id: 'rent', name: 'Miete', icon: 'key', version: 1 };
+	await page.route(`/api/v1/groups/${rome.id}/categories`, (route) =>
+		route.fulfill({ json: [rent] })
+	);
+	const requests: string[] = [];
+	await page.route(`/api/v1/groups/${rome.id}/categories/rent*`, (route) => {
+		const request = route.request();
+		requests.push(`${request.method()} ${request.postData() ?? ''}`.trim());
+		return request.method() === 'DELETE'
+			? route.fulfill({ status: 204 })
+			: route.fulfill({ json: { ...rent, name: 'Wohnung', version: 2 } });
 	});
 	await page.goto(`${settingsPath}#categories`);
 
-	await page.getByRole('button', { name: 'Aktionen für Lebensmittel' }).click();
-	// Built-in categories keep their name.
-	await expect(page.getByRole('menuitem')).toHaveText(['Löschen']);
+	await page.getByRole('button', { name: 'Aktionen für Miete' }).click();
+	await page.getByRole('menuitem', { name: 'Bearbeiten' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Kategorie bearbeiten' });
+	// It keeps its icon unless another is picked.
+	await expect(dialog.getByRole('radio', { name: 'Schlüssel' })).toBeChecked();
+	await dialog.getByLabel('Name').fill('Wohnung');
+	await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
+	await expect(dialog).toBeHidden();
+
+	await page.getByRole('button', { name: 'Aktionen für Miete' }).click();
 	await page.getByRole('menuitem', { name: 'Löschen' }).click();
-	const confirm = page.getByRole('alertdialog', { name: '„Lebensmittel“ löschen?' });
-	await expect(confirm).toContainText('Ihre Ausgaben verlieren die Kategorie.');
+	const confirm = page.getByRole('alertdialog', { name: '„Miete“ löschen?' });
+	await expect(confirm).toHaveAccessibleDescription('Ihre Ausgaben verlieren die Kategorie.');
 	await confirm.getByRole('button', { name: 'Löschen' }).click();
 	await expect(confirm).toBeHidden();
-	expect(deleted).toBe('DELETE ?version=1');
+	expect(requests).toEqual(['PATCH {"name":"Wohnung","version":1}', 'DELETE']);
 });
 
 test('gives a new category an icon where the server takes them', async ({ page }) => {
 	await signIn(page);
-	await serveGroup(page, { ...rome, builtInCategoriesDeletable: true });
+	await serveGroup(page, { ...rome, categoryIcons: true });
 	let sent: unknown;
 	await page.route(`/api/v1/groups/${rome.id}/categories`, (route) => {
 		if (route.request().method() === 'GET') return route.fulfill({ json: categories });
@@ -296,23 +309,10 @@ test('gives a new category an icon where the server takes them', async ({ page }
 	expect(sent).toEqual({ name: 'Tanken', icon: 'fuel' });
 });
 
-test('offers no changes to built-in categories without the right or the server', async ({
-	page
-}) => {
+test('offers no changes to the built-in categories of an older server', async ({ page }) => {
 	await signIn(page);
-	// An older server.
 	await serveGroup(page, rome);
 	await page.goto(`${settingsPath}#categories`);
-	await expect(page.getByText('Lebensmittel', { exact: true })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Aktionen für Lebensmittel' })).toHaveCount(0);
-
-	await serveGroup(page, {
-		...rome,
-		me: CARLA,
-		permissions: { ...ALL_ALLOWED, membersCanEditAllEntries: false },
-		builtInCategoriesDeletable: true
-	});
-	await page.reload();
 	await expect(page.getByText('Lebensmittel', { exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Aktionen für Lebensmittel' })).toHaveCount(0);
 });

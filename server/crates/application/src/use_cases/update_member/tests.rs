@@ -161,6 +161,7 @@ async fn members_of_other_groups_are_not_found() {
             name: Name::parse("Flat").unwrap(),
             base_currency: trip.alice.default_currency,
             permissions: GroupPermissions::default(),
+            categories: Vec::new(),
         },
         &trip.mallory,
     );

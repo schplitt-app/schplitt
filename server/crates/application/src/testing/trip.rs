@@ -1,16 +1,17 @@
 //! A group to test with: Alice owns it, Bob is a member with an account
-//! and Carol a placeholder.
+//! and Carol a placeholder; it has the categories [`GROCERIES`] and
+//! [`OTHER`] from the host's templates.
 
 use std::sync::Arc;
 
 use chrono::NaiveDate;
 use domain::{
-    AgentAccess, Currency, Expense, ExpenseDetails, ExpenseTitle, GroupId, GroupPermissions,
-    Member, Money, Name, Payers, Payment, PaymentDetails, Role, Split, User,
+    AgentAccess, CategoryName, Currency, Expense, ExpenseDetails, ExpenseTitle, GroupId,
+    GroupPermissions, Member, Money, Name, Payers, Payment, PaymentDetails, Role, Split, User,
 };
 
-use crate::ports::NewGroup;
-use crate::testing::{InMemoryGroupRepository, InMemoryReferenceRates, user};
+use crate::ports::{NewCategory, NewGroup};
+use crate::testing::{GROCERIES, InMemoryGroupRepository, InMemoryReferenceRates, OTHER, user};
 use crate::use_cases::{AddExpense, AddPayment};
 
 pub struct Trip {
@@ -43,6 +44,18 @@ impl Trip {
                 name: Name::parse("Trip").unwrap(),
                 base_currency: Currency::from_code("EUR").unwrap(),
                 permissions,
+                categories: [
+                    (GROCERIES, "Groceries", "groceries"),
+                    (OTHER, "Other", "other"),
+                ]
+                .into_iter()
+                .map(|(id, name, key)| NewCategory {
+                    id: Some(id),
+                    name: CategoryName::parse(name).unwrap(),
+                    icon: None,
+                    template: Some(key.to_owned()),
+                })
+                .collect(),
             },
             &alice,
         );

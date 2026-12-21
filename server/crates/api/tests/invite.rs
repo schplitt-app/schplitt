@@ -74,6 +74,7 @@ fn bobs_flat(fakes: &Fakes, permissions: GroupPermissions) -> (GroupId, Member) 
             name: Name::parse("Flat").unwrap(),
             base_currency: Currency::from_code("EUR").unwrap(),
             permissions,
+            categories: Vec::new(),
         },
         &user(2, "Bob"),
     );
