@@ -7,6 +7,8 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.15] - 2026-12-21
+
 ### Changed
 
 - "Passkeys" in the account settings is now "Security": next to the
@@ -19,9 +21,7 @@ tagged `app-v` plus the version (see `docs/releasing.md`).
 - Group settings → "Categories": all of a group's categories are its
   own now, the usual ones it started with included. Rename them, delete
   those you do not need and give each an icon, on servers that offer
-  it. Works
-  offline and in groups without an account. Works offline
-  and in groups without an account.
+  it. Works offline and in groups without an account.
 - "About Schplitt" in the account settings, also without an account: the
   versions of the app and the server, the variant, the system and the
   device, with a button that copies them for a bug report, and the
