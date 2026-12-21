@@ -7,6 +7,8 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.11] - 2026-12-21
+
 ### Changed
 
 - Expenses and payments open in a dialog on every screen width, also
