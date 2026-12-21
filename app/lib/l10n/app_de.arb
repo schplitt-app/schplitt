@@ -1300,7 +1300,7 @@
   "categoryAdd": "Neue Kategorie",
   "categoryAddTitle": "Kategorie hinzufügen",
   "categoryAddSubmit": "Hinzufügen",
-  "categoryRenameTitle": "Kategorie umbenennen",
+  "categoryRenameTitle": "Kategorie bearbeiten",
   "categoryNameInvalid": "Der Name braucht 1 bis 50 Zeichen.",
   "categoryNameTaken": "Die Gruppe hat schon eine Kategorie mit diesem Namen.",
   "categoryActions": "Aktionen für {name}",
@@ -1311,7 +1311,7 @@
       }
     }
   },
-  "categoryRename": "Umbenennen",
+  "categoryRename": "Bearbeiten",
   "categoryDeleteTitle": "„{name}“ löschen?",
   "@categoryDeleteTitle": {
     "placeholders": {
@@ -1324,6 +1324,15 @@
   "categoryDeleteBuiltInQuestion": "Ihre Ausgaben verlieren die Kategorie. Du kannst sie wiederherstellen, diese Ausgaben bleiben aber ohne Kategorie.",
   "categoriesDeletedTitle": "Gelöschte Kategorien",
   "categoryRestore": "Wiederherstellen",
+  "categoryIcon": "Icon",
+  "categoryIconName": "{icon, select, basket{Einkaufskorb} restaurant{Besteck} bus{Bus} bed{Bett} ticket{Ticket} bag{Einkaufstüte} home{Haus} key{Schlüssel} bolt{Blitz} health{Gesundheit} gift{Geschenk} fuel{Tankstelle} car{Auto} parking{Parken} plane{Flugzeug} train{Zug} bike{Fahrrad} coffee{Kaffee} drinks{Getränke} ski{Ski} beach{Strand} sport{Sport} music{Musik} culture{Kultur} pet{Haustier} child{Kind} education{Bildung} phone{Handy} wifi{Internet} tools{Werkzeug} cleaning{Putzen} clothes{Kleidung} haircut{Friseur} pharmacy{Apotheke} donation{Spende} insurance{Versicherung} camera{Kamera} game{Spiele} film{Film} other{Etikett}}",
+  "@categoryIconName": {
+    "placeholders": {
+      "icon": {
+        "type": "String"
+      }
+    }
+  },
   "categoryRestoreName": "{name} wiederherstellen",
   "@categoryRestoreName": {
     "placeholders": {

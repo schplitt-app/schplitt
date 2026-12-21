@@ -7,9 +7,9 @@ import 'package:schplitt/core/layout/adaptive_shell.dart';
 import 'package:schplitt/core/sync/sync_controller.dart';
 import 'package:schplitt/core/sync/sync_store.dart';
 import 'package:schplitt/core/theme/schplitt_colors.dart';
-import 'package:schplitt/core/widgets/name_dialog.dart';
 import 'package:schplitt/features/categories/data/category_writer.dart';
 import 'package:schplitt/features/categories/domain/categories.dart';
+import 'package:schplitt/features/categories/presentation/category_dialog.dart';
 import 'package:schplitt/features/entries/presentation/form_parts.dart';
 import 'package:schplitt/features/entries/presentation/labels.dart';
 import 'package:schplitt/features/groups/data/groups_repository.dart';
@@ -117,18 +117,20 @@ class CategoriesPage extends ConsumerWidget {
 
   Future<void> _add(BuildContext context, WidgetRef ref, GroupRow group) async {
     final l10n = AppLocalizations.of(context);
-    final name = await _askName(
+    final chosen = await _ask(
       context,
       ref,
-      group.id,
+      group,
       title: l10n.categoryAddTitle,
       submit: l10n.categoryAddSubmit,
     );
-    if (name == null || !context.mounted) return;
+    if (chosen == null || !context.mounted) return;
     await _write(
       context,
       ref,
-      () => ref.read(categoryWriterProvider).add(group, name),
+      () => ref
+          .read(categoryWriterProvider)
+          .add(group, chosen.name, icon: chosen.icon),
     );
   }
 }
@@ -154,20 +156,27 @@ class _CategoryTile extends ConsumerWidget {
     final name = categoryName(l10n, category);
     switch (action) {
       case _Action.rename:
-        final renamed = await _askName(
+        final chosen = await _ask(
           context,
           ref,
-          group.id,
+          group,
           title: l10n.categoryRenameTitle,
           submit: l10n.save,
-          initial: name,
+          initialName: name,
+          initialIcon: category.icon,
           except: category.id,
         );
-        if (renamed == null || renamed == name || !context.mounted) return;
+        if (chosen == null || !context.mounted) return;
+        final unchanged =
+            chosen.name == name &&
+            (chosen.icon == null || chosen.icon == (category.icon ?? 'tag'));
+        // An icon this version does not know stays unless the user picks
+        // another: until then `chosen.icon` is null.
+        if (unchanged) return;
         await _write(
           context,
           ref,
-          () => writer.rename(group, category, renamed),
+          () => writer.rename(group, category, chosen.name, icon: chosen.icon),
         );
       case _Action.delete:
         final confirmed = await confirmDelete(
@@ -295,24 +304,27 @@ class _Pending extends StatelessWidget {
 }
 
 /// Asks for a category name that is valid and not taken by another
-/// category than [except], among those stored when the user submits;
-/// `null` if cancelled.
-Future<String?> _askName(
+/// category than [except], among those stored when the user submits, and
+/// an icon where the group can have them; `null` if cancelled.
+Future<CategoryChoice?> _ask(
   BuildContext context,
   WidgetRef ref,
-  String groupId, {
+  GroupRow group, {
   required String title,
   required String submit,
-  String initial = '',
+  String initialName = '',
+  String? initialIcon,
   String? except,
 }) {
   final l10n = AppLocalizations.of(context);
-  return showNameDialog(
+  final groupId = group.id;
+  return showCategoryDialog(
     context,
     title: title,
     submit: submit,
-    initial: initial,
-    maxLength: categoryNameMax,
+    initialName: initialName,
+    initialIcon: initialIcon,
+    withIcons: canChooseCategoryIcons(group),
     validator: (name) {
       if (!isValidCategoryName(name)) return l10n.categoryNameInvalid;
       final categories =

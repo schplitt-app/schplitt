@@ -11,13 +11,18 @@ class _$RenameCategoryRequest extends RenameCategoryRequest {
   final int version;
   @override
   final String name;
+  @override
+  final String? icon;
 
   factory _$RenameCategoryRequest([
     void Function(RenameCategoryRequestBuilder)? updates,
   ]) => (RenameCategoryRequestBuilder()..update(updates))._build();
 
-  _$RenameCategoryRequest._({required this.version, required this.name})
-    : super._();
+  _$RenameCategoryRequest._({
+    required this.version,
+    required this.name,
+    this.icon,
+  }) : super._();
   @override
   RenameCategoryRequest rebuild(
     void Function(RenameCategoryRequestBuilder) updates,
@@ -32,7 +37,8 @@ class _$RenameCategoryRequest extends RenameCategoryRequest {
     if (identical(other, this)) return true;
     return other is RenameCategoryRequest &&
         version == other.version &&
-        name == other.name;
+        name == other.name &&
+        icon == other.icon;
   }
 
   @override
@@ -40,6 +46,7 @@ class _$RenameCategoryRequest extends RenameCategoryRequest {
     var _$hash = 0;
     _$hash = $jc(_$hash, version.hashCode);
     _$hash = $jc(_$hash, name.hashCode);
+    _$hash = $jc(_$hash, icon.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -48,7 +55,8 @@ class _$RenameCategoryRequest extends RenameCategoryRequest {
   String toString() {
     return (newBuiltValueToStringHelper(r'RenameCategoryRequest')
           ..add('version', version)
-          ..add('name', name))
+          ..add('name', name)
+          ..add('icon', icon))
         .toString();
   }
 }
@@ -65,6 +73,10 @@ class RenameCategoryRequestBuilder
   String? get name => _$this._name;
   set name(String? name) => _$this._name = name;
 
+  String? _icon;
+  String? get icon => _$this._icon;
+  set icon(String? icon) => _$this._icon = icon;
+
   RenameCategoryRequestBuilder() {
     RenameCategoryRequest._defaults(this);
   }
@@ -74,6 +86,7 @@ class RenameCategoryRequestBuilder
     if ($v != null) {
       _version = $v.version;
       _name = $v.name;
+      _icon = $v.icon;
       _$v = null;
     }
     return this;
@@ -106,6 +119,7 @@ class RenameCategoryRequestBuilder
             r'RenameCategoryRequest',
             'name',
           ),
+          icon: icon,
         );
     replace(_$result);
     return _$result;

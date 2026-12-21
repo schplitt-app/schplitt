@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use domain::{Category, CategoryId, CategoryName, GroupId, UserId};
+use domain::{Category, CategoryIcon, CategoryId, CategoryName, GroupId, UserId};
 
 use crate::policies::GroupAccess;
 use crate::ports::{CategoryRepository, GroupRepository};
@@ -33,10 +33,11 @@ impl AddCategory {
         group: GroupId,
         id: Option<CategoryId>,
         name: &CategoryName,
+        icon: Option<&CategoryIcon>,
     ) -> Result<Category, GroupError> {
         let current = self.groups.find(group).await?.ok_or(GroupError::NotFound)?;
         GroupAccess::of(user, &current).ok_or(GroupError::NotFound)?;
-        Ok(self.categories.add(group, id, name, user).await?)
+        Ok(self.categories.add(group, id, name, icon, user).await?)
     }
 }
 

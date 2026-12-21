@@ -1,25 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:schplitt/core/db/app_database.dart';
+import 'package:schplitt/features/categories/domain/category_icons.dart';
 import 'package:schplitt/l10n/app_localizations.dart';
 
-/// Built-in categories (ADR 0005) with their icon; keys this version does
-/// not know show as `other`.
-IconData categoryIcon(CategoryRow? category) => switch (category?.key) {
-  null when category == null => Icons.label_off_outlined,
-  null => Icons.label_outline,
-  'groceries' => Icons.shopping_basket_outlined,
-  'restaurants' => Icons.restaurant_outlined,
-  'transport' => Icons.directions_bus_outlined,
-  'accommodation' => Icons.hotel_outlined,
-  'activities' => Icons.local_activity_outlined,
-  'shopping' => Icons.shopping_bag_outlined,
-  'household' => Icons.home_outlined,
-  'rent' => Icons.key_outlined,
-  'utilities' => Icons.bolt_outlined,
-  'health' => Icons.medical_services_outlined,
-  'gifts' => Icons.card_giftcard_outlined,
-  _ => Icons.category_outlined,
-};
+/// The category's icon: a built-in one's by its key, a group's own as
+/// chosen (ADR 0005). Keys this version does not know show as a tag.
+IconData categoryIcon(CategoryRow? category) {
+  if (category == null) return Icons.label_off_outlined;
+  final icon = switch (category.key) {
+    final key? => builtInCategoryIcons[key] ?? 'tag',
+    null => category.icon ?? 'tag',
+  };
+  return categoryIcons[icon] ?? Icons.label_outline;
+}
 
 /// The built-in categories' keys in the order forms list them.
 const builtInCategoryOrder = [

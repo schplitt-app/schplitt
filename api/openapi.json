@@ -1776,7 +1776,7 @@
             }
           },
           "422": {
-            "description": "`invalid_name`",
+            "description": "`invalid_name` or `invalid_icon`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1878,7 +1878,7 @@
         "tags": [
           "categories"
         ],
-        "summary": "Renames a category of the group's own.",
+        "summary": "Renames a category of the group's own, or changes its icon.",
         "operationId": "renameCategory",
         "parameters": [
           {
@@ -1964,7 +1964,7 @@
             }
           },
           "422": {
-            "description": "`invalid_name` or `built_in_category`",
+            "description": "`invalid_name`, `invalid_icon` or `built_in_category`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5254,6 +5254,14 @@
             "type": "string",
             "description": "1 to 50 characters, unique in the group ignoring case.",
             "example": "Ski pass"
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "See `CategoryResponse.icon`; left out for the tag. Servers before\n0.1.0-rc.15 refuse it.",
+            "example": "ski"
           }
         },
         "additionalProperties": false
@@ -5637,6 +5645,14 @@
             ],
             "description": "Set for the group's own categories.",
             "example": "Ski pass"
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The icon of a group's own category, a key from\n`api/category-icons.json` such as `ski`; `null` for the tag and for\nbuilt-in categories, which have theirs by `key`. Show unknown keys\nas the tag.",
+            "example": "ski"
           },
           "createdBy": {
             "type": [
@@ -8160,6 +8176,13 @@
           "name": {
             "type": "string",
             "description": "1 to 50 characters, unique in the group ignoring case."
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A new icon; left out, the category keeps its own. Servers before\n0.1.0-rc.15 refuse it."
           }
         },
         "additionalProperties": false

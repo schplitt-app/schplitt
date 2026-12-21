@@ -4,7 +4,7 @@
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
-use domain::{Category, CategoryId, CategoryKind, CategoryName, GroupId, MemberId};
+use domain::{Category, CategoryIcon, CategoryId, CategoryKind, CategoryName, GroupId, MemberId};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -29,6 +29,12 @@ pub struct CategoryResponse {
     /// Set for the group's own categories.
     #[schema(example = "Ski pass")]
     pub name: Option<String>,
+    /// The icon of a group's own category, a key from
+    /// `api/category-icons.json` such as `ski`; `null` for the tag and for
+    /// built-in categories, which have theirs by `key`. Show unknown keys
+    /// as the tag.
+    #[schema(example = "ski")]
+    pub icon: Option<String>,
     /// The member who added a group's own category, also after they left;
     /// `null` for built-in categories and once the creator's account is
     /// deleted.
@@ -44,6 +50,11 @@ pub struct AddCategoryRequest {
     /// 1 to 50 characters, unique in the group ignoring case.
     #[schema(example = "Ski pass")]
     pub name: String,
+    /// See `CategoryResponse.icon`; left out for the tag. Servers before
+    /// 0.1.0-rc.15 refuse it.
+    #[serde(default)]
+    #[schema(example = "ski")]
+    pub icon: Option<String>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -53,6 +64,10 @@ pub struct RenameCategoryRequest {
     pub version: i64,
     /// 1 to 50 characters, unique in the group ignoring case.
     pub name: String,
+    /// A new icon; left out, the category keeps its own. Servers before
+    /// 0.1.0-rc.15 refuse it.
+    #[serde(default)]
+    pub icon: Option<String>,
 }
 
 /// The categories the group's expenses can use; deleted ones are left out.
@@ -95,7 +110,7 @@ pub(crate) async fn list_categories(
         (status = UNAUTHORIZED, description = "Not signed in", body = ProblemBody, content_type = "application/problem+json"),
         (status = NOT_FOUND, description = "No such group, or the user is not a member", body = ProblemBody, content_type = "application/problem+json"),
         (status = CONFLICT, description = "`name_taken`: another category of the group has this name", body = ProblemBody, content_type = "application/problem+json"),
-        (status = UNPROCESSABLE_ENTITY, description = "`invalid_name`", body = ProblemBody, content_type = "application/problem+json"),
+        (status = UNPROCESSABLE_ENTITY, description = "`invalid_name` or `invalid_icon`", body = ProblemBody, content_type = "application/problem+json"),
     ),
 )]
 pub(crate) async fn add_category(
@@ -105,16 +120,23 @@ pub(crate) async fn add_category(
     JsonBody(request): JsonBody<AddCategoryRequest>,
 ) -> Result<(StatusCode, Json<CategoryResponse>), Problem> {
     let name = name(&request.name)?;
+    let icon = icon(request.icon.as_deref())?;
     let category = state
         .categories
         .add
-        .execute(user.id, GroupId::from_uuid(group_id), None, &name)
+        .execute(
+            user.id,
+            GroupId::from_uuid(group_id),
+            None,
+            &name,
+            icon.as_ref(),
+        )
         .await
         .map_err(problem)?;
     Ok((StatusCode::CREATED, Json(category.into())))
 }
 
-/// Renames a category of the group's own.
+/// Renames a category of the group's own, or changes its icon.
 #[utoipa::path(
     patch,
     path = "/groups/{groupId}/categories/{categoryId}",
@@ -131,7 +153,7 @@ pub(crate) async fn add_category(
         (status = FORBIDDEN, description = "The group lets members change only the categories they added", body = ProblemBody, content_type = "application/problem+json"),
         (status = NOT_FOUND, description = "No such group or category, or the user is not a member", body = ProblemBody, content_type = "application/problem+json"),
         (status = CONFLICT, description = "`version_conflict`: someone changed the category; `name_taken`: another category of the group has this name", body = ProblemBody, content_type = "application/problem+json"),
-        (status = UNPROCESSABLE_ENTITY, description = "`invalid_name` or `built_in_category`", body = ProblemBody, content_type = "application/problem+json"),
+        (status = UNPROCESSABLE_ENTITY, description = "`invalid_name`, `invalid_icon` or `built_in_category`", body = ProblemBody, content_type = "application/problem+json"),
     ),
 )]
 pub(crate) async fn rename_category(
@@ -141,6 +163,7 @@ pub(crate) async fn rename_category(
     JsonBody(request): JsonBody<RenameCategoryRequest>,
 ) -> Result<Json<CategoryResponse>, Problem> {
     let name = name(&request.name)?;
+    let icon = icon(request.icon.as_deref())?;
     let category = state
         .categories
         .rename
@@ -150,6 +173,7 @@ pub(crate) async fn rename_category(
             CategoryId::from_uuid(category_id),
             request.version,
             &name,
+            icon.as_ref(),
         )
         .await
         .map_err(problem)?;
@@ -235,6 +259,19 @@ pub(crate) async fn restore_category(
     Ok(Json(category.into()))
 }
 
+pub(crate) fn icon(input: Option<&str>) -> Result<Option<CategoryIcon>, Problem> {
+    input
+        .map(|key| {
+            CategoryIcon::parse(key).map_err(|_| {
+                Problem::invalid(
+                    "invalid_icon",
+                    "An icon is a key of 1 to 30 lowercase letters, digits and underscores.",
+                )
+            })
+        })
+        .transpose()
+}
+
 pub(crate) fn name(input: &str) -> Result<CategoryName, Problem> {
     CategoryName::parse(input).map_err(|_| {
         Problem::invalid(
@@ -246,14 +283,19 @@ pub(crate) fn name(input: &str) -> Result<CategoryName, Problem> {
 
 impl From<Category> for CategoryResponse {
     fn from(category: Category) -> Self {
-        let (key, name) = match category.kind {
-            CategoryKind::BuiltIn { key } => (Some(key), None),
-            CategoryKind::Custom { name } => (None, Some(name.into_string())),
+        let (key, name, icon) = match category.kind {
+            CategoryKind::BuiltIn { key } => (Some(key), None, None),
+            CategoryKind::Custom { name, icon } => (
+                None,
+                Some(name.into_string()),
+                icon.map(|icon| icon.as_str().to_owned()),
+            ),
         };
         Self {
             id: category.id.as_uuid(),
             key,
             name,
+            icon,
             created_by: category.created_by.map(MemberId::as_uuid),
             version: category.version,
         }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:schplitt/core/db/app_database.dart';
 import 'package:schplitt/core/sync/mutation.dart';
 import 'package:schplitt/core/sync/sync_store.dart';
+import 'package:schplitt/features/categories/domain/categories.dart';
 import 'package:schplitt_api/schplitt_api.dart';
 
 /// The category a change was meant for is gone, deleted by a sync since
@@ -21,52 +22,72 @@ class CategoryWriter {
   final AppDatabase _db;
   final SyncStore _store;
 
-  /// Adds a category and returns its ID.
-  Future<String> add(GroupRow group, String name) => _db.transaction(() async {
-    final id = newId();
-    await _store.enqueue(
-      Mutation.addCategory(
-        groupId: group.id,
-        categoryId: id,
-        category: AddCategoryRequest((b) => b..name = name),
-      ),
-    );
-    await _db
-        .into(_db.categories)
-        .insert(
-          CategoriesCompanion.insert(
-            id: id,
-            groupId: group.id,
-            name: Value(name),
-            createdBy: Value(group.me),
-            // Something new has no version yet; the server gives it 1.
-            version: 0,
-          ),
-        );
-    return id;
-  });
-
-  /// Throws [CategoryGoneException] if [category] is gone.
-  Future<void> rename(GroupRow group, CategoryRow category, String name) =>
+  /// Adds a category with [icon], if the group can have icons, and
+  /// returns its ID.
+  Future<String> add(GroupRow group, String name, {String? icon}) =>
       _db.transaction(() async {
-        // The outbox moves it on as earlier changes are applied (ADR 0007).
-        final version = await _version(group.id, category.id);
+        final id = newId();
+        final chosen = canChooseCategoryIcons(group) ? icon : null;
         await _store.enqueue(
-          Mutation.renameCategory(
+          Mutation.addCategory(
             groupId: group.id,
-            categoryId: category.id,
-            category: RenameCategoryRequest(
+            categoryId: id,
+            category: AddCategoryRequest(
               (b) => b
-                ..version = version
-                ..name = name,
+                ..name = name
+                ..icon = chosen,
             ),
           ),
         );
-        await (_db.update(_db.categories)..where(
-              (c) => c.groupId.equals(group.id) & c.id.equals(category.id),
-            ))
-            .write(CategoriesCompanion(name: Value(name)));
+        await _db
+            .into(_db.categories)
+            .insert(
+              CategoriesCompanion.insert(
+                id: id,
+                groupId: group.id,
+                name: Value(name),
+                icon: Value(chosen),
+                createdBy: Value(group.me),
+                // Something new has no version yet; the server gives it 1.
+                version: 0,
+              ),
+            );
+        return id;
       });
+
+  /// Renames [category] and gives it [icon], if the group can have icons;
+  /// without one it keeps its own. Throws [CategoryGoneException] if
+  /// [category] is gone.
+  Future<void> rename(
+    GroupRow group,
+    CategoryRow category,
+    String name, {
+    String? icon,
+  }) => _db.transaction(() async {
+    final chosen = canChooseCategoryIcons(group) ? icon : null;
+    // The outbox moves it on as earlier changes are applied (ADR 0007).
+    final version = await _version(group.id, category.id);
+    await _store.enqueue(
+      Mutation.renameCategory(
+        groupId: group.id,
+        categoryId: category.id,
+        category: RenameCategoryRequest(
+          (b) => b
+            ..version = version
+            ..name = name
+            ..icon = chosen,
+        ),
+      ),
+    );
+    await (_db.update(_db.categories)
+          ..where((c) => c.groupId.equals(group.id) & c.id.equals(category.id)))
+        .write(
+          CategoriesCompanion(
+            name: Value(name),
+            icon: chosen == null ? const Value.absent() : Value(chosen),
+          ),
+        );
+  });
 
   /// Deletes [category]; its expenses keep no category, here at once and
   /// on the server with the deletion. Throws [CategoryGoneException] if

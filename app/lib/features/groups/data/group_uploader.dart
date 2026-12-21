@@ -147,7 +147,12 @@ class GroupUploader {
         Mutation.addCategory(
           groupId: id,
           categoryId: category.id,
-          category: AddCategoryRequest((b) => b..name = category.name),
+          category: AddCategoryRequest(
+            (b) => b
+              ..name = category.name
+              // Servers that take deletions take icons too.
+              ..icon = deletesBuiltIns ? category.icon : null,
+          ),
         ),
       );
     }

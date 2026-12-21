@@ -107,6 +107,7 @@ async fn categories_must_be_available_in_the_group() {
             trip.id,
             None,
             &CategoryName::parse("Fuel").unwrap(),
+            None,
         )
         .await
         .unwrap();

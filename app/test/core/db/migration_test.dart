@@ -23,6 +23,7 @@ void main() {
       'ALTER TABLE "groups" DROP COLUMN built_in_categories_deletable',
     );
     await db.customStatement('ALTER TABLE outbox DROP COLUMN cleared_ids');
+    await db.customStatement('ALTER TABLE categories DROP COLUMN icon');
     await db.customStatement('PRAGMA user_version = 6');
   }
 

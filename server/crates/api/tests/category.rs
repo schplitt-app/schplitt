@@ -69,6 +69,7 @@ async fn lists_built_in_categories_then_the_groups_own() {
             "id": fuel["id"],
             "key": null,
             "name": "Fuel",
+            "icon": null,
             "createdBy": me,
             "version": 1,
         })
@@ -83,6 +84,7 @@ async fn lists_built_in_categories_then_the_groups_own() {
             "id": "00000000-0000-7000-8000-000000000001",
             "key": "groceries",
             "name": null,
+            "icon": null,
             "createdBy": null,
             "version": 1,
         })
@@ -239,6 +241,7 @@ async fn strict_groups_let_members_change_only_their_own_categories() {
             flat.group.id,
             None,
             &CategoryName::parse("Cleaning").unwrap(),
+            None,
             bob.id,
         )
         .await
@@ -303,4 +306,44 @@ async fn unknown_categories_and_fields_get_problems() {
     )
     .await;
     assert_eq!(no_version.status(), StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn own_categories_have_an_icon() {
+    let fakes = Fakes::new();
+    let (path, _) = alices_trip(&fakes).await;
+    let added = send(
+        &fakes,
+        Method::POST,
+        &path,
+        Some(json!({ "name": "Ski pass", "icon": "ski" })),
+    )
+    .await;
+    assert_eq!(added.status(), StatusCode::CREATED);
+    let added = json_body(added).await;
+    assert_eq!(added["icon"], "ski");
+    let without = add(&fakes, &path, "Fuel").await;
+    assert_eq!(without["icon"], Value::Null);
+
+    let renamed = send(
+        &fakes,
+        Method::PATCH,
+        &format!("{path}/{}", added["id"].as_str().unwrap()),
+        Some(json!({ "version": 1, "name": "Lift pass" })),
+    )
+    .await;
+    assert_eq!(json_body(renamed).await["icon"], "ski");
+    let invalid = send(
+        &fakes,
+        Method::POST,
+        &path,
+        Some(json!({ "name": "Tolls", "icon": "Toll Road" })),
+    )
+    .await;
+    assert_eq!(
+        problem_code(invalid, StatusCode::UNPROCESSABLE_ENTITY).await,
+        "invalid_icon"
+    );
+    let all = json_body(send(&fakes, Method::GET, &path, None).await).await;
+    assert_eq!(all[0]["icon"], Value::Null);
 }

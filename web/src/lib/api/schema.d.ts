@@ -443,7 +443,7 @@ export interface paths {
 		delete: operations['deleteCategory'];
 		options?: never;
 		head?: never;
-		/** Renames a category of the group's own. */
+		/** Renames a category of the group's own, or changes its icon. */
 		patch: operations['renameCategory'];
 		trace?: never;
 	};
@@ -1085,6 +1085,12 @@ export interface components {
 			 * @example Ski pass
 			 */
 			name: string;
+			/**
+			 * @description See `CategoryResponse.icon`; left out for the tag. Servers before
+			 *     0.1.0-rc.15 refuse it.
+			 * @example ski
+			 */
+			icon?: string | null;
 		};
 		AddPlaceholderMutation: {
 			/** Format: uuid */
@@ -1300,6 +1306,14 @@ export interface components {
 			 * @example Ski pass
 			 */
 			name?: string | null;
+			/**
+			 * @description The icon of a group's own category, a key from
+			 *     `api/category-icons.json` such as `ski`; `null` for the tag and for
+			 *     built-in categories, which have theirs by `key`. Show unknown keys
+			 *     as the tag.
+			 * @example ski
+			 */
+			icon?: string | null;
 			/**
 			 * Format: uuid
 			 * @description The member who added a group's own category, also after they left;
@@ -2463,6 +2477,11 @@ export interface components {
 			version: number;
 			/** @description 1 to 50 characters, unique in the group ignoring case. */
 			name: string;
+			/**
+			 * @description A new icon; left out, the category keeps its own. Servers before
+			 *     0.1.0-rc.15 refuse it.
+			 */
+			icon?: string | null;
 		};
 		/**
 		 * @description Brings back a built-in category the group deleted, as
@@ -4220,7 +4239,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description `invalid_name` */
+			/** @description `invalid_name` or `invalid_icon` */
 			422: {
 				headers: {
 					[name: string]: unknown;
@@ -4356,7 +4375,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description `invalid_name` or `built_in_category` */
+			/** @description `invalid_name`, `invalid_icon` or `built_in_category` */
 			422: {
 				headers: {
 					[name: string]: unknown;

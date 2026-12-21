@@ -35,7 +35,9 @@ pub use agent::{
     AgentClientInfo, AgentKey, AgentKeyId, AgentKeyName, InvalidAgentCallback, InvalidAgentKeyName,
     TrustedAgentCallbacks, UnknownAgentAccess,
 };
-pub use category::{Category, CategoryId, CategoryKind, CategoryName};
+pub use category::{
+    Category, CategoryIcon, CategoryIconError, CategoryId, CategoryKind, CategoryName,
+};
 pub use currency::{Currency, UnknownCurrency};
 pub use device::{
     Device, DeviceId, MAX_DEVICES_PER_USER, NotificationSettings, PushAddress, PushAddressError,

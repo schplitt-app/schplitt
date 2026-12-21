@@ -282,6 +282,7 @@ async fn categories_must_be_available(pool: PgPool) {
             trip.id,
             None,
             &CategoryName::parse("Fuel").unwrap(),
+            None,
             trip.alice.id,
         )
         .await

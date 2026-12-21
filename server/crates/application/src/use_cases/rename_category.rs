@@ -1,8 +1,8 @@
-//! Use case: rename a category of the group's own.
+//! Use case: rename a category of the group's own, or change its icon.
 
 use std::sync::Arc;
 
-use domain::{Category, CategoryId, CategoryKind, CategoryName, GroupId, UserId};
+use domain::{Category, CategoryIcon, CategoryId, CategoryKind, CategoryName, GroupId, UserId};
 
 use crate::policies::GroupAccess;
 use crate::ports::{CategoryRepository, GroupRepository};
@@ -23,7 +23,8 @@ impl RenameCategory {
     /// # Errors
     ///
     /// See [`category_to_change`]; also [`GroupError::CategoryNameTaken`] if
-    /// another category of the group has the name, ignoring case.
+    /// another category of the group has the name, ignoring case. Without
+    /// `icon` the category keeps its icon.
     pub async fn execute(
         &self,
         user: UserId,
@@ -31,15 +32,21 @@ impl RenameCategory {
         id: CategoryId,
         version: i64,
         name: &CategoryName,
+        icon: Option<&CategoryIcon>,
     ) -> Result<Category, GroupError> {
         let current =
             category_to_change(&self.groups, &self.categories, user, group, id, version).await?;
-        if matches!(&current.kind, CategoryKind::Custom { name: stored } if stored == name) {
+        let unchanged = matches!(
+            &current.kind,
+            CategoryKind::Custom { name: stored, icon: kept }
+                if stored == name && (icon.is_none() || icon == kept.as_ref())
+        );
+        if unchanged {
             return Ok(current);
         }
         Ok(self
             .categories
-            .rename(group, id, version, name, user)
+            .rename(group, id, version, name, icon, user)
             .await?)
     }
 }

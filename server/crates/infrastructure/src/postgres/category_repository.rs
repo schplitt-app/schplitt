@@ -3,7 +3,9 @@
 
 use application::ports::{CategoryRepository, RepositoryError, WriteError};
 use async_trait::async_trait;
-use domain::{Category, CategoryId, CategoryKind, CategoryName, GroupId, MemberId, UserId};
+use domain::{
+    Category, CategoryIcon, CategoryId, CategoryKind, CategoryName, GroupId, MemberId, UserId,
+};
 use sqlx::types::Uuid;
 use sqlx::{PgConnection, PgPool};
 
@@ -25,42 +27,42 @@ const NAME_KEY: &str = "categories_group_id_name_key";
 
 /// The creator shows as their member in the group, also after they left.
 const LIST_CATEGORIES: &str = "
-    SELECT c.id, c.key, c.name, m.id AS created_by, c.version
+    SELECT c.id, c.key, c.name, c.icon, m.id AS created_by, c.version
     FROM categories c
     LEFT JOIN group_members m ON m.group_id = c.group_id AND m.user_id = c.created_by
     WHERE (c.group_id IS NULL OR c.group_id = $1) AND NOT category_deleted($1, c.id)
     ORDER BY c.group_id NULLS FIRST, lower(c.name), c.id";
 
 const FIND_CATEGORY: &str = "
-    SELECT c.id, c.key, c.name, m.id AS created_by, c.version
+    SELECT c.id, c.key, c.name, c.icon, m.id AS created_by, c.version
     FROM categories c
     LEFT JOIN group_members m ON m.group_id = c.group_id AND m.user_id = c.created_by
     WHERE (c.group_id IS NULL OR c.group_id = $1) AND c.id = $2 AND NOT category_deleted($1, c.id)";
 
 const FIND_BUILT_IN: &str = "
-    SELECT id, key, name, NULL::uuid AS created_by, version
+    SELECT id, key, name, icon, NULL::uuid AS created_by, version
     FROM categories WHERE group_id IS NULL AND id = $1";
 
 const INSERT_CATEGORY: &str = "
     WITH inserted AS (
-        INSERT INTO categories (id, group_id, name, created_by, updated_by)
-        SELECT coalesce($4, uuidv7()), $1, $2, $3, $3
+        INSERT INTO categories (id, group_id, name, icon, created_by, updated_by)
+        SELECT coalesce($4, uuidv7()), $1, $2, $5, $3, $3
         WHERE EXISTS (SELECT 1 FROM groups WHERE id = $1 AND deleted_at IS NULL)
-        RETURNING id, group_id, key, name, created_by, version
+        RETURNING id, group_id, key, name, icon, created_by, version
     )
-    SELECT c.id, c.key, c.name, m.id AS created_by, c.version
+    SELECT c.id, c.key, c.name, c.icon, m.id AS created_by, c.version
     FROM inserted c
     LEFT JOIN group_members m ON m.group_id = c.group_id AND m.user_id = c.created_by";
 
 const RENAME_CATEGORY: &str = "
     WITH renamed AS (
         UPDATE categories
-        SET name = $4, version = version + 1, updated_at = now(), updated_by = $5
+        SET name = $4, icon = coalesce($6, icon), version = version + 1, updated_at = now(), updated_by = $5
         WHERE group_id = $1 AND id = $2 AND version = $3 AND deleted_at IS NULL
           AND EXISTS (SELECT 1 FROM groups WHERE id = $1 AND deleted_at IS NULL)
-        RETURNING id, group_id, key, name, created_by, version
+        RETURNING id, group_id, key, name, icon, created_by, version
     )
-    SELECT c.id, c.key, c.name, m.id AS created_by, c.version
+    SELECT c.id, c.key, c.name, c.icon, m.id AS created_by, c.version
     FROM renamed c
     LEFT JOIN group_members m ON m.group_id = c.group_id AND m.user_id = c.created_by";
 
@@ -108,6 +110,7 @@ pub(super) struct CategoryRow {
     id: Uuid,
     key: Option<String>,
     name: Option<String>,
+    icon: Option<String>,
     created_by: Option<Uuid>,
     version: i64,
 }
@@ -120,6 +123,12 @@ impl TryFrom<CategoryRow> for Category {
             (Some(key), None) => CategoryKind::BuiltIn { key },
             (None, Some(name)) => CategoryKind::Custom {
                 name: CategoryName::parse(&name).map_err(storage)?,
+                icon: row
+                    .icon
+                    .as_deref()
+                    .map(CategoryIcon::parse)
+                    .transpose()
+                    .map_err(storage)?,
             },
             _ => {
                 return Err(RepositoryError(
@@ -241,6 +250,7 @@ impl CategoryRepository for PgCategoryRepository {
         group: GroupId,
         id: Option<CategoryId>,
         name: &CategoryName,
+        icon: Option<&CategoryIcon>,
         by: UserId,
     ) -> Result<Category, WriteError> {
         // No row if the group was deleted since the use case read it.
@@ -249,6 +259,7 @@ impl CategoryRepository for PgCategoryRepository {
             .bind(name.as_str())
             .bind(by.as_uuid())
             .bind(id.map(CategoryId::as_uuid))
+            .bind(icon.map(CategoryIcon::as_str))
             .fetch_optional(&self.pool)
             .await
             .map_err(write_error)?
@@ -262,6 +273,7 @@ impl CategoryRepository for PgCategoryRepository {
         id: CategoryId,
         version: i64,
         name: &CategoryName,
+        icon: Option<&CategoryIcon>,
         by: UserId,
     ) -> Result<Category, WriteError> {
         let renamed = sqlx::query_as::<_, CategoryRow>(RENAME_CATEGORY)
@@ -270,6 +282,7 @@ impl CategoryRepository for PgCategoryRepository {
             .bind(version)
             .bind(name.as_str())
             .bind(by.as_uuid())
+            .bind(icon.map(CategoryIcon::as_str))
             .fetch_optional(&self.pool)
             .await
             .map_err(write_error)?;

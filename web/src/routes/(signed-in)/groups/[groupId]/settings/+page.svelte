@@ -227,6 +227,7 @@
 	>
 		<CategoryForm
 			groupId={group.id}
+			withIcons={group.builtInCategoriesDeletable === true}
 			categories={data.categories}
 			category={editing}
 			ondone={categorySaved}

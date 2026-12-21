@@ -349,6 +349,7 @@ class SyncStore {
                 groupId: group.id,
                 key: Value(category.key),
                 name: Value(category.name),
+                icon: Value(category.icon),
                 createdBy: Value(category.createdBy),
                 version: category.version,
               ),

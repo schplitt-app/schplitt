@@ -1768,7 +1768,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get categoryAddSubmit => 'Add';
 
   @override
-  String get categoryRenameTitle => 'Rename the category';
+  String get categoryRenameTitle => 'Edit the category';
 
   @override
   String get categoryNameInvalid => 'The name needs 1 to 50 characters.';
@@ -1783,7 +1783,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get categoryRename => 'Rename';
+  String get categoryRename => 'Edit';
 
   @override
   String categoryDeleteTitle(String name) {
@@ -1803,6 +1803,56 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoryRestore => 'Restore';
+
+  @override
+  String get categoryIcon => 'Icon';
+
+  @override
+  String categoryIconName(String icon) {
+    String _temp0 = intl.Intl.selectLogic(icon, {
+      'basket': 'Basket',
+      'restaurant': 'Cutlery',
+      'bus': 'Bus',
+      'bed': 'Bed',
+      'ticket': 'Ticket',
+      'bag': 'Shopping bag',
+      'home': 'House',
+      'key': 'Key',
+      'bolt': 'Lightning',
+      'health': 'Health',
+      'gift': 'Gift',
+      'fuel': 'Fuel',
+      'car': 'Car',
+      'parking': 'Parking',
+      'plane': 'Plane',
+      'train': 'Train',
+      'bike': 'Bike',
+      'coffee': 'Coffee',
+      'drinks': 'Drinks',
+      'ski': 'Skiing',
+      'beach': 'Beach',
+      'sport': 'Sport',
+      'music': 'Music',
+      'culture': 'Culture',
+      'pet': 'Pet',
+      'child': 'Child',
+      'education': 'Education',
+      'phone': 'Phone',
+      'wifi': 'Internet',
+      'tools': 'Tools',
+      'cleaning': 'Cleaning',
+      'clothes': 'Clothes',
+      'haircut': 'Haircut',
+      'pharmacy': 'Pharmacy',
+      'donation': 'Donation',
+      'insurance': 'Insurance',
+      'camera': 'Camera',
+      'game': 'Games',
+      'film': 'Film',
+      'other': 'Tag',
+    });
+    return '$_temp0';
+  }
 
   @override
   String categoryRestoreName(String name) {

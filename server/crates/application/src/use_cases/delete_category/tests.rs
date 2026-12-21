@@ -8,7 +8,13 @@ use crate::use_cases::{AddCategory, ListCategories};
 
 async fn fuel_by(trip: &Trip, user: UserId) -> CategoryId {
     AddCategory::new(trip.groups.clone(), trip.groups.clone())
-        .execute(user, trip.id, None, &CategoryName::parse("Fuel").unwrap())
+        .execute(
+            user,
+            trip.id,
+            None,
+            &CategoryName::parse("Fuel").unwrap(),
+            None,
+        )
         .await
         .unwrap()
         .id

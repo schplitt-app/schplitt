@@ -1,5 +1,11 @@
--- Groups delete built-in categories they do not use, and bring them back
--- (ADR 0005).
+-- Groups delete built-in categories they do not use, and bring them back;
+-- their own categories get an icon (ADR 0005).
+--
+-- * icon is a key such as 'fuel' that clients map to their icon sets
+--   (api/category-icons.json); NULL shows the tag. The database checks
+--   only its form, so newer clients can add icons. Built-in categories
+--   have their icon by their key. The activity log leaves icons out: its
+--   snapshot keeps only the name.
 --
 -- * built_in_category_deletions says which group deleted which built-in
 --   category. The category itself belongs to every group and never
@@ -17,6 +23,10 @@
 -- * The activity log shows the deletion, and the restoring as "created",
 --   an event older apps know. The snapshot has the category's key instead
 --   of a name; clients translate it.
+
+ALTER TABLE categories
+    ADD COLUMN icon text CHECK (icon ~ '^[a-z][a-z0-9_]{0,29}$'),
+    ADD CONSTRAINT categories_icon_only_for_own CHECK (icon IS NULL OR key IS NULL);
 
 CREATE TABLE built_in_category_deletions (
     group_id    uuid        NOT NULL REFERENCES groups (id),

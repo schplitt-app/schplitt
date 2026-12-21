@@ -114,6 +114,7 @@ async fn the_first_pull_has_the_whole_group(pool: PgPool) {
             trip.id,
             None,
             &CategoryName::parse("Fuel").unwrap(),
+            None,
             trip.alice.id,
         )
         .await
@@ -194,6 +195,7 @@ async fn expenses_that_lose_their_deleted_category_come_again(pool: PgPool) {
             trip.id,
             None,
             &CategoryName::parse("Fuel").unwrap(),
+            None,
             trip.alice.id,
         )
         .await

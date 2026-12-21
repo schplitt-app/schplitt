@@ -90,25 +90,33 @@ export function deletedBuiltIns(categories: Category[]): Category[] {
 }
 
 /** Adds a category of the group's own; every member may (ADR 0005). */
-export async function addCategory(groupId: string, name: string): Promise<Category> {
+export async function addCategory(
+	groupId: string,
+	name: string,
+	icon: string | null = null
+): Promise<Category> {
 	return unwrap(
 		await api().POST('/api/v1/groups/{groupId}/categories', {
 			params: { path: { groupId } },
-			body: { name: name.trim() }
+			body: { name: name.trim(), ...(icon == null ? {} : { icon }) }
 		})
 	);
 }
 
-/** Renames a category of the group's own, based on its `version`. */
+/**
+ * Renames a category of the group's own, based on its `version`, and gives it
+ * `icon`; without one it keeps its own.
+ */
 export async function renameCategory(
 	groupId: string,
 	category: Pick<Category, 'id' | 'version'>,
-	name: string
+	name: string,
+	icon: string | null = null
 ): Promise<Category> {
 	return unwrap(
 		await api().PATCH('/api/v1/groups/{groupId}/categories/{categoryId}', {
 			params: { path: { groupId, categoryId: category.id } },
-			body: { name: name.trim(), version: category.version }
+			body: { name: name.trim(), version: category.version, ...(icon == null ? {} : { icon }) }
 		})
 	);
 }

@@ -313,7 +313,7 @@ class CategoriesApi {
     );
   }
 
-  /// Renames a category of the group&#39;s own.
+  /// Renames a category of the group&#39;s own, or changes its icon.
   ///
   ///
   /// Parameters:

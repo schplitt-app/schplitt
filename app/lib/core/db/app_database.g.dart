@@ -401,8 +401,8 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
   /// (before 0.1.0-rc.11), which counts as the default `add`.
   final String? aiAccess;
 
-  /// Whether the server lets groups delete built-in categories (ADR
-  /// 0005); servers before 0.1.0-rc.15 do not.
+  /// Whether the server lets groups delete built-in categories and give
+  /// their own an icon (ADR 0005); servers before 0.1.0-rc.15 do not.
   final bool builtInCategoriesDeletable;
 
   /// Lives only on this device and never syncs (ADR 0007).
@@ -1398,6 +1398,15 @@ class $CategoriesTable extends Categories
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdByMeta = const VerificationMeta(
     'createdBy',
   );
@@ -1426,6 +1435,7 @@ class $CategoriesTable extends Categories
     groupId,
     key,
     name,
+    icon,
     createdBy,
     version,
   ];
@@ -1464,6 +1474,12 @@ class $CategoriesTable extends Categories
       context.handle(
         _nameMeta,
         name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
       );
     }
     if (data.containsKey('created_by')) {
@@ -1505,6 +1521,10 @@ class $CategoriesTable extends Categories
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       ),
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      ),
       createdBy: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}created_by'],
@@ -1531,6 +1551,10 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
 
   /// Set for the group's own categories.
   final String? name;
+
+  /// The icon a group's own category shows, by its key; `null` for the
+  /// tag.
+  final String? icon;
   final String? createdBy;
   final int version;
   const CategoryRow({
@@ -1538,6 +1562,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     required this.groupId,
     this.key,
     this.name,
+    this.icon,
     this.createdBy,
     required this.version,
   });
@@ -1552,6 +1577,9 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     if (!nullToAbsent || name != null) {
       map['name'] = Variable<String>(name);
     }
+    if (!nullToAbsent || icon != null) {
+      map['icon'] = Variable<String>(icon);
+    }
     if (!nullToAbsent || createdBy != null) {
       map['created_by'] = Variable<String>(createdBy);
     }
@@ -1565,6 +1593,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       groupId: Value(groupId),
       key: key == null && nullToAbsent ? const Value.absent() : Value(key),
       name: name == null && nullToAbsent ? const Value.absent() : Value(name),
+      icon: icon == null && nullToAbsent ? const Value.absent() : Value(icon),
       createdBy: createdBy == null && nullToAbsent
           ? const Value.absent()
           : Value(createdBy),
@@ -1582,6 +1611,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       groupId: serializer.fromJson<String>(json['groupId']),
       key: serializer.fromJson<String?>(json['key']),
       name: serializer.fromJson<String?>(json['name']),
+      icon: serializer.fromJson<String?>(json['icon']),
       createdBy: serializer.fromJson<String?>(json['createdBy']),
       version: serializer.fromJson<int>(json['version']),
     );
@@ -1594,6 +1624,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       'groupId': serializer.toJson<String>(groupId),
       'key': serializer.toJson<String?>(key),
       'name': serializer.toJson<String?>(name),
+      'icon': serializer.toJson<String?>(icon),
       'createdBy': serializer.toJson<String?>(createdBy),
       'version': serializer.toJson<int>(version),
     };
@@ -1604,6 +1635,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     String? groupId,
     Value<String?> key = const Value.absent(),
     Value<String?> name = const Value.absent(),
+    Value<String?> icon = const Value.absent(),
     Value<String?> createdBy = const Value.absent(),
     int? version,
   }) => CategoryRow(
@@ -1611,6 +1643,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     groupId: groupId ?? this.groupId,
     key: key.present ? key.value : this.key,
     name: name.present ? name.value : this.name,
+    icon: icon.present ? icon.value : this.icon,
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     version: version ?? this.version,
   );
@@ -1620,6 +1653,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       groupId: data.groupId.present ? data.groupId.value : this.groupId,
       key: data.key.present ? data.key.value : this.key,
       name: data.name.present ? data.name.value : this.name,
+      icon: data.icon.present ? data.icon.value : this.icon,
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       version: data.version.present ? data.version.value : this.version,
     );
@@ -1632,6 +1666,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           ..write('groupId: $groupId, ')
           ..write('key: $key, ')
           ..write('name: $name, ')
+          ..write('icon: $icon, ')
           ..write('createdBy: $createdBy, ')
           ..write('version: $version')
           ..write(')'))
@@ -1639,7 +1674,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
   }
 
   @override
-  int get hashCode => Object.hash(id, groupId, key, name, createdBy, version);
+  int get hashCode =>
+      Object.hash(id, groupId, key, name, icon, createdBy, version);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1648,6 +1684,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           other.groupId == this.groupId &&
           other.key == this.key &&
           other.name == this.name &&
+          other.icon == this.icon &&
           other.createdBy == this.createdBy &&
           other.version == this.version);
 }
@@ -1657,6 +1694,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
   final Value<String> groupId;
   final Value<String?> key;
   final Value<String?> name;
+  final Value<String?> icon;
   final Value<String?> createdBy;
   final Value<int> version;
   final Value<int> rowid;
@@ -1665,6 +1703,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     this.groupId = const Value.absent(),
     this.key = const Value.absent(),
     this.name = const Value.absent(),
+    this.icon = const Value.absent(),
     this.createdBy = const Value.absent(),
     this.version = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1674,6 +1713,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     required String groupId,
     this.key = const Value.absent(),
     this.name = const Value.absent(),
+    this.icon = const Value.absent(),
     this.createdBy = const Value.absent(),
     required int version,
     this.rowid = const Value.absent(),
@@ -1685,6 +1725,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     Expression<String>? groupId,
     Expression<String>? key,
     Expression<String>? name,
+    Expression<String>? icon,
     Expression<String>? createdBy,
     Expression<int>? version,
     Expression<int>? rowid,
@@ -1694,6 +1735,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
       if (groupId != null) 'group_id': groupId,
       if (key != null) 'key': key,
       if (name != null) 'name': name,
+      if (icon != null) 'icon': icon,
       if (createdBy != null) 'created_by': createdBy,
       if (version != null) 'version': version,
       if (rowid != null) 'rowid': rowid,
@@ -1705,6 +1747,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     Value<String>? groupId,
     Value<String?>? key,
     Value<String?>? name,
+    Value<String?>? icon,
     Value<String?>? createdBy,
     Value<int>? version,
     Value<int>? rowid,
@@ -1714,6 +1757,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
       groupId: groupId ?? this.groupId,
       key: key ?? this.key,
       name: name ?? this.name,
+      icon: icon ?? this.icon,
       createdBy: createdBy ?? this.createdBy,
       version: version ?? this.version,
       rowid: rowid ?? this.rowid,
@@ -1735,6 +1779,9 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
     if (createdBy.present) {
       map['created_by'] = Variable<String>(createdBy.value);
     }
@@ -1754,6 +1801,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
           ..write('groupId: $groupId, ')
           ..write('key: $key, ')
           ..write('name: $name, ')
+          ..write('icon: $icon, ')
           ..write('createdBy: $createdBy, ')
           ..write('version: $version, ')
           ..write('rowid: $rowid')
@@ -7885,6 +7933,7 @@ typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
   required String groupId,
   Value<String?> key,
   Value<String?> name,
+  Value<String?> icon,
   Value<String?> createdBy,
   required int version,
   Value<int> rowid,
@@ -7894,6 +7943,7 @@ typedef $$CategoriesTableUpdateCompanionBuilder = CategoriesCompanion Function({
   Value<String> groupId,
   Value<String?> key,
   Value<String?> name,
+  Value<String?> icon,
   Value<String?> createdBy,
   Value<int> version,
   Value<int> rowid,
@@ -7942,6 +7992,11 @@ class $$CategoriesTableFilterComposer
 
   ColumnFilters<String> get name => $composableBuilder(
     column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8003,6 +8058,11 @@ class $$CategoriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get createdBy => $composableBuilder(
     column: $table.createdBy,
     builder: (column) => ColumnOrderings(column),
@@ -8054,6 +8114,9 @@ class $$CategoriesTableAnnotationComposer
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
 
   GeneratedColumn<String> get createdBy =>
       $composableBuilder(column: $table.createdBy, builder: (column) => column);
@@ -8117,6 +8180,7 @@ class $$CategoriesTableTableManager
                 Value<String> groupId = const Value.absent(),
                 Value<String?> key = const Value.absent(),
                 Value<String?> name = const Value.absent(),
+                Value<String?> icon = const Value.absent(),
                 Value<String?> createdBy = const Value.absent(),
                 Value<int> version = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -8125,6 +8189,7 @@ class $$CategoriesTableTableManager
                 groupId: groupId,
                 key: key,
                 name: name,
+                icon: icon,
                 createdBy: createdBy,
                 version: version,
                 rowid: rowid,
@@ -8135,6 +8200,7 @@ class $$CategoriesTableTableManager
                 required String groupId,
                 Value<String?> key = const Value.absent(),
                 Value<String?> name = const Value.absent(),
+                Value<String?> icon = const Value.absent(),
                 Value<String?> createdBy = const Value.absent(),
                 required int version,
                 Value<int> rowid = const Value.absent(),
@@ -8143,6 +8209,7 @@ class $$CategoriesTableTableManager
                 groupId: groupId,
                 key: key,
                 name: name,
+                icon: icon,
                 createdBy: createdBy,
                 version: version,
                 rowid: rowid,

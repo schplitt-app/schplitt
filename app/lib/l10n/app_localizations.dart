@@ -2960,7 +2960,7 @@ abstract class AppLocalizations {
   /// No description provided for @categoryRenameTitle.
   ///
   /// In de, this message translates to:
-  /// **'Kategorie umbenennen'**
+  /// **'Kategorie bearbeiten'**
   String get categoryRenameTitle;
 
   /// No description provided for @categoryNameInvalid.
@@ -2984,7 +2984,7 @@ abstract class AppLocalizations {
   /// No description provided for @categoryRename.
   ///
   /// In de, this message translates to:
-  /// **'Umbenennen'**
+  /// **'Bearbeiten'**
   String get categoryRename;
 
   /// No description provided for @categoryDeleteTitle.
@@ -3016,6 +3016,18 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Wiederherstellen'**
   String get categoryRestore;
+
+  /// No description provided for @categoryIcon.
+  ///
+  /// In de, this message translates to:
+  /// **'Icon'**
+  String get categoryIcon;
+
+  /// No description provided for @categoryIconName.
+  ///
+  /// In de, this message translates to:
+  /// **'{icon, select, basket{Einkaufskorb} restaurant{Besteck} bus{Bus} bed{Bett} ticket{Ticket} bag{Einkaufstüte} home{Haus} key{Schlüssel} bolt{Blitz} health{Gesundheit} gift{Geschenk} fuel{Tankstelle} car{Auto} parking{Parken} plane{Flugzeug} train{Zug} bike{Fahrrad} coffee{Kaffee} drinks{Getränke} ski{Ski} beach{Strand} sport{Sport} music{Musik} culture{Kultur} pet{Haustier} child{Kind} education{Bildung} phone{Handy} wifi{Internet} tools{Werkzeug} cleaning{Putzen} clothes{Kleidung} haircut{Friseur} pharmacy{Apotheke} donation{Spende} insurance{Versicherung} camera{Kamera} game{Spiele} film{Film} other{Etikett}}'**
+  String categoryIconName(String icon);
 
   /// No description provided for @categoryRestoreName.
   ///
