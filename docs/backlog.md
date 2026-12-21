@@ -21,6 +21,19 @@ Limits accepted for good belong in the ADRs, not here.
   any container starts. Its syntax is checked, its effect only by
   reasoning: try it once on a host with Docker and a proxy elsewhere.
 
+## Accounts (ADR 0004)
+
+- **Remove unverified Keycloak accounts.** Someone who registers with an
+  address that takes no mail (seen on schplitt.de: a domain without MX)
+  never confirms it, never gets a token and so never reaches the server
+  or the approval page; the user stays in Keycloak for good, and Keycloak
+  does not clean up such users itself. A job like the one for unused AI
+  clients could delete, through the `schplitt-accounts` service account,
+  users with `emailVerified=false` older than a few days. Only with
+  Keycloak; other providers keep their own rules. Waits until such
+  sign-ups are more than a rare case; until then, delete them by hand in
+  the admin console.
+
 ## AI agents (ADR 0012)
 
 - **Try Gemini.** Registration, consent and the tools were tried
