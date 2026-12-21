@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:schplitt_api/src/model/mutation_request_one_of2.dart';
-import 'package:schplitt_api/src/model/mutation_request_one_of12.dart';
 import 'package:schplitt_api/src/model/mutation_request_one_of5.dart';
 import 'package:schplitt_api/src/model/add_placeholder_request.dart';
 import 'package:schplitt_api/src/model/mutation_request_one_of9.dart';
@@ -46,7 +45,7 @@ part 'mutation_request.g.dart';
 @BuiltValue()
 abstract class MutationRequest
     implements Built<MutationRequest, MutationRequestBuilder> {
-  /// One Of [MutationRequestOneOf], [MutationRequestOneOf1], [MutationRequestOneOf10], [MutationRequestOneOf11], [MutationRequestOneOf12], [MutationRequestOneOf2], [MutationRequestOneOf3], [MutationRequestOneOf4], [MutationRequestOneOf5], [MutationRequestOneOf6], [MutationRequestOneOf7], [MutationRequestOneOf8], [MutationRequestOneOf9]
+  /// One Of [MutationRequestOneOf], [MutationRequestOneOf1], [MutationRequestOneOf10], [MutationRequestOneOf11], [MutationRequestOneOf2], [MutationRequestOneOf3], [MutationRequestOneOf4], [MutationRequestOneOf5], [MutationRequestOneOf6], [MutationRequestOneOf7], [MutationRequestOneOf8], [MutationRequestOneOf9]
   OneOf get oneOf;
 
   MutationRequest._();
@@ -110,7 +109,6 @@ class _$MutationRequestSerializer
       FullType(MutationRequestOneOf9),
       FullType(MutationRequestOneOf10),
       FullType(MutationRequestOneOf11),
-      FullType(MutationRequestOneOf12),
     ]);
     oneOfDataSrc = serialized;
     result.oneOf = serializers.deserialize(
@@ -158,9 +156,6 @@ class MutationRequestTypeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'removeMember')
   static const MutationRequestTypeEnum removeMember =
       _$mutationRequestTypeEnum_removeMember;
-  @BuiltValueEnumConst(wireName: r'restoreCategory')
-  static const MutationRequestTypeEnum restoreCategory =
-      _$mutationRequestTypeEnum_restoreCategory;
 
   static Serializer<MutationRequestTypeEnum> get serializer =>
       _$mutationRequestTypeEnumSerializer;

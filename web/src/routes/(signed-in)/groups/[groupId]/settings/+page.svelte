@@ -13,7 +13,6 @@
 		categoryName,
 		deleteCategory,
 		ownCategories,
-		restoreCategory,
 		type Category
 	} from '#lib/features/categories/categories.js';
 	import CategoryForm from '#lib/features/categories/CategoryForm.svelte';
@@ -61,12 +60,6 @@
 		if (!data.group || !deleting) return;
 		await deleteCategory(data.group.id, deleting);
 		// The group's layout loads the categories.
-		await invalidate('app:group');
-	}
-
-	async function bringBack(category: Category) {
-		if (!data.group) return;
-		await restoreCategory(data.group.id, category);
 		await invalidate('app:group');
 	}
 
@@ -134,7 +127,6 @@
 				deleting = category;
 				categoryDeleteOpen = true;
 			}}
-			onrestore={bringBack}
 		/>
 		<button
 			type="button"

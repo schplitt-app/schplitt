@@ -21,9 +21,8 @@ tagged `server-v` plus the version (see `docs/releasing.md`).
   `DELETE /api/v1/me/linked-accounts/{provider}`. Needs
   `KEYCLOAK_ACCOUNTS_CLIENT_SECRET`, whose service account gets the role
   `view-identity-providers` from the Keycloak example.
-- Groups can delete built-in categories and restore them (ADR 0005):
-  `DELETE /api/v1/groups/{groupId}/categories/{categoryId}` takes them now,
-  `POST …/restore` and the mutation `restoreCategory` bring them back.
+- Groups can delete built-in categories they do not need (ADR 0005):
+  `DELETE /api/v1/groups/{groupId}/categories/{categoryId}` takes them now.
   `builtInCategoriesDeletable` of a group tells clients so.
 - A group's own categories can have an icon (`icon`, a key from
   `api/category-icons.json`).

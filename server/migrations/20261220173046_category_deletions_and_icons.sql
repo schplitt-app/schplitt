@@ -1,5 +1,5 @@
--- Groups delete built-in categories they do not use, and bring them back;
--- their own categories get an icon (ADR 0005).
+-- Groups delete built-in categories they do not use; their own
+-- categories get an icon (ADR 0005).
 --
 -- * icon is a key such as 'fuel' that clients map to their icon sets
 --   (api/category-icons.json); NULL shows the tag. The database checks
@@ -8,10 +8,9 @@
 --   snapshot keeps only the name.
 --
 -- * built_in_category_deletions says which group deleted which built-in
---   category. The category itself belongs to every group and never
---   changes. Restoring sets deleted_at back to NULL and keeps the row, so
---   the activity log knows who did it. There is no version: a category is
---   there or not, so two changes cannot conflict.
+--   category, for good. The category itself belongs to every group and
+--   never changes. There is no version: deleting it again changes
+--   nothing, so two deletions cannot conflict.
 -- * Expenses may not use a category their group deleted. Deleting takes
 --   the group's row (FOR NO KEY UPDATE) before it clears the expenses, and
 --   the check takes it FOR SHARE, as saving an expense does anyway: an
@@ -20,9 +19,8 @@
 -- * The expenses lose the category as a side effect. As for a group's own
 --   categories, nobody is notified about that and the activity log hides
 --   it: both triggers now ask category_deleted().
--- * The activity log shows the deletion, and the restoring as "created",
---   an event older apps know. The snapshot has the category's key instead
---   of a name; clients translate it.
+-- * The activity log shows the deletion. The snapshot has the category's
+--   key instead of a name; clients translate it.
 
 ALTER TABLE categories
     ADD COLUMN icon text CHECK (icon ~ '^[a-z][a-z0-9_]{0,29}$'),
@@ -31,10 +29,8 @@ ALTER TABLE categories
 CREATE TABLE built_in_category_deletions (
     group_id    uuid        NOT NULL REFERENCES groups (id),
     category_id uuid        NOT NULL REFERENCES categories (id),
-    deleted_at  timestamptz,
     created_at  timestamptz NOT NULL DEFAULT now(),
-    updated_at  timestamptz NOT NULL DEFAULT now(),
-    updated_by  uuid        REFERENCES users (id) ON DELETE SET NULL,
+    created_by  uuid        REFERENCES users (id) ON DELETE SET NULL,
     PRIMARY KEY (group_id, category_id)
 );
 
@@ -45,7 +41,7 @@ LANGUAGE sql STABLE AS $$
         SELECT 1 FROM categories c WHERE c.id = category AND c.deleted_at IS NOT NULL
     ) OR EXISTS (
         SELECT 1 FROM built_in_category_deletions d
-        WHERE d.group_id = in_group AND d.category_id = category AND d.deleted_at IS NOT NULL
+        WHERE d.group_id = in_group AND d.category_id = category
     )
 $$;
 
@@ -95,18 +91,17 @@ BEGIN
     INSERT INTO activities (group_id, entity, entity_id, event, actor, snapshot)
     VALUES (
         NEW.group_id, 'category', NEW.category_id,
-        CASE WHEN NEW.deleted_at IS NULL THEN 'created' ELSE 'deleted' END,
+        'deleted',
         (SELECT m.id FROM group_members m
-         WHERE m.group_id = NEW.group_id AND m.user_id = NEW.updated_by),
+         WHERE m.group_id = NEW.group_id AND m.user_id = NEW.created_by),
         category_snapshot(NEW.category_id))
     ON CONFLICT (tx, entity, entity_id) DO NOTHING;
     RETURN NULL;
 END
 $$;
 
--- Only deleted_at counts: taking a deleted user off the row is no news.
 CREATE CONSTRAINT TRIGGER built_in_category_deletions_record_activity
-    AFTER INSERT OR UPDATE OF deleted_at ON built_in_category_deletions
+    AFTER INSERT ON built_in_category_deletions
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION record_built_in_category_activity();
 

@@ -16,8 +16,8 @@ use crate::ports::{
 };
 use crate::use_cases::{
     AddCategory, AddExpense, AddPayment, AddPlaceholder, DeleteCategory, DeleteExpense,
-    DeletePayment, DeleteReceipt, GroupError, RemoveMember, RenameCategory, RestoreCategory,
-    UpdateExpense, UpdatePayment,
+    DeletePayment, DeleteReceipt, GroupError, RemoveMember, RenameCategory, UpdateExpense,
+    UpdatePayment,
 };
 
 /// A change from a client's outbox. New expenses, payments, categories
@@ -72,10 +72,6 @@ pub enum Change {
     DeleteCategory {
         id: CategoryId,
         version: i64,
-    },
-    /// Brings back a built-in category the group deleted.
-    RestoreCategory {
-        id: CategoryId,
     },
     AddPlaceholder {
         id: MemberId,
@@ -245,11 +241,6 @@ impl ApplyMutation {
             Change::DeleteCategory { id, version } => {
                 DeleteCategory::new(groups, categories)
                     .execute(user, group, *id, *version)
-                    .await?;
-            }
-            Change::RestoreCategory { id } => {
-                RestoreCategory::new(groups, categories)
-                    .execute(user, group, *id)
                     .await?;
             }
             Change::AddPlaceholder { id, name } => {

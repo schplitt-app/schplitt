@@ -17,8 +17,7 @@ import 'package:schplitt/l10n/app_localizations.dart';
 
 /// The group's categories (ADR 0005), built-in ones and its own: every
 /// member adds some, and changes them as [canChangeCategory] and
-/// [canChangeBuiltInCategories] allow. Below them, the built-in ones the
-/// group deleted. Works offline; the sync
+/// [canChangeBuiltInCategories] allow. Works offline; the sync
 /// sends the changes.
 class CategoriesPage extends ConsumerWidget {
   const CategoriesPage({required this.group, super.key});
@@ -33,18 +32,9 @@ class CategoriesPage extends ConsumerWidget {
     final muted = theme.textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    final stored = ref.watch(groupProvider(group.id)).value;
-    final current = stored ?? group;
-    final loaded = ref.watch(categoriesProvider(group.id)).value;
-    final categories = loaded ?? const <CategoryRow>[];
-    final changesBuiltIns = canChangeBuiltInCategories(current);
-    // Not while the categories load, nor once a sync dropped the group:
-    // then all of them are missing without anyone having deleted them.
-    final known = stored != null && loaded != null;
-    final deleted =
-        known && (current.local || current.builtInCategoriesDeletable)
-        ? deletedBuiltInCategories(current, categories)
-        : const <CategoryRow>[];
+    final current = ref.watch(groupProvider(group.id)).value ?? group;
+    final categories =
+        ref.watch(categoriesProvider(group.id)).value ?? const <CategoryRow>[];
     final pending =
         ref.watch(pendingIdsProvider(group.id)).value ?? const <String>{};
 
@@ -76,33 +66,6 @@ class CategoriesPage extends ConsumerWidget {
                   group: current,
                   category: category,
                   pending: pending.contains(category.id),
-                ),
-              if (deleted.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      l10n.categoriesDeletedTitle,
-                      style: theme.textTheme.titleMedium,
-                    ),
-                  ),
-                ),
-              for (final category in deleted)
-                _DeletedTile(
-                  category: category,
-                  pending: pending.contains(category.id),
-                  onRestore: changesBuiltIns
-                      ? () => unawaited(
-                          _write(
-                            context,
-                            ref,
-                            () => ref
-                                .read(categoryWriterProvider)
-                                .restore(current, category),
-                          ),
-                        )
-                      : null,
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -219,48 +182,6 @@ class _CategoryTile extends ConsumerWidget {
                   ),
                 PopupMenuItem(value: _Action.delete, child: Text(l10n.delete)),
               ],
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A built-in category the group deleted.
-class _DeletedTile extends StatelessWidget {
-  const _DeletedTile({
-    required this.category,
-    required this.pending,
-    required this.onRestore,
-  });
-
-  final CategoryRow category;
-
-  /// Deleted here and not sent yet.
-  final bool pending;
-
-  /// `null` if the user may not.
-  final VoidCallback? onRestore;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final name = categoryName(l10n, category);
-    return ListTile(
-      minTileHeight: 56,
-      leading: _Icon(category),
-      title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (pending) const _Pending(),
-          if (onRestore != null)
-            TextButton(
-              onPressed: onRestore,
-              child: Text(
-                l10n.categoryRestore,
-                semanticsLabel: l10n.categoryRestoreName(name),
-              ),
             ),
         ],
       ),

@@ -1794,7 +1794,7 @@
           "categories"
         ],
         "summary": "Deletes a category, the group's own or a built-in one.",
-        "description": "Deletes a category of the group's own, or a built-in one for this group. Its expenses keep no category and get a new version. Built-in ones can be restored; deleting them again succeeds, whatever the `version`.",
+        "description": "Deletes a category of the group's own, or a built-in one for this group, for good. Its expenses keep no category and get a new version. Deleting a built-in one again succeeds, whatever the `version`.",
         "operationId": "deleteCategory",
         "parameters": [
           {
@@ -1965,80 +1965,6 @@
           },
           "422": {
             "description": "`invalid_name`, `invalid_icon` or `built_in_category`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/groups/{groupId}/categories/{categoryId}/restore": {
-      "post": {
-        "tags": [
-          "categories"
-        ],
-        "summary": "Brings back a built-in category the group deleted.",
-        "description": "Brings back a built-in category the group deleted. Expenses that lost it stay without one. Restoring a category that is not deleted succeeds too.",
-        "operationId": "restoreCategory",
-        "parameters": [
-          {
-            "name": "groupId",
-            "in": "path",
-            "description": "The group's ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "categoryId",
-            "in": "path",
-            "description": "The built-in category's ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The category",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CategoryResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The group lets members change only the categories they added",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such group or built-in category, or the user is not a member",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5671,7 +5597,7 @@
       },
       "CategorySnapshotResponse": {
         "type": "object",
-        "description": "One of the group's own categories, or a built-in one the group deleted\n(`deleted`) or restored (`created`).",
+        "description": "One of the group's own categories, or a built-in one the group deleted.",
         "required": [
           "name"
         ],
@@ -6618,7 +6544,7 @@
               "boolean",
               "null"
             ],
-            "description": "`true`: those who may edit all entries may also delete and restore\nbuilt-in categories. Servers before 0.1.0-rc.15 leave it out and\nrefuse that."
+            "description": "`true`: those who may edit all entries may also delete built-in\ncategories, and own categories have an icon. Servers before\n0.1.0-rc.15 leave it out and refuse both."
           },
           "version": {
             "type": "integer",
@@ -7335,27 +7261,6 @@
                     "type": "string",
                     "enum": [
                       "removeMember"
-                    ]
-                  }
-                }
-              }
-            ]
-          },
-          {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RestoreCategoryMutation"
-              },
-              {
-                "type": "object",
-                "required": [
-                  "type"
-                ],
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "enum": [
-                      "restoreCategory"
                     ]
                   }
                 }
@@ -8183,30 +8088,6 @@
               "null"
             ],
             "description": "A new icon; left out, the category keeps its own. Servers before\n0.1.0-rc.15 refuse it."
-          }
-        },
-        "additionalProperties": false
-      },
-      "RestoreCategoryMutation": {
-        "type": "object",
-        "description": "Brings back a built-in category the group deleted, as\n`restoreCategory`.",
-        "required": [
-          "id",
-          "groupId",
-          "categoryId"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "groupId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "categoryId": {
-            "type": "string",
-            "format": "uuid"
           }
         },
         "additionalProperties": false

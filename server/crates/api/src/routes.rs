@@ -84,7 +84,6 @@ fn api() -> OpenApiRouter<AppState> {
             category::rename_category,
             category::delete_category
         ))
-        .routes(routes!(category::restore_category))
         .routes(routes!(entry::list_entries))
         .routes(routes!(activity::list_activities))
         .routes(routes!(expense::list_expenses, expense::create_expense))

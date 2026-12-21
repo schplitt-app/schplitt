@@ -245,7 +245,7 @@ void main() {
       );
     });
 
-    test('built-in categories go and come back by their name', () {
+    test('deleted built-in categories show by their name', () {
       String headline(String event) {
         final activity =
             standardSerializers.deserialize(
@@ -265,10 +265,6 @@ void main() {
       }
 
       expect(headline('deleted'), 'Kategorie gelöscht: „Lebensmittel“');
-      expect(
-        headline('created'),
-        'Kategorie wiederhergestellt: „Lebensmittel“',
-      );
     });
 
     test('lists the changed fields with old and new values', () {

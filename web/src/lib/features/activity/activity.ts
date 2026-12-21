@@ -261,8 +261,6 @@ function headline(names: Names, activity: Activity): string {
 		}
 		case 'category': {
 			const name = quoted(categoryName(after));
-			// A built-in one is there from the start; it only comes back.
-			if (event === 'created' && after.key != null) return m.activity_category_restored({ name });
 			if (event === 'created') return m.activity_category_created({ name });
 			if (event === 'deleted') return m.activity_category_deleted({ name });
 			return m.activity_category_changed({ name });

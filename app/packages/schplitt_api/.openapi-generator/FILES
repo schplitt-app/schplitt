@@ -101,7 +101,6 @@ lib/src/model/mutation_request_one_of.dart
 lib/src/model/mutation_request_one_of1.dart
 lib/src/model/mutation_request_one_of10.dart
 lib/src/model/mutation_request_one_of11.dart
-lib/src/model/mutation_request_one_of12.dart
 lib/src/model/mutation_request_one_of2.dart
 lib/src/model/mutation_request_one_of3.dart
 lib/src/model/mutation_request_one_of4.dart
@@ -135,7 +134,6 @@ lib/src/model/reminders_response.dart
 lib/src/model/remove_member_mutation.dart
 lib/src/model/rename_category_mutation.dart
 lib/src/model/rename_category_request.dart
-lib/src/model/restore_category_mutation.dart
 lib/src/model/server_info_response.dart
 lib/src/model/share_request.dart
 lib/src/model/share_response.dart

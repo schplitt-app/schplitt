@@ -315,7 +315,7 @@ async fn deleting_a_built_in_category_clears_it_in_that_group_only(pool: PgPool)
     let built_in = trip.categories.find_built_in(groceries.id).await.unwrap();
     assert_eq!(built_in, Some(groceries.clone()));
 
-    // New expenses cannot use it until it is back.
+    // New expenses cannot use it.
     let refused = sqlx::query(INSERT_EXPENSE)
         .bind(trip.id.as_uuid())
         .bind(groceries.id.as_uuid())
@@ -326,23 +326,6 @@ async fn deleting_a_built_in_category_clears_it_in_that_group_only(pool: PgPool)
         refused.as_database_error().unwrap().kind(),
         sqlx::error::ErrorKind::ForeignKeyViolation
     );
-    for _ in 0..2 {
-        trip.categories
-            .restore_built_in(trip.id, groceries.id, trip.alice.id)
-            .await
-            .unwrap();
-    }
-    assert_eq!(
-        trip.categories.list(trip.id).await.unwrap()[0],
-        groceries.clone()
-    );
-    assert_eq!(category_of(expenses[0]).await, (None, 2));
-    sqlx::query(INSERT_EXPENSE)
-        .bind(trip.id.as_uuid())
-        .bind(groceries.id.as_uuid())
-        .execute(&pool)
-        .await
-        .unwrap();
 }
 
 #[sqlx::test(migrator = "MIGRATOR")]

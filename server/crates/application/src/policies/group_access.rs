@@ -90,7 +90,7 @@ impl<'a> GroupAccess<'a> {
             && (self.can_edit_all_entries() || category.created_by == Some(self.me.id))
     }
 
-    /// Delete and restore built-in categories, which nobody added: owners,
+    /// Delete built-in categories, which nobody added: owners,
     /// and everyone if members may edit all entries (ADR 0005).
     #[must_use]
     pub fn can_change_built_in_categories(&self) -> bool {

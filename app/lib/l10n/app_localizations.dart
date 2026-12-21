@@ -2936,7 +2936,7 @@ abstract class AppLocalizations {
   /// No description provided for @categoriesRightsHint.
   ///
   /// In de, this message translates to:
-  /// **'Eigene Kategorien umbenennen und löschen dürfen Admins und wer sie angelegt hat, übliche löschen und wiederherstellen nur Admins. Alle dürfen es, wenn Mitglieder alle Einträge bearbeiten dürfen.'**
+  /// **'Eigene Kategorien umbenennen und löschen dürfen Admins und wer sie angelegt hat, übliche löschen nur Admins. Alle dürfen es, wenn Mitglieder alle Einträge bearbeiten dürfen.'**
   String get categoriesRightsHint;
 
   /// No description provided for @categoryAdd.
@@ -3002,20 +3002,8 @@ abstract class AppLocalizations {
   /// No description provided for @categoryDeleteBuiltInQuestion.
   ///
   /// In de, this message translates to:
-  /// **'Ihre Ausgaben verlieren die Kategorie. Du kannst sie wiederherstellen, diese Ausgaben bleiben aber ohne Kategorie.'**
+  /// **'Ihre Ausgaben verlieren die Kategorie.'**
   String get categoryDeleteBuiltInQuestion;
-
-  /// No description provided for @categoriesDeletedTitle.
-  ///
-  /// In de, this message translates to:
-  /// **'Gelöschte Kategorien'**
-  String get categoriesDeletedTitle;
-
-  /// No description provided for @categoryRestore.
-  ///
-  /// In de, this message translates to:
-  /// **'Wiederherstellen'**
-  String get categoryRestore;
 
   /// No description provided for @categoryIcon.
   ///
@@ -3028,12 +3016,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'{icon, select, basket{Einkaufskorb} restaurant{Besteck} bus{Bus} bed{Bett} ticket{Ticket} bag{Einkaufstüte} home{Haus} key{Schlüssel} bolt{Blitz} health{Gesundheit} gift{Geschenk} fuel{Tankstelle} car{Auto} parking{Parken} plane{Flugzeug} train{Zug} bike{Fahrrad} coffee{Kaffee} drinks{Getränke} ski{Ski} beach{Strand} sport{Sport} music{Musik} culture{Kultur} pet{Haustier} child{Kind} education{Bildung} phone{Handy} wifi{Internet} tools{Werkzeug} cleaning{Putzen} clothes{Kleidung} haircut{Friseur} pharmacy{Apotheke} donation{Spende} insurance{Versicherung} camera{Kamera} game{Spiele} film{Film} other{Etikett}}'**
   String categoryIconName(String icon);
-
-  /// No description provided for @categoryRestoreName.
-  ///
-  /// In de, this message translates to:
-  /// **'{name} wiederherstellen'**
-  String categoryRestoreName(String name);
 
   /// No description provided for @exportTitle.
   ///
@@ -3322,12 +3304,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Kategorie umbenannt: {name}'**
   String activityCategoryChanged(String name);
-
-  /// No description provided for @activityCategoryRestored.
-  ///
-  /// In de, this message translates to:
-  /// **'Kategorie wiederhergestellt: {name}'**
-  String activityCategoryRestored(String name);
 
   /// No description provided for @activityCategoryDeleted.
   ///

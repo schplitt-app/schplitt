@@ -22,7 +22,7 @@ to use the app without any server.
   `applied` or `failed` with the REST problem; one failure does not stop
   the others.
 - Offline mutations: add, change and delete expenses and payments;
-  add, rename and delete categories, restore built-in ones; add placeholders; remove members
+  add, rename and delete categories; add placeholders; remove members
   (for uploading a local group from which a placeholder was removed);
   delete receipts.
   Everything else is online only.
@@ -48,8 +48,8 @@ to use the app without any server.
 - New fields in responses are optional in the OpenAPI document, so an
   app keeps reading an older server that does not send them.
   `builtInCategoriesDeletable` of a group tells clients that the server
-  takes `restoreCategory` and deletions of built-in categories; without it
-  they offer neither. Pulls leave deleted built-in categories out, and the
+  takes deletions of built-in categories and icons; without it they offer
+  neither. Pulls leave deleted built-in categories out, and the
   clients know from the fixed IDs which those are.
 - **Change log:** triggers on `expenses` and `settlements` write
   `change_log` rows keyed by transaction ID (`xid8`). The next cursor is

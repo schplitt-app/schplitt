@@ -202,7 +202,7 @@ fn built_in_categories_belong_to_everyone() {
     };
     assert!(!access(&group, OWNER).can_change_category(&groceries));
     assert!(!access(&group, MEMBER).can_change_category(&groceries));
-    // Deleting and restoring them follows the right to edit all entries.
+    // Deleting them follows the right to edit all entries.
     assert!(access(&group, OWNER).can_change_built_in_categories());
     assert!(access(&group, MEMBER).can_change_built_in_categories());
 }

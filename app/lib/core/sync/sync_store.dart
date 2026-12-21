@@ -755,7 +755,6 @@ class SyncStore {
       MutationType.createExpense ||
       MutationType.createPayment ||
       MutationType.addCategory ||
-      MutationType.restoreCategory ||
       MutationType.addPlaceholder => Future.value(),
     };
   }
