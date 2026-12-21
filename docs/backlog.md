@@ -5,12 +5,6 @@ findings. Each improvement says why it waited. Remove an entry in the
 pull request that resolves it.
 Limits accepted for good belong in the ADRs, not here.
 
-## Planned features
-
-- **Offline mode in the browser.** The web app needs a network: no
-  service worker, no outbox. ADR 0007 decided so on purpose and only the
-  app works offline; revise it first. (Thomas)
-
 ## Continuous integration (ADR 0010)
 
 - **Drop the ignored advisories.** `server/deny.toml` ignores rsa 0.9
