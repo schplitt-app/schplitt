@@ -116,6 +116,14 @@
 	@apply z-50 min-w-56 rounded-xl border border-line bg-surface p-1.5 shadow-lg shadow-black/10;
 }
 
+/* A form's buttons at the bottom of FormDialog: they stay
+   in view while the form scrolls, on the panel's edge. The negative
+   bottom offsets the panel's padding, which sticky positioning keeps
+   free and the form would show through. */
+@utility panel-footer {
+	@apply sticky -bottom-6 -mx-6 -mb-6 border-t border-line bg-surface px-6 py-4;
+}
+
 @utility menu-item {
 	@apply flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm outline-none select-none data-highlighted:bg-sunken;
 }
@@ -134,7 +142,7 @@
 	}
 
 	/* Browsers make a fieldset as wide as its widest content (min-width:
-	min-content), so a form could not shrink to the side panel and
+	min-content), so a form could not shrink to a narrow dialog and
 	scrolled sideways there. */
 	fieldset {
 		min-width: 0;

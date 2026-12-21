@@ -7,6 +7,22 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+### Changed
+
+- Expenses and payments open in a dialog on every screen width, also
+  next to the balances on wide screens. Its title and the buttons with
+  "Save" stay in view while the form scrolls between them, so a long
+  form can be saved without scrolling to its end.
+- The heading of a group's entries, with "Add", stays at the top of the
+  window while the list scrolls, so a new entry can always be added.
+
+### Fixed
+
+- In the expense and payment forms, date and category now line up with
+  amount and currency above them.
+- On wide screens the balances next to a group's entries scroll with
+  the page instead of on their own.
+
 ## [0.1.0-rc.10] - 2026-12-21
 
 ### Changed

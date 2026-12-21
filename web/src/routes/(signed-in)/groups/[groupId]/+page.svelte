@@ -20,7 +20,6 @@
 	} from '#lib/features/entries/entries.js';
 	import { WIDEST_QUERY } from '#lib/features/groups/last-group.js';
 	import FormDialog from '#lib/features/shell/FormDialog.svelte';
-	import SidePanel from '#lib/features/shell/SidePanel.svelte';
 	import EntryFilters from '#lib/features/entries/EntryFilters.svelte';
 	import EntryList from '#lib/features/entries/EntryList.svelte';
 	import ExpenseForm from '#lib/features/expenses/ExpenseForm.svelte';
@@ -52,8 +51,7 @@
 
 	let editorOpen = $state(false);
 
-	// From 1280 px the form opens in a third column next to the list,
-	// which shows the balances while no form is open; below, in a dialog.
+	// From 1280 px a third column next to the list shows the balances.
 	const wide = new MediaQuery(WIDEST_QUERY);
 
 	const editorTitle = $derived(
@@ -151,7 +149,11 @@
 			{/if}
 
 			<section class="mt-10 xl:mt-8" aria-labelledby="entries-title">
-				<div class="flex flex-wrap items-center justify-between gap-3">
+				<!-- Stays at the top of the window while the list scrolls, so a
+				new entry is always one tap away. -->
+				<div
+					class="sticky top-0 z-10 -my-2 flex flex-wrap items-center justify-between gap-3 bg-paper py-2"
+				>
 					<h2 id="entries-title" class="text-xl font-bold">{m.entries_title()}</h2>
 					<!-- One button: an expense is one tap away, a payment one more. -->
 					<button
@@ -187,7 +189,6 @@
 							categories={data.categories}
 							currencies={data.currencies}
 							entries={loaded.entries}
-							selected={wide.current && editorOpen ? editing.entry?.id : null}
 							onopen={(entry) => open(entry.type, entry)}
 						/>
 					{/if}
@@ -210,33 +211,21 @@
 		</div>
 
 		{#if wide.current}
-			<aside
-				class="sticky top-0 max-h-dvh self-start overflow-y-auto pt-8 pb-8"
-				aria-label={editorOpen ? undefined : m.balances_title()}
-			>
-				{#if editorOpen}
-					{#key editing}
-						<SidePanel title={editorTitle} description={editorDescription} onclose={close}>
-							{@render editor()}
-						</SidePanel>
-					{/key}
-				{:else}
-					<!-- A card like the form that opens in its place, so the
-					balances read apart from the entries. -->
-					<div class="rounded-2xl border border-line bg-surface p-6">
-						<MyBalance {group} balances={data.balances} currencies={data.currencies} link={false} />
-						<div class="mt-6 border-t border-line pt-6">
-							<BalancesPanel
-								{group}
-								balances={data.balances}
-								currencies={data.currencies}
-								reminders={data.reminders}
-								onrecord={record}
-								card
-							/>
-						</div>
+			<aside class="pt-8 pb-8" aria-label={m.balances_title()}>
+				<!-- A card, so the balances read apart from the entries. -->
+				<div class="rounded-2xl border border-line bg-surface p-6">
+					<MyBalance {group} balances={data.balances} currencies={data.currencies} link={false} />
+					<div class="mt-6 border-t border-line pt-6">
+						<BalancesPanel
+							{group}
+							balances={data.balances}
+							currencies={data.currencies}
+							reminders={data.reminders}
+							onrecord={record}
+							card
+						/>
 					</div>
-				{/if}
+				</div>
 			</aside>
 		{/if}
 	</div>
@@ -287,7 +276,7 @@
 	{/snippet}
 
 	<FormDialog
-		bind:open={() => editorOpen && !wide.current, (open) => (open ? (editorOpen = true) : close())}
+		bind:open={() => editorOpen, (open) => (open ? (editorOpen = true) : close())}
 		title={editorTitle}
 		description={editorDescription}
 	>

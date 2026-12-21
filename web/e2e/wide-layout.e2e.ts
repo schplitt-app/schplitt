@@ -22,6 +22,7 @@ test.describe('on a phone', () => {
 		).toHaveText(['Ausgaben', 'Salden', 'Statistik', 'Mitglieder']);
 		await page.getByRole('button', { name: /Abendessen/ }).click();
 		await expect(page.getByRole('dialog', { name: 'Ausgabe bearbeiten' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Speichern' })).toBeInViewport();
 		await page.getByRole('button', { name: 'Schließen' }).click();
 
 		// Without the left column, the members are a tab.
@@ -50,6 +51,46 @@ test.describe('between 1024 and 1280 pixels', () => {
 		).toHaveCount(3);
 		await page.getByRole('link', { name: /Abrechnen/ }).click();
 		await expect(page).toHaveTitle('Salden – Rom 2027 – Schplitt');
+	});
+
+	test('keeps "Add" and the buttons of a form in view', async ({ page }) => {
+		// Low enough for the list to scroll.
+		await page.setViewportSize({ width: 1100, height: 300 });
+		await signIn(page);
+		await serveGroup(page, rome, [groceries, dinner]);
+		await page.goto(groupPath);
+
+		// "Add" stays at the top while the list scrolls.
+		await expect(page.getByRole('button', { name: /Abendessen/ })).toBeVisible();
+		await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+		await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+		await expect(
+			page.getByRole('button', { name: 'Ausgabe oder Zahlung eintragen' })
+		).toBeInViewport();
+
+		await page.setViewportSize({ width: 1100, height: 500 });
+		await page.getByRole('button', { name: /Abendessen/ }).click();
+		const dialog = page.getByRole('dialog', { name: 'Ausgabe bearbeiten' });
+		const save = dialog.getByRole('button', { name: 'Speichern' });
+		await expect(save).toBeInViewport();
+
+		await dialog.getByLabel('Notiz').scrollIntoViewIfNeeded();
+		await expect(save).toBeInViewport();
+		// Flush with the dialog's bottom edge: nothing of the form shows below it.
+		const edges = await save.evaluate((node) => ({
+			footer: node.parentElement!.getBoundingClientRect().bottom,
+			dialog: node.closest('[role="dialog"]')!.getBoundingClientRect().bottom
+		}));
+		expect(Math.abs(edges.footer - edges.dialog)).toBeLessThanOrEqual(1);
+		await dialog.press('Escape');
+
+		// Saved from far below, an empty form shows its first problem.
+		await page.getByRole('button', { name: 'Ausgabe oder Zahlung eintragen' }).click();
+		const create = page.getByRole('dialog', { name: 'Ausgabe erfassen' });
+		await create.getByLabel('Notiz').scrollIntoViewIfNeeded();
+		await create.getByRole('button', { name: 'Speichern' }).click();
+		await expect(create.getByLabel('Wofür?')).toBeFocused();
+		await expect(create.getByLabel('Wofür?')).toBeInViewport();
 	});
 });
 
@@ -86,7 +127,7 @@ test.describe('on a wide screen', () => {
 		await expect(page).toHaveURL(`/groups/${tessin.id}`);
 	});
 
-	test('fits an expense split by percent into the side panel', async ({ page }) => {
+	test('fits an expense split by percent into the dialog', async ({ page }) => {
 		// Just wide enough for three columns, with a long name.
 		await page.setViewportSize({ width: 1280, height: 900 });
 		await signIn(page);
@@ -99,9 +140,9 @@ test.describe('on a wide screen', () => {
 		const panel = page.getByRole('dialog', { name: 'Ausgabe bearbeiten' });
 		await panel.getByText('Prozent', { exact: true }).click();
 
-		// Nothing sticks out, so the column does not scroll sideways.
-		const column = page.locator('aside').filter({ has: panel });
-		const overflow = await column.evaluate((node) => node.scrollWidth - node.clientWidth);
+		// Nothing sticks out, so the dialog does not scroll sideways.
+		const body = panel.locator('.overflow-y-auto');
+		const overflow = await body.evaluate((node) => node.scrollWidth - node.clientWidth);
 		expect(overflow).toBe(0);
 	});
 
@@ -186,7 +227,7 @@ test.describe('on a wide screen', () => {
 		await expect(page).toHaveURL(`${groupPath}?q=coop`);
 	});
 
-	test('edits an entry next to the list, with the balances otherwise', async ({ page }) => {
+	test('edits an entry in a dialog, with the balances beside the list', async ({ page }) => {
 		await signIn(page);
 		await serveGroup(page, rome, [groceries, dinner]);
 		await page.goto(groupPath);
@@ -195,43 +236,17 @@ test.describe('on a wide screen', () => {
 		await expect(balances.getByRole('heading', { name: 'Salden' })).toBeVisible();
 		await expect(balances.getByText('Du bist quitt.')).toBeVisible();
 
-		const row = page.getByRole('button', { name: /Abendessen/ });
-		await row.click();
-		const panel = page.getByRole('dialog', { name: 'Ausgabe bearbeiten' });
-		await expect(panel).toBeVisible();
-		await expect(panel.getByRole('heading', { name: 'Ausgabe bearbeiten' })).toBeFocused();
-		await expect(row).toHaveAttribute('aria-current', 'true');
-		await expect(balances).toBeHidden();
-		// Not modal: the list stays usable beside it.
-		await page.getByRole('button', { name: /Coop/ }).click();
-		await expect(panel.getByLabel('Wofür?')).toHaveValue('Coop');
+		await page.getByRole('button', { name: /Abendessen/ }).click();
+		const dialog = page.getByRole('dialog', { name: 'Ausgabe bearbeiten' });
+		await expect(dialog).toBeVisible();
+		// The buttons stay at the bottom of the dialog, however long the form.
+		await expect(dialog.getByRole('button', { name: 'Speichern' })).toBeInViewport();
 
-		await panel.press('Escape');
-		await expect(panel).toBeHidden();
+		await dialog.press('Escape');
+		await expect(dialog).toBeHidden();
 		await expect(balances.getByRole('heading', { name: 'Salden' })).toBeVisible();
 
 		await page.getByRole('button', { name: 'Ausgabe oder Zahlung eintragen' }).click();
 		await expect(page.getByRole('dialog', { name: 'Ausgabe erfassen' })).toBeVisible();
-	});
-
-	test('closes an open entry when another group opens', async ({ page }) => {
-		await signIn(page);
-		await page.route('/api/v1/groups', (route) =>
-			route.fulfill({ json: [summary(rome), summary(tessin)] })
-		);
-		await serveGroup(page, rome, [dinner]);
-		await serveGroup(page, tessin);
-		await page.goto(groupPath);
-
-		await page.getByRole('button', { name: /Abendessen/ }).click();
-		await expect(page.getByRole('dialog', { name: 'Ausgabe bearbeiten' })).toBeVisible();
-
-		await page
-			.getByRole('navigation', { name: 'Deine Gruppen' })
-			.getByRole('link', { name: /Tessin/ })
-			.click();
-		await expect(page.getByRole('heading', { level: 1, name: 'Tessin' })).toBeVisible();
-		await expect(page.getByRole('dialog')).toBeHidden();
-		await expect(page.getByRole('complementary', { name: 'Salden' })).toBeVisible();
 	});
 });

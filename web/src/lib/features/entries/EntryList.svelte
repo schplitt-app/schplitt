@@ -20,15 +20,12 @@
 		categories,
 		currencies,
 		entries,
-		selected = null,
 		onopen
 	}: {
 		group: Group;
 		categories: Category[];
 		currencies: Currency[];
 		entries: Entry[];
-		/** The entry open next to the list, highlighted. */
-		selected?: string | null;
 		onopen: (entry: Entry) => void;
 	} = $props();
 
@@ -98,11 +95,7 @@
 					<li>
 						<button
 							type="button"
-							aria-current={selected === entry.id ? 'true' : undefined}
-							class={[
-								'flex min-h-16 w-full cursor-pointer items-center gap-3 px-1 py-2.5 text-left hover:bg-sunken',
-								selected === entry.id && 'bg-sunken shadow-[inset_3px_0_0_var(--color-accent)]'
-							]}
+							class="flex min-h-16 w-full cursor-pointer items-center gap-3 px-1 py-2.5 text-left hover:bg-sunken"
 							onclick={() => onopen(entry)}
 						>
 							{#if entry.type === 'expense'}
