@@ -7,6 +7,8 @@ tagged `web-v` plus the version (see `docs/releasing.md`).
 
 ## [Unreleased]
 
+## [0.1.0-rc.10] - 2026-12-21
+
 ### Changed
 
 - "Passkeys" in the account settings is now "Security": next to the
