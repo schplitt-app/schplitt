@@ -23,6 +23,7 @@
 	import AmountFields from '#lib/features/money/AmountFields.svelte';
 	import { amountInput, parseAmount, rateInput } from '#lib/features/money/money.js';
 	import { NOTE_MAX } from '#lib/features/expenses/expenses.js';
+	import { revealProblem } from '#lib/features/shell/reveal-problem.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 
@@ -111,6 +112,7 @@
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
+		const form = event.currentTarget as HTMLFormElement;
 		submitted = true;
 		if (
 			saving ||
@@ -121,6 +123,7 @@
 			noteInvalid ||
 			!rate.ok
 		) {
+			if (!saving) void revealProblem(form);
 			return;
 		}
 		const body: CreatePayment = {
@@ -146,6 +149,7 @@
 				manualRate = true;
 			}
 			error = errorMessage(cause);
+			void revealProblem(form);
 		} finally {
 			saving = false;
 		}
@@ -164,7 +168,7 @@
 	{/if}
 
 	<fieldset class="flex flex-col gap-5" disabled={!editable}>
-		<div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+		<div class="grid grid-cols-1 gap-x-3 gap-y-5 sm:grid-cols-2">
 			<div class="flex flex-col gap-1.5">
 				<label for="payment-from" class="font-semibold">{m.payment_from()}</label>
 				<select id="payment-from" class="field" bind:value={fromId}>
@@ -255,7 +259,7 @@
 	{/if}
 
 	{#if editable}
-		<div class="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+		<div class="panel-footer flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
 			{#if initial}
 				<DeleteEntry question={m.payment_delete_confirm()} ondelete={remove} disabled={saving} />
 			{/if}

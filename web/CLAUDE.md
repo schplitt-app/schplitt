@@ -19,9 +19,9 @@
   handling come from Bits UI; icons from `@lucide/svelte/icons/<name>`.
   Forms open in `shell/FormDialog`, questions before something destructive
   in `shell/ConfirmDialog`. Exceptions: settings (the group's, the
-  profile) are pages of their own, where a dialog would add a click; and
-  from 1280 px a group's expenses and payments open in `shell/SidePanel`,
-  the third column next to the list.
+  profile) are pages of their own, where a dialog would add a click. A
+  form's button row takes `panel-footer`, so it stays in view while the
+  form scrolls in the dialog.
 - What the user may do in a group comes from `accessOf(group)`
   (`groups/access.ts`), which mirrors the server's `GroupAccess`; hide
   actions it refuses instead of letting the server answer 403.

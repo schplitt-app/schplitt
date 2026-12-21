@@ -24,6 +24,7 @@
 	import AmountFields from '#lib/features/money/AmountFields.svelte';
 	import { amountInput, parseAmount, rateInput } from '#lib/features/money/money.js';
 	import ReceiptList from '#lib/features/receipts/ReceiptList.svelte';
+	import { revealProblem } from '#lib/features/shell/reveal-problem.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 
@@ -207,6 +208,7 @@
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
+		const form = event.currentTarget as HTMLFormElement;
 		submitted = true;
 		if (
 			saving ||
@@ -218,6 +220,7 @@
 			(several && !payerPreview?.ok) ||
 			!rate.ok
 		) {
+			if (!saving) void revealProblem(form);
 			return;
 		}
 		const payers =
@@ -257,6 +260,7 @@
 				manualRate = true;
 			}
 			error = errorMessage(cause);
+			void revealProblem(form);
 		} finally {
 			saving = false;
 		}
@@ -313,7 +317,7 @@
 			showErrors={submitted}
 		/>
 
-		<div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+		<div class="grid grid-cols-1 gap-x-3 gap-y-5 sm:grid-cols-2">
 			<div class="flex flex-col gap-1.5">
 				<label for="expense-date" class="font-semibold">{m.date()}</label>
 				<input
@@ -391,7 +395,7 @@
 	{/if}
 
 	{#if editable}
-		<div class="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+		<div class="panel-footer flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
 			{#if saved}
 				<DeleteEntry
 					question={m.expense_delete_confirm({ title: saved.title })}
