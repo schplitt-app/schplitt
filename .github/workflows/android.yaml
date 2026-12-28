@@ -65,8 +65,8 @@ jobs:
         --volume /opt/hostedtoolcache:/runner-tools/toolcache
     env:
       # renovate: datasource=flutter-version depName=flutter
-      FLUTTER_VERSION: 3.50.3
-      FLUTTER_SHA256: 2e33e549e2dc61593bad95296ca55da2bae072c2d84e9c010d80a982037364ce
+      FLUTTER_VERSION: 3.50.4
+      FLUTTER_SHA256: 42e2c5ae1fb14b1653570b17d5f7b30d11cc3fb412d03e695ef8150bb8abf468
       ANDROID_TOOLS_BUILD: "16111833"
       ANDROID_TOOLS_SHA256: 0877a1d048fe4a24efe2eff536ca4223f7adeb58648bb81909d33c446918cfa8
       # The app's compileSdk (37 for AppFunctions, ADR 0012), compileSdk
