@@ -26,7 +26,7 @@ lettre = { version = "0.11.25", default-features = false, features = ["builder",
 # the server, not aws-lc, which needs CMake to build.
 object_store = { version = "0.14.2", default-features = false, features = ["aws-base", "reqwest", "ring"] }
 openidconnect = { version = "4.1.0", default-features = false, features = ["accept-string-booleans"] }
-quick-xml = "0.42.0"
+quick-xml = "0.43.0"
 # Web Push (RFC 8291, RFC 8292): ECDH, HKDF, AES-GCM and ECDSA. rustls
 # already brings it.
 ring = "0.17.14"
